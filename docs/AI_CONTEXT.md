@@ -65,7 +65,7 @@ Regkasse is a multi-tenant SaaS point-of-sale system for Austria. The production
 - Monitoring: Sentry, uptime, Slack alerts, `/admin/monitoring`.
 - ImageSharp replaced by SkiaSharp (MIT).
 - Dependabot guard and branch protection are active.
-- Expo SDK 58 upgrade (PR #256) and Next.js 16.4.6 (security bump). `npm audit` on the SDK 58 lockfile reports 0 high and 26 moderate (checked 2026-11-24). `docs/SECURITY_ADVISORIES.md` still describes SDK 57 and needs a refresh. Do not run `npm audit fix --force`.
+- Expo SDK 58 upgrade (PR #256) and Next.js 16.4.6 (security bump). `npm audit` on the SDK 58 lockfile reports 0 high and 26 moderate (checked 2026-11-27). Accepted dev-time risk, see `docs/SECURITY_ADVISORIES.md`. Do not run `npm audit fix --force`.
 - Load test: production target is 50-200 cashiers. 100 cashiers pass the 3 s lab budget, 200 do not, 500 is a stress test. See `docs/LOAD_TEST_FINDINGS.md`.
 
 ## High-risk do-not

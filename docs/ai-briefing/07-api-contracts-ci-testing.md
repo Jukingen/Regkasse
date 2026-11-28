@@ -74,7 +74,7 @@ Rules:
 - A push to `main`/`master` starts a staging deploy. **No direct pushes to `main`/`master`.** Branch protection is active. Never use `--admin` merges to bypass it.
 - Production deploy is gated by environments, confirm phrases, and the compliance gate. Rollback on production is manual.
 - `.github/workflows/backend-unit-tests.yml` also runs `CountryLayerBypassGateTests` on pull requests that touch country-layer code.
-- Dependabot has a guard. Do not run `npm audit fix --force` (it downgrades Expo or jumps the router). See `docs/SECURITY_ADVISORIES.md` (note: that file still describes Expo SDK 57; `docs/AI_CONTEXT.md` says it needs a refresh).
+- Dependabot has a guard. Do not run `npm audit fix --force` (it downgrades Expo or jumps the router). See `docs/SECURITY_ADVISORIES.md`.
 
 ## 6. Testing strategy
 
