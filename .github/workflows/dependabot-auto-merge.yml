@@ -1,7 +1,12 @@
 name: Dependabot auto-merge
 
-# Enables squash auto-merge for Dependabot patch and minor updates.
-# GitHub completes the merge only after required status checks pass.
+# Enables squash auto-merge for Dependabot patch and minor updates, but only after every CI check on
+# the pull request has finished and passed.
+# `gh pr merge --auto` alone waits only for REQUIRED status checks. `main` has none (no branch
+# protection or ruleset), so on its own it merges immediately; Dependabot PR #298 merged that way with
+# POS tests, POS lockfile sync and the schema job failing. The "Wait for CI" step below closes that gap
+# in the workflow itself (scripts/ci/wait-for-pr-checks.mjs). Requiring status checks on `main` is still
+# the recommended repository setting, and it makes this gate a second layer.
 # Major updates are left open for review.
 # Prerequisite: Settings → General → Allow auto-merge. Squash merges must be allowed.
 
@@ -9,19 +14,30 @@ on:
   pull_request:
     branches: [main, master]
 
+# One poller per pull request; a new push (for example a Dependabot rebase) replaces the old run.
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   auto-merge:
     name: Auto-merge patch and minor
     if: github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # The gate waits up to 55 minutes for the slowest CI run (admin tests + E2E).
+    timeout-minutes: 60
     permissions:
       pull-requests: write
       contents: write
+      checks: read
+      statuses: read
     steps:
+      # Check out the base branch, not the pull request merge ref: this job holds write permissions and
+      # runs scripts/ci/wait-for-pr-checks.mjs, which must come from the protected branch.
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - name: Dependabot metadata
@@ -80,8 +96,26 @@ jobs:
           gh pr comment "$PR_URL" --body-file "$comment_file"
           echo "ok=false" >> "$GITHUB_OUTPUT"
 
-      - name: Enable auto-merge for patch and minor updates
+      # Fails the job (so the merge step below is skipped) if any check fails, is cancelled, never
+      # appears, or does not finish in time. This job's own workflow is excluded from the wait.
+      - name: Wait for CI checks to pass
+        id: ci
         if: (steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor') && steps.lockfile.outputs.ok == 'true'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ci/wait-for-pr-checks.mjs "$PR_URL" --exclude-workflow "Dependabot auto-merge"
+
+      - name: Explain why auto-merge was skipped
+        if: failure() && steps.ci.outcome == 'failure'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr comment "$PR_URL" --body "Auto-merge skipped: CI checks on this pull request failed, were cancelled, did not appear, or did not finish in time. Fix the failing checks (see the Checks tab) and push; the gate runs again on the next push. Nothing was merged."
+
+      - name: Enable auto-merge for patch and minor updates
+        if: (steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor') && steps.lockfile.outputs.ok == 'true' && steps.ci.outcome == 'success'
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
