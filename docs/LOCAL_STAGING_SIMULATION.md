@@ -48,6 +48,20 @@ $env:LOCAL_STAGING_DB_PASSWORD = '<your local postgres password>'
 
 Outside Development the API refuses to start with pending migrations, so step 3 is required on a fresh database and after pulling new migrations.
 
+**A fresh database cannot start the API yet (Development or Staging).** Seeding the default SuperAdmin attaches it to the demo `dev` tenant, and the demo category seed uses the `platform` sentinel tenant. Both rows used to come from migrations that were squashed away (`backend/Migrations/_archive/2026-10-28`), and the Development tenant seed runs *after* the step that needs them. Symptoms, in order: `Dev tenant not found. Cannot assign default/platform membership.`, then a foreign-key violation on `categories`. This is a repository issue, not a local one.
+
+Workaround used for the verification: copy those two rows from an already initialized database (read-only on the source). Not-null, non-secret columns only; no license key or foreign-key columns:
+
+```powershell
+$cols = 'id,"Name","Slug",created_at,is_active,status,license_grace_period_used_days,license_activation_count,operation_mode,trial_reminder_7d_sent,trial_reminder_3d_sent,trial_reminder_1d_sent'
+foreach ($slug in 'dev','platform') {
+  psql -h localhost -U postgres -d <source_db> -c "\copy (select $cols from tenants where ""Slug"" = '$slug') to 'tenant-$slug.csv' with csv"
+  psql -h localhost -U postgres -d kasse_staging -c "\copy tenants ($cols) from 'tenant-$slug.csv' with csv"
+}
+```
+
+Delete the CSV files afterwards.
+
 What the init script changes versus the example (everything else is kept, including `FinanzOnline:Mode=Test`, `Registrierkassen:EnableRealTestSubmission=true`, `TransmissionQuery:EnableRealTestQuery=true`, `RksvSubmission:ClientKind=Real`):
 
 | Setting | Local value | Why |
@@ -75,7 +89,11 @@ Verify before anything else:
 
 1. **Database.** The first console line is `[DbDiagnostic] Resolved DefaultConnection (masked): …Database=kasse_staging…`. If it shows any other database, stop the API immediately. Cross-check: `select datname, count(*) from pg_stat_activity where datname like 'kasse%' group by 1;` must list only `kasse_staging`.
 2. **FinanzOnline settings.** Look for `FinanzOnline startup snapshot:` (logger `FinanzOnline.TransportStartup`). Expected: Test mode label, `SessionUseSimulation=False`, `RegistrierkassenUseSimulation=False`, `TransmissionQueryUseSimulation=False`, `RegistrierkassenEnableRealTestSubmission=True`, `TransmissionQueryEnableRealTestQuery=True`, and `OutboxEnabled=False` for now. The example's logging hides this line (category name), which is why the init script enables it.
-3. **Health.** `GET http://localhost:5184/health/ready` returns 200 and `GET /health/finanzonline` reports non-simulated transports. The credential and outbox warnings are expected until §4.
+3. **Health.** `GET http://localhost:5184/health/live` and `/health/ready` return 200.
+   - Observed on 2026-11-29: `/health/ready` is `Healthy` with `database`, `tse-fiscal-config` ("Production-safe", Staging host), `finanzonline` ("configured for real transport") and `cache` all `Healthy`, and `releaseStage` `staging`.
+   - `/health/finanzonline` returns HTTP 200 with `overallStatus` `Unhealthy`, `transportMode` `AllReal`, `realTestSubmissionPossible` `false`, and exactly one finding, `FO_READINESS_OUTBOX_DISABLED`. That is the intended state while the workers are off; it clears after §4 step P4.
+
+Observed once during that start, non-fatal: `Elmah retention sweep failed … relation "elmah_error" does not exist` (the table is not created by the EF migrations).
 
 Stop the API with Ctrl+C. Stop Redis with `docker stop regkasse-staging-redis`.
 
@@ -83,7 +101,7 @@ Stop the API with Ctrl+C. Stop Redis with `docker stop regkasse-staging-redis`.
 
 ## 4. Running the BMF TEST E2E checklist locally
 
-Local Staging seeds the default SuperAdmin (`admin@admin.com`, see `backend/Data/UserSeedData.cs`) but **no tenant, cash register, or TSE**, and the Development demo seed does not run. `TwoFactorAuth:Enabled=true` in the example, so the SuperAdmin login may require TOTP ([`AUTH_TWO_FACTOR.md`](AUTH_TWO_FACTOR.md)). These steps are not verified in this setup.
+Once the two sentinel tenants exist (§2), a Staging start seeds roles and the default SuperAdmin (`admin@admin.com`, see `backend/Data/UserSeedData.cs`; startup logged `Database seeding completed successfully`). It creates **no business tenant, cash register, or TSE**, and the Development demo seed does not run. Login itself was not tested. `TwoFactorAuth:Enabled=true` in the example, so the SuperAdmin login may require TOTP ([`AUTH_TWO_FACTOR.md`](AUTH_TWO_FACTOR.md)). These steps are not verified in this setup.
 
 | Checklist step | Local version |
 |----------------|---------------|
@@ -113,6 +131,7 @@ Local Staging seeds the default SuperAdmin (`admin@admin.com`, see `backend/Data
 | `appsettings.Staging.example.json` sets `Backup:ArtifactRetentionDays` without `RetentionPolicyMode`; the options validator rejects it (`Backup:ArtifactRetentionDays must not be set when Backup:RetentionPolicyMode=Disabled`), so the **example alone does not start**. | Patched in the local file only (`ReportOnly`, as in the Production example). The committed example is not changed. |
 | The example's logging hides the `FinanzOnline startup snapshot:` line that the checklist and runbook ask Ops to read. | Fixed in the local file. The checklist and runbook still describe a line the example config does not show. |
 | The comment on `ShouldAddUserSecretsAfterDefaultHostConfig` says secrets are added "before environment variables". They are added after. | Not changed. |
+| A fresh database cannot start the API: the `dev` and `platform` tenants are no longer created by migrations (§2). | Worked around locally by copying the two rows. Needs a repository fix (seed them before the user seed, or restore them in a migration). |
 
 ## 7. Cleanup
 
