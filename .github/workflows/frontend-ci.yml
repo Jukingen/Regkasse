@@ -7,6 +7,7 @@ on:
     paths:
       - 'frontend/**'
       - 'localization/**'
+      - 'scripts/verify-pos-lock.mjs'
       - '.github/workflows/frontend-ci.yml'
       - '.github/workflows/frontend-pos-ci.yml'
   push:
@@ -14,6 +15,7 @@ on:
     paths:
       - 'frontend/**'
       - 'localization/**'
+      - 'scripts/verify-pos-lock.mjs'
       - '.github/workflows/frontend-ci.yml'
       - '.github/workflows/frontend-pos-ci.yml'
   workflow_dispatch:
@@ -33,6 +35,27 @@ env:
   NODE_VERSION: '22'
 
 jobs:
+  # Uncached `npm ci` in an isolated copy of package.json + package-lock.json.
+  # The `quality` job below skips `npm ci` on a node_modules cache hit (keyed on the lockfile), so a
+  # root Dependabot PR that changes only frontend/package.json would pass there while the standalone
+  # lock is out of date. See scripts/verify-pos-lock.mjs.
+  lock-sync:
+    name: POS lockfile sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: npm ci --legacy-peer-deps --workspaces=false (frontend lockfile drift)
+        run: node scripts/verify-pos-lock.mjs
+
   quality:
     name: Lint · Typecheck · Test
     runs-on: ubuntu-latest
@@ -116,7 +139,7 @@ jobs:
 
   notify-failure:
     name: Notify on failure
-    needs: [quality]
+    needs: [lock-sync, quality]
     if: failure()
     uses: ./.github/workflows/notify-failure.yml
     with:
