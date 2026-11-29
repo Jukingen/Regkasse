@@ -35,14 +35,14 @@ jobs:
       # Check out the base branch, not the pull request merge ref: this job holds write permissions and
       # runs scripts/ci/wait-for-pr-checks.mjs, which must come from the protected branch.
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - name: Dependabot metadata
         id: metadata
-        uses: dependabot/fetch-metadata@v2
+        uses: dependabot/fetch-metadata@v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
