@@ -1,7 +1,7 @@
 # Frontend Admin — quality gate (lint, typecheck, unit tests, build, E2E)
 #
-# Push to main/master runs FA Typecheck only. Lint, unit tests, build, i18n,
-# and Playwright stay on pull_request and workflow_dispatch.
+# Push to main/master runs FA Typecheck and the admin Docker lockfile check only. Lint, unit
+# tests, build, i18n, and Playwright stay on pull_request and workflow_dispatch.
 # Restore the full push gate before production: docs/DEVELOPMENT_BYPASS.md
 #
 # Docs: frontend-admin/docs/CI_CD.md · README “CI/CD”
@@ -16,6 +16,7 @@ on:
       - 'backend/Authorization/AppPermissions.cs'
       - 'scripts/verify-permission-keys.mjs'
       - 'scripts/verify-menu-permissions.mjs'
+      - 'scripts/verify-admin-docker-lock.mjs'
       - 'localization/**'
       - '.github/workflows/frontend-admin-ci.yml'
       - '.github/workflows/frontend-admin-e2e.yml'
@@ -28,6 +29,7 @@ on:
       - 'backend/Authorization/AppPermissions.cs'
       - 'scripts/verify-permission-keys.mjs'
       - 'scripts/verify-menu-permissions.mjs'
+      - 'scripts/verify-admin-docker-lock.mjs'
       - 'localization/**'
       - '.github/workflows/frontend-admin-ci.yml'
       - '.github/workflows/frontend-admin-e2e.yml'
@@ -96,6 +98,26 @@ jobs:
 
       - name: npm run typecheck
         run: npm run typecheck
+
+  # The admin Docker image installs from frontend-admin/package.json + the STANDALONE
+  # frontend-admin/package-lock.json (build context ./frontend-admin), which Dependabot does not
+  # update. Runs on pushes too because the Deploy workflow builds that image on every push to main.
+  docker-lock:
+    name: Admin Docker lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: npm ci --omit=dev in the Docker context
+        run: node scripts/verify-admin-docker-lock.mjs
 
   quality:
     name: Lint · Typecheck · Test · Build
