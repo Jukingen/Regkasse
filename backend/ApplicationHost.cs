@@ -971,6 +971,8 @@ internal static class ApplicationHost
         builder.Services.AddScoped<IRoleManagementService, RoleManagementService>();
         builder.Services.AddHostedService<KasseAPI_Final.Services.Hosted.TemporaryPermissionExpiryHostedService>();
         builder.Services.AddHostedService<KasseAPI_Final.Services.Hosted.PermissionAnalyticsSnapshotHostedService>();
+        // Warning-only startup check: active AT tenants without Fiskaly credentials (never fatal; skipped in Development).
+        builder.Services.AddHostedService<KasseAPI_Final.Tse.Fiskaly.FiskalyTenantCredentialStartupCheck>();
         builder.Services.AddScoped<ITokenClaimsService, TokenClaimsService>();
         builder.Services.AddScoped<IJwtAccessTokenIssuer, JwtAccessTokenIssuer>();
         builder.Services.AddScoped<ITenantHardDeletePolicy, TenantHardDeletePolicy>();
