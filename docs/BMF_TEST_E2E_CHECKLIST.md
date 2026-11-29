@@ -35,7 +35,7 @@
 - [ ] Use the **TEST** webservice user only. Do not put PROD credentials on this host.
 - [ ] Never write the PIN, session ids, tokens, or screenshots showing them into tickets, chat, or this file.
 - [ ] `FinanzOnline:CutoverGuard` stays closed for the whole run: `AllowProdMode=false`, or no `ProdApprovalToken` configured. Nothing in this run may reach PROD.
-- [ ] Run on a **Staging/test host**. The Production example notes that the FA runtime overlay keeps real TEST SOAP forced off when `ASPNETCORE_ENVIRONMENT=Production`.
+- [ ] Run on a **Staging/test host** (`ASPNETCORE_ENVIRONMENT=Staging`). With `Production` the effective `EnableRealTestSubmission` is always false: `FinanzOnlineRegistrierkassenOptions.WithRuntime` forces it off and the FA runtime setting refuses to enable it. `docker-compose.prod.yml` hardcodes `Production`. Quick path: [`BMF_TEST_RUNBOOK.md`](BMF_TEST_RUNBOOK.md).
 
 ---
 
