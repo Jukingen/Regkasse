@@ -75,7 +75,7 @@
     "react-dom": "19.3.0",
     "react-i18next": "^17.1.2",
     "react-native": "0.88.1",
-    "react-native-gesture-handler": "~3.3.0",
+    "react-native-gesture-handler": "~3.5.0",
     "react-native-idle-timer-detection": "^1.0.1",
     "react-native-qrcode-svg": "^6.3.27",
     "react-native-reanimated": "4.8.0",
