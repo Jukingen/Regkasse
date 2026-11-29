@@ -90,6 +90,12 @@ Hard-coded in prod Compose (not overridable via soft flags): Soft TSE off; all `
 | `FISKALY_API_BASE_URL` | `https://rksv.fiskaly.com/api/v1` | Vendor API |
 | `FISKALY_SCU_ID` | _(empty)_ | Signature creation unit |
 | `FINANZONLINE_MODE` | `Production` | Prefer `Test` until FON cutover |
+| `FINANZONLINE_TELEMATIK_ID` | _(empty)_ | `FinanzOnline__Session__DefaultCredential__TelematikId` |
+| `FINANZONLINE_HERSTELLER_ID` | _(empty)_ | `FinanzOnline__Session__DefaultCredential__HerstellerId` |
+| `FINANZONLINE_USERNAME` | _(empty)_ | `FinanzOnline__Session__DefaultCredential__Username` (webservice user; TEST first) |
+| `FINANZONLINE_PASSWORD` | _(empty)_ | `FinanzOnline__Session__DefaultCredential__Password` (secret) |
+
+In Production the Fiskaly credential resolver returns per-tenant credentials from the database; the host-level `FISKALY_*` keys are used in Development and by the host-level `/health/fiskaly` probe (`FiskalyTenantCredentialResolver`).
 
 Compose forces `Tse__TseMode=Device`, `Tse__Mode=Real`, `Tse__Environment=Production`. Startup **fails closed** if Production fiscal rules are violated — see [`TSE_PRODUCTION_CONFIG_LOCK.md`](TSE_PRODUCTION_CONFIG_LOCK.md).
 
@@ -104,6 +110,8 @@ Compose forces `Tse__TseMode=Device`, `Tse__Mode=Real`, `Tse__Environment=Produc
 | `ADMIN_PUBLIC_URL` | POS `EXPO_PUBLIC_ADMIN_BASE_URL` | Optional |
 | `NEXT_PUBLIC_RKSV_ENVIRONMENT` | Admin | Must be `PROD` (or `TEST`) for production builds |
 | `NEXT_PUBLIC_SENTRY_*` | Admin | Optional monitoring |
+
+Backend (API) Sentry is a runtime variable, not build-time: `SENTRY_DSN_BACKEND` → `Sentry__Dsn` (empty = disabled, no startup error).
 
 Rebuild images after changing these values.
 

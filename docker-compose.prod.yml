@@ -115,6 +115,8 @@ services:
       ASPNETCORE_URLS: http://+:8080
       RELEASE_STAGE: ${RELEASE_STAGE:-production}
       Deployment__ReleaseStage: ${RELEASE_STAGE:-production}
+      # Backend Sentry. Empty leaves the SDK disabled (no startup error); see SentryHost.
+      Sentry__Dsn: ${SENTRY_DSN_BACKEND:-}
       ConnectionStrings__DefaultConnection: >-
         Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Pooling=true
       JwtSettings__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY (≥32 chars) in .env.production}
@@ -137,6 +139,11 @@ services:
       FinanzOnline__Session__UseSimulation: 'false'
       FinanzOnline__Registrierkassen__UseSimulation: 'false'
       FinanzOnline__TransmissionQuery__UseSimulation: 'false'
+      # FinanzOnline webservice credentials (FinanzOnline:Session:DefaultCredential). Secrets: never commit.
+      FinanzOnline__Session__DefaultCredential__TelematikId: ${FINANZONLINE_TELEMATIK_ID:-}
+      FinanzOnline__Session__DefaultCredential__HerstellerId: ${FINANZONLINE_HERSTELLER_ID:-}
+      FinanzOnline__Session__DefaultCredential__Username: ${FINANZONLINE_USERNAME:-}
+      FinanzOnline__Session__DefaultCredential__Password: ${FINANZONLINE_PASSWORD:-}
       TwoFactorAuth__Enabled: ${TWO_FACTOR_ENABLED:-true}
       TwoFactorAuth__BypassInDevelopment: 'false'
       Security__Csrf__Enabled: ${CSRF_ENABLED:-true}
