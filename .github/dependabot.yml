@@ -65,6 +65,11 @@ updates:
   # npm workspaces. CI npm ci at repo root uses package-lock.json.
   # Do NOT re-add directory: /frontend-admin — its lock is not used by root npm ci.
   # /frontend and /frontend-sites stay: their CI runs npm ci in those directories.
+  # Caveat: `frontend` is also a root workspace member, so this root entry can bump
+  # frontend/package.json without touching the standalone frontend/package-lock.json (drift).
+  # The /frontend entry above cannot prevent that; CI job "POS lockfile sync"
+  # (frontend-ci.yml, scripts/verify-pos-lock.mjs) catches it. Fix: in frontend/, run
+  # npm install --package-lock-only --legacy-peer-deps --workspaces=false.
   - package-ecosystem: npm
     directory: /
     schedule:
