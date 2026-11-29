@@ -77,7 +77,7 @@
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-idle-timer-detection": "^1.0.1",
-    "react-native-qrcode-svg": "^6.3.27",
+    "react-native-qrcode-svg": "^6.3.56",
     "react-native-reanimated": "4.8.0",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
