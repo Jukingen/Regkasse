@@ -69,9 +69,11 @@ FinanzOnlineOutbox__Enabled=true
 
 Why each of these is needed:
 
-- `appsettings.Staging.example.json` has `FinanzOnline:Mode` = `Production`, which makes the submit fail with `RKS_MODE_RESOLVE_FAILED`. Override to `Test`.
-- It has **no** `EnableRealTestSubmission` or `EnableRealTestQuery` (both default to `false`), so TEST submissions fail with `TEST_REAL_SUBMISSION_DISABLED`.
-- Its `RksvSubmission` block has **no** `EndpointUrl` and **no** `ParticipantCredentialsConfigurationKey`. Staging is not Development, so the startup validator **refuses to start** without them. If the API will not boot, check these two first.
+- The current `appsettings.Staging.example.json` already sets these TEST values. A Staging host whose `appsettings.Staging.json` was copied from an **older** example still has the old values, which fail like this:
+  - `FinanzOnline:Mode` = `Production` makes the submit fail with `RKS_MODE_RESOLVE_FAILED`. Use `Test`.
+  - No `EnableRealTestSubmission` or `EnableRealTestQuery` (both default to `false`) means TEST submissions fail with `TEST_REAL_SUBMISSION_DISABLED`.
+  - No `RksvSubmission:EndpointUrl` or `ParticipantCredentialsConfigurationKey`: Staging is not Development, so the startup validator **refuses to start**. If the API will not boot, check these two first.
+- Only the credentials are left empty in the example. Fill the `Session:DefaultCredential` values from the secret store.
 - The base URLs for Session and rkdb are already in the example. Keep the rkdb URL identical in `Registrierkassen:BaseUrl` and `RksvSubmission:EndpointUrl`.
 - A Super Admin may have saved worker settings in FA; that overrides the file value of `FinanzOnlineOutbox:Enabled`. Check FA as well. On non-Production hosts FA can also toggle the real-TEST flags, but prefer config so the run is reproducible.
 

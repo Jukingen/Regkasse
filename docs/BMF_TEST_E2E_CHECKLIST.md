@@ -83,7 +83,7 @@ Use env nesting with `__` (see `backend/CONFIGURATION.md`). Secrets only via env
 
 Notes:
 
-- `appsettings.Staging.example.json` sets `FinanzOnline:Mode` to `Production` and does **not** contain `EnableRealTestSubmission` or `EnableRealTestQuery`. Override or add them.
+- The current `appsettings.Staging.example.json` sets `Mode=Test`, both real-TEST flags, and the `RksvSubmission` `EndpointUrl` and credentials key. A host whose `appsettings.Staging.json` was copied from an older example (`Mode=Production`, no flags) must be updated to match. The Docker image does not bake the Staging example; it is a template copied to the host.
 - On Staging and Production, startup **fails closed** if `RksvSubmission` is incomplete, not Real, disabled, or has outbound calls off. A startup failure here means fix the config, not bypass it.
 
 ### P5 startup and health
