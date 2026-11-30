@@ -12,7 +12,7 @@
  *   - Redis:ConnectionString              -> localhost:6379
  *   - FinanzOnline:Session:DefaultCredential -> obvious __FILL_*__ placeholders
  *   - Backup worker and schedule off (the example paths are Linux); Backup:RetentionPolicyMode=ReportOnly
- *     (the example sets ArtifactRetentionDays without it, which the options validator rejects)
+ *     (already in the current example; set again so older copies of the example also start)
  *   - FinanzOnlineOutbox:Enabled=false and FinanzOnlineRetryJob:Enabled=false, so nothing is sent to BMF
  *     until real credentials are in place
  *   - Logging: FinanzOnline.TransportStartup=Information (otherwise the startup snapshot line is hidden)
@@ -97,7 +97,7 @@ export function buildLocalStagingConfig(example, opts) {
     HerstellerId: `${PLACEHOLDER_PREFIX}HERSTELLER_ID__`,
   };
 
-  // The example sets ArtifactRetentionDays without RetentionPolicyMode; the options validator rejects
+  // Older copies of the example set ArtifactRetentionDays without RetentionPolicyMode; the options validator rejects
   // that pairing (mode defaults to Disabled), so the example alone does not boot. ReportOnly matches
   // appsettings.Production.example.json. Backup worker and schedule stay off locally.
   cfg.Backup = {

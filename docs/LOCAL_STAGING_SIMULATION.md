@@ -60,7 +60,7 @@ What the init script changes versus the example (everything else is kept, includ
 | `AllowedHosts`, `Cors:AllowedOrigins` | localhost | The example lists only the cloud hosts |
 | `Redis:ConnectionString` | `localhost:6379` | Docker container `regkasse-staging-redis` |
 | `FinanzOnline:Session:DefaultCredential` | `__FILL_*__` placeholders | Real TEST credentials are not available yet |
-| `Backup:*` | worker and schedule off, `RetentionPolicyMode=ReportOnly` | Linux paths in the example; see §6 |
+| `Backup:*` | worker and schedule off | The example uses Linux paths. `RetentionPolicyMode=ReportOnly` is already in the example; the script sets it again so older copies of the example also start |
 | `FinanzOnlineOutbox`, `FinanzOnlineRetryJob` | `Enabled=false` | Nothing is sent to BMF until credentials exist |
 | Logging | `FinanzOnline.TransportStartup=Information`, cache category `Warning` | See §3 |
 
@@ -116,7 +116,7 @@ A Staging start seeds the sentinel tenants, the roles and the default SuperAdmin
 
 | Finding | Status |
 |---------|--------|
-| `appsettings.Staging.example.json` sets `Backup:ArtifactRetentionDays` without `RetentionPolicyMode`; the options validator rejects it (`Backup:ArtifactRetentionDays must not be set when Backup:RetentionPolicyMode=Disabled`), so the **example alone does not start**. | Patched in the local file only (`ReportOnly`, as in the Production example). The committed example is not changed. |
+| `appsettings.Staging.example.json` set `Backup:ArtifactRetentionDays` without `RetentionPolicyMode`; the options validator rejected it (`Backup:ArtifactRetentionDays must not be set when Backup:RetentionPolicyMode=Disabled`), so the example alone did not start. | Fixed: the example now sets `RetentionPolicyMode` to `ReportOnly` (the value `appsettings.Production.example.json` uses). A test loads the example and runs the validator. |
 | The example's logging hides the `FinanzOnline startup snapshot:` line that the checklist and runbook ask Ops to read. | Fixed in the local file. The checklist and runbook still describe a line the example config does not show. |
 | The comment on `ShouldAddUserSecretsAfterDefaultHostConfig` says secrets are added "before environment variables". They are added after. | Not changed. |
 | A fresh database could not start the API: the `dev` and `platform` tenants were no longer created by migrations (§2). | Fixed by `SystemTenantBootstrapSeed`, which runs before the user seed. |
