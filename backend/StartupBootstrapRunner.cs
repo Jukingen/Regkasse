@@ -54,6 +54,11 @@ namespace KasseAPI_Final
             await VerifyCriticalCatalogSchemaAsync(context);
             await VerifyCriticalTseSchemaAsync(context);
 
+            // The default SuperAdmin is attached to the demo "dev" tenant and the demo categories use the "platform"
+            // sentinel, so both rows must exist before any user or demo seed. A fresh database has neither
+            // (the migrations that created them were squashed). Insert-only; never touches existing rows.
+            await SystemTenantBootstrapSeed.EnsureAsync(context, webEnv);
+
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
