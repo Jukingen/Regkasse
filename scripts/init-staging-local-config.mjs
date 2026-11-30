@@ -15,7 +15,8 @@
  *     (already in the current example; set again so older copies of the example also start)
  *   - FinanzOnlineOutbox:Enabled=false and FinanzOnlineRetryJob:Enabled=false, so nothing is sent to BMF
  *     until real credentials are in place
- *   - Logging: FinanzOnline.TransportStartup=Information (otherwise the startup snapshot line is hidden)
+ *   - Logging: FinanzOnline.TransportStartup=Information (already in the current example; set again so older
+ *     copies also show the startup snapshot line)
  *     and the Redis cache category back to Warning
  *
  * An existing appsettings.Staging.json is never overwritten silently: use --force to replace it, and the
@@ -108,7 +109,7 @@ export function buildLocalStagingConfig(example, opts) {
   };
 
   // The startup line "FinanzOnline startup snapshot:" is logged under the category FinanzOnline.TransportStartup.
-  // That name does not start with KasseAPI_Final, so the example's Default=Warning hides it. Enable it, and
+  // That name does not start with KasseAPI_Final, so Default=Warning hides it (older copies of the example). Enable it, and
   // drop the Redis cache Debug flood (the example keeps Debug for an observation window).
   cfg.Logging = {
     ...cfg.Logging,

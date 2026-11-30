@@ -62,7 +62,7 @@ What the init script changes versus the example (everything else is kept, includ
 | `FinanzOnline:Session:DefaultCredential` | `__FILL_*__` placeholders | Real TEST credentials are not available yet |
 | `Backup:*` | worker and schedule off | The example uses Linux paths. `RetentionPolicyMode=ReportOnly` is already in the example; the script sets it again so older copies of the example also start |
 | `FinanzOnlineOutbox`, `FinanzOnlineRetryJob` | `Enabled=false` | Nothing is sent to BMF until credentials exist |
-| Logging | `FinanzOnline.TransportStartup=Information`, cache category `Warning` | See §3 |
+| Logging | cache category `Warning` (the example keeps `Debug` for an observation window) | Quieter local output. `FinanzOnline.TransportStartup=Information` is already in the example; the script sets it again so older copies also show the snapshot line (§3) |
 
 ---
 
@@ -117,7 +117,7 @@ A Staging start seeds the sentinel tenants, the roles and the default SuperAdmin
 | Finding | Status |
 |---------|--------|
 | `appsettings.Staging.example.json` set `Backup:ArtifactRetentionDays` without `RetentionPolicyMode`; the options validator rejected it (`Backup:ArtifactRetentionDays must not be set when Backup:RetentionPolicyMode=Disabled`), so the example alone did not start. | Fixed: the example now sets `RetentionPolicyMode` to `ReportOnly` (the value `appsettings.Production.example.json` uses). A test loads the example and runs the validator. |
-| The example's logging hides the `FinanzOnline startup snapshot:` line that the checklist and runbook ask Ops to read. | Fixed in the local file. The checklist and runbook still describe a line the example config does not show. |
+| The example's logging hid the `FinanzOnline startup snapshot:` line that the checklist (P5) and runbook ask Ops to read (its logger category does not start with `KasseAPI_Final`, so `Default: Warning` applied). | Fixed: the example now lists `FinanzOnline.TransportStartup` at `Information`. A test runs the real startup diagnostic with the example's logging section and asserts the line is emitted. |
 | The comment on `ShouldAddUserSecretsAfterDefaultHostConfig` says secrets are added "before environment variables". They are added after. | Not changed. |
 | A fresh database could not start the API: the `dev` and `platform` tenants were no longer created by migrations (§2). | Fixed by `SystemTenantBootstrapSeed`, which runs before the user seed. |
 
