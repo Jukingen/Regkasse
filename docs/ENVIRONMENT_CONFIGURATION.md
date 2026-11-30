@@ -67,7 +67,7 @@ cp appsettings.Staging.example.json appsettings.Staging.json
 cp appsettings.Production.example.json appsettings.Production.json
 ```
 
-Load order (ASP.NET Core): base → environment overlay → user secrets (Development by default; Staging via `ApplicationHost`) → environment variables. Production does not load user secrets.
+Load order (ASP.NET Core): base → environment overlay → user secrets (Development only) → environment variables → command line. In **Staging**, `ApplicationHost` adds user secrets **after** all of these, so there they override environment variables and command-line arguments. Production does not load user secrets.
 
 ---
 

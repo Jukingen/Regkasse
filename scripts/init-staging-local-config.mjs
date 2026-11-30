@@ -12,10 +12,11 @@
  *   - Redis:ConnectionString              -> localhost:6379
  *   - FinanzOnline:Session:DefaultCredential -> obvious __FILL_*__ placeholders
  *   - Backup worker and schedule off (the example paths are Linux); Backup:RetentionPolicyMode=ReportOnly
- *     (the example sets ArtifactRetentionDays without it, which the options validator rejects)
+ *     (already in the current example; set again so older copies of the example also start)
  *   - FinanzOnlineOutbox:Enabled=false and FinanzOnlineRetryJob:Enabled=false, so nothing is sent to BMF
  *     until real credentials are in place
- *   - Logging: FinanzOnline.TransportStartup=Information (otherwise the startup snapshot line is hidden)
+ *   - Logging: FinanzOnline.TransportStartup=Information (already in the current example; set again so older
+ *     copies also show the startup snapshot line)
  *     and the Redis cache category back to Warning
  *
  * An existing appsettings.Staging.json is never overwritten silently: use --force to replace it, and the
@@ -97,7 +98,7 @@ export function buildLocalStagingConfig(example, opts) {
     HerstellerId: `${PLACEHOLDER_PREFIX}HERSTELLER_ID__`,
   };
 
-  // The example sets ArtifactRetentionDays without RetentionPolicyMode; the options validator rejects
+  // Older copies of the example set ArtifactRetentionDays without RetentionPolicyMode; the options validator rejects
   // that pairing (mode defaults to Disabled), so the example alone does not boot. ReportOnly matches
   // appsettings.Production.example.json. Backup worker and schedule stay off locally.
   cfg.Backup = {
@@ -108,7 +109,7 @@ export function buildLocalStagingConfig(example, opts) {
   };
 
   // The startup line "FinanzOnline startup snapshot:" is logged under the category FinanzOnline.TransportStartup.
-  // That name does not start with KasseAPI_Final, so the example's Default=Warning hides it. Enable it, and
+  // That name does not start with KasseAPI_Final, so Default=Warning hides it (older copies of the example). Enable it, and
   // drop the Redis cache Debug flood (the example keeps Debug for an observation window).
   cfg.Logging = {
     ...cfg.Logging,

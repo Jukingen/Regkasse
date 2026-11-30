@@ -46,7 +46,7 @@ cp appsettings.example.json appsettings.json
 cp appsettings.Staging.example.json appsettings.Staging.json
 ```
 
-Leave secret fields empty in the JSON. Overlay them with user secrets or environment variables. Load order: base → `appsettings.Staging.json` → user secrets (Staging only, optional) → environment variables. Production does not load user secrets (`ApplicationHost.ShouldAddUserSecretsAfterDefaultHostConfig`).
+Leave secret fields empty in the JSON. Overlay them with user secrets or environment variables. Load order in Staging: base → `appsettings.Staging.json` → environment variables → command line → user secrets (optional). User secrets come **last**, so on a machine that has a secrets file they override environment variables and command-line arguments; Development is the opposite (secrets before environment variables). Production does not load user secrets (`ApplicationHost.ShouldAddUserSecretsAfterDefaultHostConfig`).
 
 The staging example sets Austrian fiscal posture to the production lock with fiskaly **TEST** (`Tse:Environment` / `Fiskaly:Environment` = `Test`), `RKSV:ShowDemoLabel` = `true`, FinanzOnline simulation **false**, Redis `InstanceName` = `Regkasse_Staging`, backup roots under `/var/backups/regkasse-staging/`, and CORS / `AllowedHosts` for the hosts above.
 
