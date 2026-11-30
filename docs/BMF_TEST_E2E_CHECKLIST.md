@@ -55,7 +55,7 @@ Permission keys come from `RolePermissionMatrix`; confirm the executing user act
 
 | # | Check | Done |
 |---|-------|------|
-| **P1** | TEST webservice user issued by FinanzOnline: **tid** (Telematik-ID), **benid** (user id), **pin**, and the participant/manufacturer id. Stored in the secret store, not in git. | ☐ |
+| **P1** | TEST webservice user issued by FinanzOnline: **tid** (Telematik-ID), **benid** (user id) and **pin**, stored in the secret store, not in git. Plus the **software manufacturer's UID** (`HerstellerId`), supplied by Compliance; it is not issued with the webservice user ([`BMF_TEST_CREDENTIALS_REQUEST.md`](BMF_TEST_CREDENTIALS_REQUEST.md) §2). | ☐ |
 | **P2** | The TEST register and its SCU/certificate are **registered in FinanzOnline TEST**, with the correct AES key (Benutzerschlüssel). Register number and date noted. The signing certificate used by the app is the registered one. This repo does not automate the registration. | ☐ |
 | **P3** | A dedicated TEST register exists in the app with **no Startbeleg yet** (FA `/rksv/sonderbelege` shows none) and a ready SCU. | ☐ |
 | **P4** | Configuration applied (table below) and the API restarted. | ☐ |
@@ -70,7 +70,7 @@ Use env nesting with `__` (see `backend/CONFIGURATION.md`). Secrets only via env
 | `FinanzOnline:Mode` | **`Test`**. `Production` without cutover approval makes the submit fail with `RKS_MODE_RESOLVE_FAILED`. |
 | `FinanzOnline:Session:UseSimulation` | `false` |
 | `FinanzOnline:Session:BaseUrl` | Session endpoint, for example `https://finanzonline.bmf.gv.at/fonws/ws/session` (confirm against the BMF WSDL) |
-| `FinanzOnline:Session:DefaultCredential:TelematikId` / `Username` / `Password` / `HerstellerId` | tid / benid / pin / manufacturer id (secrets) |
+| `FinanzOnline:Session:DefaultCredential:TelematikId` / `Username` / `Password` / `HerstellerId` | tid / benid / pin from FinanzOnline (secrets); `HerstellerId` is the software manufacturer's UID from Compliance |
 | `FinanzOnline:Registrierkassen:UseSimulation` | `false` |
 | `FinanzOnline:Registrierkassen:EnableRealTestSubmission` | **`true`** (default is `false`; without it the submit fails with `TEST_REAL_SUBMISSION_DISABLED`) |
 | `FinanzOnline:Registrierkassen:BaseUrl` | rkdb endpoint, for example `https://finanzonline.bmf.gv.at/fonws/ws/rkdb`. TEST vs PROD is the `art_uebermittlung` flag (`T`/`P`), not a different URL ([`FINANZONLINE_SOAP_IMPLEMENTATION_PLAN.md`](FINANZONLINE_SOAP_IMPLEMENTATION_PLAN.md) §2; confirm against the WSDL). |
