@@ -297,8 +297,14 @@ internal static class ApplicationHost
     }
 
     /// <summary>
-    /// <see cref="WebApplication.CreateBuilder(string[])"/> already adds user secrets in Development
-    /// (before environment variables). Staging local runs must opt in; Production must not.
+    /// <see cref="WebApplication.CreateBuilder(string[])"/> already adds user secrets in Development, before
+    /// environment variables and command-line arguments (so those win there). Staging local runs must opt in;
+    /// Production must not.
+    /// <para>
+    /// Precedence caveat: in Staging the secrets are added AFTER <c>CreateBuilder</c> (see
+    /// <see cref="CreateWebApplication"/>), so they become the last configuration source and override appsettings,
+    /// environment variables and command-line arguments. That is the opposite of Development.
+    /// </para>
     /// </summary>
     internal static bool ShouldAddUserSecretsAfterDefaultHostConfig(IHostEnvironment environment)
     {
@@ -322,8 +328,13 @@ internal static class ApplicationHost
         else
         {
             builder = WebApplication.CreateBuilder(args);
-            // CreateBuilder loads user secrets only when Environment is Development.
+            // CreateBuilder loads user secrets only when Environment is Development, and there they come BEFORE
+            // environment variables and command-line arguments.
             // Local Staging (launchSettings) still needs ConnectionStrings / JWT from the same store.
+            // AddUserSecrets appends a new source at the END of the configuration, so in Staging a user secret
+            // overrides appsettings, environment variables AND command-line arguments (the opposite of
+            // Development). On a machine that has a secrets file, an environment variable therefore cannot
+            // redirect a Staging run, for example to another database.
             // Production keeps env-vars / vault; the secrets file is optional and absent on servers.
             if (ShouldAddUserSecretsAfterDefaultHostConfig(builder.Environment))
                 builder.Configuration.AddUserSecrets(typeof(ApplicationHost).Assembly, optional: true);

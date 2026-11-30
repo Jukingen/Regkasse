@@ -118,7 +118,7 @@ A Staging start seeds the sentinel tenants, the roles and the default SuperAdmin
 |---------|--------|
 | `appsettings.Staging.example.json` set `Backup:ArtifactRetentionDays` without `RetentionPolicyMode`; the options validator rejected it (`Backup:ArtifactRetentionDays must not be set when Backup:RetentionPolicyMode=Disabled`), so the example alone did not start. | Fixed: the example now sets `RetentionPolicyMode` to `ReportOnly` (the value `appsettings.Production.example.json` uses). A test loads the example and runs the validator. |
 | The example's logging hid the `FinanzOnline startup snapshot:` line that the checklist (P5) and runbook ask Ops to read (its logger category does not start with `KasseAPI_Final`, so `Default: Warning` applied). | Fixed: the example now lists `FinanzOnline.TransportStartup` at `Information`. A test runs the real startup diagnostic with the example's logging section and asserts the line is emitted. |
-| The comment on `ShouldAddUserSecretsAfterDefaultHostConfig` says secrets are added "before environment variables". They are added after. | Not changed. |
+| The comment on `ShouldAddUserSecretsAfterDefaultHostConfig` said secrets are added "before environment variables". In Staging they are added after. | The comments in `ApplicationHost.cs` and the load-order sentences in `STAGING_SETUP.md`, `ENVIRONMENT_CONFIGURATION.md` and `backend/CONFIGURATION.md` are corrected. The behavior is unchanged; changing it (so environment variables win) is a separate decision. |
 | A fresh database could not start the API: the `dev` and `platform` tenants were no longer created by migrations (§2). | Fixed by `SystemTenantBootstrapSeed`, which runs before the user seed. |
 
 ## 7. Cleanup
