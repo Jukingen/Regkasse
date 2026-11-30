@@ -23,10 +23,14 @@ The repository does **not** record a named person or team for this, so fill the 
 | Need | Contact (fill in) | Channel (fill in) |
 |------|-------------------|-------------------|
 | FinanzOnline account admin for the company (creates the webservice access) | | |
-| Compliance owner (decides TEST scope, signs off) | | |
+| Compliance owner (decides TEST scope, supplies the manufacturer UID for `HerstellerId`, signs off) | | |
 | Backend support on call during the run | | |
 
-What to ask for: a webservice user for the Registrierkassen webservice with **tid** (Telematik-ID), **benid** (user id), **pin**, plus the participant/manufacturer id (`HerstellerId`). Whether BMF issues a separate user for TEST or the same user is used with the TEST flag (`art_uebermittlung=T`) is **not settled in this repo**; confirm it with the FinanzOnline account admin or BMF. Reference documents (WSDL, BMF Webservice PDF, Handbuch Registrierkassen) are linked in [`FINANZONLINE_SOAP_IMPLEMENTATION_PLAN.md`](FINANZONLINE_SOAP_IMPLEMENTATION_PLAN.md) §2.
+What to ask for: a webservice user for the Registrierkassen webservice with **tid** (Telematik-ID), **benid** (user id) and **pin**. These three come from the FinanzOnline account admin.
+
+**`HerstellerId` is not part of that request.** It is the **software manufacturer's UID** (the code describes it as the "manufacturer / participant UID per session schema"). It is **supplied by Compliance**, who decide which legal entity is the manufacturer of this software; it is not issued with the webservice user. The SOAP session login fails with `SOAP_PARTICIPANT_IDS_NOT_CONFIGURED` without it. Confirm the exact field definition in the BMF Webservice PDF; this repository does not quote it. Details: [`BMF_TEST_CREDENTIALS_REQUEST.md`](BMF_TEST_CREDENTIALS_REQUEST.md) §2.
+
+Whether BMF issues a separate user for TEST or the same user is used with the TEST flag (`art_uebermittlung=T`) is **not settled in this repo**; confirm it with the FinanzOnline account admin or BMF. Reference documents (WSDL, BMF Webservice PDF, Handbuch Registrierkassen) are linked in [`FINANZONLINE_SOAP_IMPLEMENTATION_PLAN.md`](FINANZONLINE_SOAP_IMPLEMENTATION_PLAN.md) §2.
 
 Also needed before you start: the TEST register and its signing unit (SCU/certificate) are **registered in FinanzOnline TEST**, and the register number is noted.
 
@@ -50,7 +54,7 @@ FinanzOnline__Session__UseSimulation=false
 FinanzOnline__Session__DefaultCredential__TelematikId=<tid>        # secret store
 FinanzOnline__Session__DefaultCredential__Username=<benid>         # secret store
 FinanzOnline__Session__DefaultCredential__Password=<pin>           # secret store
-FinanzOnline__Session__DefaultCredential__HerstellerId=<id>        # secret store
+FinanzOnline__Session__DefaultCredential__HerstellerId=<uid>       # software manufacturer's UID, from Compliance
 
 FinanzOnline__Registrierkassen__UseSimulation=false
 FinanzOnline__Registrierkassen__EnableRealTestSubmission=true      # the "real TEST" switch
