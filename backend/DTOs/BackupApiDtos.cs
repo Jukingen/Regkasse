@@ -112,7 +112,7 @@ public sealed class BackupRunResponseDto
     public string? ConfigSnapshotJson { get; init; }
 
     /// <summary>
-    /// İngilizce: <see cref="CompletenessFlag"/> ve terminal <c>Succeeded</c> ilişkisi (adapter’a göre; restore kanıtı değil).
+    /// İngilizce: <c>CompletenessFlag</c> ve terminal <c>Succeeded</c> ilişkisi (adapter’a göre; restore kanıtı değil).
     /// </summary>
     public string ArtifactCompletenessPolicyNote { get; init; } = string.Empty;
 

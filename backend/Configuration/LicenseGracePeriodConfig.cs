@@ -1,7 +1,7 @@
 namespace KasseAPI_Final.Configuration;
 
 /// <summary>
-/// Mandant (tenant) license grace-period policy. Deployment licenses use <see cref="DeploymentLicenseValidator"/>.
+/// Mandant (tenant) license grace-period policy. Deployment licenses use <c>DeploymentLicenseValidator</c>.
 /// </summary>
 public static class LicenseGracePeriodConfig
 {

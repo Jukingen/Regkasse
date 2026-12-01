@@ -888,7 +888,7 @@ internal static class TenantPiiPurge
     }
 
     /// <summary>
-    /// PostgreSQL uses set-based <see cref="RelationalQueryableExtensions.ExecuteDeleteAsync{TSource}"/>
+    /// PostgreSQL uses set-based <c>RelationalQueryableExtensions.ExecuteDeleteAsync{TSource}</c>
     /// inside the caller transaction. The in-memory provider has no bulk delete, so tests remove rows
     /// through the change tracker and save in that same transaction.
     /// </summary>

@@ -396,7 +396,7 @@ public sealed class RksvComplianceReportService : IRksvComplianceReportService
         return value.Length <= max ? value : value[..max] + "…";
     }
 
-    /// <summary>Slim projection to avoid loading entire <see cref="Receipt"/> graph.</summary>
+    /// <summary>Slim projection to avoid loading entire <c>Receipt</c> graph.</summary>
     private sealed class ReceiptProjection
     {
         public Guid ReceiptId { get; set; }
@@ -409,7 +409,7 @@ public sealed class RksvComplianceReportService : IRksvComplianceReportService
         public string? QrCodePayload { get; set; }
     }
 
-    /// <summary>Slim projection over <see cref="PaymentDetails"/> for compliance fields only.</summary>
+    /// <summary>Slim projection over <c>PaymentDetails</c> for compliance fields only.</summary>
     private sealed class PaymentProjection
     {
         public Guid Id { get; set; }

@@ -20,7 +20,7 @@ public sealed class LicensePublicStatusDto
     /// <summary>Coarse deployment display: <c>Demo</c> (local dev bypass), <c>Trial</c>, or <c>Production</c>.</summary>
     public string Mode { get; init; } = "Production";
 
-    /// <summary>True when <see cref="IDevelopmentModeService.ShouldBypassLicense"/> supplied the current snapshot (Development host only).</summary>
+    /// <summary>True when <c>IDevelopmentModeService.ShouldBypassLicense</c> supplied the current snapshot (Development host only).</summary>
     public bool IsDevelopmentBypass { get; init; }
 
     /// <summary>Mandant access flag when <c>tenantId</c> query or tenant context is resolved; otherwise null.</summary>

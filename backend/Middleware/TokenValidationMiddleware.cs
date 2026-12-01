@@ -7,7 +7,7 @@ namespace KasseAPI_Final.Middleware;
 /// <summary>
 /// Rejects access tokens that were blacklisted on logout (immediate revoke).
 /// Runs before JWT authentication so revoked bearers never establish a principal.
-/// Complements DB session invalidation via <see cref="IRefreshTokenService"/>.
+/// Complements DB session invalidation via <c>IRefreshTokenService</c>.
 /// </summary>
 public sealed class TokenValidationMiddleware
 {

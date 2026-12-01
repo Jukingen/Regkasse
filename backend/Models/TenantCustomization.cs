@@ -5,7 +5,7 @@ namespace KasseAPI_Final.Models;
 
 /// <summary>
 /// Per-tenant branding / feature flags for generated website or customer app.
-/// One row per <see cref="CustomizationSurface"/> (website | app).
+/// One row per <c>CustomizationSurface</c> (website | app).
 /// </summary>
 [Table("tenant_customizations")]
 public class TenantCustomization : ITenantEntity

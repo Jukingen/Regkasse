@@ -23,7 +23,7 @@ public interface ITenantContextService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Pre-auth binding: request slug → <see cref="Tenancy.ICurrentTenantAccessor"/> (matches host/header dev switcher).
+    /// Pre-auth binding: request slug → <c>Tenancy.ICurrentTenantAccessor</c> (matches host/header dev switcher).
     /// Development may use <c>X-Tenant-Id</c> / <c>?tenant=</c>; Production uses host only.
     /// </summary>
     Task ApplyFromRequestAsync(

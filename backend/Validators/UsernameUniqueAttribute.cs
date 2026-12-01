@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Identity;
 namespace KasseAPI_Final.Validators;
 
 /// <summary>
-/// Ensures <see cref="ApplicationUser.NormalizedUserName"/> is not already used (case-insensitive).
+/// Ensures <c>ApplicationUser.NormalizedUserName</c> is not already used (case-insensitive).
 /// For PATCH username, exclude the route <c>id</c> user via <see cref="IHttpContextAccessor"/>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]

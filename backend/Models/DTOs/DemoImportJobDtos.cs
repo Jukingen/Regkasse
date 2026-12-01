@@ -19,7 +19,7 @@ public sealed record DemoImportCategoryProgressDto(
     int Processed = 0,
     int Imported = 0,
     int Skipped = 0,
-    /// <summary>Waiting | Processing | Completed</summary>
+    // State: Waiting | Processing | Completed
     string State = "Waiting");
 
 public sealed record DemoImportProgressDto(

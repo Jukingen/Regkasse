@@ -387,10 +387,7 @@ public sealed class CashRegisterManagementService : ICashRegisterManagementServi
         return dto;
     }
 
-    /// <summary>
-    /// Enforces <see cref="TenantLimitKeys.MaxActiveRegistersPerUser"/>. SuperAdmin may pass
-    /// <paramref name="force"/> to skip the cap. Assignment is 1:1 on <see cref="CashRegister.AssignedUserId"/>.
-    /// </summary>
+    /// <summary>Display name for a user id: full name, else user name, else the id itself.</summary>
     private async Task<string> ResolvePersonNameAsync(string userId, CancellationToken cancellationToken)
     {
         var user = await _db.Users
@@ -411,6 +408,10 @@ public sealed class CashRegisterManagementService : ICashRegisterManagementServi
         return userId;
     }
 
+    /// <summary>
+    /// Enforces <see cref="TenantLimitKeys.MaxActiveRegistersPerUser"/>. SuperAdmin may pass
+    /// <paramref name="force"/> to skip the cap. Assignment is 1:1 on <see cref="CashRegister.AssignedUserId"/>.
+    /// </summary>
     private async Task EnsureAssignmentWithinTenantLimitsAsync(
         CashRegister register,
         string targetUserId,

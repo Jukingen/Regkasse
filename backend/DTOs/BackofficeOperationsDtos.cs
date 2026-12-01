@@ -72,7 +72,7 @@ public class PrintRoutingDeviceOption
 }
 
 /// <summary>
-/// Internes Ergebnis von <see cref="IPaymentService.ConfirmReceiptReprintAsync"/> (Controller mappt auf HTTP + <see cref="ReceiptReprintResponse"/>).
+/// Internes Ergebnis von <c>IPaymentService.ConfirmReceiptReprintAsync</c> (Controller mappt auf HTTP + <see cref="ReceiptReprintResponse"/>).
 /// </summary>
 public sealed class ReceiptReprintOperationResult
 {

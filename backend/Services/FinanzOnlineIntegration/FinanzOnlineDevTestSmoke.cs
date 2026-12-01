@@ -1,7 +1,7 @@
 namespace KasseAPI_Final.Services.FinanzOnlineIntegration;
 
 /// <summary>
-/// Unit testlerdeki DEP benzeri örnek ile aynı: <see cref="FinanzOnlineRkdbBelegpruefungMappingTests"/> — gerçek fiş verisi değildir.
+/// Unit testlerdeki DEP benzeri örnek ile aynı: <c>FinanzOnlineRkdbBelegpruefungMappingTests</c> — gerçek fiş verisi değildir.
 /// </summary>
 public static class FinanzOnlineDevTestSmoke
 {

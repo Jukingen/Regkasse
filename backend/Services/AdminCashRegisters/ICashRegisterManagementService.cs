@@ -39,7 +39,7 @@ public interface ICashRegisterManagementService
 
     /// <summary>
     /// Creates a closed cash register row. <paramref name="request"/>.TenantId is honored only when
-    /// <paramref name="actorIsSuperAdmin"/> is true; otherwise the effective tenant from <see cref="Tenancy.ISettingsTenantResolver"/> is used.
+    /// <paramref name="actorIsSuperAdmin"/> is true; otherwise the effective tenant from <c>Tenancy.ISettingsTenantResolver</c> is used.
     /// </summary>
     Task<CashRegister> CreateAsync(
         CreateCashRegisterRequest request,

@@ -29,7 +29,7 @@ public sealed class ActivityNotificationOptions
     /// <summary>Minimum severity for email/webhook delivery (default: Warning).</summary>
     public string MinimumOutboundSeverity { get; set; } = "Warning";
 
-    /// <summary>Offline intents per register before <see cref="ActivityEventType.OfflineQueueGrowing"/>.</summary>
+    /// <summary>Offline intents per register before <c>ActivityEventType.OfflineQueueGrowing</c>.</summary>
     public int OfflineQueueAlertThreshold { get; set; } = 10;
 
     /// <summary>Background monitor interval in minutes.</summary>

@@ -749,7 +749,7 @@ public sealed class TenantUserService : ITenantUserService
     private static string BuildTenantPortalUrl(string slug) => $"https://{slug.Trim()}.regkasse.at";
 
     /// <summary>
-    /// Super-admin APIs pass explicit <paramref name="tenantId"/>; bypass <see cref="ITenantEntity"/> ambient filter.
+    /// Super-admin APIs pass an explicit <c>tenantId</c>; bypass <see cref="ITenantEntity"/> ambient filter.
     /// </summary>
     private IQueryable<UserTenantMembership> MembershipsUnfiltered() =>
         _db.UserTenantMemberships.IgnoreQueryFilters();

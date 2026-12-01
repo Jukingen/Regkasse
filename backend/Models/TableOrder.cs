@@ -18,9 +18,9 @@ namespace KasseAPI_Final.Models
         [Required]
         public int TableNumber { get; set; }
 
+        /// <summary>Authenticated user FK for this table order row (actor / owner).</summary>
         [Required]
         [MaxLength(450)]
-        /// <summary>Authenticated user FK for this table order row (actor / owner).</summary>
         public string UserId { get; set; } = string.Empty;
 
         /// <summary>Display-only waiter label copied from cart; authorization uses <see cref="UserId"/>.</summary>

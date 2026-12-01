@@ -255,11 +255,11 @@ public sealed record LicenseActivationResult(
     Guid? TenantId = null,
     string? TenantSlug = null,
     string? ApiBaseUrl = null,
-    /// <summary>Whole days remaining until <see cref="ValidUntil"/> (UTC); null when expiry unknown.</summary>
+    // DaysRemaining: whole days remaining until ValidUntil (UTC); null when expiry unknown.
     int? DaysRemaining = null,
-    /// <summary>Coarse lifecycle label for clients (e.g. <c>active</c>).</summary>
+    // Status: coarse lifecycle label for clients (e.g. "active").
     string? Status = null,
-    /// <summary>Stable machine code (e.g. <c>INVALID_LICENSE_FORMAT</c>, <c>LICENSE_ALREADY_ACTIVATED</c>).</summary>
+    // ErrorCode: stable machine code (e.g. INVALID_LICENSE_FORMAT, LICENSE_ALREADY_ACTIVATED).
     string? ErrorCode = null);
 
 /// <summary>Optional HTTP client metadata stored on each activation audit row.</summary>

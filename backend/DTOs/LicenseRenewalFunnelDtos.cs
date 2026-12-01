@@ -10,7 +10,7 @@ public sealed record LicenseRenewalFunnelDto(
     int PageViewed,
     int Renewed,
     int Activated,
-    /// <summary>Activated / Total * 100 (0 when Total is 0).</summary>
+    // ConversionRate: Activated / Total * 100 (0 when Total is 0).
     double ConversionRate,
     DateTime FromUtc,
     DateTime ToUtc);

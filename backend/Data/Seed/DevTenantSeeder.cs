@@ -548,7 +548,7 @@ public static class DevTenantSeeder
 
     /// <summary>
     /// Demo cashiers used by POS (manual login and <c>frontend/e2e/fixtures/test-users.json</c>).
-    /// <see cref="IsPrimary"/> receives the tenant's default register in <see cref="AssignDemoCashRegistersAsync"/>.
+    /// <c>IsPrimary</c> receives the tenant's default register in <see cref="AssignDemoCashRegistersAsync"/>.
     /// </summary>
     public static readonly DemoCashierStaffSpec[] DemoCashierStaff =
     [
