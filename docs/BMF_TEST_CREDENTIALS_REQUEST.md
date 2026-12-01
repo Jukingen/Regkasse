@@ -4,6 +4,8 @@
 
 **Purpose:** The BMF TEST end-to-end run ([`BMF_TEST_E2E_CHECKLIST.md`](BMF_TEST_E2E_CHECKLIST.md), quick path in [`BMF_TEST_RUNBOOK.md`](BMF_TEST_RUNBOOK.md)) cannot start until FinanzOnline webservice credentials exist. This page says who to ask, what to ask for, how to record the contacts, and how long to plan for. It covers checklist item **P1**. P2 (registering the test register and its signing unit in FinanzOnline) is a separate step.
 
+**Form:** [`BMF_TEST_CREDENTIALS_FORM.md`](BMF_TEST_CREDENTIALS_FORM.md) is a blank template to copy **outside** the repository and fill in there.
+
 **Status today:** `FinanzOnline:Session:DefaultCredential` holds only `__FILL_*__` placeholders, and all three contact rows in the runbook are empty. No BMF call can be made.
 
 **Last updated:** 2026-11-30
