@@ -37,7 +37,7 @@ public interface IRksvSpecialReceiptService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// RKSV Schlussbeleg: one per cash register; sets register to <c>RegisterStatus.Decommissioned</c> atomically with the signed zero receipt.
+    /// RKSV Schlussbeleg: one per cash register; sets register to <see cref="RegisterStatus.Decommissioned"/> atomically with the signed zero receipt.
     /// </summary>
     Task<CreateSchlussbelegResponse> CreateSchlussbelegAsync(
         CreateSchlussbelegRequest request,
