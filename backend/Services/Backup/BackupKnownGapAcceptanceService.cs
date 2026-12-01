@@ -1,4 +1,5 @@
 using System.Text.Json;
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
@@ -149,7 +150,7 @@ public sealed class BackupKnownGapAcceptanceService : IBackupKnownGapAcceptanceS
             action: "BACKUP_KNOWN_GAPS_ACCEPTED",
             entityType: "TenantSetting",
             userId: actor,
-            userRole: "SuperAdmin",
+            userRole: Roles.SuperAdmin,
             description: "Operator acknowledged Backup/DR known gaps. This does not disable the checks and does not pass the compliance gate.",
             actionType: AuditEventType.BackupKnownGapsAccepted,
             entityId: row.Id,

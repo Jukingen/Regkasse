@@ -1,3 +1,4 @@
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services;
@@ -1157,7 +1158,7 @@ public sealed class LodgingService : ILodgingService
                 action: action,
                 entityType: entityType,
                 userId: string.IsNullOrWhiteSpace(actorUserId) ? "system" : actorUserId,
-                userRole: string.IsNullOrWhiteSpace(actorRole) ? "Cashier" : actorRole,
+                userRole: string.IsNullOrWhiteSpace(actorRole) ? Roles.Cashier : actorRole,
                 description: description,
                 status: AuditLogStatus.Success,
                 correlationIdOverride: Guid.NewGuid().ToString("N"),

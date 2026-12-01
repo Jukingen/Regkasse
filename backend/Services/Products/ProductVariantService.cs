@@ -1,3 +1,4 @@
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
@@ -247,7 +248,7 @@ public sealed class ProductVariantService : IProductVariantService
                 action: "PRODUCT_VARIANT_STOCK_ADJUSTED",
                 entityType: "ProductVariant",
                 userId: Actor(actorUserId),
-                userRole: "Manager",
+                userRole: Roles.Manager,
                 description: "PRODUCT_VARIANT_STOCK_ADJUSTED",
                 actionType: AuditEventType.ProductVariantStockAdjusted,
                 entityId: row.Id,
@@ -371,7 +372,7 @@ public sealed class ProductVariantService : IProductVariantService
                 action: "PRODUCT_VARIANT_CHANGED",
                 entityType: "ProductVariant",
                 userId: Actor(actorUserId),
-                userRole: "Manager",
+                userRole: Roles.Manager,
                 description: "PRODUCT_VARIANT_CHANGED",
                 actionType: AuditEventType.ProductVariantChanged,
                 entityId: variantId,

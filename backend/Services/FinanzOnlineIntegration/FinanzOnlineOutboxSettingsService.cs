@@ -1,3 +1,4 @@
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
@@ -251,7 +252,7 @@ public sealed class FinanzOnlineOutboxSettingsService : IFinanzOnlineOutboxSetti
             action: "FINANZONLINE_OUTBOX_SETTINGS_SET",
             entityType: "TenantSetting",
             userId: string.IsNullOrWhiteSpace(actorUserId) ? "system" : actorUserId,
-            userRole: "SuperAdmin",
+            userRole: Roles.SuperAdmin,
             description: $"FinanzOnline outbox worker settings updated (Enabled {oldEffective.Enabled}->{newEffective.Enabled})",
             status: AuditLogStatus.Success,
             actionType: AuditEventType.FinanzOnlineOutboxSettingsChanged,

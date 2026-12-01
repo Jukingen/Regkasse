@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Middleware;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services;
@@ -128,7 +129,7 @@ internal static class QrRechnungAudit
                     action: action,
                     entityType: "Invoice",
                     userId: string.IsNullOrWhiteSpace(actorUserId) ? "system" : actorUserId,
-                    userRole: string.IsNullOrWhiteSpace(actorUserId) ? "system" : "Cashier",
+                    userRole: string.IsNullOrWhiteSpace(actorUserId) ? "system" : Roles.Cashier,
                     description: description,
                     correlationIdOverride: correlationId,
                     actionType: auditType,
