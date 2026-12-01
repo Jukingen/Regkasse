@@ -97,6 +97,7 @@ public class FiscalExportController : ControllerBase
     /// <param name="exportProfile">operational_preview (default) | accounting_report | legal_compliance_export | diagnostic_package</param>
     /// <param name="format">json (default) | jsonDownload | pdf</param>
     /// <param name="lang">Disclaimer language for CSV, PDF, and embedded notices: de (default) | en</param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     [HttpGet]
     [RequireDisclaimerAcknowledgment]
     [ProducesResponseType(typeof(FiscalExportDisclaimerRequiredResponseDto), StatusCodes.Status400BadRequest)]

@@ -10,6 +10,7 @@ public interface INtpSynchronizationCoordinator
     /// <param name="ignoreDisabled">
     /// When true, runs sampling even if <see cref="NtpSettings.Enabled"/> is false (manual admin sync).
     /// </param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     Task<NtpSyncCycleResult> RunSynchronizationCycleAsync(
         NtpSettings settings,
         bool ignoreDisabled,

@@ -156,6 +156,7 @@ namespace KasseAPI_Final.Controllers
         /// Ürün listesi (gelişmiş filtreleme, sayfalama). GET api/admin/products
         /// </summary>
         /// <param name="isActive">Legacy optional: omit or "true" = active only (default); "false" = inactive only; "all" = both.</param>
+        /// <param name="cancellationToken">Token to cancel the operation.</param>
         [HttpGet]
         [ProducesResponseType(typeof(ProductListResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
