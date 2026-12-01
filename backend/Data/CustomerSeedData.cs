@@ -1,6 +1,5 @@
 using KasseAPI_Final.Constants;
 using KasseAPI_Final.Models;
-using KasseAPI_Final.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace KasseAPI_Final.Data

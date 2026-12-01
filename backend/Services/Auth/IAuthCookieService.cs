@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 
 namespace KasseAPI_Final.Services.Auth;
 

@@ -2,7 +2,6 @@ using System.Text.Json;
 using KasseAPI_Final.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace KasseAPI_Final.Services.FinanzOnlineIntegration;
 

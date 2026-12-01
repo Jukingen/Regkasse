@@ -4,7 +4,6 @@ using KasseAPI_Final.Services;
 using KasseAPI_Final.Tse.Fiskaly;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using System.Security.Claims;
 
 namespace KasseAPI_Final.Controllers;

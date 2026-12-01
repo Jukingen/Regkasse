@@ -5,7 +5,6 @@ using KasseAPI_Final.Models;
 using KasseAPI_Final.Models.Reports;
 using KasseAPI_Final.Security;
 using KasseAPI_Final.Services;
-using KasseAPI_Final.Services.Reports;
 using KasseAPI_Final.Tenancy;
 using KasseAPI_Final.Time;
 using Microsoft.AspNetCore.Authorization;

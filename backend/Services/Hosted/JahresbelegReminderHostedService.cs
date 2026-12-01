@@ -1,4 +1,3 @@
-using KasseAPI_Final.Configuration;
 
 namespace KasseAPI_Final.Services.Hosted;
 

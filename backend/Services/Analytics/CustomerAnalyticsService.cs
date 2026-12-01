@@ -1,6 +1,5 @@
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
-using KasseAPI_Final.Models.Constants;
 using KasseAPI_Final.Models.Enums;
 using KasseAPI_Final.Services.Caching;
 using Microsoft.EntityFrameworkCore;

@@ -1,4 +1,3 @@
-using KasseAPI_Final.Services.Caching;
 
 namespace KasseAPI_Final.Services.Billing;
 

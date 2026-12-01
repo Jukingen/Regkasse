@@ -3,7 +3,6 @@ using System.Text;
 using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Middleware;
 using KasseAPI_Final.Models;
-using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.Activity;
 
 namespace KasseAPI_Final.Services.Countries.QrRechnung;

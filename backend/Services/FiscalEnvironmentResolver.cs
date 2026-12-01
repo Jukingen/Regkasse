@@ -1,7 +1,6 @@
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Rksv;
 using KasseAPI_Final.Services.Rksv;
-using Microsoft.Extensions.Configuration;
 
 namespace KasseAPI_Final.Services;
 

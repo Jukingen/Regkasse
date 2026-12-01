@@ -1,4 +1,3 @@
-using Sentry;
 using Sentry.AspNetCore;
 using Sentry.Extensibility;
 

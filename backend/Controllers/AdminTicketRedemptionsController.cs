@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services.Tickets;

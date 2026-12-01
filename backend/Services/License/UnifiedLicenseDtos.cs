@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using KasseAPI_Final.Models;
-using KasseAPI_Final.Services;
 
 namespace KasseAPI_Final.Services.License;
 

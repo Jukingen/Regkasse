@@ -11,7 +11,6 @@ using KasseAPI_Final.Services.Activity;
 using KasseAPI_Final.Services.Billing;
 using KasseAPI_Final.Services.License;
 using KasseAPI_Final.Services.Tenancy;
-using KasseAPI_Final.Tenancy;
 using TenantLicenseStatus = KasseAPI_Final.Services.Tenancy.TenantLicenseStatus;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
