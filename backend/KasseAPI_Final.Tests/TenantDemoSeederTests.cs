@@ -37,9 +37,10 @@ public sealed class TenantDemoSeederTests
 
         var seeder = new TenantDemoSeeder(db);
         var first = await seeder.SeedAsync(tenantId);
+        var expectedCustomers = 2 + DemoTenantRichCustomerCatalog.Customers.Count;
 
         Assert.Equal(4, first.ProductsAdded);
-        Assert.Equal(2, first.CustomersAdded);
+        Assert.Equal(expectedCustomers, first.CustomersAdded);
         Assert.NotNull(first.CashRegisterId);
         Assert.Null(first.FailedProfile);
         Assert.Equal(VerticalProfileIds.Gastronomy, await seeder.ResolveVerticalProfileIdAsync(tenantId));
@@ -61,7 +62,21 @@ public sealed class TenantDemoSeederTests
         Assert.Contains("Wiener Schnitzel", productNames);
         Assert.DoesNotContain("Ordination", productNames);
         Assert.DoesNotContain("Impfung", productNames);
-        Assert.Equal(2, await db.Customers.IgnoreQueryFilters().CountAsync(row => row.TenantId == tenantId && row.IsActive));
+        Assert.Equal(
+            expectedCustomers,
+            await db.Customers.IgnoreQueryFilters().CountAsync(row => row.TenantId == tenantId && row.IsActive));
+        var customerNumbers = await db.Customers.IgnoreQueryFilters()
+            .Where(row => row.TenantId == tenantId)
+            .Select(row => row.CustomerNumber)
+            .ToListAsync();
+        Assert.Contains(DemoTenantRichCustomerCatalog.CustomerNumber(1), customerNumbers);
+        var rich = await db.Customers.IgnoreQueryFilters()
+            .SingleAsync(row =>
+                row.TenantId == tenantId
+                && row.CustomerNumber == DemoTenantRichCustomerCatalog.CustomerNumber(1));
+        Assert.Equal("anna.berger@example.at", rich.Email);
+        Assert.False(string.IsNullOrWhiteSpace(rich.Phone));
+        Assert.False(string.IsNullOrWhiteSpace(rich.Address));
 
         await DemoVerticalSeedAssertions.AssertProfileAsync(db, tenantId, VerticalProfileIds.Gastronomy);
 
@@ -80,7 +95,7 @@ public sealed class TenantDemoSeederTests
         Assert.Equal(0, second.CustomersAdded);
         Assert.Equal(register.Id, second.CashRegisterId);
         Assert.Equal(first.ProductsAdded, await db.Products.IgnoreQueryFilters().CountAsync(row => row.TenantId == tenantId));
-        Assert.Equal(first.CustomersAdded, await db.Customers.IgnoreQueryFilters().CountAsync(row => row.TenantId == tenantId));
+        Assert.Equal(expectedCustomers, await db.Customers.IgnoreQueryFilters().CountAsync(row => row.TenantId == tenantId));
         Assert.Equal(1, await db.CashRegisters.IgnoreQueryFilters().CountAsync(row => row.TenantId == tenantId));
         Assert.Null(second.FailedProfile);
         await DemoVerticalSeedAssertions.AssertProfileAsync(db, tenantId, VerticalProfileIds.Gastronomy);
@@ -167,6 +182,7 @@ public sealed class TenantDemoSeederTests
         await seeder.SeedAsync(tenantId);
         var productsBefore = await db.Products.IgnoreQueryFilters().CountAsync(row => row.TenantId == tenantId);
         var customersBefore = await db.Customers.IgnoreQueryFilters().CountAsync(row => row.TenantId == tenantId);
+        Assert.Equal(2 + DemoTenantRichCustomerCatalog.Customers.Count, customersBefore);
 
         var again = await TenantDemoSeeder.SeedTenantAsync(db, tenantId);
 
