@@ -110,7 +110,7 @@ public sealed class AdminPeppolParticipantsController : ControllerBase
             action: "PEPPOL_PARTICIPANT_REGISTERED",
             entityType: "PeppolParticipant",
             userId: userId,
-            userRole: "SuperAdmin",
+            userRole: Roles.SuperAdmin,
             description: "Peppol participant registered",
             actionType: AuditEventType.PeppolParticipantRegistered,
             entityId: row.Id,

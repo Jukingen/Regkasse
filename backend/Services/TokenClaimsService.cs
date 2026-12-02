@@ -15,7 +15,7 @@ namespace KasseAPI_Final.Services;
 /// </summary>
 public sealed class TokenClaimsService : ITokenClaimsService
 {
-    /// <summary>Compact JWT claim for Identity <see cref="ApplicationUser.SecurityStamp"/> (force-logout invalidation).</summary>
+    /// <summary>Compact JWT claim for Identity <c>ApplicationUser.SecurityStamp</c> (force-logout invalidation).</summary>
     public const string SecurityStampClaimType = "sst";
 
     private readonly IEffectivePermissionResolver _effectivePermissionResolver;

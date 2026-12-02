@@ -1,8 +1,8 @@
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Configuration;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services.Activity;
-using KasseAPI_Final.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -261,7 +261,7 @@ public sealed class PeppolAckPollingService : BackgroundService
                 action: "EINVOICE_ACK_RECEIVED",
                 entityType: "EinvoiceSubmission",
                 userId: "system",
-                userRole: "SuperAdmin",
+                userRole: Roles.SuperAdmin,
                 description: "Canary e-invoice acknowledged",
                 actionType: AuditEventType.EinvoiceAckReceived,
                 entityId: row.Id,
@@ -296,7 +296,7 @@ public sealed class PeppolAckPollingService : BackgroundService
                 action: "EINVOICE_SUBMISSION_RETRY",
                 entityType: "EinvoiceSubmission",
                 userId: "system",
-                userRole: "SuperAdmin",
+                userRole: Roles.SuperAdmin,
                 description: "Canary e-invoice status retry scheduled",
                 actionType: AuditEventType.EinvoiceSubmissionRetry,
                 entityId: row.Id,

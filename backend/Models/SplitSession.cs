@@ -9,7 +9,7 @@ namespace KasseAPI_Final.Models;
 [Table("split_sessions")]
 public class SplitSession : BaseEntity, ITenantEntity
 {
-    /// <summary>FK to <see cref="Cart.Id"/> (uuid row id; operational cart key remains <see cref="Cart.CartId"/> string).</summary>
+    /// <summary>FK to <c>Cart.Id</c> (uuid row id; operational cart key remains <see cref="Cart.CartId"/> string).</summary>
     [Required]
     [Column("original_cart_id")]
     public Guid OriginalCartId { get; set; }

@@ -10,7 +10,7 @@ namespace KasseAPI_Final.Services;
 public static class CashRegisterDatabaseLock
 {
     /// <summary>
-    /// Blocks until the row lock is acquired. Must be called after <see cref="DatabaseFacade.BeginTransactionAsync"/> on the same <see cref="AppDbContext"/>.
+    /// Blocks until the row lock is acquired. Must be called after <c>DatabaseFacade.BeginTransactionAsync</c> on the same <see cref="AppDbContext"/>.
     /// </summary>
     public static async Task AcquireRegisterRowExclusiveLockAsync(
         AppDbContext context,

@@ -1,7 +1,7 @@
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Tenancy;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace KasseAPI_Final.Services.Kitchen;
@@ -465,7 +465,7 @@ public sealed class KitchenOrderService : IKitchenOrderService
                     action: action,
                     entityType: nameof(KitchenOrder),
                     userId: actorUserId ?? "system",
-                    userRole: actorRole ?? "Cashier",
+                    userRole: actorRole ?? Roles.Cashier,
                     description: action,
                     status: AuditLogStatus.Success,
                     correlationIdOverride: Guid.NewGuid().ToString("N"),

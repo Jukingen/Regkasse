@@ -1,12 +1,11 @@
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Configuration;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
-using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.Activity;
 using KasseAPI_Final.Services.FeatureFlags;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace KasseAPI_Final.Services.Countries.EInvoicing;
@@ -441,7 +440,7 @@ public sealed class PeppolSubmissionService : IPeppolSubmissionService
                 action: action,
                 entityType: "PeppolSubmission",
                 userId: "system",
-                userRole: "SuperAdmin",
+                userRole: Roles.SuperAdmin,
                 description: detail,
                 actionType: type,
                 tenantId: tenantId).ConfigureAwait(false);

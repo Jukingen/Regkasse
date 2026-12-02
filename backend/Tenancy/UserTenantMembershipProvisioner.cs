@@ -1,7 +1,6 @@
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace KasseAPI_Final.Tenancy;
@@ -124,7 +123,7 @@ public sealed class UserTenantMembershipProvisioner : IUserTenantMembershipProvi
         return devId.Value;
     }
 
-    /// <summary>Membership rows are keyed by explicit <paramref name="tenantId"/>; ignore ambient tenant filter.</summary>
+    /// <summary>Membership rows are keyed by an explicit <c>tenantId</c>; ignore ambient tenant filter.</summary>
     private IQueryable<UserTenantMembership> MembershipsUnfiltered() =>
         _db.UserTenantMemberships.IgnoreQueryFilters();
 }

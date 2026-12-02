@@ -1,5 +1,4 @@
 using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using KasseAPI_Final.Auth;
@@ -29,8 +28,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace KasseAPI_Final.Controllers
 {
-    [Route("api/[controller]")]
-    [ApiController]
     /// <summary>
     /// Auth endpoints. Effective permissions for JSON responses (login user payload, GET /me) use
     /// <see cref="IRolePermissionResolver"/> (system roles → RolePermissionMatrix; custom roles → AspNetRoleClaims).
@@ -38,6 +35,8 @@ namespace KasseAPI_Final.Controllers
     /// Tenant fields on login come from <see cref="ILoginTenantResolver"/> (membership, else <c>dev</c>/platform fallback).
     /// GET /me uses <see cref="IAuthTenantSnapshotProvider"/> (JWT <c>tenant_id</c> when valid, else default).
     /// </summary>
+    [Route("api/[controller]")]
+    [ApiController]
     public class AuthController : ControllerBase
     {
         private readonly AppDbContext _context;

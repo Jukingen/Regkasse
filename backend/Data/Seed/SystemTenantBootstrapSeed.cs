@@ -1,5 +1,4 @@
 using KasseAPI_Final.Models;
-using KasseAPI_Final.Models.Constants;
 using KasseAPI_Final.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using TenantSlugs = KasseAPI_Final.Constants.TenantSlugs;

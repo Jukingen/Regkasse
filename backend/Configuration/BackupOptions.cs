@@ -20,7 +20,7 @@ public sealed class BackupOptions
 
     /// <summary>
     /// When true, worker opens a non-pooled PostgreSQL connection and takes <c>pg_try_advisory_lock</c> before dequeuing.
-    /// Prevents two API instances from marking the same <see cref="BackupRunStatus.Queued"/> row as Running concurrently.
+    /// Prevents two API instances from marking the same <c>BackupRunStatus.Queued</c> row as Running concurrently.
     /// </summary>
     public bool OrchestratorDistributedLockEnabled { get; set; } = true;
 

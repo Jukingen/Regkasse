@@ -15,6 +15,7 @@ public interface IBackupManualTriggerService
     /// <param name="incrementalSinceUtc">
     /// When set (Tenant strategy only), marks the run as an incremental package watermark for the worker exporter.
     /// </param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     Task<BackupManualTriggerOutcome> RequestManualBackupAsync(
         string? requestedByUserId,
         string requestedByRole,

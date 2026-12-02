@@ -45,6 +45,7 @@ public class OfflineIntentCoverageController : ControllerBase
     /// <param name="fromUtc">Inclusive start (UTC). Default: 24h ago.</param>
     /// <param name="toUtc">Inclusive end (UTC). Default: now.</param>
     /// <param name="cashRegisterId">Optional: restrict to one cash register.</param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     [HttpGet]
     [HasPermission(AppPermissions.ReportExport)]
     public async Task<ActionResult<OfflineIntentCoverageResponse>> GetCoverage(
@@ -167,6 +168,7 @@ public class OfflineIntentCoverageController : ControllerBase
     /// <param name="toUtc">Inclusive end (UTC). Default: now.</param>
     /// <param name="limit">Max number of registers to return. Default 10.</param>
     /// <param name="cashRegisterId">Optional: restrict top-risk ranking to one cash register.</param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     [HttpGet("top-risk")]
     [HasPermission(AppPermissions.ReportExport)]
     public async Task<ActionResult<OfflineIntentCoverageTopRiskResponse>> GetTopRisk(

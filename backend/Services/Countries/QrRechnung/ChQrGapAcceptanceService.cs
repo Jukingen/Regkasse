@@ -1,4 +1,5 @@
 using System.Text.Json;
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services.Activity;
@@ -136,7 +137,7 @@ public sealed class ChQrGapAcceptanceService : IChQrGapAcceptanceService
             action: "CH_QR_KNOWN_GAPS_ACCEPTED",
             entityType: "TenantSetting",
             userId: actor,
-            userRole: "SuperAdmin",
+            userRole: Roles.SuperAdmin,
             description: "Operator acknowledged open CH QR print gaps. This is not a compliance claim.",
             actionType: AuditEventType.ChQrKnownGapsAccepted,
             entityId: row.Id,

@@ -44,7 +44,7 @@ public interface ITrialService
 {
     /// <summary>
     /// Applies managed trial columns + syncs <see cref="Tenant.LicenseValidUntilUtc"/>.
-    /// Caller persists the tenant (or this method saves when <paramref name="saveChanges"/> is true).
+    /// Does not save; the caller persists the tenant.
     /// </summary>
     void ApplyTrialGrant(Tenant tenant, int durationDays, DateTime nowUtc);
 

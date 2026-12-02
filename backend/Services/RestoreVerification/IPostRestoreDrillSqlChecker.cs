@@ -10,11 +10,11 @@ public interface IPostRestoreDrillSqlChecker
         CancellationToken cancellationToken = default);
 }
 
-/// <param name="Passed">Executed true ve <see cref="PostRestoreDrillSqlChecker.ComputeL4LayerPass"/> (RequiredForL4 satırları) geçti.</param>
 public sealed class PostRestoreDrillSqlOutcome
 {
     public bool Executed { get; init; }
 
+    /// <summary>Executed true ve <see cref="PostRestoreDrillSqlChecker.ComputeL4LayerPass"/> (RequiredForL4 satırları) geçti.</summary>
     public bool Passed { get; init; }
 
     public string? ErrorDetail { get; init; }

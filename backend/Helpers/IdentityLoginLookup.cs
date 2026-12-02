@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace KasseAPI_Final.Helpers;
 
 /// <summary>
-/// Case-insensitive login and username uniqueness using <see cref="ApplicationUser.NormalizedUserName"/>.
+/// Case-insensitive login and username uniqueness using <c>ApplicationUser.NormalizedUserName</c>.
 /// </summary>
 public static class IdentityLoginLookup
 {

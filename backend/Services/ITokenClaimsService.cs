@@ -13,6 +13,7 @@ public interface ITokenClaimsService
     /// <param name="tenantId">Optional; when set, adds tenant_id claim for scope checks.</param>
     /// <param name="branchId">Optional; when set, adds branch_id claim for branch scope checks.</param>
     /// <param name="appContext">Optional; when set, adds app_context claim ("pos" | "admin").</param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     Task<IReadOnlyList<Claim>> BuildClaimsAsync(
         ApplicationUser user,
         IList<string> roles,

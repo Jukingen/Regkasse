@@ -14,7 +14,7 @@ public sealed record BackupExecutionContext(
     DateTime? ArtifactFileNameTimestampUtc = null,
     BackupStrategyKind Strategy = BackupStrategyKind.System,
     Guid? TenantId = null,
-    /// <summary>When set, TenantLogical adapter exports only rows changed since this UTC watermark.</summary>
+    // IncrementalSinceUtc: when set, TenantLogical adapter exports only rows changed since this UTC watermark.
     DateTime? IncrementalSinceUtc = null);
 
 /// <summary>
@@ -29,7 +29,7 @@ public sealed class BackupArtifactDescriptor
     public string? MetadataJson { get; init; }
 
     /// <summary>
-    /// When true and <see cref="BackupOptions.VerifyLogicalDumpFileOnDisk"/> is true, verifier recomputes SHA-256 from the file (artifact integrity, not restore proof).
+    /// When true and <c>BackupOptions.VerifyLogicalDumpFileOnDisk</c> is true, verifier recomputes SHA-256 from the file (artifact integrity, not restore proof).
     /// </summary>
     public bool RequireOnDiskHashVerification { get; init; }
 }

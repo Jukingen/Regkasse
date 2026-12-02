@@ -1,8 +1,6 @@
 using System.Globalization;
-using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.Activity;
 using KasseAPI_Final.Services.FeatureFlags;
-using KasseAPI_Final.Services.Countries;
 
 namespace KasseAPI_Final.Services.Countries.QrRechnung;
 

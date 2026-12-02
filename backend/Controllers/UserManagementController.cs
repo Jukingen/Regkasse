@@ -8,7 +8,6 @@ using KasseAPI_Final.Helpers;
 using KasseAPI_Final.Localization;
 using KasseAPI_Final.Middleware;
 using KasseAPI_Final.Models;
-using KasseAPI_Final.Models.Constants;
 using KasseAPI_Final.Models.DTOs;
 using KasseAPI_Final.Security;
 using KasseAPI_Final.Services;

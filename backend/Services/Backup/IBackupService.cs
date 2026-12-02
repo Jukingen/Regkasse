@@ -24,7 +24,7 @@ public interface IBackupService
 
     /// <summary>
     /// List backup runs with role-aware filtering.
-    /// Super Admin: all runs. Mandanten-Admin: only <see cref="BackupStrategyKind.Tenant"/> for <paramref name="tenantId"/>.
+    /// Super Admin: all runs. Mandanten-Admin: only <c>BackupStrategyKind.Tenant</c> for <paramref name="tenantId"/>.
     /// </summary>
     Task<BackupListResult> ListBackupsAsync(
         Guid? tenantId,

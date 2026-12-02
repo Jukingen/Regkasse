@@ -1,7 +1,7 @@
 using System.Text.Json;
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
-using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.VerticalProfiles;
 using Microsoft.EntityFrameworkCore;
 
@@ -122,7 +122,7 @@ public sealed class MinibarAutoChargeExtension : ITenantFeatureExtension
                     action: "FOLIO_CHARGED",
                     entityType: "GuestFolio",
                     userId: "system",
-                    userRole: "Cashier",
+                    userRole: Roles.Cashier,
                     description: $"Folio charge {amount:0.00} ({row.Description}). No payment row and no TSE receipt.",
                     status: AuditLogStatus.Success,
                     correlationIdOverride: Guid.NewGuid().ToString("N"),

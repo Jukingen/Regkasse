@@ -1,6 +1,5 @@
 using QRCoder;
 using QuestPDF.Fluent;
-using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace KasseAPI_Final.Services.Countries.QrRechnung;

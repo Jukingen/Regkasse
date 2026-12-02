@@ -1,4 +1,3 @@
-using Sentry;
 
 namespace KasseAPI_Final.Services.Monitoring;
 

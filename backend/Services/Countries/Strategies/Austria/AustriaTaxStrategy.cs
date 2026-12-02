@@ -2,7 +2,6 @@ using KasseAPI_Final.Models;
 using KasseAPI_Final.Models.Countries;
 using KasseAPI_Final.Services.Countries.Vat;
 using KasseAPI_Final.Tse;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace KasseAPI_Final.Services.Countries.Strategies.Austria;
 

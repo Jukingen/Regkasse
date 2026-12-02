@@ -1,8 +1,8 @@
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Configuration;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
-using KasseAPI_Final.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -263,7 +263,7 @@ public sealed class FinanzOnlineRuntimeSettingsService : IFinanzOnlineRuntimeSet
             action: "FINANZONLINE_RUNTIME_SETTINGS_SET",
             entityType: "TenantSetting",
             userId: string.IsNullOrWhiteSpace(actorUserId) ? "system" : actorUserId,
-            userRole: "SuperAdmin",
+            userRole: Roles.SuperAdmin,
             description: $"FinanzOnline runtime settings updated (simulation {oldEffective.UseSimulation}->{newEffective.UseSimulation})",
             status: AuditLogStatus.Success,
             actionType: AuditEventType.FinanzOnlineOutboxSettingsChanged,

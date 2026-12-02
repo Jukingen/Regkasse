@@ -569,7 +569,7 @@ public sealed class AdminBackupController : ControllerBase
 
     /// <summary>
     /// Downloads the primary artifact of a succeeded run (logical dump preferred).
-    /// Streamed via <see cref="PhysicalFileResult.EnableRangeProcessing"/>.
+    /// Streamed via <c>PhysicalFileResult.EnableRangeProcessing</c>.
     /// </summary>
     [HttpGet("runs/{id:guid}/download")]
     [HasPermission(AppPermissions.BackupManage)]

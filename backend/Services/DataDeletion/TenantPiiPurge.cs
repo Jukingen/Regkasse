@@ -3,7 +3,6 @@ using System.Text;
 using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace KasseAPI_Final.Services.DataDeletion;
@@ -888,7 +887,7 @@ internal static class TenantPiiPurge
     }
 
     /// <summary>
-    /// PostgreSQL uses set-based <see cref="RelationalQueryableExtensions.ExecuteDeleteAsync{TSource}"/>
+    /// PostgreSQL uses set-based <c>RelationalQueryableExtensions.ExecuteDeleteAsync{TSource}</c>
     /// inside the caller transaction. The in-memory provider has no bulk delete, so tests remove rows
     /// through the change tracker and save in that same transaction.
     /// </summary>

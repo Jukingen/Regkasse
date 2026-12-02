@@ -5,7 +5,7 @@ namespace KasseAPI_Final.Models;
 
 /// <summary>
 /// POS cashier shift snapshot (operational, not RKSV fiscal). Tied to a cash register session.
-/// Register open/close is still authoritative via <see cref="CashRegisterShiftService"/>.
+/// Register open/close is still authoritative via <c>CashRegisterShiftService</c>.
 /// </summary>
 [Table("cashier_shifts")]
 public class CashierShift : BaseEntity, ITenantEntity

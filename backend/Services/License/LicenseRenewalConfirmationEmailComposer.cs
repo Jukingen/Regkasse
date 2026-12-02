@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using KasseAPI_Final.Models;
 
 namespace KasseAPI_Final.Services.License;
 

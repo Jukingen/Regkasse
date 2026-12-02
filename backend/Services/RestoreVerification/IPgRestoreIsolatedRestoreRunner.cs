@@ -6,6 +6,7 @@ namespace KasseAPI_Final.Services.RestoreVerification;
 public interface IPgRestoreIsolatedRestoreRunner
 {
     /// <param name="dropEphemeralDatabaseAfterRestore">False: başarılı geri yüklemeden sonra DB korunur (sonrasında <see cref="DropEphemeralDatabaseAsync"/> ile silinmeli).</param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     Task<PgRestoreIsolatedRestoreOutcome> RestoreCustomDumpToEphemeralDatabaseAsync(
         string adminConnectionString,
         string absoluteCustomDumpPath,

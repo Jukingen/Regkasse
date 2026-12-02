@@ -1,6 +1,5 @@
 using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Configuration;
-using KasseAPI_Final.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;

@@ -19,7 +19,7 @@ public static class TenantOperationModes
 
     /// <summary>
     /// True when the tenant is currently in an effective maintenance window.
-    /// Expired <paramref name="endsAt"/> is treated as not in maintenance.
+    /// Expired <paramref name="endsAtUtc"/> is treated as not in maintenance.
     /// </summary>
     public static bool IsMaintenanceActive(
         string? operationMode,

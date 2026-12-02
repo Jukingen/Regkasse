@@ -5,7 +5,7 @@ namespace KasseAPI_Final.DTOs;
 
 public sealed class StartSplitRequest
 {
-    /// <summary>Cart row id (<see cref="Models.Cart.Id"/> uuid).</summary>
+    /// <summary>Cart row id (<c>Models.Cart.Id</c> uuid).</summary>
     [Required]
     public Guid CartId { get; set; }
 }

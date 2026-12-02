@@ -14,7 +14,7 @@ public static class AuthorizationExtensions
     /// Registers the full app authorization layer: permission-based policies, app-context policies,
     /// PermissionAuthorizationHandler (JWT + IPermissionService + role matrix), AppContextAuthorizationHandler,
     /// and ForbiddenResponseAuthorizationHandler.
-    /// Requires <see cref="IPermissionService"/> to be registered for runtime override resolution.
+    /// Requires <c>IPermissionService</c> to be registered for runtime override resolution.
     /// </summary>
     public static IServiceCollection AddAppAuthorization(this IServiceCollection services)
     {

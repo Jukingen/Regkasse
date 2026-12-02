@@ -4,7 +4,7 @@ namespace KasseAPI_Final.Tenancy;
 /// Maps request host subdomain to a tenant slug (e.g. <c>companyA.regkasse.at</c> → <c>companyA</c>).
 /// Development resolution order: <see cref="DevTenantHeaderName"/> → <see cref="DevTenantQueryName"/> → Host.
 /// Prefer header over query (REST-friendly, less cacheable). Header/query are read only when
-/// <see cref="IHostEnvironment.IsDevelopment"/> — ignored in Production/Staging.
+/// <c>IHostEnvironment.IsDevelopment</c> — ignored in Production/Staging.
 /// </summary>
 public sealed class SubdomainTenantProvider : ITenantProvider
 {

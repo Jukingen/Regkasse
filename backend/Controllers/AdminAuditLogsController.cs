@@ -58,6 +58,7 @@ public sealed class AdminAuditLogsController : ControllerBase
     /// <param name="search">Full-text search over action, entity type, description, and actor email.</param>
     /// <param name="page">1-based page. Omit with <paramref name="pageSize"/> to export the filtered set.</param>
     /// <param name="pageSize">Page size. Omit with <paramref name="page"/> to export the filtered set.</param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     /// <response code="200">CSV (<c>text/csv</c>) or XLSX attachment.</response>
     /// <response code="400">Format is not csv or xlsx, or the export exceeds the row cap.</response>
     /// <response code="500">Export failed before the response stream started.</response>

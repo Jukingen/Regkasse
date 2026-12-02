@@ -21,7 +21,7 @@ public sealed class TseBackupRecord : ITenantEntity
     [ForeignKey(nameof(TenantId))]
     public Tenant? Tenant { get; set; }
 
-    /// <summary>Encrypted JSON payload (<see cref="DTOs.TseBackupPayloadDto"/>).</summary>
+    /// <summary>Encrypted JSON payload (<c>DTOs.TseBackupPayloadDto</c>).</summary>
     [Required]
     [Column("payload")]
     public byte[] Payload { get; set; } = Array.Empty<byte>();

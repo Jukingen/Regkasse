@@ -8,7 +8,6 @@ using KasseAPI_Final.Services.Backup;
 using KasseAPI_Final.Services.OperationalRuns;
 using KasseAPI_Final.Tenancy;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace KasseAPI_Final.Services.RestoreVerification;

@@ -147,7 +147,7 @@ public static class FiscalExportPdfGenerator
                 .AlignCenter());
     }
 
-    /// <summary>Yellow / red prominence box — first page header only (<see cref="ShowOnce"/>).</summary>
+    /// <summary>Yellow / red prominence box — first page header only (<c>ShowOnce</c>).</summary>
     private static void RenderFirstPageWarningBox(IContainer container, string disclaimerText)
     {
         container

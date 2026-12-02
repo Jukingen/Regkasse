@@ -20,6 +20,7 @@ public interface IRefreshTokenService
 {
     /// <param name="buildAccessToken">Last string? is persisted session tenant id (canonical GUID) when known.</param>
     /// <param name="sessionTenantId">Stored on <c>auth_sessions</c> for refresh rotation (single-tenant: default tenant).</param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     Task<IssuedTokenPair> IssueLoginTokensAsync(
         string userId,
         string clientApp,
@@ -35,6 +36,7 @@ public interface IRefreshTokenService
     /// Optional gate for <paramref name="sessionTenantIdOverride"/>; runs before the refresh token is consumed.
     /// Return false → <c>tenant_switch_forbidden</c> without consuming the token.
     /// </param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
     Task<RefreshResult> RotateAsync(
         string refreshToken,
         Func<string, string, Guid, DateTime, string, string?, Task<string>> buildAccessToken,

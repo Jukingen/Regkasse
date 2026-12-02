@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
-using Sentry;
 
 namespace KasseAPI_Final.Services.Monitoring;
 

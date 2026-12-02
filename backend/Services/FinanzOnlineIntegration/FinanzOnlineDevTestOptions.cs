@@ -7,6 +7,6 @@ public sealed class FinanzOnlineDevTestOptions
 {
     public const string SectionName = "FinanzOnline:DevTest";
 
-    /// <summary>Development + açıkça true olmadan <see cref="FinanzOnlineDevTestController"/> 404 döner.</summary>
+    /// <summary>Development + açıkça true olmadan <c>FinanzOnlineDevTestController</c> 404 döner.</summary>
     public bool AllowEnqueueSmokeTest { get; set; }
 }
