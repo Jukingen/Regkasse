@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { IssuedLicenseListItemDto } from '@/api/manual/adminLicense';
 import type { LicenseSaleResponse } from '@/api/generated/model';
@@ -42,7 +42,21 @@ function sale(overrides: Partial<LicenseSaleResponse> = {}): LicenseSaleResponse
   };
 }
 
+// mapLicenseSaleToUnifiedRow reads the real clock (it has no nowMs parameter), and the status flips
+// to expiringSoon once a sale is within 30 days of its valid-until date. Pin "now" so the fixture
+// stays active no matter which day the suite runs.
+const FIXED_NOW = new Date('2026-08-17T00:00:00.000Z');
+
 describe('unifiedLicenseRows', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FIXED_NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('parses unified REGK slugs', () => {
     expect(parseUnifiedLicenseSlug('REGK-20990101-system-ABCDEF12')).toBe('system');
     expect(parseUnifiedLicenseSlug('REGK-20270101-cafe-A7F3K2D9')).toBe('cafe');
