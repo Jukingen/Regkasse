@@ -33,10 +33,11 @@ function issued(overrides: Partial<IssuedLicenseListItemDto> = {}): IssuedLicens
 function sale(overrides: Partial<LicenseSaleResponse> = {}): LicenseSaleResponse {
   return {
     id: 'sale-1',
-    licenseKey: 'REGK-20270101-cafe-A7F3K2D9',
+    // Far-future expiry so mapLicenseSaleToUnifiedRow stays "active" regardless of wall-clock CI date.
+    licenseKey: 'REGK-20990101-cafe-A7F3K2D9',
     tenantName: 'Cafe Linz',
     tenantSlug: 'cafe',
-    validUntilUtc: '2027-01-01T00:00:00Z',
+    validUntilUtc: '2099-01-01T00:00:00Z',
     status: 'active',
     ...overrides,
   };

@@ -23,6 +23,39 @@ Baseline after a normal Development API start on slug `dev` (gastronomy-tables):
 
 ---
 
+## Demo logins (Development)
+
+| Surface | Username | Password | Notes |
+|---------|----------|----------|-------|
+| FA / POS Mandanten-Admin | `admin1` | `DevCashier1!` | Role `Manager` on slug `dev`. Synced by `DevTenantSeeder` on API startup. |
+| POS cashier | `cashier1` | `DevCashier1!` | Primary cashier on `dev`. |
+| Kitchen | `chef1` | `DevCashier1!` | Kitchen display user. |
+| Super Admin | `admin@admin.com` | `Admin123!` | Platform operator. |
+| Legacy email admin (seed) | `admin@dev.regkasse.at` | `DemoTenant1!` | `DemoTenantAdminSeed`. Prefer `admin1` / `DevCashier1!` after align. |
+
+If an existing local DB still rejects `DevCashier1!`:
+
+```bash
+npm run reset:demo-passwords
+```
+
+### Soft TSE (local Development)
+
+Local `backend/appsettings.Development.json` (gitignored) should match Soft TSE. Example: `backend/appsettings.Development.example.json`.
+
+| Key | Soft TSE value | Notes |
+|-----|----------------|-------|
+| `RKSV:Mode` | `Demo` | There is **no** `Development` value for `RKSV:Mode`. |
+| `RKSV:TseMode` | `Simulation` | `Real` disables Development TSE health bypass. |
+| `Tse:Mode` | `Fake` | Soft signer path. |
+| `Tse:TseMode` | `Demo` | |
+| `Tse:SoftTseEnabled` | `true` | |
+| `Tse:Provider` | `fake` | |
+
+Clear a persisted DB overlay (`Production`/`Real`) via FA `/admin/rksv/config` or `POST /api/admin/rksv/config`.
+
+---
+
 ## How to run
 
 1. Start the API in Development (or Staging Demo & QA), for example:
@@ -44,8 +77,8 @@ Defaults:
 |-----|---------|
 | `SEED_API_URL` | `http://localhost:5184` |
 | `SEED_TENANT_SLUG` | `dev` (`X-Tenant-Id`, Development only) |
-| `SEED_ADMIN_EMAIL` | `admin@dev.regkasse.at` |
-| `SEED_ADMIN_PASSWORD` | `DemoTenant1!` |
+| `SEED_ADMIN_EMAIL` | `admin1` |
+| `SEED_ADMIN_PASSWORD` | `DevCashier1!` |
 | `SEED_SALES_COUNT` | `15` |
 | `SEED_VOUCHER_COUNT` | `4` |
 | `SEED_ONLINE_ORDER_COUNT` | `3` |
@@ -108,4 +141,7 @@ npm run seed:test-data
 
 # Focused demo tenant (this doc)
 npm run seed:demo-tenant
+
+# Re-sync admin1/cashier1/… passwords to DevCashier1!
+npm run reset:demo-passwords
 ```

@@ -8,8 +8,8 @@
  * Env:
  *   SEED_API_URL            default http://localhost:5184
  *   SEED_TENANT_SLUG        default dev (sent as X-Tenant-Id in Development)
- *   SEED_ADMIN_EMAIL        default admin@dev.regkasse.at
- *   SEED_ADMIN_PASSWORD     default DemoTenant1!
+ *   SEED_ADMIN_EMAIL        default admin1 (Manager on slug dev)
+ *   SEED_ADMIN_PASSWORD     default DevCashier1!
  *   SEED_SALES_COUNT        default 15 (completed payments / receipts via POS payment API)
  *   SEED_VOUCHER_COUNT      default 4
  *   SEED_ONLINE_ORDER_COUNT default 3
@@ -80,8 +80,8 @@ const RICH_CUSTOMERS = [
 const config = {
   baseUrl: (process.env.SEED_API_URL || 'http://localhost:5184').replace(/\/$/, ''),
   tenantSlug: (process.env.SEED_TENANT_SLUG || 'dev').trim(),
-  adminEmail: process.env.SEED_ADMIN_EMAIL || 'admin@dev.regkasse.at',
-  adminPassword: process.env.SEED_ADMIN_PASSWORD || 'DemoTenant1!',
+  adminEmail: process.env.SEED_ADMIN_EMAIL || 'admin1',
+  adminPassword: process.env.SEED_ADMIN_PASSWORD || 'DevCashier1!',
   salesCount: clampInt(process.env.SEED_SALES_COUNT, 15, 0, 100),
   voucherCount: clampInt(process.env.SEED_VOUCHER_COUNT, 4, 0, 20),
   onlineOrderCount: clampInt(process.env.SEED_ONLINE_ORDER_COUNT, 3, 0, 20),
