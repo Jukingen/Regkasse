@@ -77,7 +77,7 @@ import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessCont
 import { useCashRegisterCart } from '../../hooks/useCashRegisterCart';
 import { useFavorites } from '../../hooks/useFavorites';
 import { usePosKeyboardShortcuts, type PosShortcutHandlers } from '../../hooks/usePosKeyboardShortcuts';
-import type { PosShortcutAction } from '../../utils/posKeyboardShortcuts';
+import { getNextTableNumber, type PosShortcutAction } from '../../utils/posKeyboardShortcuts';
 import { useProductDisplayLocale } from '../../hooks/useProductDisplayLocale';
 import { useProductsUnified } from '../../hooks/useProductsUnified';
 import { useTableOrdersRecoveryOptimized } from '../../hooks/useTableOrdersRecoveryOptimized';
@@ -1023,7 +1023,7 @@ export default function CashRegisterScreen() {
     t,
   ]);
 
-  // --- Web keyboard shortcuts (F1-F6, Esc, ?) ---------------------------------
+  // --- Web keyboard shortcuts (F1-F7, Esc, ?) ---------------------------------
   // The payment modal lives in (tabs)/_layout and owns the keyboard while it is open.
   useFocusEffect(
     useCallback(() => {
@@ -1094,9 +1094,11 @@ export default function CashRegisterScreen() {
     const list: PosShortcutAction[] = ['help', 'customer'];
     if (canOpenReceiptList) list.push('receipts');
     if (posFeatures.kitchenDisplay) list.push('kitchen');
-    list.push('clearCart', 'pay', 'escape');
+    list.push('clearCart', 'pay');
+    if (showTables) list.push('nextTable');
+    list.push('escape');
     return list;
-  }, [canOpenReceiptList, posFeatures.kitchenDisplay]);
+  }, [canOpenReceiptList, posFeatures.kitchenDisplay, showTables]);
 
   const shortcutHandlers = useMemo<PosShortcutHandlers>(() => {
     if (shortcutHelpVisible) {
@@ -1117,6 +1119,13 @@ export default function CashRegisterScreen() {
       },
     };
     if (canOpenReceiptList) handlers.receipts = handleOpenReceiptList;
+    if (showTables) {
+      // F7 cycles 1..10 and wraps. Ignored while a table switch is still loading so rapid presses cannot stack.
+      handlers.nextTable = () => {
+        if (tableSelectionLoading != null) return;
+        void handleTableSelect(getNextTableNumber(activeTableId));
+      };
+    }
     if (posFeatures.kitchenDisplay) {
       handlers.kitchen = () => {
         if (sendingToKitchen) return;
@@ -1125,6 +1134,7 @@ export default function CashRegisterScreen() {
     }
     return handlers;
   }, [
+    activeTableId,
     canOpenReceiptList,
     cartLoading,
     closeTopOverlay,
@@ -1133,11 +1143,14 @@ export default function CashRegisterScreen() {
     handleOpenReceiptList,
     handlePayment,
     handleSendToKitchen,
+    handleTableSelect,
     posFeatures.kitchenDisplay,
     posLayout,
     sendingToKitchen,
     shortcutHelpVisible,
     shortcutOverlayOpen,
+    showTables,
+    tableSelectionLoading,
   ]);
 
   usePosKeyboardShortcuts(shortcutHandlers, screenFocused && !isPaymentModalVisible);

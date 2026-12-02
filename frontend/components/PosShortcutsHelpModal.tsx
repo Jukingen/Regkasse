@@ -25,6 +25,7 @@ export function PosShortcutsHelpModal({ visible, onClose, available }: PosShortc
   if (has('kitchen')) rows.push({ id: 'kitchen', keys: 'F4', label: t('checkout:posFlow.shortcuts.kitchen') });
   if (has('clearCart')) rows.push({ id: 'clearCart', keys: 'F5', label: t('checkout:posFlow.shortcuts.clearCart') });
   if (has('pay')) rows.push({ id: 'pay', keys: 'F6', label: t('checkout:posFlow.shortcuts.pay') });
+  if (has('nextTable')) rows.push({ id: 'nextTable', keys: 'F7', label: t('checkout:posFlow.shortcuts.nextTable') });
   if (has('escape')) rows.push({ id: 'escape', keys: 'Esc', label: t('checkout:posFlow.shortcuts.escape') });
 
   return (

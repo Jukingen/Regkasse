@@ -29,6 +29,22 @@ describe('PosShortcutsHelpModal', () => {
     expect(screen.queryByTestId('pos-shortcut-receipts')).toBeNull();
   });
 
+  it('lists the next-table shortcut (F7) in German only when the screen offers it', async () => {
+    await render(
+      <PosShortcutsHelpModal visible onClose={jest.fn()} available={['help', 'nextTable', 'escape']} />
+    );
+
+    expect(screen.getByText('F7')).toBeTruthy();
+    expect(screen.getByText('Nächster Tisch')).toBeTruthy();
+    expect(screen.getByTestId('pos-shortcut-nextTable')).toBeTruthy();
+  });
+
+  it('hides the next-table shortcut when tables are not shown', async () => {
+    await render(<PosShortcutsHelpModal visible onClose={jest.fn()} available={['help', 'pay']} />);
+
+    expect(screen.queryByTestId('pos-shortcut-nextTable')).toBeNull();
+  });
+
   it('closes from the close button', async () => {
     const onClose = jest.fn();
     await render(<PosShortcutsHelpModal visible onClose={onClose} available={['help']} />);

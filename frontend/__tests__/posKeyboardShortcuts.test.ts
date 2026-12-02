@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  getNextTableNumber,
   isEditableTarget,
   POS_FUNCTION_KEYS,
+  POS_TABLE_COUNT,
   resolvePosShortcut,
 } from '../utils/posKeyboardShortcuts';
 
@@ -10,20 +12,21 @@ const free = { editableTarget: false };
 const typing = { editableTarget: true };
 
 describe('resolvePosShortcut', () => {
-  it('maps F1 to F6 to the POS actions', () => {
+  it('maps F1 to F7 to the POS actions', () => {
     expect(resolvePosShortcut({ key: 'F1' }, free)).toBe('help');
     expect(resolvePosShortcut({ key: 'F2' }, free)).toBe('customer');
     expect(resolvePosShortcut({ key: 'F3' }, free)).toBe('receipts');
     expect(resolvePosShortcut({ key: 'F4' }, free)).toBe('kitchen');
     expect(resolvePosShortcut({ key: 'F5' }, free)).toBe('clearCart');
     expect(resolvePosShortcut({ key: 'F6' }, free)).toBe('pay');
-    expect(POS_FUNCTION_KEYS.map((entry) => entry.key)).toEqual(['F1', 'F2', 'F3', 'F4', 'F5', 'F6']);
+    expect(resolvePosShortcut({ key: 'F7' }, free)).toBe('nextTable');
+    expect(POS_FUNCTION_KEYS.map((entry) => entry.key)).toEqual(['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7']);
   });
 
   it('maps Escape and ? and leaves other keys alone', () => {
     expect(resolvePosShortcut({ key: 'Escape' }, free)).toBe('escape');
     expect(resolvePosShortcut({ key: '?', shiftKey: true }, free)).toBe('help');
-    expect(resolvePosShortcut({ key: 'F7' }, free)).toBeNull();
+    expect(resolvePosShortcut({ key: 'F8' }, free)).toBeNull();
     expect(resolvePosShortcut({ key: 'a' }, free)).toBeNull();
     expect(resolvePosShortcut({ key: 'Enter' }, free)).toBeNull();
   });
@@ -40,6 +43,8 @@ describe('resolvePosShortcut', () => {
     expect(resolvePosShortcut({ key: 'F4', altKey: true }, free)).toBeNull();
     expect(resolvePosShortcut({ key: 'F5', shiftKey: true }, free)).toBeNull();
     expect(resolvePosShortcut({ key: 'F6', repeat: true }, free)).toBeNull();
+    expect(resolvePosShortcut({ key: 'F7', repeat: true }, free)).toBeNull();
+    expect(resolvePosShortcut({ key: 'F7', shiftKey: true }, free)).toBeNull();
     expect(resolvePosShortcut({ key: 'Escape', isComposing: true }, free)).toBeNull();
   });
 });
@@ -57,5 +62,31 @@ describe('isEditableTarget', () => {
     expect(isEditableTarget({ tagName: 'BUTTON' })).toBe(false);
     expect(isEditableTarget(null)).toBe(false);
     expect(isEditableTarget('input')).toBe(false);
+  });
+});
+
+describe('getNextTableNumber', () => {
+  it('moves to the next table', () => {
+    expect(getNextTableNumber(1)).toBe(2);
+    expect(getNextTableNumber(5)).toBe(6);
+    expect(getNextTableNumber(POS_TABLE_COUNT - 1)).toBe(POS_TABLE_COUNT);
+  });
+
+  it('wraps from the last table back to 1', () => {
+    expect(getNextTableNumber(POS_TABLE_COUNT)).toBe(1);
+    expect(getNextTableNumber(10)).toBe(1);
+  });
+
+  it('starts at table 1 for values that are not a valid table', () => {
+    expect(getNextTableNumber(0)).toBe(1);
+    expect(getNextTableNumber(-3)).toBe(1);
+    expect(getNextTableNumber(99)).toBe(1);
+    expect(getNextTableNumber(2.5)).toBe(1);
+    expect(getNextTableNumber(Number.NaN)).toBe(1);
+  });
+
+  it('honours a custom table count', () => {
+    expect(getNextTableNumber(3, 4)).toBe(4);
+    expect(getNextTableNumber(4, 4)).toBe(1);
   });
 });
