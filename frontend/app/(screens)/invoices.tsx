@@ -14,6 +14,7 @@ import {
   Platform,
 } from 'react-native';
 
+import { PosListSkeleton } from '../../components/PosListSkeleton';
 import * as InvoiceService from '../../services/api/invoiceService';
 import type { PosInvoiceView } from '../../services/api/invoiceService';
 import { WaveLoader } from '../../src/components/common/WaveLoader';
@@ -157,9 +158,14 @@ export default function InvoicesScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <WaveLoader size={32} color="#007AFF" />
-        <Text style={styles.loadingText}>{t('invoices:loading')}</Text>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>{t('invoices:title')}</Text>
+        </View>
+        <View style={styles.skeletonWrap}>
+          <PosListSkeleton testID="pos-invoices-skeleton" />
+          <Text style={styles.loadingText}>{t('invoices:loading')}</Text>
+        </View>
       </View>
     );
   }
@@ -356,10 +362,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  skeletonWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
   loadingText: {
     marginTop: 10,
     fontSize: 16,
     color: '#666',
+    textAlign: 'center',
   },
   header: {
     flexDirection: 'row',

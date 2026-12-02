@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PosListSkeleton } from '../../components/PosListSkeleton';
 import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessContext';
 import { usePosStatusOverview } from '../../contexts/PosStatusOverviewContext';
 import {
@@ -412,7 +413,9 @@ export default function PaymentHistoryScreen() {
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.centerContainer}>
-          <WaveLoader />
+          <View style={styles.skeletonWrap}>
+            <PosListSkeleton testID="pos-payment-history-skeleton" />
+          </View>
           <Text style={styles.loadingText}>{t('common:loading')}</Text>
         </View>
       </SafeAreaView>
@@ -596,6 +599,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 32,
     gap: 12,
+  },
+  skeletonWrap: {
+    alignSelf: 'stretch',
   },
   loadingText: {
     marginTop: 12,
