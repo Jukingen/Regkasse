@@ -403,6 +403,7 @@
       "kitchen": "Send to kitchen",
       "clearCart": "Clear cart",
       "pay": "Pay",
+      "nextTable": "Next table",
       "escape": "Close dialog",
       "footer": "Shortcuts work in the browser while no input field is active (function keys always work).",
       "clearCartConfirmTitle": "Clear cart?",

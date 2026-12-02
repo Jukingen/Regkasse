@@ -25,6 +25,17 @@ describe('cash register keyboard shortcuts wiring', () => {
     expect(source).toContain('onOpenShortcutHelp=');
   });
 
+  it('offers F7 next table only when the table pane is shown', () => {
+    expect(source).toContain("if (showTables) list.push('nextTable');");
+    expect(source).toContain('if (showTables) {');
+    expect(source).toContain('handlers.nextTable');
+  });
+
+  it('ignores F7 while a table switch is loading and wraps through getNextTableNumber', () => {
+    expect(source).toContain('if (tableSelectionLoading != null) return;');
+    expect(source).toContain('void handleTableSelect(getNextTableNumber(activeTableId));');
+  });
+
   it('shows a spinner on the kitchen button while sending', () => {
     expect(source).toContain('<BusyButton');
     expect(source).toContain('busy={sendingToKitchen === true}');

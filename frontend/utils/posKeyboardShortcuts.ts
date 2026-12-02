@@ -1,7 +1,7 @@
 /**
  * POS keyboard shortcuts (web only).
  *
- * F1 help, F2 customer, F3 receipt list, F4 kitchen, F5 clear cart, F6 pay,
+ * F1 help, F2 customer, F3 receipt list, F4 kitchen, F5 clear cart, F6 pay, F7 next table,
  * Esc closes the top dialog, ? opens the shortcut overview.
  * The mapping is pure so it can be tested without a DOM.
  */
@@ -13,6 +13,7 @@ export type PosShortcutAction =
   | 'kitchen'
   | 'clearCart'
   | 'pay'
+  | 'nextTable'
   | 'escape';
 
 export type PosKeyEventLike = {
@@ -33,7 +34,17 @@ export const POS_FUNCTION_KEYS: readonly { key: string; action: PosShortcutActio
   { key: 'F4', action: 'kitchen' },
   { key: 'F5', action: 'clearCart' },
   { key: 'F6', action: 'pay' },
+  { key: 'F7', action: 'nextTable' },
 ];
+
+/** Number of tables the POS table selector offers (tables 1..POS_TABLE_COUNT). */
+export const POS_TABLE_COUNT = 10;
+
+/** Next table for the "next table" shortcut. Wraps from the last table to 1; unknown input starts at 1. */
+export function getNextTableNumber(current: number, tableCount: number = POS_TABLE_COUNT): number {
+  if (!Number.isInteger(current) || current < 1 || current >= tableCount) return 1;
+  return current + 1;
+}
 
 const FUNCTION_KEY_ACTIONS = new Map(POS_FUNCTION_KEYS.map((entry) => [entry.key, entry.action]));
 
