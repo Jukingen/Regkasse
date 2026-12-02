@@ -27,7 +27,9 @@ public sealed record TenantDemoSeedResult(
 
 /// <summary>
 /// Demo catalog for one tenant and one vertical profile. Matches existing rows by category key, barcode,
-/// customer number, room number, event name, and IMEI. Does not write receipts, TSE signatures, or payments.
+/// customer number, room number, event name, and IMEI. Gastronomy profiles also ensure the rich German
+/// customer catalog (<see cref="DemoTenantRichCustomerCatalog"/>). Does not write receipts, TSE signatures,
+/// payments, vouchers, or online orders — those stay on the Development HTTP seed script.
 /// A helper failure rolls the seed back and records <see cref="AuditEventType.TenantDemoSeedPartial"/>.
 /// </summary>
 public sealed class TenantDemoSeeder : ITenantDemoSeeder
@@ -173,6 +175,7 @@ public sealed class TenantDemoSeeder : ITenantDemoSeeder
         var cashRegisterId = await EnsureClosedRegisterAsync(db, tenantId, now, cancellationToken).ConfigureAwait(false);
 
         var verticalProducts = 0;
+        var verticalCustomers = 0;
         await RunProfileAsync(profile.ProfileId, () => SeedProfileExtrasAsync(
             db,
             tenantId,
@@ -181,9 +184,13 @@ public sealed class TenantDemoSeeder : ITenantDemoSeeder
             profile.ProfileId,
             now,
             added => verticalProducts += added,
+            added => verticalCustomers += added,
             cancellationToken)).ConfigureAwait(false);
 
-        return new TenantDemoSeedResult(productsAdded + verticalProducts, customersAdded, cashRegisterId);
+        return new TenantDemoSeedResult(
+            productsAdded + verticalProducts,
+            customersAdded + verticalCustomers,
+            cashRegisterId);
     }
 
     private static async Task EnsureTaxGroupAsync(AppDbContext db, Guid tenantId, CancellationToken cancellationToken)
@@ -203,6 +210,7 @@ public sealed class TenantDemoSeeder : ITenantDemoSeeder
         string profileId,
         DateTime now,
         Action<int> addProducts,
+        Action<int> addCustomers,
         CancellationToken cancellationToken)
     {
         switch (profileId)
@@ -228,7 +236,7 @@ public sealed class TenantDemoSeeder : ITenantDemoSeeder
                     .ConfigureAwait(false));
                 break;
             case VerticalProfileIds.GastronomyTables:
-                await SeedGastronomyTablesAsync(db, cancellationToken).ConfigureAwait(false);
+                addCustomers(await SeedGastronomyTablesAsync(db, tenantId, now, cancellationToken).ConfigureAwait(false));
                 break;
             case VerticalProfileIds.Taxi:
                 await SeedTaxiAsync(db, tenantId, now, cancellationToken).ConfigureAwait(false);
@@ -237,7 +245,7 @@ public sealed class TenantDemoSeeder : ITenantDemoSeeder
                 await SeedMobileServicesAsync(db, tenantId, now, cancellationToken).ConfigureAwait(false);
                 break;
             case VerticalProfileIds.Gastronomy:
-                await SeedGastronomyAsync().ConfigureAwait(false);
+                addCustomers(await SeedGastronomyAsync(db, tenantId, now, cancellationToken).ConfigureAwait(false));
                 break;
             case VerticalProfileIds.Retail:
                 await SeedRetailAsync().ConfigureAwait(false);
@@ -952,18 +960,117 @@ public sealed class TenantDemoSeeder : ITenantDemoSeeder
         }
     }
 
-    private static Task SeedGastronomyAsync() => Task.CompletedTask;
+    private static Task<int> SeedGastronomyAsync(
+        AppDbContext db,
+        Guid tenantId,
+        DateTime now,
+        CancellationToken cancellationToken) =>
+        EnsureRichDemoCustomersAsync(db, tenantId, now, cancellationToken);
 
     private static Task SeedRetailAsync() => Task.CompletedTask;
 
     /// <summary>
-    /// No dining-table catalog exists. <c>table_orders</c> stores orders, not tables, so this profile adds nothing.
+    /// Dining tables 1–10 already exist as an in-memory POS catalog (<c>TableController</c>).
+    /// This profile only ensures the rich German customer fixtures for gastronomy demos.
     /// </summary>
-    private static Task SeedGastronomyTablesAsync(AppDbContext db, CancellationToken cancellationToken)
+    private static Task<int> SeedGastronomyTablesAsync(
+        AppDbContext db,
+        Guid tenantId,
+        DateTime now,
+        CancellationToken cancellationToken) =>
+        EnsureRichDemoCustomersAsync(db, tenantId, now, cancellationToken);
+
+    /// <summary>
+    /// Inserts or refreshes <see cref="DemoTenantRichCustomerCatalog"/> rows by customer number.
+    /// Existing contact fields are filled when blank; non-empty values are left alone.
+    /// </summary>
+    private static async Task<int> EnsureRichDemoCustomersAsync(
+        AppDbContext db,
+        Guid tenantId,
+        DateTime now,
+        CancellationToken cancellationToken)
     {
-        _ = db;
-        _ = cancellationToken;
-        return Task.CompletedTask;
+        var numbers = DemoTenantRichCustomerCatalog.Customers
+            .Select(row => row.CustomerNumber)
+            .ToList();
+        var existing = await db.Customers
+            .IgnoreQueryFilters()
+            .Where(row => row.TenantId == tenantId && numbers.Contains(row.CustomerNumber))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var byNumber = existing.ToDictionary(row => row.CustomerNumber, StringComparer.Ordinal);
+        var added = 0;
+        var dirty = false;
+
+        foreach (var spec in DemoTenantRichCustomerCatalog.Customers)
+        {
+            if (byNumber.TryGetValue(spec.CustomerNumber, out var customer))
+            {
+                if (RefreshRichCustomerContact(customer, spec, now))
+                    dirty = true;
+                continue;
+            }
+
+            db.Customers.Add(new Customer
+            {
+                TenantId = tenantId,
+                Name = spec.Name,
+                CustomerNumber = spec.CustomerNumber,
+                Email = spec.Email,
+                Phone = spec.Phone,
+                Address = spec.Address,
+                TaxNumber = "",
+                Notes = "Demo customer",
+                IsActive = true,
+                CreatedAt = now,
+                UpdatedAt = now,
+                CreatedBy = DemoTenantRichCustomerCatalog.CreatedBy,
+            });
+            added++;
+            dirty = true;
+        }
+
+        if (dirty)
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return added;
+    }
+
+    private static bool RefreshRichCustomerContact(
+        Customer customer,
+        DemoTenantRichCustomer spec,
+        DateTime now)
+    {
+        var changed = false;
+        if (string.IsNullOrWhiteSpace(customer.Name))
+        {
+            customer.Name = spec.Name;
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(customer.Email))
+        {
+            customer.Email = spec.Email;
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(customer.Phone))
+        {
+            customer.Phone = spec.Phone;
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(customer.Address))
+        {
+            customer.Address = spec.Address;
+            changed = true;
+        }
+
+        if (!changed)
+            return false;
+
+        customer.UpdatedAt = now;
+        customer.UpdatedBy = DemoTenantRichCustomerCatalog.CreatedBy;
+        return true;
     }
 
     private static async Task SeedTaxiAsync(
