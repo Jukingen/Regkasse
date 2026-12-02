@@ -25,6 +25,23 @@ export function cashChangeDue(cashGiven: number, totalAmount: number): number | 
   return change > 0 ? change : null;
 }
 
+/**
+ * Cash tendered by the customer, for the request's top-level `cashGiven`.
+ * The backend stores it with the computed change (not part of the RKSV/TSE payload).
+ * Sent only for a plain cash sale where the operator typed a valid, sufficient amount.
+ * An empty field means exact payment, and a voucher split has no single tendered amount: send nothing.
+ */
+export function resolveCashGivenForRequest(args: {
+  requiresCashAmount: boolean;
+  voucherEnabled: boolean;
+  tender: OptionalCashTender;
+}): number | undefined {
+  const { requiresCashAmount, voucherEnabled, tender } = args;
+  if (!requiresCashAmount || voucherEnabled) return undefined;
+  if (tender.fieldEmpty || tender.isInsufficient || !Number.isFinite(tender.parsed)) return undefined;
+  return Math.round(tender.parsed * 100) / 100;
+}
+
 /** Optional Bar tender: empty means exact payment; a typed value must cover the rest. */
 export function resolveOptionalCashTender(
   amountReceivedStr: string,
