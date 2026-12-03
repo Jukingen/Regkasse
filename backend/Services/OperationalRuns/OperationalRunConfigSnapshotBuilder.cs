@@ -23,6 +23,10 @@ public static class OperationalRunConfigSnapshotBuilder
 
     /// <param name="capturePhase">Örn. backup_manual_enqueue, backup_run_start.</param>
     /// <param name="effectiveExecutionAdapterKind">İşçi sırasında kullanılan etkin adaptör; null ise <paramref name="options"/>.</param>
+    /// <param name="options">Bound configuration options.</param>
+    /// <param name="capturedAtUtc">UTC instant when the snapshot was captured.</param>
+    /// <param name="adminRuntimeExecutionMode">Super Admin runtime execution override. Null inherits configuration.</param>
+    /// <param name="backupStrategy">Backup strategy. Null uses the system strategy.</param>
     public static string SerializeBackup(
         BackupOptions options,
         string capturePhase,
@@ -76,6 +80,8 @@ public static class OperationalRunConfigSnapshotBuilder
     }
 
     /// <param name="capturePhase">Örn. restore_manual_enqueue, restore_scheduled_enqueue, restore_run_start.</param>
+    /// <param name="options">Bound configuration options.</param>
+    /// <param name="capturedAtUtc">UTC instant when the snapshot was captured.</param>
     public static string SerializeRestore(RestoreVerificationOptions options, string capturePhase, DateTime capturedAtUtc)
     {
         var utc = DateTime.SpecifyKind(capturedAtUtc, DateTimeKind.Utc);

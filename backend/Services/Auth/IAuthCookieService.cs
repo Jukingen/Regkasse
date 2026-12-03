@@ -20,6 +20,7 @@ public interface IAuthCookieService
     /// When <c>admin</c> or <c>pos</c>, expires that app's cookies plus legacy shared names.
     /// When null/unknown, expires both apps plus legacy (logout-all / unscoped).
     /// </param>
+    /// <param name="response">HTTP response that receives the auth cookies.</param>
     void ClearAuthCookies(HttpResponse response, string? clientApp = null);
 
     string? ReadAccessToken(HttpRequest request, string? clientApp = null);

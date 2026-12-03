@@ -44,6 +44,7 @@ public sealed class AdminRksvComplianceController : ControllerBase
     /// <param name="fromUtc">Optional: inclusive lower bound on <c>receipts.issued_at</c> (UTC).</param>
     /// <param name="toUtc">Optional: exclusive upper bound on <c>receipts.issued_at</c> (UTC).</param>
     /// <param name="format"><c>json</c> (default) or <c>pdf</c>.</param>
+    /// <param name="cancellationToken">Token that cancels the operation.</param>
     [HttpGet("compliance-report")]
     [HasPermission(AppPermissions.AuditView)]
     [ProducesResponseType(typeof(RksvComplianceReportDto), StatusCodes.Status200OK)]

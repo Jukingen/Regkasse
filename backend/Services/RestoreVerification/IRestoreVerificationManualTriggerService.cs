@@ -12,6 +12,8 @@ public interface IRestoreVerificationManualTriggerService
 /// Optional pin to a succeeded backup run (LogicalDump). Null = orchestrator picks latest eligible dump.
 /// </param>
 /// <param name="cancellationToken">Token to cancel the operation.</param>
+/// <param name="requestedByUserId">User who requested the operation. Null when the caller is not a user.</param>
+/// <param name="correlationId">Correlation id for logs and audit. Null when the caller does not supply one.</param>
 Task<RestoreVerificationManualTriggerResult> EnqueueManualAsync(
     string? requestedByUserId,
     string? correlationId,

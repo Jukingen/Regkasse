@@ -249,6 +249,8 @@ public sealed class RksvSpecialReceiptsController : ControllerBase
 
     /// <summary>Creates RKSV Monatsbeleg (monthly zero TSE receipt for a Vienna calendar month).</summary>
     /// <param name="force">Admin override: allow creation for a past Vienna calendar month.</param>
+    /// <param name="request">Request payload.</param>
+    /// <param name="cancellationToken">Token that cancels the operation.</param>
     [HttpPost("monatsbeleg")]
     [HasPermission(AppPermissions.RksvMonatsbelegCreate)]
     [ProducesResponseType(typeof(CreateMonatsbelegResponse), StatusCodes.Status200OK)]

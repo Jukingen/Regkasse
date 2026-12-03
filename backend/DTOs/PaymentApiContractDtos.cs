@@ -16,7 +16,7 @@ public sealed class PaymentApiEnvelope<T>
     [JsonPropertyName("success")]
     public bool Success { get; set; }
 
-    /// <summary>Human-readable outcome; UI may localize via <see cref="Code"/>.</summary>
+    /// <summary>Human-readable outcome; UI may localize via <see cref="PaymentApiErrorBody.Code"/>.</summary>
     [JsonPropertyName("message")]
     public string? Message { get; set; }
 
@@ -97,7 +97,7 @@ public sealed class PaymentCreateTseData
     public string? ReceiptNumber { get; set; }
 }
 
-/// <summary>Unified payment error body (v2). Aligns with <see cref="ApiError"/> where possible.</summary>
+/// <summary>Unified payment error body (v2). Aligns with <see cref="KasseAPI_Final.Models.ApiError"/> where possible.</summary>
 public sealed class PaymentApiErrorBody
 {
     public const string CurrentApiVersion = "payment.v2";

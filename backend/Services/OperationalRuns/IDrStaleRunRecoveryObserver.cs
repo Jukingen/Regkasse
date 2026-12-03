@@ -6,6 +6,7 @@ namespace KasseAPI_Final.Services.OperationalRuns;
 public interface IDrStaleRunRecoveryObserver
 {
     /// <param name="phase"><c>running</c> veya <c>awaiting_verification</c> (restore için <c>running</c>).</param>
+    /// <param name="runId">Operational run identifier.</param>
     void OnStaleBackupRunRecovered(Guid runId, string phase);
 
     void OnStaleRestoreVerificationRunRecovered(Guid runId);

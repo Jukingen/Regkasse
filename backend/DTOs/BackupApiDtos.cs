@@ -736,6 +736,11 @@ public static class BackupRunMapper
     /// <param name="materializedChildren">True when <see cref="BackupRun.Artifacts"/> / Verifications were loaded with the run (Include).</param>
     /// <param name="downloadEnrichment">When set with succeeded materialized run, populates <see cref="BackupArtifactResponseDto.IsFilePresentForDownload"/>.</param>
     /// <param name="estimatedOriginalDatabaseBytes">When set (e.g. pg_database_size estimate), overrides metadata-only compression ratio with backup-size percent of original.</param>
+    /// <param name="run">Backup run to project into the response.</param>
+    /// <param name="includeChildren">When true, child artifacts and verifications are included.</param>
+    /// <param name="pipelinePolicy">Artifact pipeline snapshot. Null uses the default projection policy.</param>
+    /// <param name="automaticRetryMaxAttemptsBudget">Maximum automatic retry attempts shown on the response.</param>
+    /// <param name="display">Optional lookup for user and tenant display names.</param>
     public static BackupRunResponseDto ToDto(
         BackupRun run,
         bool includeChildren = false,

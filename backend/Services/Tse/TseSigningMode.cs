@@ -12,6 +12,6 @@ public enum TseSigningMode
     /// <summary>Development-only Soft TSE (simulated compact JWS).</summary>
     SoftTse = 2,
 
-    /// <summary>Local <see cref="Tse.SignaturePipeline"/> with <c>SoftwareTseKeyProvider</c> (Development).</summary>
+    /// <summary>Local <c>SignaturePipeline</c> with <c>SoftwareTseKeyProvider</c> (Development).</summary>
     LocalPipeline = 3
 }

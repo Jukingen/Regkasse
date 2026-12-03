@@ -35,6 +35,8 @@ public static class BackupConfigurationEvaluation
         Evaluate(options, environment, configuration: null, externalArchiveBackend: null);
 
     /// <param name="configuration">When non-null, <see cref="BackupExecutionAdapterKind.PgDump"/> triggers connection-string presence/parsing checks.</param>
+    /// <param name="options">Bound configuration options.</param>
+    /// <param name="environment">Host environment used to resolve effective settings.</param>
     public static BackupConfigurationHealthSnapshot Evaluate(
         BackupOptions options,
         IHostEnvironment environment,
@@ -42,6 +44,11 @@ public static class BackupConfigurationEvaluation
         Evaluate(options, environment, configuration, externalArchiveBackend: null);
 
     /// <param name="externalArchiveBackend">Kayıtlı <see cref="IBackupArtifactExternalArchive"/> tanımlayıcısı; null ise <see cref="BackupExternalArchiveBackendDescriptors.AssumedWhenCallerOmitsRegistration"/>.</param>
+    /// <param name="options">Bound configuration options.</param>
+    /// <param name="environment">Host environment used to resolve effective settings.</param>
+    /// <param name="configuration">Configuration root. When set, PgDump checks that a connection string is present.</param>
+    /// <param name="effectiveExecutionAdapterKind">Adapter kind in effect. Null falls back to the configured kind.</param>
+    /// <param name="adminRuntimeExecutionMode">Super Admin runtime execution override. Defaults to inheriting configuration.</param>
     public static BackupConfigurationHealthSnapshot Evaluate(
         BackupOptions options,
         IHostEnvironment environment,

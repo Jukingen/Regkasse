@@ -157,6 +157,11 @@ namespace KasseAPI_Final.Controllers
         /// </summary>
         /// <param name="isActive">Legacy optional: omit or "true" = active only (default); "false" = inactive only; "all" = both.</param>
         /// <param name="cancellationToken">Token to cancel the operation.</param>
+        /// <param name="filter">Product list filter. Individual query fields are merged into this object.</param>
+        /// <param name="pageNumber">Legacy page number when the filter does not already carry paging.</param>
+        /// <param name="pageSize">Legacy page size when the filter does not already carry paging.</param>
+        /// <param name="categoryId">Legacy category filter.</param>
+        /// <param name="name">Legacy product name filter.</param>
         [HttpGet]
         [ProducesResponseType(typeof(ProductListResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]

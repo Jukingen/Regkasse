@@ -79,6 +79,9 @@ public static class VoucherValidationRules
     public sealed record Evaluation(bool IsRedeemable, string? ErrorCode, string? ErrorMessage);
 
     /// <param name="requestedRedeemAmount">Optional planned redemption; if set, must not exceed remaining balance (after rounding).</param>
+    /// <param name="voucher">Voucher being validated.</param>
+    /// <param name="utcNow">Current UTC instant used for expiry checks.</param>
+    /// <param name="expectedTenantId">Tenant the voucher must belong to.</param>
     public static Evaluation Evaluate(
         Voucher voucher,
         DateTime utcNow,

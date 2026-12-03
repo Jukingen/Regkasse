@@ -115,6 +115,12 @@ public sealed class FinanzOnlineOutboxPayload
 public interface IFinanzOnlineOutboxService
 {
     /// <param name="persistImmediately">When false, the outbox row is only added to the current <see cref="AppDbContext"/>; caller must <c>SaveChanges</c> (e.g. same DB transaction as fiscal writes).</param>
+    /// <param name="aggregateType">Domain aggregate type stored on the outbox row.</param>
+    /// <param name="aggregateId">Domain aggregate id stored on the outbox row.</param>
+    /// <param name="messageType">Outbox message type.</param>
+    /// <param name="businessKey">Idempotent business key for the submission.</param>
+    /// <param name="payload">Submission payload persisted with the outbox row.</param>
+    /// <param name="cancellationToken">Token that cancels the operation.</param>
     Task<FinanzOnlineOutboxMessage> EnqueueSubmissionAsync(
         string aggregateType,
         Guid aggregateId,
