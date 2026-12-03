@@ -44,6 +44,7 @@ import { validateAmount } from '../utils/validation';
 import {
   PAYMENT_COVERAGE_TOLERANCE_EUR,
   cashChangeDue,
+  resolveCashGivenForRequest,
   computeVoucherPlusCashCoversTotal,
   resolveOptionalCashTender,
 } from '../utils/posPaymentCoverage';
@@ -1356,6 +1357,12 @@ export default function PaymentModal({
           ? cashTender.effectiveTender
           : undefined;
 
+      const cashGivenForRequest = resolveCashGivenForRequest({
+        requiresCashAmount,
+        voucherEnabled,
+        tender: cashTender,
+      });
+
       const paymentRequest: PaymentRequest = {
         customerId: finalCustomerId, // Always send valid customer ID (guest or registered)
         items: paymentItems,
@@ -1382,6 +1389,7 @@ export default function PaymentModal({
         cashRegisterId,
         notes: notes || `Tisch ${resolvedTableNumber} - ${formatUserDateTime(new Date())}`,
         idempotencyKey,
+        ...(cashGivenForRequest != null ? { cashGiven: cashGivenForRequest } : {}),
         isPreorder,
         preorderCustomerNotes: isPreorder ? notes || undefined : undefined,
         preorderRemainingAmount: isPreorder
@@ -1656,7 +1664,7 @@ export default function PaymentModal({
       await new Promise<void>((resolve) => {
         Alert.alert(
           'Zeitabweichung',
-          'Zeitabweichung erkannt. Fortfahren trotz m�glicher DEP-Probleme?',
+          'Zeitabweichung erkannt. Fortfahren trotz möglicher DEP-Probleme?',
           [
             {
               text: 'Abbrechen',
@@ -1781,7 +1789,7 @@ export default function PaymentModal({
                   <View key={index} style={styles.cartItem}>
                     <Text style={styles.itemName}>{item.productName}</Text>
                     <Text style={styles.itemDetails}>
-                      {item.quantity} � {formatPrice(item.unitPrice)} ={' '}
+                      {item.quantity} × {formatPrice(item.unitPrice)} ={' '}
                       {formatPrice(item.lineTotal)}
                     </Text>
                   </View>
@@ -1916,7 +1924,7 @@ export default function PaymentModal({
                         <View style={styles.benefitList}>
                           {eligibilityPreview.applicableBenefits.map((b, idx) => (
                             <Text key={idx} style={styles.benefitApplicable}>
-                              � {b.description}{' '}
+                              • {b.description}{' '}
                               {b.amount < 0 ? formatPrice(Math.abs(b.amount)) : ''}
                             </Text>
                           ))}
@@ -1926,7 +1934,7 @@ export default function PaymentModal({
                         <View style={styles.benefitList}>
                           {eligibilityPreview.blockedBenefits.map((b, idx) => (
                             <Text key={idx} style={styles.benefitBlocked}>
-                              � {formatBlockedReason(t, b)}
+                              • {formatBlockedReason(t, b)}
                             </Text>
                           ))}
                         </View>
@@ -2036,7 +2044,7 @@ export default function PaymentModal({
                 </View>
               </View>
 
-              {/* Step 3: Nakit � Betrag & R�ckgeld */}
+              {/* Step 3: cash tender / change */}
               {shouldCollectCashAmount && (
                 <View style={styles.section}>
                   <Text style={styles.stepLabel}>3</Text>
@@ -2062,7 +2070,7 @@ export default function PaymentModal({
                           }}
                           accessibilityRole="button"
                           accessibilityState={{ selected: isPresetSelected }}
-                          accessibilityLabel={`${formatPrice(preset)}${isPresetSelected ? ', ausgew�hlt' : ''}`}>
+                          accessibilityLabel={`${formatPrice(preset)}${isPresetSelected ? ', ausgewählt' : ''}`}>
                           <Text
                             style={[
                               styles.presetButtonText,
@@ -2125,7 +2133,7 @@ export default function PaymentModal({
 
               {selectedPaymentMethod && (
                 <View style={styles.section}>
-                  <Text style={styles.stepLabel}>3</Text>
+                  <Text style={styles.stepLabel}>{shouldCollectCashAmount ? 4 : 3}</Text>
                   <View style={styles.paymentMethodsContainer}>
                     <Pressable
                       onPress={() => {
@@ -2357,6 +2365,8 @@ export default function PaymentModal({
                         setBalanceLookupError(null);
                       }
                     }}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: isPreorder }}
                     accessibilityLabel={t('checkout:posFlow.payment.preorder.checkbox')}
                   />
                 </View>

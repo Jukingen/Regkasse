@@ -111,6 +111,9 @@ export interface PaymentRequest {
   /** Optional idempotency key for this payment attempt. Same key on retry returns existing payment. */
   idempotencyKey?: string;
 
+  /** Cash tendered (EUR), cash sales only. Backend stores it with the computed change. Omit for exact payment. */
+  cashGiven?: number;
+
   /** Optional explicit customer classification (server infers when omitted). */
   customerKind?: CustomerKind;
 

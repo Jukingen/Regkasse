@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   cashChangeDue,
   computeVoucherPlusCashCoversTotal,
+  resolveCashGivenForRequest,
   resolveOptionalCashTender,
 } from '../utils/posPaymentCoverage';
 
@@ -36,6 +37,46 @@ describe('resolveOptionalCashTender', () => {
   it('accepts a typed amount at or above the due amount', () => {
     expect(resolveOptionalCashTender('15,50', 15.5).isInsufficient).toBe(false);
     expect(resolveOptionalCashTender('20', 15.5).effectiveTender).toBe(20);
+  });
+});
+
+describe('resolveCashGivenForRequest', () => {
+  it('sends the typed tender for a plain cash sale', () => {
+    const tender = resolveOptionalCashTender('20', 15);
+    expect(
+      resolveCashGivenForRequest({
+        requiresCashAmount: true,
+        voucherEnabled: false,
+        tender,
+      })
+    ).toBe(20);
+  });
+
+  it('omits cashGiven for exact payment, voucher splits, or non-cash', () => {
+    const exact = resolveOptionalCashTender('', 15);
+    expect(
+      resolveCashGivenForRequest({
+        requiresCashAmount: true,
+        voucherEnabled: false,
+        tender: exact,
+      })
+    ).toBeUndefined();
+
+    const typed = resolveOptionalCashTender('20', 15);
+    expect(
+      resolveCashGivenForRequest({
+        requiresCashAmount: true,
+        voucherEnabled: true,
+        tender: typed,
+      })
+    ).toBeUndefined();
+    expect(
+      resolveCashGivenForRequest({
+        requiresCashAmount: false,
+        voucherEnabled: false,
+        tender: typed,
+      })
+    ).toBeUndefined();
   });
 });
 
