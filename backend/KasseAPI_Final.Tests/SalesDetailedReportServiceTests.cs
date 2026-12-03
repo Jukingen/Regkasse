@@ -15,6 +15,47 @@ using Xunit;
 
 namespace KasseAPI_Final.Tests;
 
+/// <summary>Kestrel's response stream throws on <see cref="Stream.Write"/>.</summary>
+file sealed class SyncRejectingStream : Stream
+{
+    private readonly MemoryStream _inner = new();
+
+    public byte[] ToArray() => _inner.ToArray();
+
+    public override bool CanRead => false;
+    public override bool CanSeek => false;
+    public override bool CanWrite => true;
+    public override long Length => _inner.Length;
+    public override long Position
+    {
+        get => _inner.Position;
+        set => throw new NotSupportedException();
+    }
+
+    public override void Flush()
+    {
+    }
+
+    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+    public override void SetLength(long value) => throw new NotSupportedException();
+
+    public override void Write(byte[] buffer, int offset, int count) =>
+        throw new InvalidOperationException("Synchronous operations are disallowed.");
+
+    public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+    {
+        _inner.Write(buffer, offset, count);
+        return Task.CompletedTask;
+    }
+
+    public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        _inner.Write(buffer.Span);
+        return ValueTask.CompletedTask;
+    }
+}
+
 public sealed class SalesDetailedReportServiceTests
 {
     [Fact]
@@ -169,6 +210,12 @@ public sealed class SalesDetailedReportServiceTests
         await service.WriteExportAsync(xlsx, from, to, "product", "xlsx", null);
         Assert.Equal((byte)'P', xlsx.ToArray()[0]);
         Assert.Equal((byte)'K', xlsx.ToArray()[1]);
+
+        using var asyncOnly = new SyncRejectingStream();
+        await service.WriteExportAsync(asyncOnly, from, to, "product", "xlsx", null);
+        var asyncBytes = asyncOnly.ToArray();
+        Assert.Equal((byte)'P', asyncBytes[0]);
+        Assert.Equal((byte)'K', asyncBytes[1]);
     }
 
     [Fact]

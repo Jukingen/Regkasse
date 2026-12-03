@@ -417,11 +417,15 @@ function PosTabsInner({
             }}
           />
 
+          {/* href: null marks the screen hidden. Expo SDK 58 then redirects a focused
+              hidden tab back to the cash register, so this screen stays routable and
+              is only removed from the footer. */}
           <Tabs.Screen
             name="tagesumsatz"
             options={{
-              href: null,
               title: 'Tagesumsatz',
+              tabBarButton: () => null,
+              tabBarItemStyle: { display: 'none' },
             }}
           />
 

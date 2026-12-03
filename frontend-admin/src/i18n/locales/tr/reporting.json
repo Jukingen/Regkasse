@@ -562,6 +562,7 @@
     "totalGross": "Toplam brüt",
     "totalNet": "Toplam net",
     "totalVat": "Toplam KDV",
+    "totalsRow": "Toplam",
     "empty": "Seçilen dönemde satış yok.",
     "loadFailed": "Satış raporu yüklenemedi.",
     "columns": {
@@ -570,6 +571,7 @@
       "gross": "Brüt",
       "net": "Net",
       "vat": "KDV",
+      "vatRate": "KDV oranı",
       "date": "Tarih"
     },
     "export": "Dışa aktar",

@@ -562,6 +562,7 @@
     "totalGross": "Brutto gesamt",
     "totalNet": "Netto gesamt",
     "totalVat": "MwSt gesamt",
+    "totalsRow": "Gesamt",
     "empty": "Keine Umsätze im gewählten Zeitraum.",
     "loadFailed": "Der Umsatzbericht konnte nicht geladen werden.",
     "columns": {
@@ -570,6 +571,7 @@
       "gross": "Brutto",
       "net": "Netto",
       "vat": "MwSt",
+      "vatRate": "MwSt-Satz",
       "date": "Datum"
     },
     "export": "Exportieren",
