@@ -25,7 +25,18 @@ public sealed class SalesDetailedReportService : ISalesDetailedReportService
         PropertyNameCaseInsensitive = true,
     };
 
-    private static readonly string[] ExportHeaders = ["name", "quantity", "gross", "net", "vat", "date"];
+    internal static readonly string[] ExportHeaders =
+    [
+        "Datum",
+        "Produkt",
+        "Menge",
+        "Brutto",
+        "Netto",
+        "MwSt",
+        "MwSt-Satz",
+    ];
+
+    private static readonly CultureInfo DeAt = CultureInfo.GetCultureInfo("de-AT");
 
     private readonly AppDbContext _db;
 
@@ -99,7 +110,7 @@ public sealed class SalesDetailedReportService : ISalesDetailedReportService
             await StreamingXlsxWriter.WriteAsync(
                     output,
                     ExportHeaders,
-                    StreamRows(ToExportRows(report.Rows), cancellationToken),
+                    StreamExportRows(report.Rows, cancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
             return;
@@ -111,17 +122,17 @@ public sealed class SalesDetailedReportService : ISalesDetailedReportService
             bufferSize: 16 * 1024,
             leaveOpen: true);
         await writer.WriteLineAsync(string.Join(';', ExportHeaders)).ConfigureAwait(false);
-        foreach (var row in ToExportRows(report.Rows))
+        await foreach (var row in StreamExportRows(report.Rows, cancellationToken).ConfigureAwait(false))
         {
-            cancellationToken.ThrowIfCancellationRequested();
             await writer.WriteLineAsync(string.Join(';', new[]
             {
-                Csv(row[0]),
-                row[1],
+                row[0],
+                Csv(row[1]),
                 row[2],
                 row[3],
                 row[4],
                 row[5],
+                row[6],
             })).ConfigureAwait(false);
         }
 
@@ -310,6 +321,7 @@ public sealed class SalesDetailedReportService : ISalesDetailedReportService
             group.Gross += line.Gross;
             group.Net += line.Net;
             group.Vat += line.Vat;
+            group.NoteTax(line.TaxType);
         }
 
         IEnumerable<MutableGroup> ordered = groupBy == SalesReportGroupBy.Day
@@ -324,6 +336,7 @@ public sealed class SalesDetailedReportService : ISalesDetailedReportService
             Gross = FiscalPaymentReportQuery.Round2(g.Gross),
             Net = FiscalPaymentReportQuery.Round2(g.Net),
             Vat = FiscalPaymentReportQuery.Round2(g.Vat),
+            VatRate = g.TaxType is int taxType ? TaxTypes.GetTaxRate(taxType) : null,
             Date = g.Date,
         }).ToList();
     }
@@ -416,37 +429,34 @@ public sealed class SalesDetailedReportService : ISalesDetailedReportService
         return kind;
     }
 
-    private static IEnumerable<string[]> ToExportRows(IReadOnlyList<SalesDetailedRowDto> rows)
-    {
-        foreach (var row in rows)
-        {
-            yield return
-            [
-                row.Name,
-                row.Quantity.ToString("0.###", CultureInfo.InvariantCulture),
-                row.Gross.ToString("0.00", CultureInfo.InvariantCulture),
-                row.Net.ToString("0.00", CultureInfo.InvariantCulture),
-                row.Vat.ToString("0.00", CultureInfo.InvariantCulture),
-                row.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
-            ];
-        }
-    }
-
-    private static async IAsyncEnumerable<string[]> StreamRows(
-        IEnumerable<string[]> rows,
+    private static async IAsyncEnumerable<string[]> StreamExportRows(
+        IReadOnlyList<SalesDetailedRowDto> rows,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         foreach (var row in rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return row;
+            var isDay = row.Date is not null;
+            yield return
+            [
+                isDay ? row.Date!.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty,
+                isDay ? string.Empty : row.Name,
+                row.Quantity.ToString("0.###", DeAt),
+                Money(row.Gross),
+                Money(row.Net),
+                Money(row.Vat),
+                row.VatRate?.ToString("0.##", DeAt) ?? string.Empty,
+            ];
             await Task.Yield();
         }
     }
 
+    private static string Money(decimal value) =>
+        FiscalPaymentReportQuery.Round2(value).ToString("0.00", DeAt);
+
     private static string Csv(string value)
     {
-        var safe = value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t'
+        var safe = value.Length > 0 && value[0] is '=' or '+' or '@' or '\t'
             ? "'" + value
             : value;
         if (safe.Contains(';') || safe.Contains('"') || safe.Contains('\n') || safe.Contains('\r'))
@@ -470,6 +480,26 @@ public sealed class SalesDetailedReportService : ISalesDetailedReportService
         public decimal Gross { get; set; }
         public decimal Net { get; set; }
         public decimal Vat { get; set; }
+        public int? TaxType { get; private set; }
+        private bool _mixedTax;
+
+        public void NoteTax(int taxType)
+        {
+            if (_mixedTax)
+                return;
+
+            if (TaxType is null)
+            {
+                TaxType = taxType;
+                return;
+            }
+
+            if (TaxType != taxType)
+            {
+                TaxType = null;
+                _mixedTax = true;
+            }
+        }
     }
 
     private readonly record struct SaleLine(

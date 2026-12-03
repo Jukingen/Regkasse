@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
@@ -8,30 +9,21 @@ using Microsoft.EntityFrameworkCore;
 namespace KasseAPI_Final.Services.Reports;
 
 /// <summary>
-/// Receipt-level booking CSV for Austrian accounting import (BMD / RZL assistants).
-/// Column layout is <see cref="Dialect"/>. See docs/ACCOUNTING_EXPORT.md.
+/// Receipt-level booking file for Austrian accounting import (BMD / RZL assistants).
+/// Column layout is documented in docs/ACCOUNTING_EXPORT.md.
 /// </summary>
 public sealed class AccountingExportService : IAccountingExportService
 {
-    public const string Dialect = "regkasse-buchungen-v1";
-
     public static readonly string[] Headers =
     [
-        "Satzart",
-        "Belegdatum",
-        "Belegnummer",
-        "Buchungstext",
-        "BetragBrutto",
-        "BetragNetto",
-        "USt20",
-        "USt10",
-        "USt13",
-        "USt0",
-        "USt49",
-        "Steuercode",
+        "Datum",
+        "Beleg-Nr.",
+        "Kassen-ID",
+        "Brutto",
+        "Netto",
+        "MwSt-Satz",
+        "MwSt-Betrag",
         "Zahlungsart",
-        "Konto",
-        "Gegenkonto",
     ];
 
     private static readonly CultureInfo DeAt = CultureInfo.GetCultureInfo("de-AT");
@@ -43,16 +35,35 @@ public sealed class AccountingExportService : IAccountingExportService
         _db = db;
     }
 
-    public async Task WriteCsvAsync(
-        Stream output,
+    public async Task EnsureExportableAsync(
         DateTime fromUtc,
         DateTime toUtc,
         CancellationToken cancellationToken = default)
     {
+        var (from, to) = NormalizeRange(fromUtc, toUtc);
+        var count = await FiscalPaymentReportQuery
+            .Scoped(_db, from, to, cashRegisterId: null, includeReversals: true)
+            .CountAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (count > FiscalPaymentReportQuery.MaxExportRows)
+        {
+            throw new SalesReportValidationException(
+                "EXPORT_TOO_LARGE",
+                $"The export has {count} receipts, which exceeds the limit of {FiscalPaymentReportQuery.MaxExportRows}.");
+        }
+    }
+
+    public async Task WriteAsync(
+        Stream output,
+        DateTime fromUtc,
+        DateTime toUtc,
+        string? format,
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(output);
-        var from = FiscalPaymentReportQuery.AsUtc(fromUtc);
-        var to = FiscalPaymentReportQuery.AsUtc(toUtc);
-        FiscalPaymentReportQuery.EnsureRange(from, to);
+        var kind = NormalizeFormat(format);
+        var (from, to) = NormalizeRange(fromUtc, toUtc);
 
         var payments = await FiscalPaymentReportQuery
             .Scoped(_db, from, to, cashRegisterId: null, includeReversals: true)
@@ -68,23 +79,55 @@ public sealed class AccountingExportService : IAccountingExportService
                 $"The export has {payments.Count} receipts, which exceeds the limit of {FiscalPaymentReportQuery.MaxExportRows}.");
         }
 
+        if (kind == "xlsx")
+        {
+            await StreamingXlsxWriter.WriteAsync(
+                    output,
+                    Headers,
+                    StreamRows(payments, cancellationToken),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
         await using var writer = new StreamWriter(
             output,
             new UTF8Encoding(encoderShouldEmitUTF8Identifier: true),
             bufferSize: 16 * 1024,
             leaveOpen: true);
         await writer.WriteLineAsync(string.Join(';', Headers)).ConfigureAwait(false);
-
-        foreach (var payment in payments)
+        await foreach (var row in StreamRows(payments, cancellationToken).ConfigureAwait(false))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            await writer.WriteLineAsync(FormatRow(payment)).ConfigureAwait(false);
+            await writer.WriteLineAsync(string.Join(';', new[]
+            {
+                row[0],
+                Csv(row[1]),
+                row[2],
+                row[3],
+                row[4],
+                row[5],
+                row[6],
+                Csv(row[7]),
+            })).ConfigureAwait(false);
         }
 
         await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    internal static string FormatRow(PaymentDetails payment)
+    internal static string NormalizeFormat(string? format)
+    {
+        var kind = string.IsNullOrWhiteSpace(format) ? "csv" : format.Trim().ToLowerInvariant();
+        if (kind is not ("csv" or "xlsx"))
+        {
+            throw new SalesReportValidationException(
+                "INVALID_FORMAT",
+                "format must be csv or xlsx.");
+        }
+
+        return kind;
+    }
+
+    internal static string[] Cells(PaymentDetails payment)
     {
         var buckets = FiscalPaymentReportQuery.ReadTaxBuckets(payment.TaxDetails);
         if (buckets.Count == 0 && payment.TaxAmount != 0m)
@@ -93,54 +136,28 @@ public sealed class AccountingExportService : IAccountingExportService
         var gross = payment.TotalAmount;
         var vat = payment.TaxAmount;
         var net = gross - vat;
-        var cells = new[]
-        {
-            "BU",
+        return
+        [
             FormatDate(payment.CreatedAt),
-            Csv(payment.ReceiptNumber),
-            Csv(BookingText(payment)),
+            payment.ReceiptNumber ?? string.Empty,
+            payment.CashRegisterId.ToString("D"),
             Money(gross),
             Money(net),
-            Money(buckets.GetValueOrDefault(TaxTypes.Standard)),
-            Money(buckets.GetValueOrDefault(TaxTypes.Reduced)),
-            Money(buckets.GetValueOrDefault(TaxTypes.Special)),
-            Money(buckets.GetValueOrDefault(TaxTypes.ZeroRate)),
-            Money(buckets.GetValueOrDefault(TaxTypes.ReducedNew)),
-            TaxCode(buckets),
-            Csv(PaymentMethodLabelDe(payment.PaymentMethodRaw)),
-            string.Empty,
-            string.Empty,
-        };
-        return string.Join(';', cells);
+            TaxRateLabel(buckets),
+            Money(vat),
+            PaymentMethodLabelDe(payment.PaymentMethodRaw),
+        ];
     }
 
-    internal static string TaxCode(IReadOnlyDictionary<int, decimal> buckets)
+    internal static string TaxRateLabel(IReadOnlyDictionary<int, decimal> buckets)
     {
-        var nonzero = buckets.Where(pair => pair.Value != 0m).Select(pair => pair.Key).ToList();
+        var nonzero = buckets.Where(pair => pair.Value != 0m).Select(pair => pair.Key).Distinct().ToList();
         if (nonzero.Count > 1)
             return "MULTI";
         if (nonzero.Count == 0)
-            return "UST0";
+            return "0";
 
-        return nonzero[0] switch
-        {
-            TaxTypes.Standard => "UST20",
-            TaxTypes.Reduced => "UST10",
-            TaxTypes.Special => "UST13",
-            TaxTypes.ZeroRate => "UST0",
-            TaxTypes.ReducedNew => "UST49",
-            _ => "MULTI",
-        };
-    }
-
-    internal static string BookingText(PaymentDetails payment)
-    {
-        var number = string.IsNullOrWhiteSpace(payment.ReceiptNumber) ? payment.Id.ToString("N") : payment.ReceiptNumber.Trim();
-        if (payment.IsStorno)
-            return "Storno " + number;
-        if (payment.IsRefund)
-            return "Rückerstattung " + number;
-        return "Verkauf " + number;
+        return TaxTypes.GetTaxRate(nonzero[0]).ToString("0.##", DeAt);
     }
 
     internal static string PaymentMethodLabelDe(string? raw)
@@ -161,6 +178,26 @@ public sealed class AccountingExportService : IAccountingExportService
         }
 
         return string.IsNullOrWhiteSpace(raw) ? "—" : raw.Trim();
+    }
+
+    private static (DateTime From, DateTime To) NormalizeRange(DateTime fromUtc, DateTime toUtc)
+    {
+        var from = FiscalPaymentReportQuery.AsUtc(fromUtc);
+        var to = FiscalPaymentReportQuery.AsUtc(toUtc);
+        FiscalPaymentReportQuery.EnsureRange(from, to);
+        return (from, to);
+    }
+
+    private static async IAsyncEnumerable<string[]> StreamRows(
+        IReadOnlyList<PaymentDetails> payments,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        foreach (var payment in payments)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return Cells(payment);
+            await Task.Yield();
+        }
     }
 
     private static string FormatDate(DateTime createdAt)

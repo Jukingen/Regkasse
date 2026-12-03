@@ -43,7 +43,7 @@ export default function SalesDetailedPage() {
   const { t, formatLocale } = useI18n();
   const notify = useNotify();
   const { hasPermission } = usePermissions();
-  const canExport = hasPermission(PERMISSIONS.REPORT_EXPORT);
+  const canExportAccounting = hasPermission(PERMISSIONS.REPORT_EXPORT);
 
   const [range, setRange] = useState<[Dayjs, Dayjs]>([
     dayjs().startOf('month'),
@@ -169,36 +169,34 @@ export default function SalesDetailedPage() {
               { value: 'day', label: t('reporting.salesDetailed.groupDay') },
             ]}
           />
-          {canExport ? (
-            <>
-              <Dropdown
-                menu={{
-                  items: [
-                    {
-                      key: 'csv',
-                      label: t('reporting.salesDetailed.exportCsv'),
-                      onClick: () => void handleSalesExport('csv'),
-                    },
-                    {
-                      key: 'xlsx',
-                      label: t('reporting.salesDetailed.exportXlsx'),
-                      onClick: () => void handleSalesExport('xlsx'),
-                    },
-                  ],
-                }}
-              >
-                <Button icon={<DownloadOutlined />} loading={exporting === 'csv' || exporting === 'xlsx'}>
-                  {t('reporting.salesDetailed.export')}
-                </Button>
-              </Dropdown>
-              <Button
-                icon={<DownloadOutlined />}
-                loading={exporting === 'accounting'}
-                onClick={() => void handleAccountingExport()}
-              >
-                {t('reporting.salesDetailed.accountingExport')}
-              </Button>
-            </>
+          <Dropdown
+            menu={{
+              items: [
+                {
+                  key: 'csv',
+                  label: t('reporting.salesDetailed.exportCsv'),
+                  onClick: () => void handleSalesExport('csv'),
+                },
+                {
+                  key: 'xlsx',
+                  label: t('reporting.salesDetailed.exportXlsx'),
+                  onClick: () => void handleSalesExport('xlsx'),
+                },
+              ],
+            }}
+          >
+            <Button icon={<DownloadOutlined />} loading={exporting === 'csv' || exporting === 'xlsx'}>
+              {t('reporting.salesDetailed.export')}
+            </Button>
+          </Dropdown>
+          {canExportAccounting ? (
+            <Button
+              icon={<DownloadOutlined />}
+              loading={exporting === 'accounting'}
+              onClick={() => void handleAccountingExport()}
+            >
+              {t('reporting.salesDetailed.accountingExport')}
+            </Button>
           ) : (
             <Typography.Text type="secondary">
               {t('reporting.salesDetailed.exportPermissionHint')}

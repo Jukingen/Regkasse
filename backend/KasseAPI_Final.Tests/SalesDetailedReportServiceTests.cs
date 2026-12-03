@@ -55,6 +55,7 @@ public sealed class SalesDetailedReportServiceTests
         Assert.Equal(18m, row.Gross);
         Assert.Equal(15m, row.Net);
         Assert.Equal(3m, row.Vat);
+        Assert.Equal(20m, row.VatRate);
         Assert.Null(row.Date);
         Assert.Equal(2, report.Totals.ReceiptCount);
         Assert.Equal(18m, report.Totals.Gross);
@@ -97,8 +98,8 @@ public sealed class SalesDetailedReportServiceTests
         var to = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
         var byCategory = await service.GetAsync(from, to, "category", null, 100);
         Assert.Equal(2, byCategory.Rows.Count);
-        Assert.Contains(byCategory.Rows, row => row.Name == "Getränke" && row.Quantity == 1m && row.Gross == 11m);
-        Assert.Contains(byCategory.Rows, row => row.Name == "Speisen" && row.Quantity == 2m && row.Gross == 20m);
+        Assert.Contains(byCategory.Rows, row => row.Name == "Getränke" && row.Quantity == 1m && row.Gross == 11m && row.VatRate == 10m);
+        Assert.Contains(byCategory.Rows, row => row.Name == "Speisen" && row.Quantity == 2m && row.Gross == 20m && row.VatRate == 10m);
 
         var byDay = await service.GetAsync(from, to, "day", registerId, 100);
         Assert.Equal(2, byDay.Rows.Count);
@@ -162,13 +163,18 @@ public sealed class SalesDetailedReportServiceTests
         await service.WriteExportAsync(csv, from, to, "product", "csv", registerId);
         var text = Encoding.UTF8.GetString(csv.ToArray());
         Assert.StartsWith("\uFEFF", text, StringComparison.Ordinal);
-        Assert.Contains("name;quantity;gross;net;vat;date", text, StringComparison.Ordinal);
-        Assert.Contains("Tee;1;5.00;4.17;0.83;", text, StringComparison.Ordinal);
+        Assert.Contains(
+            "Datum;Produkt;Menge;Brutto;Netto;MwSt;MwSt-Satz",
+            text,
+            StringComparison.Ordinal);
+        Assert.Contains(";Tee;1;5,00;4,17;0,83;20", text, StringComparison.Ordinal);
 
         await using var xlsx = new MemoryStream();
         await service.WriteExportAsync(xlsx, from, to, "product", "xlsx", null);
-        Assert.Equal((byte)'P', xlsx.ToArray()[0]);
-        Assert.Equal((byte)'K', xlsx.ToArray()[1]);
+        var sheet = ExportFileProbe.ReadSheet(xlsx);
+        Assert.Contains("Datum", sheet, StringComparison.Ordinal);
+        Assert.Contains("MwSt-Satz", sheet, StringComparison.Ordinal);
+        Assert.Contains("Tee", sheet, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -229,7 +235,7 @@ public sealed class SalesDetailedReportServiceTests
     public void Endpoints_DeclareRoutesAndPermissions()
     {
         AssertPermission(typeof(AdminSalesDetailedReportController), "Get", AppPermissions.ReportView, "sales-detailed");
-        AssertPermission(typeof(AdminSalesDetailedReportController), "Export", AppPermissions.ReportExport, "sales-detailed/export");
+        AssertPermission(typeof(AdminSalesDetailedReportController), "Export", AppPermissions.ReportView, "sales-detailed/export");
         AssertPermission(typeof(AdminAccountingExportController), "Export", AppPermissions.ReportExport, "export");
         AssertPermission(typeof(PosDailySalesController), nameof(PosDailySalesController.GetTagesumsatz), AppPermissions.ReportView, "tagesumsatz");
 

@@ -9,6 +9,7 @@ export type SalesDetailedRow = {
   gross: number;
   net: number;
   vat: number;
+  vatRate?: number | null;
   date?: string | null;
 };
 

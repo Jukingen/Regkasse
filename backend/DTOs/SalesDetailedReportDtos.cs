@@ -43,6 +43,9 @@ public sealed class SalesDetailedRowDto
 
     public decimal Vat { get; init; }
 
+    /// <summary>Percent (20, 10, 13, 0, 4.9) when every line in the group shares one tax type. Null when rates are mixed.</summary>
+    public decimal? VatRate { get; init; }
+
     /// <summary>Vienna business date. Set for <c>groupBy=day</c>; otherwise null.</summary>
     public DateOnly? Date { get; init; }
 }

@@ -61,7 +61,7 @@ public sealed class AdminSalesDetailedReportController : ControllerBase
 
     /// <summary>GET /api/admin/reports/sales-detailed/export?format=csv|xlsx</summary>
     [HttpGet("sales-detailed/export")]
-    [HasPermission(AppPermissions.ReportExport)]
+    [HasPermission(AppPermissions.ReportView)]
     [Produces("text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

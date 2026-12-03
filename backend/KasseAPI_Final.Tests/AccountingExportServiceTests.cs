@@ -54,41 +54,50 @@ public sealed class AccountingExportServiceTests
         });
         await db.SaveChangesAsync();
 
+        var service = new AccountingExportService(db);
+        var from = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+        var to = new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc);
         await using var stream = new MemoryStream();
-        await new AccountingExportService(db).WriteCsvAsync(
-            stream,
-            new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc),
-            new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc));
+        await service.WriteAsync(stream, from, to, "csv");
 
         var text = Encoding.UTF8.GetString(stream.ToArray());
         Assert.StartsWith("\uFEFF", text, StringComparison.Ordinal);
         Assert.StartsWith(
-            "Satzart;Belegdatum;Belegnummer;Buchungstext;BetragBrutto;BetragNetto;USt20;USt10;USt13;USt0;USt49;Steuercode;Zahlungsart;Konto;Gegenkonto",
+            "Datum;Beleg-Nr.;Kassen-ID;Brutto;Netto;MwSt-Satz;MwSt-Betrag;Zahlungsart",
             text.TrimStart('\uFEFF'),
             StringComparison.Ordinal);
-        Assert.Contains("BU;15.06.2026;AT-1;Verkauf AT-1;120,00;100,00;20,00;0,00;0,00;0,00;0,00;UST20;Bar;;", text, StringComparison.Ordinal);
-        Assert.Contains("Storno AT-1-S;-120,00;-100,00;-20,00;0,00;0,00;0,00;0,00;UST20;Karte;;", text, StringComparison.Ordinal);
+        Assert.Contains(
+            $"15.06.2026;AT-1;{registerId:D};120,00;100,00;20;20,00;Bar",
+            text,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            $"15.06.2026;AT-1-S;{registerId:D};-120,00;-100,00;20;-20,00;Karte",
+            text,
+            StringComparison.Ordinal);
         Assert.DoesNotContain("MB-1", text, StringComparison.Ordinal);
-        Assert.Equal(AccountingExportFormatProbe.Multi, AccountingExportService.TaxCode(new Dictionary<int, decimal>
+        Assert.Equal("MULTI", AccountingExportService.TaxRateLabel(new Dictionary<int, decimal>
         {
             [TaxTypes.Standard] = 2m,
             [TaxTypes.Reduced] = 1m,
         }));
+
+        await using var xlsx = new MemoryStream();
+        await service.WriteAsync(xlsx, from, to, "xlsx");
+        var sheet = ExportFileProbe.ReadSheet(xlsx);
+        Assert.Contains("Beleg-Nr.", sheet, StringComparison.Ordinal);
+        Assert.Contains("Zahlungsart", sheet, StringComparison.Ordinal);
+        Assert.Contains("AT-1", sheet, StringComparison.Ordinal);
+        Assert.DoesNotContain("MB-1", sheet, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void TaxCode_SingleReduced_IsUst10()
+    public void TaxRateLabel_SingleReduced_Is10()
     {
-        Assert.Equal("UST10", AccountingExportService.TaxCode(new Dictionary<int, decimal>
+        Assert.Equal("10", AccountingExportService.TaxRateLabel(new Dictionary<int, decimal>
         {
             [TaxTypes.Reduced] = 1.5m,
         }));
-        Assert.Equal("UST0", AccountingExportService.TaxCode(new Dictionary<int, decimal>()));
-    }
-
-    private static class AccountingExportFormatProbe
-    {
-        public const string Multi = "MULTI";
+        Assert.Equal("0", AccountingExportService.TaxRateLabel(new Dictionary<int, decimal>()));
     }
 
     private static AppDbContext CreateDb()
