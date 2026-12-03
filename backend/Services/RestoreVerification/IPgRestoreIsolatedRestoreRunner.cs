@@ -7,6 +7,11 @@ public interface IPgRestoreIsolatedRestoreRunner
 {
     /// <param name="dropEphemeralDatabaseAfterRestore">False: başarılı geri yüklemeden sonra DB korunur (sonrasında <see cref="DropEphemeralDatabaseAsync"/> ile silinmeli).</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
+    /// <param name="adminConnectionString">PostgreSQL admin connection string used to create the ephemeral database.</param>
+    /// <param name="absoluteCustomDumpPath">Absolute path of the custom-format dump to restore.</param>
+    /// <param name="newDatabaseName">Name of the ephemeral database to create.</param>
+    /// <param name="pgRestoreExecutablePath">Optional path to pg_restore. Null uses the executable on PATH.</param>
+    /// <param name="timeout">Maximum time to wait for pg_restore.</param>
     Task<PgRestoreIsolatedRestoreOutcome> RestoreCustomDumpToEphemeralDatabaseAsync(
         string adminConnectionString,
         string absoluteCustomDumpPath,

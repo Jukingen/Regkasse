@@ -27,6 +27,9 @@ public interface IPaymentMethodCatalogService
 }
 
 /// <param name="MatchedPaymentMethodDefinition">True when resolution used a <c>payment_method_definitions</c> row (not legacy string fallback).</param>
+/// <param name="Ok">True when the payment method resolved without an error.</param>
+/// <param name="LegacyRaw">Legacy payment-method raw value stored on payment details.</param>
+/// <param name="ErrorMessage">Resolution error. Null when Ok is true.</param>
 public sealed record PaymentMethodResolutionResult(
     bool Ok,
     string LegacyRaw,

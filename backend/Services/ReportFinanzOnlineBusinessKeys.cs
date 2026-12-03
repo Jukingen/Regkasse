@@ -9,6 +9,9 @@ namespace KasseAPI_Final.Services;
 public static class ReportFinanzOnlineBusinessKeys
 {
     /// <param name="submissionAttemptIndex">0 = first enqueue; incremented after terminal failure retries (new payload hash).</param>
+    /// <param name="cashRegisterId">Cash register identifier.</param>
+    /// <param name="viennaBusinessDateUnspecified">Vienna business date with unspecified kind.</param>
+    /// <param name="reportId">Report row identifier.</param>
     public static string Tagesbericht(
         Guid cashRegisterId,
         DateTime viennaBusinessDateUnspecified,

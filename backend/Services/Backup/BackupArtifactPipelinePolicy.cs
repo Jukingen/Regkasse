@@ -22,6 +22,9 @@ public static class BackupArtifactPipelinePolicyEvaluator
     /// Admin / operasyon yüzeyi: config ile artifact pipeline beklentisini özetler (son run sonucu değil).
     /// </summary>
     /// <param name="externalArchiveBackend">Kayıtlı arşiv arka ucu; null ise filesystem varsayımı.</param>
+    /// <param name="options">Bound configuration options.</param>
+    /// <param name="environment">Host environment used to resolve effective settings.</param>
+    /// <param name="effectiveExecutionAdapterKind">Adapter kind in effect. Null falls back to the configured kind.</param>
     public static BackupArtifactPipelinePolicySnapshot Evaluate(
         BackupOptions options,
         IHostEnvironment environment,

@@ -16,6 +16,11 @@ public interface IBackupManualTriggerService
     /// When set (Tenant strategy only), marks the run as an incremental package watermark for the worker exporter.
     /// </param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
+    /// <param name="requestedByUserId">User who requested the operation. Null when the caller is not a user.</param>
+    /// <param name="requestedByRole">Role of the caller that requested the operation.</param>
+    /// <param name="idempotencyKey">Caller idempotency key. Null when the request is not idempotent.</param>
+    /// <param name="correlationId">Correlation id for logs and audit. Null when the caller does not supply one.</param>
+    /// <param name="requestedFromIp">Caller IP address. Null when it is not available.</param>
     Task<BackupManualTriggerOutcome> RequestManualBackupAsync(
         string? requestedByUserId,
         string requestedByRole,

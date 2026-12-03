@@ -24,6 +24,9 @@ public interface IAuthTenantSnapshotProvider
 
 /// <param name="TenantId">Canonical string form of the tenant Guid (JWT claim value).</param>
 /// <param name="TenantSlug">Stable tenant key for dev host routing (<see cref="SubdomainTenantProvider.DevTenantHeaderName"/>).</param>
+/// <param name="TenantDisplayName">Display name of the tenant. Null until a name is resolved.</param>
+/// <param name="BranchId">Branch identifier. Null until branch rollout.</param>
+/// <param name="BranchDisplayName">Branch display name. Null until branch rollout.</param>
 public readonly record struct AuthTenantSnapshot(
     string TenantId,
     string? TenantDisplayName,

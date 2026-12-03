@@ -98,6 +98,10 @@ public class FiscalExportController : ControllerBase
     /// <param name="format">json (default) | jsonDownload | pdf</param>
     /// <param name="lang">Disclaimer language for CSV, PDF, and embedded notices: de (default) | en</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
+    /// <param name="cashRegisterId">Cash register identifier.</param>
+    /// <param name="fromUtc">Inclusive range start in UTC.</param>
+    /// <param name="toUtc">Exclusive range end in UTC.</param>
+    /// <param name="includeCsv">When true, the export also includes a CSV payload.</param>
     [HttpGet]
     [RequireDisclaimerAcknowledgment]
     [ProducesResponseType(typeof(FiscalExportDisclaimerRequiredResponseDto), StatusCodes.Status400BadRequest)]

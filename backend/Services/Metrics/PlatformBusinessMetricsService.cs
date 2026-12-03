@@ -13,7 +13,7 @@ public interface IPlatformBusinessMetricsService
 }
 
 /// <summary>
-/// Deployment-wide counts. Uses <see cref="EntityFrameworkQueryableExtensions.IgnoreQueryFilters"/>
+/// Deployment-wide counts. Uses <c>IgnoreQueryFilters</c>
 /// because this is a Super Admin (<c>system.critical</c>) snapshot, not a mandant view.
 /// </summary>
 public sealed class PlatformBusinessMetricsService : IPlatformBusinessMetricsService

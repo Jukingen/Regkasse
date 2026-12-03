@@ -12,7 +12,7 @@ namespace KasseAPI_Final.Services.Backup;
 /// </summary>
 public static class BackupSucceededRunRetentionCleaner
 {
-    /// <summary>Stages EF removes + file deletes; caller must invoke <see cref="DbContext.SaveChangesAsync"/>.</summary>
+    /// <summary>Stages EF removes + file deletes; caller must invoke <see cref="Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(System.Threading.CancellationToken)"/>.</summary>
     public static async Task<int> DeleteExpiredSucceededRunsAsync(
         AppDbContext db,
         BackupOptions backupOptions,

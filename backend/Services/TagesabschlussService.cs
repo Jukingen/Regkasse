@@ -18,6 +18,9 @@ namespace KasseAPI_Final.Services
         /// Optional Vienna business day (date components). Null = today.
         /// Past dates create a late (nachträglich) closing; <see cref="DailyClosing.CreatedAt"/> is never backdated.
         /// </param>
+        /// <param name="userId">User identifier.</param>
+        /// <param name="cashRegisterId">Cash register identifier.</param>
+        /// <param name="reason">Optional reason stored with the closing.</param>
         Task<TagesabschlussResult> PerformDailyClosingAsync(
             string userId,
             Guid cashRegisterId,
@@ -32,6 +35,9 @@ namespace KasseAPI_Final.Services
         Task<TagesabschlussResult> PerformMonthlyClosingAsync(string userId, Guid cashRegisterId);
         Task<TagesabschlussResult> PerformYearlyClosingAsync(string userId, Guid cashRegisterId);
         /// <param name="cashRegisterId">Register whose closing rows are returned (tenant-scoped via EF filters).</param>
+        /// <param name="fromDate">Inclusive history range start. Null means unbounded.</param>
+        /// <param name="toDate">Inclusive history range end. Null means unbounded.</param>
+        /// <param name="cancellationToken">Token that cancels the operation.</param>
         Task<List<TagesabschlussResult>> GetClosingHistoryAsync(
             DateTime? fromDate = null,
             DateTime? toDate = null,
@@ -45,6 +51,7 @@ namespace KasseAPI_Final.Services
             Guid? cashRegisterId,
             CancellationToken cancellationToken = default);
         /// <param name="closingDate">Optional Vienna business day. Null = today. Future dates are not closeable.</param>
+        /// <param name="cashRegisterId">Cash register identifier.</param>
         Task<bool> CanPerformClosingAsync(Guid cashRegisterId, DateTime? closingDate = null);
         Task<bool> CanPerformMonthlyClosingAsync(Guid cashRegisterId);
         Task<bool> CanPerformYearlyClosingAsync(Guid cashRegisterId);

@@ -135,7 +135,7 @@ public static class FiscalExportPdfGenerator
         }).GeneratePdf();
     }
 
-    /// <summary>Diagonal watermark (30% opacity) behind all content, repeated on each page via <see cref="PageDescriptor.Background"/>.</summary>
+    /// <summary>Diagonal watermark (30% opacity) behind all content, repeated on each page via <c>PageDescriptor.Background</c>.</summary>
     private static void RenderDiagonalWatermark(IContainer container)
     {
         container.Extend().AlignCenter().AlignMiddle().Element(layer =>

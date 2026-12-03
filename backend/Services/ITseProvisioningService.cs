@@ -16,6 +16,8 @@ public interface ITseProvisioningService
     /// <param name="force">
     /// When true (Super Admin manual provision), ignores <see cref="TseOptions.AutoProvisionOnTenantCreate"/>.
     /// </param>
+    /// <param name="tenantId">Tenant identifier.</param>
+    /// <param name="cancellationToken">Token that cancels the operation.</param>
     Task<TseProvisioningResult> ProvisionTseForTenantAsync(
         Guid tenantId,
         bool force = false,
@@ -28,6 +30,8 @@ public interface ITseProvisioningService
     /// <param name="force">
     /// When true (Super Admin manual provision), ignores <see cref="TseOptions.AutoProvisionOnTenantCreate"/>.
     /// </param>
+    /// <param name="cashRegisterId">Cash register identifier.</param>
+    /// <param name="cancellationToken">Token that cancels the operation.</param>
     Task<TseProvisioningResult> ProvisionTseForCashRegisterAsync(
         Guid cashRegisterId,
         bool force = false,

@@ -2,7 +2,7 @@ using KasseAPI_Final.Models;
 
 namespace KasseAPI_Final.Services.Order;
 
-/// <summary>Outcome of <see cref="IOrderIntegrationService.PushOrderToPosAsync"/>.</summary>
+/// <summary>Outcome of <c>IOrderIntegrationService.PushOrderToPosAsync</c>.</summary>
 public sealed class OrderIntegrationResult
 {
     public bool Succeeded { get; init; }

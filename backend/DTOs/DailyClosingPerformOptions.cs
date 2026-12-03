@@ -2,7 +2,7 @@ using KasseAPI_Final.Models;
 
 namespace KasseAPI_Final.DTOs;
 
-/// <summary>Optional extras for <see cref="Services.ITagesabschlussService.PerformDailyClosingAsync"/>.</summary>
+/// <summary>Optional extras for <see cref="KasseAPI_Final.Services.ITagesabschlussService.PerformDailyClosingAsync(string, System.Guid, DailyClosingPerformOptions, System.DateTime?, string?)"/>.</summary>
 public sealed class DailyClosingPerformOptions
 {
     public static DailyClosingPerformOptions Manual { get; } = new();

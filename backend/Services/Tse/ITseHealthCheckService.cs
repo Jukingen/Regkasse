@@ -16,6 +16,7 @@ public interface ITseHealthCheckService
     /// When true, runs live device probes (writes health columns).
     /// When false, returns last-known <see cref="Models.TseDevice"/> health (scrape-safe).
     /// </param>
+    /// <param name="cancellationToken">Token that cancels the operation.</param>
     Task<TseFleetHealthStatusDto> GetOverallStatusAsync(
         bool liveProbe = true,
         CancellationToken cancellationToken = default);

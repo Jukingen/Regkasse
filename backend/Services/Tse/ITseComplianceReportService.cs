@@ -10,6 +10,8 @@ public interface ITseComplianceReportService
 {
     /// <param name="fromUtc">Inclusive period start (UTC).</param>
     /// <param name="toUtc">Exclusive period end (UTC).</param>
+    /// <param name="tenantId">Tenant identifier.</param>
+    /// <param name="cancellationToken">Token that cancels the operation.</param>
     Task<TseComplianceReportDto> GenerateComplianceReportAsync(
         Guid tenantId,
         DateTime fromUtc,

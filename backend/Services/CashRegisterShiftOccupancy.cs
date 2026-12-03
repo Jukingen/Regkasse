@@ -38,6 +38,8 @@ public static class CashRegisterShiftOccupancy
     /// <param name="operationalRegisterCountForPos">
     /// Count of registers that participate in POS operational cardinality (see <see cref="CashRegisterPosOperationalCardinality"/>), not raw table row count.
     /// </param>
+    /// <param name="userId">User identifier.</param>
+    /// <param name="register">Cash register whose occupancy is evaluated.</param>
     public static bool MayAssignRegisterWithoutCashRegisterView(
         string userId,
         CashRegister register,
