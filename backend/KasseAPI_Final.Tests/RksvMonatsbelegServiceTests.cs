@@ -317,7 +317,8 @@ public class RksvMonatsbelegServiceTests
             CreatedAt = DateTime.UtcNow,
             IsActive = true
         });
-        var t0 = DateTime.UtcNow.AddMinutes(-5);
+        // Fixed Vienna noon: the sale instant and the report day come from one clock.
+        var (t0, reportDay) = SaleOnFixedViennaNoon();
         context.PaymentDetails.Add(new PaymentDetails
         {
             Id = Guid.NewGuid(),
@@ -371,11 +372,23 @@ public class RksvMonatsbelegServiceTests
             new Mock<ILogger<OperationalReportingService>>().Object,
             Mock.Of<IAuditLogService>());
 
-        // ResolveRange uses Austria calendar dates only (time ignored). UtcNow ± hours can miss t0 when Vienna local date is ahead of the UTC calendar date of those bounds.
-        var reportDay = PostgreSqlUtcDateTime.GetViennaTodayCalendarMidnightUnspecified();
         var staff = await reporting.GetStaffPerformanceAsync(reportDay, reportDay, regId, "c1", null, true, false, CancellationToken.None);
         Assert.Single(staff.ByStaff);
         Assert.Equal(1, staff.ByStaff[0].SaleTransactionCount);
         Assert.Equal(10m, staff.ByStaff[0].GrossSalesAmount);
+    }
+
+    private static (DateTime SaleAtUtc, DateTime ReportDay) SaleOnFixedViennaNoon()
+    {
+        var clock = new FixedClock(new DateTime(2026, 12, 4, 11, 0, 0, DateTimeKind.Utc));
+        var saleAtUtc = clock.GetUtcNow().UtcDateTime;
+        var local = TimeZoneInfo.ConvertTimeFromUtc(saleAtUtc, PostgreSqlUtcDateTime.AustriaTimeZone);
+        var reportDay = PostgreSqlUtcDateTime.ViennaCalendarDateMidnightUnspecified(local.Year, local.Month, local.Day);
+        return (saleAtUtc, reportDay);
+    }
+
+    private sealed class FixedClock(DateTime utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(utcNow, TimeSpan.Zero);
     }
 }
