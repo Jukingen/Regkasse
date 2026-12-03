@@ -502,7 +502,7 @@ public sealed class FiskalyDeKassenSicherheitHttpClient : IKassenSicherheitHttpC
         try
         {
             var der = Convert.FromBase64String(encoded);
-            using var cert = new System.Security.Cryptography.X509Certificates.X509Certificate2(der);
+            using var cert = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(der);
             var serial = cert.SerialNumber;
             return string.IsNullOrWhiteSpace(serial) ? null : serial;
         }

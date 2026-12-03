@@ -782,7 +782,7 @@ namespace KasseAPI_Final.Controllers
                     CashRegisterId = original.CashRegisterId,
 
                     InvoiceItems = original.InvoiceItems,
-                    TaxDetails = original.TaxDetails,
+                    TaxDetails = original.TaxDetails ?? JsonDocument.Parse("{}"),
 
                     CreatedAt = DateTime.UtcNow,
                     CreatedBy = userId,

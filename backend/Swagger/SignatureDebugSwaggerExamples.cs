@@ -15,6 +15,7 @@ public class SignatureDebugSwaggerExamples : IOperationFilter
             && context.ApiDescription.HttpMethod == "POST")
         {
             var requestBody = GetOrCreateRequestBody(operation);
+            requestBody.Content ??= new Dictionary<string, OpenApiMediaType>();
             var key = requestBody.Content.Keys.FirstOrDefault(k => k.Contains("json", StringComparison.OrdinalIgnoreCase)) ?? "application/json";
             if (!requestBody.Content.ContainsKey(key))
                 requestBody.Content[key] = new OpenApiMediaType();

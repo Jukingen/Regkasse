@@ -738,17 +738,20 @@ public class RksvDepExportService : IRksvDepExportService
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            receipts.AddRange(
-                closings
-                    .Where(c => IsValidCompactJws(c.TseSignature))
-                    .Select(c => new RksvDepReceiptSignatureInfo
-                    {
-                        TseSignature = c.TseSignature.Trim(),
-                        IssuedAt = NormalizeUtc(c.ClosingDate),
-                        CertificateThumbprint = NormalizeThumbprint(c.CertificateThumbprint ?? defaultThumb),
-                        ReceiptType = RksvDepReceiptTypes.DailyClosing,
-                        SequenceNumber = ResolveDailyClosingSequenceNumber(c.ClosingDate, c.ClosingDate),
-                    }));
+            foreach (var closing in closings)
+            {
+                if (closing.TseSignature is not string signature || !IsValidCompactJws(signature))
+                    continue;
+
+                receipts.Add(new RksvDepReceiptSignatureInfo
+                {
+                    TseSignature = signature.Trim(),
+                    IssuedAt = NormalizeUtc(closing.ClosingDate),
+                    CertificateThumbprint = NormalizeThumbprint(closing.CertificateThumbprint ?? defaultThumb),
+                    ReceiptType = RksvDepReceiptTypes.DailyClosing,
+                    SequenceNumber = ResolveDailyClosingSequenceNumber(closing.ClosingDate, closing.ClosingDate),
+                });
+            }
         }
 
         return OrderReceiptsForDepExport(receipts);

@@ -83,7 +83,7 @@ public sealed class ProductExportService : IProductExportService
                 Cost = p.Cost,
                 TaxType = p.TaxType,
                 TaxRate = p.TaxRate,
-                Barcode = p.Barcode,
+                Barcode = p.Barcode ?? string.Empty,
                 Category = p.Category,
                 CategoryId = p.CategoryId,
                 Unit = p.Unit,

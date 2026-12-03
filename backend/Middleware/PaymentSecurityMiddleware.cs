@@ -188,7 +188,8 @@ namespace KasseAPI_Final.Middleware
                 // Validate request timestamp (prevent replay attacks)
                 if (context.Request.Headers.ContainsKey("X-Request-Timestamp"))
                 {
-                    if (!ValidateRequestTimestamp(context.Request.Headers["X-Request-Timestamp"]))
+                    var timestamp = context.Request.Headers["X-Request-Timestamp"].ToString();
+                    if (!ValidateRequestTimestamp(timestamp))
                     {
                         _logger.LogWarning("Invalid request timestamp in payment request from IP: {IP}",
                             GetClientIpAddress(context));

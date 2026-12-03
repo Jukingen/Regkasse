@@ -541,7 +541,7 @@ namespace KasseAPI_Final.Controllers
                     .Select(u => new UserInfo
                     {
                         Id = u.Id,
-                        UserName = u.UserName,
+                        UserName = u.UserName ?? string.Empty,
                         Email = u.Email,
                         FirstName = u.FirstName,
                         LastName = u.LastName,

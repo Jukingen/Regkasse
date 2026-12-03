@@ -185,7 +185,7 @@ public static class DailyClosingReportPdfGenerator
                             .Image(tseSignatureQrPng);
                     }
 
-                    col.Item().Text(tseSignature).FontSize(6).WrapAnywhere();
+                    col.Item().Text(tseSignature).FontSize(6).BreakAnywhere();
 
                     if (isDaily)
                     {
@@ -198,7 +198,7 @@ public static class DailyClosingReportPdfGenerator
                     if (!string.IsNullOrWhiteSpace(report.PreviousClosingSignature))
                     {
                         col.Item().PaddingTop(4).Text(labels.PreviousSignature).Bold().FontSize(7);
-                        col.Item().Text(previousSignature).FontSize(6).WrapAnywhere();
+                        col.Item().Text(previousSignature).FontSize(6).BreakAnywhere();
                     }
 
                     if (!string.IsNullOrWhiteSpace(report.TseStatusBadge))

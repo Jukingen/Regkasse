@@ -24,7 +24,7 @@ internal static class ActivityEventPublishBuilder
             title,
             Description: description,
             DedupKey: dedupKey,
-            ActorUserId: actorUserId ?? TryGetString(dict, "ActorId"),
+            ActorUserId: actorUserId ?? (dict is null ? null : TryGetString(dict, "ActorId")),
             EntityType: entityType,
             EntityId: entityId,
             Metadata: dict);

@@ -29,7 +29,7 @@ namespace KasseAPI_Final.Tse
                 }
                 else
                 {
-                    cert = new X509Certificate2(certData);
+                    cert = X509CertificateLoader.LoadCertificate(certData);
                 }
 
                 var publicKey = cert.GetECDsaPublicKey();

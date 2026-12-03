@@ -86,7 +86,7 @@ public class FiscalExportService : IFiscalExportService
             .ThenBy(r => r.ReceiptNumber)
             .Take(MaxReceiptRows + 1)
             .Include(r => r.Payment)
-            .ThenInclude(p => p.OfflineTransaction)
+            .ThenInclude(p => p!.OfflineTransaction)
             .Include(r => r.Items)
             .Include(r => r.TaxLines)
             .ToListAsync(cancellationToken);
@@ -418,7 +418,7 @@ public class FiscalExportService : IFiscalExportService
             TotalAmount = c.TotalAmount,
             TotalTaxAmount = c.TotalTaxAmount,
             TransactionCount = c.TransactionCount,
-            TseSignature = c.TseSignature,
+            TseSignature = c.TseSignature ?? string.Empty,
             SignatureFormat = c.SignatureFormat,
             JwsHeader = c.JwsHeader,
             JwsPayload = c.JwsPayload,
