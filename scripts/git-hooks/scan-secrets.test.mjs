@@ -58,12 +58,24 @@ describe('scanText', () => {
       "ApiKey": "YOUR_FISKALY_API_KEY_HERE",
       "ApiSecret": "YOUR_FISKALY_API_SECRET_HERE",
       "SecretKey": "CHANGE_ME_DOCKER_DEV_JWT_SECRET_KEY_32CHARS_MIN",
-      "Password": "postgres"
+      "Password": "__FILL_FON_PASSWORD__",
+      "ApiSecret": "__FILL_FISKALY_LIVE_API_SECRET__",
+      "SecretKey": "__FILL_JWT_SECRET_32_CHARS__"
     }
     password: Admin123!
     DemoTenant1!
     Password=YOUR_PASSWORD
     Host=localhost;Password=postgres;Database=kasse`);
+    assert.deepEqual(ok, []);
+  });
+
+  it('allows __FILL_*__ production template placeholders', () => {
+    const ok = scanText(`{
+      "ApiKey": "__FILL_FISKALY_LIVE_API_KEY__",
+      "ApiSecret": "__FILL_FISKALY_LIVE_API_SECRET__",
+      "SecretKey": "__FILL_JWT_SECRET_32_CHARS__",
+      "Password": "__FILL_FON_PASSWORD__"
+    }`);
     assert.deepEqual(ok, []);
   });
 

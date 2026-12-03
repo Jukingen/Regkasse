@@ -224,6 +224,7 @@ backend/**/appsettings.*.json
 !backend/appsettings.Development.example.json
 !backend/appsettings.Staging.example.json
 !backend/appsettings.Production.example.json
+!backend/appsettings.Production.template.json
 backend/**/appsettings.Development.json
 backend/**/App_Data/
 scripts/dev-mail.local.env

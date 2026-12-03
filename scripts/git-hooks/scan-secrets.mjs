@@ -124,6 +124,7 @@ function isPlaceholderValue(value) {
   if (/^YOUR_[A-Z0-9_]+$/i.test(v)) return true;
   if (/^(postgres|openapi|secret|password|test|admin|changeme)$/i.test(v)) return true;
   if (/^CHANGE_ME/i.test(v)) return true;
+  if (/^__FILL_[A-Z0-9_]+__$/.test(v)) return true;
   if (/^\$\{[A-Za-z0-9_]+(?::-[^}]*)?\}$/.test(v)) return true;
   if (/^\$[A-Za-z0-9_]+$/.test(v)) return true;
   if (/^\$\{\{/.test(v)) return true;
