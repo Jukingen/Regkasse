@@ -23,6 +23,8 @@ Regkasse is an npm-workspace monorepo for:
 - **Fiskaly BYOK** — each mandant stores its own SIGN AT API key, secret, and SCU on `tenant_fiskaly_credentials` (FA `/settings`). Production does not share one Fiskaly organization.
 - **Marketplace orders** — Wolt (OAuth), Foodora (client credentials), and Lieferando (JET Connect) post into `online_orders`. FA: `/admin/online-order-integrations`. Not a receipt until POS payment.
 - **Audit log search and export** — full-text search over the audit log, and CSV or XLSX download of the filtered result (`GET /api/admin/audit-logs/export`, permission `audit.view`, up to 100,000 rows).
+- **Sales report** — FA `/reporting/sales-detailed` rolls paid sales up by product, category, or day and downloads CSV or XLSX (`report.view` / `report.export`). Not an RKSV receipt.
+- **Accounting export** — the same page downloads a semicolon CSV (`buchungen-YYYYMMDD.csv`) that BMD and RZL import assistants can map. See [`docs/SALES_REPORTS.md`](docs/SALES_REPORTS.md) and [`docs/ACCOUNTING_EXPORT.md`](docs/ACCOUNTING_EXPORT.md).
 
 **Single POS UI:** production POS is one shared host (`pos.regkasse.at`); tenant comes from JWT `tenant_id` after login — not `{slug}.regkasse.at` as the POS entry point. See [`docs/POS_PRODUCTION_ARCHITECTURE.md`](docs/POS_PRODUCTION_ARCHITECTURE.md).
 

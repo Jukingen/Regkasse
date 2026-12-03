@@ -2,7 +2,7 @@
 
 This file is the GitHub-visible index. Cursor applies [`.cursor/rules/000-core.mdc`](.cursor/rules/000-core.mdc) on every task. Other rules attach by glob, or manually for workflow and deploy. Edit the matching `.mdc` file. Do not paste the full rule set back here.
 
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-03
 
 ## Stack pins
 
@@ -10,7 +10,7 @@ This file is the GitHub-visible index. Cursor applies [`.cursor/rules/000-core.m
 
 | Component | Pin |
 |-----------|-----|
-| .NET / ASP.NET Core / EF Core | .NET 10 (`net10.0`), EF Core 10.0.10 |
+| .NET / ASP.NET Core / EF Core | .NET 10 (`net10.0`), ASP.NET / EF packages **10.0.14** |
 | Node.js | 22+ (CI runs 22). The root `package.json` `engines` still says `>=20`. |
 | Next.js (FA, Sites, Marketing) | 16.4.6 (`^16.4.6`) |
 | React (web) | 19.3.x |
@@ -41,6 +41,8 @@ For medium or large tasks, also read [`REGKASSE_AI_ONBOARDING.md`](REGKASSE_AI_O
 - GDPR purge keeps fiscal amounts, TSE signatures, and the RKSV issuer snapshot on payments, and strips other tenant PII.
 - `PaymentService` refactor: split into 14 injected services plus one static helper (`PaymentCommitFailureMapper`), under `backend/Services/Payment*.cs`. `PaymentService.cs` went from 5,487 lines (before the first extraction, `926ac2c1`) to 1,271. It is still a high-risk flow. Change the extracted service that owns the step, not the orchestrator. List: [`docs/AI_CONTEXT.md`](docs/AI_CONTEXT.md).
 - Audit log export: `GET /api/admin/audit-logs/export?format=csv|xlsx` (`audit.view`). It uses the same filters and PostgreSQL full-text `search` as `api/AuditLog`, and rejects more than 100,000 rows with `EXPORT_TOO_LARGE`. Not a new boundary: it stays under `/api/admin/*`.
+- Detailed sales report: `GET /api/admin/reports/sales-detailed` (`report.view`) and `GET /api/admin/reports/sales-detailed/export?format=csv|xlsx` (`report.export`). Group by `product`, `category`, or `day`. Display rollup only; refunds and stornos are omitted. FA: `/reporting/sales-detailed`. Guide: [`docs/SALES_REPORTS.md`](docs/SALES_REPORTS.md).
+- Accounting booking CSV: `GET /api/admin/accounting/export?format=csv` (`report.export`). Dialect `regkasse-buchungen-v1` for BMD and RZL import assistants. Not a ledger posting. Guide: [`docs/ACCOUNTING_EXPORT.md`](docs/ACCOUNTING_EXPORT.md).
 
 ## Where to read more
 
