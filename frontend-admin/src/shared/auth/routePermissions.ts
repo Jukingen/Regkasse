@@ -74,6 +74,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/reporting/monatsbericht': PERMISSIONS.REPORT_VIEW,
   '/reporting/jahresbericht': PERMISSIONS.REPORT_VIEW,
   '/reporting/steuerberichte': PERMISSIONS.REPORT_VIEW,
+  '/reporting/sales-detailed': PERMISSIONS.REPORT_VIEW,
   /** Legacy alias → `/receipts` (must match target guard; SALE_VIEW not REPORT_VIEW). */
   '/sales': PERMISSIONS.SALE_VIEW,
   '/reports/daily-closing': PERMISSIONS.REPORT_VIEW,

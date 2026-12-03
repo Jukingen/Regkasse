@@ -549,5 +549,37 @@
     "exportSuccess": "Steuerbericht heruntergeladen",
     "exportFailed": "Export fehlgeschlagen",
     "exportPermissionHint": "Für den Export ist die Berechtigung report.export erforderlich."
+  },
+  "salesDetailed": {
+    "pageTitle": "Detaillierter Umsatz",
+    "period": "Zeitraum",
+    "groupBy": "Gruppierung",
+    "groupProduct": "Produkt",
+    "groupCategory": "Kategorie",
+    "groupDay": "Tag",
+    "receipts": "Belege",
+    "totalQuantity": "Menge gesamt",
+    "totalGross": "Brutto gesamt",
+    "totalNet": "Netto gesamt",
+    "totalVat": "MwSt gesamt",
+    "empty": "Keine Umsätze im gewählten Zeitraum.",
+    "loadFailed": "Der Umsatzbericht konnte nicht geladen werden.",
+    "columns": {
+      "name": "Name",
+      "quantity": "Menge",
+      "gross": "Brutto",
+      "net": "Netto",
+      "vat": "MwSt",
+      "date": "Datum"
+    },
+    "export": "Exportieren",
+    "exportCsv": "CSV",
+    "exportXlsx": "XLSX",
+    "exportSuccess": "Umsatzbericht heruntergeladen",
+    "exportFailed": "Export fehlgeschlagen",
+    "exportPermissionHint": "Für den Export ist die Berechtigung report.export erforderlich.",
+    "accountingExport": "Buchhaltungs-CSV",
+    "accountingExportSuccess": "Buchhaltungsdatei heruntergeladen",
+    "accountingExportFailed": "Buchhaltungsexport fehlgeschlagen"
   }
 }

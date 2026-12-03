@@ -548,6 +548,14 @@ export const SIDEBAR_NAV_ITEM_CATALOG: Record<string, SidebarNavCatalogItem> = {
     icon: 'PieChartOutlined',
     permission: PERMISSIONS.REPORT_VIEW,
   },
+  salesDetailed: {
+    id: 'salesDetailed',
+    menuKey: '/reporting/sales-detailed',
+    href: '/reporting/sales-detailed',
+    labelKey: 'nav.salesDetailed',
+    icon: 'BarChartOutlined',
+    permission: PERMISSIONS.REPORT_VIEW,
+  },
   auditLogs: {
     id: 'auditLogs',
     menuKey: '/audit-logs',
@@ -1882,6 +1890,7 @@ export const SIDEBAR_LAYOUT_ROWS: SidebarLayoutRow[] = [
           'reportCenter',
           'cashRegisterReports',
           'steuerberichte',
+          'salesDetailed',
           'activityLog',
           'userActivityReport',
           'staffPerformance',

@@ -33,5 +33,21 @@
   "searchPlaceholder": "Suchen…",
   "advancedFilters": "Erweiterte Filter",
   "apply": "Anwenden",
-  "reset": "Zurücksetzen"
+  "reset": "Zurücksetzen",
+  "tagesumsatz": {
+    "title": "Tagesumsatz",
+    "refresh": "Aktualisieren",
+    "totalSales": "Gesamtumsatz",
+    "receiptCount": "Anzahl Belege",
+    "topProducts": "Top 5 Produkte",
+    "vatBreakdown": "MwSt-Aufschlüsselung",
+    "emptyProducts": "Keine Verkäufe an diesem Tag.",
+    "loadError": "Tagesumsatz konnte nicht geladen werden.",
+    "allRegisters": "Keine Kasse gewählt. Es werden alle Kassen dieses Mandanten angezeigt.",
+    "quantity": "Menge",
+    "gross": "Brutto",
+    "net": "Netto",
+    "vat": "MwSt",
+    "rate": "Satz"
+  }
 }

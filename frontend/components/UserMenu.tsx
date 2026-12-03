@@ -95,7 +95,7 @@ function resolveRoleLabel(role: string | undefined, roles?: string[]): string {
 export function UserMenu() {
   const { user, logout } = useAuth();
   const router = useRouter();
-  const { t } = useTranslation(['auth', 'navigation', 'receipts', 'verticalProfiles']);
+  const { t } = useTranslation(['auth', 'navigation', 'receipts', 'verticalProfiles', 'reports']);
   const adminPermissions = useAdminPermissions();
   const { posFeatures } = useVerticalFeatures();
   const [showMenu, setShowMenu] = useState(false);
@@ -116,6 +116,7 @@ export function UserMenu() {
     adminPermissions.canManageRksv ||
     adminPermissions.canManageTenants;
   const canOpenReceiptList = hasPermission(user, 'sale.view');
+  const canOpenDailySales = hasPermission(user, 'report.view');
   const { canCreateSonderbeleg } = usePosPermissions();
 
   if (!user) return null;
@@ -134,6 +135,12 @@ export function UserMenu() {
     Vibration.vibrate(10);
     closeMenu();
     router.push('/(tabs)/receipt-list' as const);
+  };
+
+  const handleOpenDailySales = () => {
+    Vibration.vibrate(10);
+    closeMenu();
+    router.push('/(tabs)/tagesumsatz' as const);
   };
 
   const handleOpenTicketValidate = () => {
@@ -251,6 +258,17 @@ export function UserMenu() {
                 accessibilityLabel={t('receipts:title')}>
                 <Ionicons name="receipt-outline" size={18} color={SoftColors.textPrimary} />
                 <Text style={styles.menuItemText}>{t('receipts:title')}</Text>
+              </Pressable>
+            ) : null}
+
+            {canOpenDailySales ? (
+              <Pressable
+                style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
+                onPress={handleOpenDailySales}
+                accessibilityRole="button"
+                accessibilityLabel={t('reports:tagesumsatz.title')}>
+                <Ionicons name="bar-chart-outline" size={18} color={SoftColors.textPrimary} />
+                <Text style={styles.menuItemText}>{t('reports:tagesumsatz.title')}</Text>
               </Pressable>
             ) : null}
 

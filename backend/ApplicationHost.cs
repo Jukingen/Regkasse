@@ -1494,6 +1494,8 @@ internal static class ApplicationHost
         builder.Services.AddScoped<IPriceChangeService, PriceChangeService>();
         builder.Services.AddScoped<ITaxBulkUpdateService, TaxBulkUpdateService>();
         builder.Services.AddScoped<ITaxReportService, TaxReportService>();
+        builder.Services.AddScoped<ISalesDetailedReportService, SalesDetailedReportService>();
+        builder.Services.AddScoped<IAccountingExportService, AccountingExportService>();
         builder.Services.AddScoped<IRksvReportingService, RksvCompliantReportingService>();
         builder.Services.AddScoped<ITaxComplianceChecker, TaxComplianceChecker>();
         builder.Services.AddScoped<ITaxGroupStatsService, TaxGroupStatsService>();
