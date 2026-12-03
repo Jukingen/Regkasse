@@ -549,5 +549,37 @@
     "exportSuccess": "Tax report downloaded",
     "exportFailed": "Export failed",
     "exportPermissionHint": "Export requires the report.export permission."
+  },
+  "salesDetailed": {
+    "pageTitle": "Detailed sales",
+    "period": "Period",
+    "groupBy": "Group by",
+    "groupProduct": "Product",
+    "groupCategory": "Category",
+    "groupDay": "Day",
+    "receipts": "Receipts",
+    "totalQuantity": "Total quantity",
+    "totalGross": "Total gross",
+    "totalNet": "Total net",
+    "totalVat": "Total VAT",
+    "empty": "No sales in the selected period.",
+    "loadFailed": "The sales report could not be loaded.",
+    "columns": {
+      "name": "Name",
+      "quantity": "Quantity",
+      "gross": "Gross",
+      "net": "Net",
+      "vat": "VAT",
+      "date": "Date"
+    },
+    "export": "Export",
+    "exportCsv": "CSV",
+    "exportXlsx": "XLSX",
+    "exportSuccess": "Sales report downloaded",
+    "exportFailed": "Export failed",
+    "exportPermissionHint": "Export requires the report.export permission.",
+    "accountingExport": "Accounting CSV",
+    "accountingExportSuccess": "Accounting file downloaded",
+    "accountingExportFailed": "Accounting export failed"
   }
 }

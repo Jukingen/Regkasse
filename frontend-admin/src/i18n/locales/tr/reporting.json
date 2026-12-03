@@ -549,5 +549,37 @@
     "exportSuccess": "Vergi raporu indirildi",
     "exportFailed": "Disa aktarma basarisiz",
     "exportPermissionHint": "Disa aktarma icin report.export izni gerekir."
+  },
+  "salesDetailed": {
+    "pageTitle": "Ayrıntılı satış",
+    "period": "Dönem",
+    "groupBy": "Gruplama",
+    "groupProduct": "Ürün",
+    "groupCategory": "Kategori",
+    "groupDay": "Gün",
+    "receipts": "Fişler",
+    "totalQuantity": "Toplam miktar",
+    "totalGross": "Toplam brüt",
+    "totalNet": "Toplam net",
+    "totalVat": "Toplam KDV",
+    "empty": "Seçilen dönemde satış yok.",
+    "loadFailed": "Satış raporu yüklenemedi.",
+    "columns": {
+      "name": "Ad",
+      "quantity": "Miktar",
+      "gross": "Brüt",
+      "net": "Net",
+      "vat": "KDV",
+      "date": "Tarih"
+    },
+    "export": "Dışa aktar",
+    "exportCsv": "CSV",
+    "exportXlsx": "XLSX",
+    "exportSuccess": "Satış raporu indirildi",
+    "exportFailed": "Dışa aktarma başarısız",
+    "exportPermissionHint": "Dışa aktarma için report.export izni gerekir.",
+    "accountingExport": "Muhasebe CSV",
+    "accountingExportSuccess": "Muhasebe dosyası indirildi",
+    "accountingExportFailed": "Muhasebe dışa aktarma başarısız"
   }
 }

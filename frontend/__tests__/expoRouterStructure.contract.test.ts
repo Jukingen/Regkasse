@@ -30,6 +30,7 @@ describe('expo-router structure contract', () => {
     expect(exists('(tabs)/cash-register.tsx')).toBe(true);
     expect(exists('(tabs)/cart.tsx')).toBe(true);
     expect(exists('(tabs)/receipt-list.tsx')).toBe(true);
+    expect(exists('(tabs)/tagesumsatz.tsx')).toBe(true);
     expect(exists('(tabs)/ticket-validate.tsx')).toBe(true);
     expect(exists('(tabs)/settings.tsx')).toBe(true);
     expect(exists('(tabs)/admin-menu.tsx')).toBe(true);
@@ -84,6 +85,18 @@ describe('expo-router structure contract', () => {
     expect(cashRegister).toContain("router.push('/(tabs)/receipt-list'");
     expect(cashRegister).toContain('onOpenReceiptList');
     expect(cashRegister).toContain("hasPermission(user, 'sale.view')");
+  });
+
+  test('Tagesumsatz is hidden from the tab bar and opened from UserMenu', () => {
+    const tabsLayout = fs.readFileSync(path.join(appRoot, '(tabs)/_layout.tsx'), 'utf8');
+    const block = tabsLayout.slice(
+      tabsLayout.indexOf('name="tagesumsatz"'),
+      tabsLayout.indexOf('name="ticket-validate"')
+    );
+    expect(block).toContain('href: null');
+    const userMenu = fs.readFileSync(path.join(__dirname, '../components/UserMenu.tsx'), 'utf8');
+    expect(userMenu).toContain("router.push('/(tabs)/tagesumsatz'");
+    expect(userMenu).toContain("hasPermission(user, 'report.view')");
   });
 
   test('Fiskaly operations tab is hidden from the tab bar', () => {

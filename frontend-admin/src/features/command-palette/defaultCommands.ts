@@ -76,6 +76,16 @@ export function buildDefaultCommands(ctx: DefaultCommandsContext): CommandItem[]
       action: go('/reporting/report-center'),
     },
     {
+      id: 'page:sales-detailed',
+      type: 'page',
+      label: t('nav.salesDetailed'),
+      description: '/reporting/sales-detailed',
+      group: 'Navigation',
+      keywords: ['sales', 'umsatz', 'produkte', 'buchhaltung'],
+      menuKey: '/reporting/sales-detailed',
+      action: go('/reporting/sales-detailed'),
+    },
+    {
       id: 'page:receipts',
       type: 'page',
       label: t('nav.receipts'),

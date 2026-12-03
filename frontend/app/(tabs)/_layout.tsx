@@ -418,6 +418,14 @@ function PosTabsInner({
           />
 
           <Tabs.Screen
+            name="tagesumsatz"
+            options={{
+              href: null,
+              title: 'Tagesumsatz',
+            }}
+          />
+
+          <Tabs.Screen
             name="ticket-validate"
             options={{
               href: null,
