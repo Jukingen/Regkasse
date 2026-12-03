@@ -4,7 +4,7 @@ Display rollups and file downloads for the ambient tenant. They are not RKSV rec
 
 **Last updated:** 2026-12-03
 
-**Related:** [`ACCOUNTING_EXPORT.md`](ACCOUNTING_EXPORT.md) · FA `/reporting/sales-detailed` · POS Tagesumsatz
+**Related:** [`ACCOUNTING_EXPORT.md`](ACCOUNTING_EXPORT.md) · [`DEMO_GUIDE.md`](DEMO_GUIDE.md) · FA `/reporting/sales-detailed` · POS Tagesumsatz
 
 ## FA sales report
 

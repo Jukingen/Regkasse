@@ -43,6 +43,7 @@ For medium or large tasks, also read [`REGKASSE_AI_ONBOARDING.md`](REGKASSE_AI_O
 - Audit log export: `GET /api/admin/audit-logs/export?format=csv|xlsx` (`audit.view`). It uses the same filters and PostgreSQL full-text `search` as `api/AuditLog`, and rejects more than 100,000 rows with `EXPORT_TOO_LARGE`. Not a new boundary: it stays under `/api/admin/*`.
 - Detailed sales report: `GET /api/admin/reports/sales-detailed` (`report.view`) and `GET /api/admin/reports/sales-detailed/export?format=csv|xlsx` (`report.export`). Group by `product`, `category`, or `day`. Display rollup only; refunds and stornos are omitted. FA: `/reporting/sales-detailed`. Guide: [`docs/SALES_REPORTS.md`](docs/SALES_REPORTS.md).
 - Accounting booking CSV: `GET /api/admin/accounting/export?format=csv` (`report.export`). Dialect `regkasse-buchungen-v1` for BMD and RZL import assistants. Not a ledger posting. Guide: [`docs/ACCOUNTING_EXPORT.md`](docs/ACCOUNTING_EXPORT.md).
+- Dev demo walkthrough: `npm run seed:demo-polished` on slug `dev` only. Logins, sales report, POS payment, and the website inbox stand-ins: [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
 
 ## Where to read more
 
