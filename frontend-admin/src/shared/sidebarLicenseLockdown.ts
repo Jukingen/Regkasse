@@ -58,6 +58,7 @@ const ALWAYS_VISIBLE_EXACT = new Set<string>([
   '/reporting',
   '/reporting/report-center',
   '/reporting/steuerberichte',
+  '/reporting/sales-detailed',
   '/reporting/compliance',
   '/reporting/staff',
   '/audit-logs/activity',
