@@ -45,13 +45,14 @@ test('tenant admin saves storno, voucher, and cart side', async ({ page }) => {
   await page.goto('/settings/pos-layout', { waitUntil: 'domcontentloaded' });
 
   await expect(page.getByRole('heading', { name: 'Kassenlayout' })).toBeVisible();
-  await expect(page.getByTestId('pos-layout-storno')).toBeChecked();
-  await expect(page.getByTestId('pos-layout-voucher')).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Storno' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Gutschein' })).toBeChecked();
 
-  await page.getByTestId('pos-layout-storno').click();
-  await page.getByTestId('pos-layout-voucher').click();
-  await page.getByTestId('pos-layout-cart-right').click();
-  await page.getByTestId('pos-layout-save').click();
+  await page.getByRole('switch', { name: 'Storno' }).click();
+  await page.getByRole('switch', { name: 'Gutschein' }).click();
+  // Ant Design hides the native radio input; the visible control is the label.
+  await page.locator('label.ant-radio-button-wrapper', { hasText: 'Rechts' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
 
   await expect.poll(() => puts.length).toBe(1);
   expect(puts[0]).toMatchObject({ storno: false, voucher: false, cartPosition: 'right' });
