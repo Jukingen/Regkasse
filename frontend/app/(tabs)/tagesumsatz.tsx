@@ -62,6 +62,9 @@ export default function TagesumsatzScreen() {
     load({ silent: true }).catch(() => undefined);
   }, [load]);
 
+  const netTotal = (summary?.vatBreakdown ?? []).reduce((sum, row) => sum + row.net, 0);
+  const vatTotal = (summary?.vatBreakdown ?? []).reduce((sum, row) => sum + row.vat, 0);
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <View style={styles.header}>
@@ -89,8 +92,16 @@ export default function TagesumsatzScreen() {
           {!registerId ? <Text style={styles.hint}>{t('reports:tagesumsatz.allRegisters')}</Text> : null}
           <View style={styles.cardRow}>
             <View style={styles.card}>
-              <Text style={styles.cardLabel}>{t('reports:tagesumsatz.totalSales')}</Text>
+              <Text style={styles.cardLabel}>{t('reports:tagesumsatz.gross')}</Text>
               <Text style={styles.cardValue}>{formatPrice(summary?.totalSales ?? 0)}</Text>
+            </View>
+            <View style={styles.card}>
+              <Text style={styles.cardLabel}>{t('reports:tagesumsatz.net')}</Text>
+              <Text style={styles.cardValue}>{formatPrice(netTotal)}</Text>
+            </View>
+            <View style={styles.card}>
+              <Text style={styles.cardLabel}>{t('reports:tagesumsatz.vat')}</Text>
+              <Text style={styles.cardValue}>{formatPrice(vatTotal)}</Text>
             </View>
             <View style={styles.card}>
               <Text style={styles.cardLabel}>{t('reports:tagesumsatz.receiptCount')}</Text>
@@ -191,10 +202,12 @@ const styles = StyleSheet.create({
   },
   cardRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SoftSpacing.sm,
   },
   card: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '46%',
     backgroundColor: SoftColors.bgCard,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.md,

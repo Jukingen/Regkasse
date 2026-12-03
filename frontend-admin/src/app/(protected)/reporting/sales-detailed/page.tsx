@@ -18,6 +18,11 @@ import {
   type SalesDetailedRow,
   type SalesGroupBy,
 } from '@/features/reporting/api/salesDetailed';
+import {
+  defaultSalesRange,
+  formatVatRate,
+  triggerBlobDownload,
+} from '@/features/reporting/salesDetailedDisplay';
 import { useNotify } from '@/hooks/useNotify';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useI18n } from '@/i18n';
@@ -30,25 +35,14 @@ dayjs.extend(utc);
 
 const { RangePicker } = DatePicker;
 
-function triggerBlobDownload(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 export default function SalesDetailedPage() {
   const { t, formatLocale } = useI18n();
   const notify = useNotify();
   const { hasPermission } = usePermissions();
   const canExport = hasPermission(PERMISSIONS.REPORT_EXPORT);
 
-  const [range, setRange] = useState<[Dayjs, Dayjs]>([
-    dayjs().startOf('month'),
-    dayjs().endOf('month'),
-  ]);
+  const [range, setRange] = useState<[Dayjs, Dayjs]>(() => defaultSalesRange());
+  const [draftRange, setDraftRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
   const [groupBy, setGroupBy] = useState<SalesGroupBy>('product');
   const [exporting, setExporting] = useState<'csv' | 'xlsx' | 'accounting' | null>(null);
 
@@ -94,6 +88,12 @@ export default function SalesDetailedPage() {
         key: 'vat',
         align: 'right',
         render: (value: number) => formatMoney(value),
+      },
+      {
+        title: t('reporting.salesDetailed.columns.vatRate'),
+        key: 'vatRate',
+        align: 'right',
+        render: (_value: unknown, row: SalesDetailedRow) => formatVatRate(row.net, row.vat),
       },
     ];
     if (groupBy === 'day') {
@@ -152,10 +152,18 @@ export default function SalesDetailedPage() {
         <Space wrap style={{ marginBottom: 16 }}>
           <Typography.Text>{t('reporting.salesDetailed.period')}</Typography.Text>
           <RangePicker
-            value={range}
+            value={draftRange ?? range}
             format={DAYJS_DATE_FORMAT}
             onChange={(values) => {
               if (values?.[0] && values[1]) setRange([values[0], values[1]]);
+              setDraftRange(null);
+            }}
+            onCalendarChange={(values) => {
+              setDraftRange(values);
+              if (values?.[0] && values[1]) setRange([values[0], values[1]]);
+            }}
+            onOpenChange={(open) => {
+              if (!open) setDraftRange(null);
             }}
           />
           <Typography.Text>{t('reporting.salesDetailed.groupBy')}</Typography.Text>
@@ -258,6 +266,25 @@ export default function SalesDetailedPage() {
           loading={reportQuery.isLoading}
           pagination={{ pageSize: 50, showSizeChanger: false }}
           locale={{ emptyText: <Empty description={t('reporting.salesDetailed.empty')} /> }}
+          summary={() => (
+            <Table.Summary.Row>
+              <Table.Summary.Cell index={0}>{t('reporting.salesDetailed.totalsRow')}</Table.Summary.Cell>
+              <Table.Summary.Cell index={1} align="right">
+                {totals?.quantity ?? 0}
+              </Table.Summary.Cell>
+              <Table.Summary.Cell index={2} align="right">
+                {money(totals?.gross ?? 0)}
+              </Table.Summary.Cell>
+              <Table.Summary.Cell index={3} align="right">
+                {money(totals?.net ?? 0)}
+              </Table.Summary.Cell>
+              <Table.Summary.Cell index={4} align="right">
+                {money(totals?.vat ?? 0)}
+              </Table.Summary.Cell>
+              <Table.Summary.Cell index={5} />
+              {groupBy === 'day' ? <Table.Summary.Cell index={6} /> : null}
+            </Table.Summary.Row>
+          )}
         />
       </Card>
     </div>

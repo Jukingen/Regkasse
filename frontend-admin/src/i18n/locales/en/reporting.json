@@ -562,6 +562,7 @@
     "totalGross": "Total gross",
     "totalNet": "Total net",
     "totalVat": "Total VAT",
+    "totalsRow": "Total",
     "empty": "No sales in the selected period.",
     "loadFailed": "The sales report could not be loaded.",
     "columns": {
@@ -570,6 +571,7 @@
       "gross": "Gross",
       "net": "Net",
       "vat": "VAT",
+      "vatRate": "VAT rate",
       "date": "Date"
     },
     "export": "Export",

@@ -93,7 +93,8 @@ describe('expo-router structure contract', () => {
       tabsLayout.indexOf('name="tagesumsatz"'),
       tabsLayout.indexOf('name="ticket-validate"')
     );
-    expect(block).toContain('href: null');
+    expect(block).not.toContain('href: null');
+    expect(block).toContain("display: 'none'");
     const userMenu = fs.readFileSync(path.join(__dirname, '../components/UserMenu.tsx'), 'utf8');
     expect(userMenu).toContain("router.push('/(tabs)/tagesumsatz'");
     expect(userMenu).toContain("hasPermission(user, 'report.view')");

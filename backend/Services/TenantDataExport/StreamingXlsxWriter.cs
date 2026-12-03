@@ -46,30 +46,38 @@ internal static class StreamingXlsxWriter
         IAsyncEnumerable<string[]> rows,
         CancellationToken cancellationToken)
     {
-        using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
-        WriteStatic(zip, "[Content_Types].xml", ContentTypes);
-        WriteStatic(zip, "_rels/.rels", PackageRels);
-        WriteStatic(zip, "xl/workbook.xml", Workbook);
-        WriteStatic(zip, "xl/_rels/workbook.xml.rels", WorkbookRels);
-
-        var sheet = zip.CreateEntry("xl/worksheets/sheet1.xml", CompressionLevel.Fastest);
-        await using var sheetStream = sheet.Open();
-        await using var writer = new StreamWriter(sheetStream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), leaveOpen: true);
-        await writer.WriteAsync("""
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
-            """).ConfigureAwait(false);
-
-        await WriteRowAsync(writer, 1, headers, cancellationToken).ConfigureAwait(false);
-        var rowIndex = 2;
-        await foreach (var row in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
+        // Kestrel rejects synchronous writes. ZipArchive.Dispose writes the central
+        // directory with Stream.Write, so the package is built in memory and copied asynchronously.
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
         {
-            await WriteRowAsync(writer, rowIndex, row, cancellationToken).ConfigureAwait(false);
-            rowIndex++;
+            WriteStatic(zip, "[Content_Types].xml", ContentTypes);
+            WriteStatic(zip, "_rels/.rels", PackageRels);
+            WriteStatic(zip, "xl/workbook.xml", Workbook);
+            WriteStatic(zip, "xl/_rels/workbook.xml.rels", WorkbookRels);
+
+            var sheet = zip.CreateEntry("xl/worksheets/sheet1.xml", CompressionLevel.Fastest);
+            await using var sheetStream = sheet.Open();
+            await using var writer = new StreamWriter(sheetStream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), leaveOpen: true);
+            await writer.WriteAsync("""
+                <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+                <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+                """).ConfigureAwait(false);
+
+            await WriteRowAsync(writer, 1, headers, cancellationToken).ConfigureAwait(false);
+            var rowIndex = 2;
+            await foreach (var row in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
+            {
+                await WriteRowAsync(writer, rowIndex, row, cancellationToken).ConfigureAwait(false);
+                rowIndex++;
+            }
+
+            await writer.WriteAsync("</sheetData></worksheet>").ConfigureAwait(false);
+            await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        await writer.WriteAsync("</sheetData></worksheet>").ConfigureAwait(false);
-        await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
+        buffer.Position = 0;
+        await buffer.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
     }
 
     private static void WriteStatic(ZipArchive zip, string name, string contents)
