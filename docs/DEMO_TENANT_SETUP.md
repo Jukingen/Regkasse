@@ -142,6 +142,9 @@ npm run seed:test-data
 # Focused demo tenant (this doc)
 npm run seed:demo-tenant
 
+# Extra dishes, customers, receipts, vouchers, and inbox orders on slug dev
+npm run seed:demo-polished
+
 # Re-sync admin1/cashier1/… passwords to DevCashier1!
 npm run reset:demo-passwords
 ```
