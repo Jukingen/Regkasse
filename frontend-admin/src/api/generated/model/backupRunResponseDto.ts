@@ -88,7 +88,7 @@ export interface BackupRunResponseDto {
    */
   configSnapshotJson?: string | null;
   /**
-   * İngilizce: !:CompletenessFlag ve terminal `Succeeded` ilişkisi (adapter’a göre; restore kanıtı değil).
+   * İngilizce: `CompletenessFlag` ve terminal `Succeeded` ilişkisi (adapter’a göre; restore kanıtı değil).
    * @nullable
    */
   artifactCompletenessPolicyNote?: string | null;

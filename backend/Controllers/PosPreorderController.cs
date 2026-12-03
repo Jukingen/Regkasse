@@ -5,6 +5,7 @@ using KasseAPI_Final.Models.DTOs;
 using KasseAPI_Final.Security;
 using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.Preorder;
+using KasseAPI_Final.Services.VerticalProfiles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,11 +23,16 @@ public sealed class PosPreorderController : ControllerBase
 {
     private readonly IPreorderService _preorders;
     private readonly IPaymentService _payments;
+    private readonly IVerticalProfileService? _verticalProfiles;
 
-    public PosPreorderController(IPreorderService preorders, IPaymentService payments)
+    public PosPreorderController(
+        IPreorderService preorders,
+        IPaymentService payments,
+        IVerticalProfileService? verticalProfiles = null)
     {
         _preorders = preorders;
         _payments = payments;
+        _verticalProfiles = verticalProfiles;
     }
 
     [HttpGet("preorders")]
@@ -121,6 +127,13 @@ public sealed class PosPreorderController : ControllerBase
         var userId = User.GetActorUserId();
         if (string.IsNullOrEmpty(userId))
             return Unauthorized();
+
+        var disabled = await PosUiFeatureGate.DisabledFeatureAsync(
+            _verticalProfiles,
+            PosUiFeatureKeys.Storno,
+            cancellationToken).ConfigureAwait(false);
+        if (disabled is not null)
+            return BadRequest(PosUiFeatureGate.DisabledBody(disabled));
 
         var reason = string.IsNullOrWhiteSpace(request.CancellationReason)
             ? "Kunde storniert (Vorbestellung)"

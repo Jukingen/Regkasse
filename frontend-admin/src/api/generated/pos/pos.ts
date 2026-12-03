@@ -81,6 +81,7 @@ import type {
   GetApiPosReceiptsReceiptIdParams,
   GetApiPosReceiptsReceiptIdReprintParams,
   GetApiPosReceiptsRecentParams,
+  GetApiPosReportsTagesumsatzParams,
   GetApiPosSearchParams,
   GetApiPosShiftDailyClosingDailyClosingIdReportPdfParams,
   GetApiPosTseStatusParams,
@@ -108,6 +109,7 @@ import type {
   PosDailyClosingRequest,
   PosDailyClosingResult,
   PosDailyClosingStatusDto,
+  PosDailySalesDto,
   PosReceiptCancelRequest,
   PosSelectableListResult,
   PosStaffMemberDto,
@@ -6666,6 +6668,139 @@ export const usePostApiPosCustomersQrLookup = <TError = ProblemDetails, TContext
 > => {
   return useMutation(getPostApiPosCustomersQrLookupMutationOptions(options), queryClient);
 };
+/**
+ * @summary GET /api/pos/reports/tagesumsatz?date=yyyy-MM-dd&cashRegisterId=
+ */
+export const getApiPosReportsTagesumsatz = (
+  params?: GetApiPosReportsTagesumsatzParams,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosDailySalesDto>(
+    { url: `/api/pos/reports/tagesumsatz`, method: 'GET', params, signal },
+    options
+  );
+};
+
+export const getGetApiPosReportsTagesumsatzQueryKey = (
+  params?: GetApiPosReportsTagesumsatzParams
+) => {
+  return [`/api/pos/reports/tagesumsatz`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetApiPosReportsTagesumsatzQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiPosReportsTagesumsatzParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiPosReportsTagesumsatzQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>> = ({
+    signal,
+  }) => getApiPosReportsTagesumsatz(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiPosReportsTagesumsatzQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>
+>;
+export type GetApiPosReportsTagesumsatzQueryError = ProblemDetails;
+
+/** @summary GET /api/pos/reports/tagesumsatz?date=yyyy-MM-dd&cashRegisterId= */
+export function useGetApiPosReportsTagesumsatz<
+  TData = Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>,
+  TError = ProblemDetails,
+>(
+  params: undefined | GetApiPosReportsTagesumsatzParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/pos/reports/tagesumsatz?date=yyyy-MM-dd&cashRegisterId= */
+export function useGetApiPosReportsTagesumsatz<
+  TData = Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiPosReportsTagesumsatzParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/pos/reports/tagesumsatz?date=yyyy-MM-dd&cashRegisterId= */
+export function useGetApiPosReportsTagesumsatz<
+  TData = Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiPosReportsTagesumsatzParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/pos/reports/tagesumsatz?date=yyyy-MM-dd&cashRegisterId= */
+export function useGetApiPosReportsTagesumsatz<
+  TData = Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiPosReportsTagesumsatzParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosReportsTagesumsatz>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiPosReportsTagesumsatzQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getApiPosFavorites = (
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal

@@ -789,5 +789,22 @@
       "loadFailed": "Monatsbeleg politikası yüklenemedi.",
       "readOnly": "Monatsbeleg politikasını değiştirme yetkiniz yok."
     }
+  },
+  "posLayout": {
+    "pageTitle": "Kasa yerleşimi",
+    "cardTitle": "POS kasası",
+    "description": "Storno, Gutschein ve sepet tarafı bu mandant için geçerlidir. Uygulama aynı kalır.",
+    "storno": "Storno",
+    "stornoHelp": "Kasada Storno ve kısmi iadeyi gizler. API bu çağrıları reddeder.",
+    "voucher": "Gutschein",
+    "voucherHelp": "Kasada Gutschein girişini gizler. API tahsilatı reddeder.",
+    "cartPosition": "Sepet",
+    "cartLeft": "Sol",
+    "cartRight": "Sağ",
+    "save": "Kaydet",
+    "saveSuccess": "Kasa yerleşimi kaydedildi.",
+    "saveFailed": "Kasa yerleşimi kaydedilemedi.",
+    "loadFailed": "Kasa yerleşimi yüklenemedi.",
+    "readOnly": "Kasa yerleşimini görebilirsiniz, değiştiremezsiniz."
   }
 }

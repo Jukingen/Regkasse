@@ -7,9 +7,13 @@
  */
 
 export type GetApiAdminFiscalExportParams = {
+  /** Cash register identifier. */
   cashRegisterId?: string;
+  /** Inclusive range start in UTC. */
   fromUtc?: string;
+  /** Exclusive range end in UTC. */
   toUtc?: string;
+  /** When true, the export also includes a CSV payload. */
   includeCsv?: boolean;
   /** json (default) | jsonDownload | pdf */
   format?: string;

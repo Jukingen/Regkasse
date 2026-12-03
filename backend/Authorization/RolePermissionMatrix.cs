@@ -164,6 +164,7 @@ public static class RolePermissionMatrix
                 AppPermissions.FiskalyHistoryRetry,
                 AppPermissions.AuditView, AppPermissions.AuditExport,
                 AppPermissions.SettingsView,
+                AppPermissions.PosUiManage,
                 AppPermissions.BackupManage,
                 AppPermissions.WebsiteManage,
                 // Online orders: manage implies view — not POS cart bridge (approve).

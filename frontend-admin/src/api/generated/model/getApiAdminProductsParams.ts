@@ -26,9 +26,13 @@ export type GetApiAdminProductsParams = {
   SortDirection?: string;
   Page?: number;
   PageSize?: number;
+  /** Legacy page number when the filter does not already carry paging. */
   pageNumber?: number;
+  /** Legacy page size when the filter does not already carry paging. */
   pageSize?: number;
+  /** Legacy category filter. */
   categoryId?: string;
+  /** Legacy product name filter. */
   name?: string;
   /** Legacy optional: omit or "true" = active only (default); "false" = inactive only; "all" = both. */
   isActive?: string;

@@ -4,6 +4,7 @@ using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Security;
 using KasseAPI_Final.Services;
+using KasseAPI_Final.Services.VerticalProfiles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -25,17 +26,20 @@ public sealed class PosStornoController : ControllerBase
     private readonly IPaymentService _paymentService;
     private readonly IUserService _userService;
     private readonly IAuditLogService _auditLog;
+    private readonly IVerticalProfileService? _verticalProfiles;
 
     public PosStornoController(
         AppDbContext context,
         IPaymentService paymentService,
         IUserService userService,
-        IAuditLogService auditLog)
+        IAuditLogService auditLog,
+        IVerticalProfileService? verticalProfiles = null)
     {
         _context = context;
         _paymentService = paymentService;
         _userService = userService;
         _auditLog = auditLog;
+        _verticalProfiles = verticalProfiles;
     }
 
     [HttpPost]
@@ -49,6 +53,20 @@ public sealed class PosStornoController : ControllerBase
     {
         if (!ModelState.IsValid)
             return BadRequest(new StornoResponse { Success = false, ErrorKey = "errors.validationFailed" });
+
+        var disabled = await PosUiFeatureGate.DisabledFeatureAsync(
+            _verticalProfiles,
+            PosUiFeatureKeys.Storno,
+            cancellationToken).ConfigureAwait(false);
+        if (disabled is not null)
+        {
+            return BadRequest(new StornoResponse
+            {
+                Success = false,
+                ErrorKey = "errors.featureDisabled",
+                DiagnosticCode = PosUiFeatureKeys.DisabledCode,
+            });
+        }
 
         var userId = User.GetActorUserId();
         if (string.IsNullOrEmpty(userId))

@@ -12,6 +12,25 @@ public static class VerticalProfileSources
     public const string Custom = "custom";
 }
 
+/// <summary>
+/// POS cashier toggles stored on <c>posFeatures</c>. Absent means enabled.
+/// They are not members of <see cref="VerticalProfileFeatureKeys.All"/>, so blank catalogs stay false-only.
+/// </summary>
+public static class PosUiFeatureKeys
+{
+    public const string Storno = "storno";
+    public const string Voucher = "voucher";
+    public const string DisabledCode = "FEATURE_DISABLED";
+}
+
+public static class PosChromeKeys
+{
+    public const string ObjectName = "posChrome";
+    public const string CartPosition = "cartPosition";
+    public const string Left = "left";
+    public const string Right = "right";
+}
+
 public static class VerticalProfileFeatureKeys
 {
     public const string Tables = "tables";
@@ -79,6 +98,58 @@ public static partial class VerticalProfileJson
         ValidatePosFeatures(node);
         return node.ToJsonString();
     }
+
+    /// <summary>
+    /// Fills cashier defaults after a profile merge. Explicit <c>false</c> and <c>right</c> are kept.
+    /// </summary>
+    public static void ApplyPosUiDefaults(JsonObject effective)
+    {
+        if (effective["posFeatures"] is not JsonObject features)
+        {
+            features = new JsonObject();
+            effective["posFeatures"] = features;
+        }
+
+        if (!HasBoolean(features, PosUiFeatureKeys.Storno))
+            features[PosUiFeatureKeys.Storno] = true;
+        if (!HasBoolean(features, PosUiFeatureKeys.Voucher))
+            features[PosUiFeatureKeys.Voucher] = true;
+
+        if (effective[PosChromeKeys.ObjectName] is not JsonObject chrome)
+        {
+            chrome = new JsonObject();
+            effective[PosChromeKeys.ObjectName] = chrome;
+        }
+
+        if (chrome[PosChromeKeys.CartPosition] is not JsonValue positionValue
+            || !positionValue.TryGetValue<string>(out var position)
+            || position is not (PosChromeKeys.Left or PosChromeKeys.Right))
+        {
+            chrome[PosChromeKeys.CartPosition] = PosChromeKeys.Left;
+        }
+    }
+
+    public static void ValidatePosChrome(JsonNode? value)
+    {
+        if (value is not JsonObject chrome)
+            throw new ArgumentException("posChrome must be a JSON object.");
+
+        foreach (var property in chrome)
+        {
+            if (!string.Equals(property.Key, PosChromeKeys.CartPosition, StringComparison.Ordinal))
+                throw new ArgumentException($"Unknown posChrome property '{property.Key}'.");
+        }
+
+        if (chrome[PosChromeKeys.CartPosition] is not JsonValue jsonValue
+            || !jsonValue.TryGetValue<string>(out var position)
+            || position is not (PosChromeKeys.Left or PosChromeKeys.Right))
+        {
+            throw new ArgumentException("posChrome.cartPosition must be left or right.");
+        }
+    }
+
+    private static bool HasBoolean(JsonObject features, string key) =>
+        features[key] is JsonValue jsonValue && jsonValue.TryGetValue<bool>(out _);
 
     public static string NormalizeFields(JsonElement element, string propertyName)
     {

@@ -1,6 +1,7 @@
 using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Controllers.Base;
 using KasseAPI_Final.DTOs;
+using KasseAPI_Final.Services.VerticalProfiles;
 using KasseAPI_Final.Services.Vouchers;
 using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Authorization;
@@ -17,15 +18,18 @@ public class PosVoucherController : BaseController
 {
     private readonly IVoucherService _voucherService;
     private readonly ISettingsTenantResolver _tenantResolver;
+    private readonly IVerticalProfileService? _verticalProfiles;
 
     public PosVoucherController(
         IVoucherService voucherService,
         ISettingsTenantResolver tenantResolver,
-        ILogger<PosVoucherController> logger)
+        ILogger<PosVoucherController> logger,
+        IVerticalProfileService? verticalProfiles = null)
         : base(logger)
     {
         _voucherService = voucherService;
         _tenantResolver = tenantResolver;
+        _verticalProfiles = verticalProfiles;
     }
 
     /// <summary>
@@ -46,6 +50,13 @@ public class PosVoucherController : BaseController
 
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
+
+        var disabled = await PosUiFeatureGate.DisabledFeatureAsync(
+            _verticalProfiles,
+            PosUiFeatureKeys.Voucher,
+            cancellationToken).ConfigureAwait(false);
+        if (disabled is not null)
+            return BadRequest(PosUiFeatureGate.DisabledBody(disabled));
 
         var tenantId = await _tenantResolver.ResolveEffectiveTenantIdAsync(cancellationToken);
         var result = await _voucherService.ValidateVoucherByCodeAsync(

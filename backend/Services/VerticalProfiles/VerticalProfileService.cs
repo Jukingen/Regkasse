@@ -37,13 +37,75 @@ public interface IVerticalProfileService
         Guid tenantId,
         string targetProfileId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Patches cashier flags and cart side on the ambient tenant override. Other override keys stay.
+    /// </summary>
+    Task<(PosUiConfigDto? Config, VerticalProfileUpdateError? Error)> UpdatePosUiForCurrentTenantAsync(
+        bool storno,
+        bool voucher,
+        string cartPosition,
+        string actorUserId,
+        string actorRole,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed record PosUiConfigDto(bool Storno, bool Voucher, string CartPosition);
+
+public static class PosUiConfigMapper
+{
+    public static PosUiConfigDto FromEffective(EffectiveVerticalProfileDto profile)
+    {
+        var cart = PosChromeKeys.Left;
+        if (profile.PosChrome.ValueKind == JsonValueKind.Object
+            && profile.PosChrome.TryGetProperty(PosChromeKeys.CartPosition, out var position)
+            && string.Equals(position.GetString(), PosChromeKeys.Right, StringComparison.Ordinal))
+        {
+            cart = PosChromeKeys.Right;
+        }
+
+        return new PosUiConfigDto(
+            PosUiFeatureGate.IsEnabled(profile, PosUiFeatureKeys.Storno),
+            PosUiFeatureGate.IsEnabled(profile, PosUiFeatureKeys.Voucher),
+            cart);
+    }
+}
+
+public static class PosUiFeatureGate
+{
+    public static bool IsEnabled(EffectiveVerticalProfileDto? profile, string feature)
+    {
+        if (profile is null || profile.PosFeatures.ValueKind != JsonValueKind.Object)
+            return true;
+        if (!profile.PosFeatures.TryGetProperty(feature, out var value))
+            return true;
+        return value.ValueKind != JsonValueKind.False;
+    }
+
+    public static object DisabledBody(string feature) => new
+    {
+        code = PosUiFeatureKeys.DisabledCode,
+        feature,
+        message = $"{feature} is disabled for this tenant.",
+    };
+
+    public static async Task<string?> DisabledFeatureAsync(
+        IVerticalProfileService? profiles,
+        string feature,
+        CancellationToken cancellationToken)
+    {
+        if (profiles is null)
+            return null;
+        var profile = await profiles.GetForCurrentTenantAsync(cancellationToken).ConfigureAwait(false);
+        return IsEnabled(profile, feature) ? null : feature;
+    }
 }
 
 public sealed class VerticalProfileService : IVerticalProfileService
 {
     private const int MaxOverridesJsonLength = 32 * 1024;
     private static readonly IReadOnlySet<string> AllowedOverrideProperties = new HashSet<string>(
-        ["posFeatures", "requiredFields", "optionalFields", "posLayout"],
+        ["posFeatures", "requiredFields", "optionalFields", "posLayout", PosChromeKeys.ObjectName],
         StringComparer.Ordinal);
 
     private readonly AppDbContext _db;
@@ -460,6 +522,7 @@ public sealed class VerticalProfileService : IVerticalProfileService
         };
         var overrides = ParseNode(overridesJson) as JsonObject ?? new JsonObject();
         DeepMerge(effective, overrides);
+        VerticalProfileJson.ApplyPosUiDefaults(effective);
 
         return new EffectiveVerticalProfileDto(
             profile.Id,
@@ -469,7 +532,8 @@ public sealed class VerticalProfileService : IVerticalProfileService
             ToElement(effective["optionalFields"]),
             effective["posLayout"]?.GetValue<string>() ?? profile.PosLayout,
             ToElement(overrides),
-            taxiTariffPerKm);
+            taxiTariffPerKm,
+            ToElement(effective[PosChromeKeys.ObjectName]));
     }
 
     /// <summary>
@@ -489,6 +553,128 @@ public sealed class VerticalProfileService : IVerticalProfileService
 
             target[property.Key] = property.Value?.DeepClone();
         }
+    }
+
+    public async Task<(PosUiConfigDto? Config, VerticalProfileUpdateError? Error)> UpdatePosUiForCurrentTenantAsync(
+        bool storno,
+        bool voucher,
+        string cartPosition,
+        string actorUserId,
+        string actorRole,
+        CancellationToken cancellationToken = default)
+    {
+        if (_tenantAccessor.TenantId is not Guid tenantId || tenantId == Guid.Empty)
+        {
+            return (null, new VerticalProfileUpdateError(
+                VerticalProfileUpdateErrorCodes.TenantNotFound,
+                "Tenant not found."));
+        }
+
+        var position = cartPosition?.Trim() ?? string.Empty;
+        if (position is not (PosChromeKeys.Left or PosChromeKeys.Right))
+        {
+            return (null, new VerticalProfileUpdateError(
+                VerticalProfileUpdateErrorCodes.InvalidOverrides,
+                "posChrome.cartPosition must be left or right."));
+        }
+
+        var settings = await _db.CompanySettings
+            .FirstOrDefaultAsync(row => row.TenantId == tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        if (settings is null)
+        {
+            return (null, new VerticalProfileUpdateError(
+                VerticalProfileUpdateErrorCodes.CompanySettingsMissing,
+                "Company settings not found."));
+        }
+
+        var overrideRow = await _db.TenantVerticalOverrides
+            .FirstOrDefaultAsync(row => row.TenantId == tenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+        var oldOverridesJson = overrideRow?.OverridesJson ?? "{}";
+        var node = ParseNode(oldOverridesJson) as JsonObject ?? new JsonObject();
+        if (node["posFeatures"] is not JsonObject features)
+        {
+            features = new JsonObject();
+            node["posFeatures"] = features;
+        }
+
+        features[PosUiFeatureKeys.Storno] = storno;
+        features[PosUiFeatureKeys.Voucher] = voucher;
+        if (node[PosChromeKeys.ObjectName] is not JsonObject chrome)
+        {
+            chrome = new JsonObject();
+            node[PosChromeKeys.ObjectName] = chrome;
+        }
+
+        chrome[PosChromeKeys.CartPosition] = position;
+
+        string normalizedOverrides;
+        try
+        {
+            normalizedOverrides = NormalizeAndValidateOverrides(JsonSerializer.SerializeToElement(node));
+        }
+        catch (ArgumentException ex)
+        {
+            return (null, new VerticalProfileUpdateError(
+                VerticalProfileUpdateErrorCodes.InvalidOverrides,
+                ex.Message));
+        }
+
+        var now = DateTime.UtcNow;
+        if (overrideRow is null)
+        {
+            overrideRow = new TenantVerticalOverride
+            {
+                TenantId = tenantId,
+                OverridesJson = normalizedOverrides,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now,
+            };
+            _db.TenantVerticalOverrides.Add(overrideRow);
+        }
+        else
+        {
+            overrideRow.OverridesJson = normalizedOverrides;
+            overrideRow.UpdatedAtUtc = now;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        await _auditLog.LogSystemOperationAsync(
+                action: "TENANT_VERTICAL_PROFILE_CHANGED",
+                entityType: "Tenant",
+                userId: actorUserId,
+                userRole: actorRole,
+                description: "Tenant POS UI config changed",
+                status: AuditLogStatus.Success,
+                correlationIdOverride: Guid.NewGuid().ToString("N"),
+                actionType: AuditEventType.TenantVerticalProfileChanged,
+                entityId: tenantId,
+                tenantId: tenantId,
+                oldValues: new { overrides = ParseElement(oldOverridesJson) },
+                newValues: new { overrides = ParseElement(normalizedOverrides) })
+            .ConfigureAwait(false);
+
+        await CacheInvalidationHelper.InvalidateTenantCacheAsync(
+                _cache,
+                tenantId,
+                cancellationToken,
+                CacheKeys.VerticalProfileEffective)
+            .ConfigureAwait(false);
+
+        var effective = await ResolveEffectiveAsync(
+                settings.VerticalProfileId,
+                normalizedOverrides,
+                settings.TaxiTariffPerKm,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return effective is null
+            ? (null, new VerticalProfileUpdateError(
+                VerticalProfileUpdateErrorCodes.ProfileNotFound,
+                "Vertical profile not found."))
+            : (PosUiConfigMapper.FromEffective(effective), null);
     }
 
     private static string NormalizeAndValidateOverrides(JsonElement overrides)
@@ -521,6 +707,9 @@ public sealed class VerticalProfileService : IVerticalProfileService
                     break;
                 case "posLayout":
                     ValidateLayout(property.Value);
+                    break;
+                case PosChromeKeys.ObjectName:
+                    VerticalProfileJson.ValidatePosChrome(property.Value);
                     break;
             }
         }

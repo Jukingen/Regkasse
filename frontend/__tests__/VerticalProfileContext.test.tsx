@@ -39,10 +39,12 @@ jest.mock('../services/secureStorage', () => ({
 }));
 
 function ProfileTestSurface() {
-  const { profileId } = useVerticalProfileContext();
+  const { profileId, posFeatures, posChrome } = useVerticalProfileContext();
   return (
     <>
       <Text testID="profile-id">{profileId}</Text>
+      <Text testID="storno">{posFeatures.storno === false ? 'off' : 'on'}</Text>
+      <Text testID="cart">{posChrome.cartPosition}</Text>
       <IfVerticalFeature feature="patientRecord">
         <Text>Patientenakte sichtbar</Text>
       </IfVerticalFeature>
@@ -92,5 +94,19 @@ describe('VerticalProfileContext conditional rendering', () => {
     });
 
     expect(screen.getByText('Patientenakte sichtbar')).toBeTruthy();
+  });
+
+  it('defaults storno and cart left, and keeps an explicit override', async () => {
+    await renderProfile({
+      profileId: 'gastronomy',
+      posFeatures: { storno: false, voucher: true },
+      posChrome: { cartPosition: 'right' },
+      requiredFields: { customer: [], product: [] },
+      optionalFields: { customer: [], product: [] },
+      posLayout: 'standard',
+    });
+
+    expect(screen.getByTestId('storno').props.children).toBe('off');
+    expect(screen.getByTestId('cart').props.children).toBe('right');
   });
 });

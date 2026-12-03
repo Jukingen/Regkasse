@@ -25,7 +25,9 @@ Additive per-tenant hooks live outside the profile catalog. See [`TENANT_EXTENSI
 - `overrides_json`: JSON object.
 - `created_at_utc`, `updated_at_utc`.
 
-The override root accepts `posFeatures`, `requiredFields`, `optionalFields`, and `posLayout`. Objects merge recursively. Arrays and scalar values replace the corresponding base value. For example, overriding only `requiredFields.customer` preserves the profile's `requiredFields.product` list.
+The override root accepts `posFeatures`, `requiredFields`, `optionalFields`, `posLayout`, and `posChrome`. Objects merge recursively. Arrays and scalar values replace the corresponding base value. For example, overriding only `requiredFields.customer` preserves the profile's `requiredFields.product` list.
+
+`posFeatures.storno` and `posFeatures.voucher` default to `true` when the key is absent. `posChrome.cartPosition` is `left` or `right` and defaults to `left`. These are cashier UI gates, not fiscal flags. POS reads them from `GET /api/pos/vertical-profile`. Mandanten-Admin reads them with `settings.view` and writes them with `pos.ui.manage` at `GET/PUT /api/admin/pos-ui` (`/settings/pos-layout`). A false flag rejects the matching POS call with HTTP 400 `FEATURE_DISABLED`. Admin payment screens are unchanged.
 
 ## Seed profiles
 

@@ -19,6 +19,7 @@ export interface EffectiveVerticalProfileDto {
   overrides?: unknown;
   /** @nullable */
   taxiTariffPerKm?: number | null;
+  posChrome?: unknown;
   readonly isTaxiProfile?: boolean;
   readonly isTicketSalesProfile?: boolean;
 }

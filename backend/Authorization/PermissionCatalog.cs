@@ -99,6 +99,7 @@ public static class PermissionCatalog
         // Settings, Localization, ReceiptTemplate
         AppPermissions.SettingsView,
         AppPermissions.SettingsManage,
+        AppPermissions.PosUiManage,
         AppPermissions.SettingsBackup,
         AppPermissions.BackupManage,
         AppPermissions.WebsiteManage,

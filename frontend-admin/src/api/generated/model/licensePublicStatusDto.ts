@@ -31,7 +31,7 @@ export interface LicensePublicStatusDto {
    * @nullable
    */
   mode?: string | null;
-  /** True when !:IDevelopmentModeService.ShouldBypassLicense supplied the current snapshot (Development host only). */
+  /** True when `IDevelopmentModeService.ShouldBypassLicense` supplied the current snapshot (Development host only). */
   isDevelopmentBypass?: boolean;
   /**
    * Mandant access flag when `tenantId` query or tenant context is resolved; otherwise null.

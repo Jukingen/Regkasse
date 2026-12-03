@@ -19,7 +19,7 @@ export interface PosDailyClosingStatusDto {
   /** @nullable */
   lastClosingDate?: string | null;
   /**
-   * When the latest daily closing was performed (UTC !:DailyClosing.CreatedAt).
+   * When the latest daily closing was performed (UTC `DailyClosing.CreatedAt`).
    * @nullable
    */
   lastClosingPerformedAt?: string | null;

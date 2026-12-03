@@ -10,7 +10,7 @@ import type { PaymentApiErrorBodyFieldErrors } from './paymentApiErrorBodyFieldE
 import type { PaymentApiErrorContext } from './paymentApiErrorContext';
 
 /**
- * Unified payment error body (v2). Aligns with !:ApiError where possible.
+ * Unified payment error body (v2). Aligns with KasseAPI_Final.Models.ApiError where possible.
  */
 export interface PaymentApiErrorBody {
   /** @nullable */

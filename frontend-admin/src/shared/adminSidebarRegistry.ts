@@ -685,6 +685,14 @@ export const SIDEBAR_NAV_ITEM_CATALOG: Record<string, SidebarNavCatalogItem> = {
     icon: 'CalendarOutlined',
     ...sidebarFieldsFromMenuMap('workingHours'),
   },
+  posLayout: {
+    id: 'posLayout',
+    menuKey: '/settings/pos-layout',
+    href: '/settings/pos-layout',
+    labelKey: 'nav.posLayout',
+    icon: 'AppstoreOutlined',
+    permission: PERMISSIONS.SETTINGS_VIEW,
+  },
   kitchen: {
     id: 'kitchen',
     menuKey: '/admin/kitchen',
@@ -2019,6 +2027,7 @@ export const SIDEBAR_LAYOUT_ROWS: SidebarLayoutRow[] = [
         icon: 'ControlOutlined',
         catalogIds: [
           'workingHours',
+          'posLayout',
           'kitchen',
           'sessionSettings',
           'activeSessions',

@@ -109,6 +109,8 @@ public static class AppPermissions
     // --- Settings, Localization, ReceiptTemplate ---
     public const string SettingsView = "settings.view";
     public const string SettingsManage = "settings.manage";
+    /// <summary>Mandanten-Admin: POS cashier flags and cart side. Read stays on <see cref="SettingsView"/>.</summary>
+    public const string PosUiManage = "pos.ui.manage";
     public const string SettingsBackup = "settings.backup";
 
     /// <summary>
