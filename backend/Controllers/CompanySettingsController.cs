@@ -81,14 +81,16 @@ namespace KasseAPI_Final.Controllers
 
                 var settings = await _context.CompanySettings
                     .FirstOrDefaultAsync(s => s.TenantId == tenantId, HttpContext?.RequestAborted ?? CancellationToken.None);
-                var isCreate = settings == null;
-                if (isCreate)
+                object? oldRksvSnapshot = null;
+                if (settings is null)
                 {
                     settings = CreateSettingsShell(tenantId);
                     _context.CompanySettings.Add(settings);
                 }
-
-                var oldRksvSnapshot = isCreate ? null : ToRksvAuditSnapshot(settings);
+                else
+                {
+                    oldRksvSnapshot = ToRksvAuditSnapshot(settings);
+                }
 
                 // Şirket bilgilerini güncelle
                 settings.CompanyName = request.CompanyName;

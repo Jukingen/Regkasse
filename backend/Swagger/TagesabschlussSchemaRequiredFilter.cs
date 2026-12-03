@@ -58,7 +58,7 @@ public sealed class TagesabschlussSchemaRequiredFilter : ISchemaFilter
         schema.Required ??= new HashSet<string>();
         foreach (var name in propertyNames)
         {
-            if (schema.Properties.ContainsKey(name))
+            if (schema.Properties is { } properties && properties.ContainsKey(name))
                 schema.Required.Add(name);
         }
     }

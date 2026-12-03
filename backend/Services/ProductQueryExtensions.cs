@@ -61,7 +61,7 @@ public static class ProductQueryExtensions
         return query.Where(p =>
             (filter.SearchInName && EF.Functions.ILike(p.Name, term))
             || (filter.SearchInDescription && p.Description != null && EF.Functions.ILike(p.Description, term))
-            || (filter.SearchInBarcode && EF.Functions.ILike(p.Barcode, term)));
+            || (filter.SearchInBarcode && p.Barcode != null && EF.Functions.ILike(p.Barcode, term)));
     }
 
     public static IQueryable<Product> ApplyPriceRangeFilter(
@@ -168,7 +168,8 @@ public static class ProductQueryExtensions
         ProductFilterDto filter)
     {
         var desc = string.Equals(filter.SortDirection, "desc", StringComparison.OrdinalIgnoreCase);
-        return filter.SortBy.ToLowerInvariant() switch
+        var sortBy = filter.SortBy ?? "Name";
+        return sortBy.ToLowerInvariant() switch
         {
             "price" => desc
                 ? query.OrderByDescending(p => p.Price).ThenBy(p => p.Name)

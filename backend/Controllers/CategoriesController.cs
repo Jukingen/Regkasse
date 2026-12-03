@@ -678,7 +678,7 @@ namespace KasseAPI_Final.Controllers
 
                         Cost = p.Cost,
 
-                        Barcode = p.Barcode,
+                        Barcode = p.Barcode ?? string.Empty,
 
                         CategoryId = category.Id,
 

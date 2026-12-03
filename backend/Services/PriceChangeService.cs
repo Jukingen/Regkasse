@@ -594,7 +594,7 @@ public sealed class PriceChangeService : IPriceChangeService
     }
 
     /// <summary>Builds a unique archived barcode that frees the live POS/scannable code.</summary>
-    internal static string BuildArchivedBarcode(string barcode, int version, Guid productId)
+    internal static string BuildArchivedBarcode(string? barcode, int version, Guid productId)
     {
         var baseCode = string.IsNullOrWhiteSpace(barcode) ? "NOBC" : barcode.Trim();
         var suffix = $"__v{version}_{productId.ToString("N")[..8]}";

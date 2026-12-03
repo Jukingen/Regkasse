@@ -46,7 +46,7 @@ public static class OperationSnapshots
         IsTicket = p.IsTicket,
         RequiresPrescription = p.RequiresPrescription,
         Cost = p.Cost,
-        Barcode = p.Barcode,
+        Barcode = p.Barcode ?? string.Empty,
         ImageUrl = p.ImageUrl,
         IsActive = p.IsActive,
         IsFiscalCompliant = p.IsFiscalCompliant,

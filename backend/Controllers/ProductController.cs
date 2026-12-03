@@ -738,7 +738,7 @@ namespace KasseAPI_Final.Controllers
                 var validationResult = await ValidateProductForRKSVAsync(product);
                 if (!validationResult.IsValid)
                 {
-                    return ErrorResponse(validationResult.ErrorMessage, 400);
+                    return ErrorResponse(validationResult.ErrorMessage ?? "Invalid product data", 400);
                 }
 
                 // CategoryId'den kategori adını senkronize et
@@ -803,7 +803,7 @@ namespace KasseAPI_Final.Controllers
                 var validationResult = await ValidateProductForRKSVAsync(product);
                 if (!validationResult.IsValid)
                 {
-                    return ErrorResponse(validationResult.ErrorMessage, 400);
+                    return ErrorResponse(validationResult.ErrorMessage ?? "Invalid product data", 400);
                 }
 
                 var existingProduct = await _productRepository.GetByIdAsync(id);

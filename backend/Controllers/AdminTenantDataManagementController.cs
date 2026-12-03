@@ -220,6 +220,9 @@ public sealed class AdminTenantDataManagementController : ControllerBase
                 null,
                 ct).ConfigureAwait(false);
 
+            if (file.Data is null)
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Export data is empty" });
+
             return File(file.Data, "application/zip", file.FileName);
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
@@ -349,6 +352,9 @@ public sealed class AdminTenantDataManagementController : ControllerBase
                     ct).ConfigureAwait(false);
 
                 await _deletionRequests.MarkExportCompletedAsync(tenantId, ct).ConfigureAwait(false);
+                if (file.Data is null)
+                    return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Export data is empty" });
+
                 return File(file.Data, "application/zip", file.FileName);
             }
 
@@ -386,6 +392,9 @@ public sealed class AdminTenantDataManagementController : ControllerBase
                 status: AuditLogStatus.Success,
                 actionType: AuditEventType.GdprDataExportDownloaded,
                 tenantId: tenantId).ConfigureAwait(false);
+
+            if (result.Data is null)
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Export data is empty" });
 
             return File(result.Data, "application/zip", result.FileName);
         }

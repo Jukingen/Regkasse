@@ -308,7 +308,7 @@ namespace KasseAPI_Final.Controllers
 
                 var userId = User.GetActorUserId();
                 var role = User.GetActorRole() ?? "Unknown";
-                var correlationId = HttpContext.Items[CorrelationIdMiddleware.CorrelationIdItemKey] as string;
+                var correlationId = HttpContext?.Items[CorrelationIdMiddleware.CorrelationIdItemKey] as string;
                 var isSuperAdmin = User.IsInRole(Roles.SuperAdmin);
                 var outcome = await _backupManualTrigger.RequestManualBackupAsync(
                     userId,

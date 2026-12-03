@@ -532,7 +532,7 @@ namespace KasseAPI_Final.Controllers
 
                 Response.ContentType = contentType;
                 Response.Headers.ContentDisposition = $"attachment; filename=\"{fileName}\"";
-                await _auditExportService.StreamExportAsync(filters, format, Response.Body, cancellationToken).ConfigureAwait(false);
+                await _auditExportService.StreamExportAsync(filters, normalized, Response.Body, cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException ex)
             {

@@ -394,6 +394,8 @@ namespace KasseAPI_Final.Controllers
                     .Include(c => c.Items)
                     .ThenInclude(i => i.Modifiers)
                     .FirstOrDefaultAsync(c => c.CartId == cart.CartId);
+                if (updatedCart is null)
+                    return StatusCode(500, new { message = "Internal server error" });
 
                 // Debug: CartItem'ları kontrol et
                 _logger.LogInformation("Updated cart retrieved: CartId={CartId}, ItemsCount={ItemsCount}, UserId={UserId}",

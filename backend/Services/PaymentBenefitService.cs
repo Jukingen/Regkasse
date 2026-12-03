@@ -186,7 +186,7 @@ public sealed class PaymentBenefitService : IPaymentBenefitService
                 {
                     Kind = match.Kind,
                     BenefitDefinitionCode = match.DefinitionCode,
-                    BlockedReasonCode = match.BlockedReasonCode,
+                    BlockedReasonCode = match.BlockedReasonCode ?? string.Empty,
                     Message = match.BlockedMessage,
                     RequiredMoreQuantity = match.RequiredMoreQuantity
                 });
@@ -197,7 +197,7 @@ public sealed class PaymentBenefitService : IPaymentBenefitService
                 applicableList.Add(new ApplicableBenefitPreviewDto
                 {
                     Kind = match.Kind,
-                    Description = match.Description,
+                    Description = match.Description ?? string.Empty,
                     Amount = -match.DiscountAmount,
                     Quantity = match.ClaimedQuantity,
                     BenefitDefinitionCode = match.DefinitionCode
@@ -484,7 +484,7 @@ public sealed class PaymentBenefitService : IPaymentBenefitService
             snapshotList.Add(new AppliedBenefitSnapshotItem
             {
                 Kind = match.Kind,
-                Description = match.Description,
+                Description = match.Description ?? string.Empty,
                 Amount = -match.DiscountAmount,
                 Quantity = match.ClaimedQuantity
             });

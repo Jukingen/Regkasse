@@ -177,7 +177,8 @@ public static class PaymentQueryExtensions
         PaymentFilterDto filter)
     {
         var desc = string.Equals(filter.SortDirection, "desc", StringComparison.OrdinalIgnoreCase);
-        return filter.SortBy.ToLowerInvariant() switch
+        var sortBy = filter.SortBy ?? "CreatedAt";
+        return sortBy.ToLowerInvariant() switch
         {
             "amount" or "totalamount" => desc
                 ? query.OrderByDescending(p => p.TotalAmount).ThenByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
