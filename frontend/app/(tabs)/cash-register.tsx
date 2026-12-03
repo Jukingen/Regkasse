@@ -527,6 +527,7 @@ export default function CashRegisterScreen() {
   }, [user?.currentCashRegisterId]);
   const { canTakeOrders } = usePosPermissions();
   const canOpenReceiptList = hasPermission(user, 'sale.view');
+  const canOpenDailySales = hasPermission(user, 'report.view');
 
   useFocusEffect(
     useCallback(() => {
@@ -580,6 +581,10 @@ export default function CashRegisterScreen() {
     }
     router.push('/(screens)/PaymentHistoryScreen' as const);
   }, [posReadiness.data?.effectiveRegisterId, router]);
+
+  const handleOpenDailySales = useCallback(() => {
+    router.push('/(tabs)/tagesumsatz' as const);
+  }, [router]);
 
   const handleOpenReceiptList = useCallback(() => {
     const registerId = posReadiness.data?.effectiveRegisterId?.trim();
@@ -1314,6 +1319,7 @@ export default function CashRegisterScreen() {
         provisioningMessage={recoveryProvisioningMessage}
         onOpenPaymentHistory={handleOpenPaymentHistory}
         onOpenReceiptList={canOpenReceiptList ? handleOpenReceiptList : undefined}
+        onOpenDailySales={canOpenDailySales ? handleOpenDailySales : undefined}
         onOpenShortcutHelp={Platform.OS === 'web' ? () => setShortcutHelpVisible(true) : undefined}
       />
       <PosShortcutsHelpModal

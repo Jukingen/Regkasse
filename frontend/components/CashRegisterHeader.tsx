@@ -18,6 +18,7 @@ interface CashRegisterHeaderProps {
   provisioningMessage?: string | null;
   onOpenPaymentHistory?: () => void;
   onOpenReceiptList?: () => void;
+  onOpenDailySales?: () => void;
   /** Web only: opens the keyboard shortcut cheat sheet. */
   onOpenShortcutHelp?: () => void;
 }
@@ -51,9 +52,10 @@ export const CashRegisterHeader: React.FC<CashRegisterHeaderProps> = ({
   provisioningMessage,
   onOpenPaymentHistory,
   onOpenReceiptList,
+  onOpenDailySales,
   onOpenShortcutHelp,
 }) => {
-  const { t } = useTranslation(['checkout', 'common', 'paymentHistory', 'receipts']);
+  const { t } = useTranslation(['checkout', 'common', 'paymentHistory', 'receipts', 'reports']);
 
   return (
     <View
@@ -91,6 +93,20 @@ export const CashRegisterHeader: React.FC<CashRegisterHeaderProps> = ({
               🧾
             </Text>
             <Text style={styles.historyButtonText}>{t('receipts:quickAccess')}</Text>
+          </Pressable>
+        ) : null}
+        {onOpenDailySales ? (
+          <Pressable
+            onPress={onOpenDailySales}
+            style={({ pressed }) => [styles.historyButton, pressed && styles.historyButtonPressed]}
+            accessibilityRole="button"
+            accessibilityLabel={t('reports:tagesumsatz.title')}
+            testID="pos-open-tagesumsatz"
+            hitSlop={6}>
+            <Text style={styles.historyButtonEmoji} accessibilityElementsHidden>
+              📊
+            </Text>
+            <Text style={styles.historyButtonText}>{t('reports:tagesumsatz.title')}</Text>
           </Pressable>
         ) : null}
         {onOpenPaymentHistory ? (

@@ -84,6 +84,16 @@ describe('expo-router structure contract', () => {
     expect(cashRegister).toContain("router.push('/(tabs)/receipt-list'");
     expect(cashRegister).toContain('onOpenReceiptList');
     expect(cashRegister).toContain("hasPermission(user, 'sale.view')");
+    expect(cashRegister).toContain("router.push('/(tabs)/tagesumsatz'");
+    expect(cashRegister).toContain("hasPermission(user, 'report.view')");
+
+    const dailyBlock = tabsLayout.slice(
+      tabsLayout.indexOf('name="tagesumsatz"'),
+      tabsLayout.indexOf('name="ticket-validate"')
+    );
+    expect(dailyBlock).toContain('href: null');
+    expect(userMenu).toContain("router.push('/(tabs)/tagesumsatz'");
+    expect(userMenu).toContain("hasPermission(user, 'report.view')");
   });
 
   test('Fiskaly operations tab is hidden from the tab bar', () => {

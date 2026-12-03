@@ -33,5 +33,19 @@
   "searchPlaceholder": "Search…",
   "advancedFilters": "Advanced filters",
   "apply": "Apply",
-  "reset": "Reset"
+  "reset": "Reset",
+  "tagesumsatz": {
+    "title": "Tagesumsatz",
+    "date": "Datum",
+    "refresh": "Aktualisieren",
+    "gross": "Brutto",
+    "net": "Netto",
+    "vat": "MwSt",
+    "receipts": "Belege",
+    "payments": "Zahlungsarten",
+    "topProducts": "Top 5 Produkte",
+    "topProductsHint": "Nach Menge, für den ganzen Mandanten an diesem Tag.",
+    "emptyProducts": "Keine Produktverkäufe an diesem Tag.",
+    "loadFailed": "Der Tagesumsatz konnte nicht geladen werden."
+  }
 }
