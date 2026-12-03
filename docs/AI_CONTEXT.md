@@ -2,7 +2,7 @@
 
 One-page start for a new chat. Canonical rules stay in `AGENTS.md` and `.cursor/rules/`.
 
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-03
 
 ## What this project is
 
@@ -10,7 +10,7 @@ Regkasse is a multi-tenant SaaS point-of-sale system for Austria. The production
 
 ## Stack at a glance
 
-.NET 10 / EF Core 10.0.10. Expo SDK 58 (`expo` `^58.0.0`, lockfile 58.0.26, React Native 0.88.1, React 19.3.0) for the POS. Next.js 16.4.6 and Ant Design 6 for FA, Sites, and Marketing. Node 22+ (CI runs 22). Exact pins: `AGENTS.md` § Stack pins.
+.NET 10 / EF Core 10.0.14. Expo SDK 58 (`expo` `^58.0.0`, lockfile 58.0.26, React Native 0.88.1, React 19.3.0) for the POS. Next.js 16.4.6 and Ant Design 6 for FA, Sites, and Marketing. Node 22+ (CI runs 22). Exact pins: `AGENTS.md` § Stack pins.
 
 ## Repo layout
 
@@ -39,6 +39,8 @@ Regkasse is a multi-tenant SaaS point-of-sale system for Austria. The production
 
 ## Recent milestones
 
+- Sales and accounting reports are display and export only, not RKSV receipts. FA `/reporting/sales-detailed` (`report.view`) rolls sales up by product, category, or Vienna day. CSV/XLSX export and the BMD/RZL booking CSV (`report.export`) are documented in `docs/SALES_REPORTS.md` and `docs/ACCOUNTING_EXPORT.md`. POS Tagesumsatz is `GET /api/pos/reports/tagesumsatz`.
+- POS web shortcuts are F1–F7, Esc, and `?` (`frontend/utils/posKeyboardShortcuts.ts`). List screens use `PosListSkeleton` while the first page loads. Adding a cart line is optimistic and rolls back when `POST /api/pos/cart/add-item` fails.
 - Fiskaly SIGN AT is per tenant (`tenant_fiskaly_credentials`). Mandanten-Admin enters API key, secret, and SCU on FA `/settings`. Production does not use one shared host key. See `docs/FISKALY_PRODUCTION_CUTOVER.md`.
 - Marketplace intake is implemented for Wolt (OAuth), Foodora (`client_credentials`), and Lieferando (JET Connect). Tables: `online_order_integration_providers`, `online_order_integration_tenant_credentials`. FA: `/admin/online-order-integrations`. See `docs/ONLINE_ORDER_INTEGRATIONS.md`.
 - GDPR purge anonymizes non-fiscal PII and keeps payment/invoice amounts, TSE signatures, and the RKSV issuer snapshot (company name, address, Steuernummer) on payments (`DataDeletionService` / `TenantPiiPurge`).
