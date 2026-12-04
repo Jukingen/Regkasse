@@ -2,6 +2,8 @@ import {
   DEFAULT_QUICK_CASH_BUTTONS,
   filterVisibleCategories,
   normalizeQuickCashButtons,
+  orderCategories,
+  orderProductsByCategory,
   quickCashPresets,
 } from '../utils/posUiChrome';
 
@@ -35,5 +37,41 @@ describe('quick cash buttons', () => {
     expect(quickCashPresets([5, 10, 20])).toEqual([5, 10, 20]);
     expect(quickCashPresets([5, 10, 20])).not.toContain(100);
     expect(quickCashPresets([5, 10, 20])).not.toContain(500);
+  });
+});
+
+const sortableCategories = [
+  { id: 'id-drinks', key: 'drinks', name: 'Getränke' },
+  { id: 'id-food', key: 'food', name: 'Speisen' },
+  { id: 'id-dessert', key: 'dessert', name: 'Dessert' },
+];
+
+describe('category order', () => {
+  it('keeps the catalog order when the tenant has not chosen one', () => {
+    expect(orderCategories(sortableCategories, [])).toEqual(sortableCategories);
+  });
+
+  it('sorts by category key or name and leaves the rest in place', () => {
+    expect(orderCategories(sortableCategories, ['dessert', 'Getränke']).map((category) => category.id)).toEqual([
+      'id-dessert',
+      'id-drinks',
+      'id-food',
+    ]);
+  });
+
+  it('orders products by the same category sequence', () => {
+    const products = [
+      { id: 'cola', categoryId: 'id-drinks' },
+      { id: 'soup', categoryId: 'id-food' },
+      { id: 'water', categoryId: 'id-drinks' },
+      { id: 'cake', categoryId: 'id-dessert' },
+    ];
+    const ordered = orderCategories(sortableCategories, ['food', 'drinks']);
+    expect(orderProductsByCategory(products, ordered).map((product) => product.id)).toEqual([
+      'soup',
+      'cola',
+      'water',
+      'cake',
+    ]);
   });
 });

@@ -35,6 +35,21 @@ jest.mock('../hooks/useProductsUnified', () => ({
   useProductsUnified: () => mockCatalog,
 }));
 
+const mockPosChrome = {
+  cartPosition: 'left' as const,
+  hiddenCategories: [] as string[],
+  quickCashButtons: [10, 20, 50],
+  categoryOrder: [] as string[],
+  tableCount: 10,
+  tableNames: [] as string[],
+};
+
+jest.mock('../contexts/VerticalProfileContext', () => ({
+  useVerticalProfileContext: () => ({
+    posChrome: mockPosChrome,
+  }),
+}));
+
 describe('catalogGridItemWidth', () => {
   it('splits the catalog pane into equal columns', () => {
     expect(catalogGridItemWidth(900, 3, 16)).toBe(289);

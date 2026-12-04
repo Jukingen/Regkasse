@@ -103,6 +103,7 @@ export interface ProductCategory {
   color?: string | null;
   sortOrder?: number;
   vatRate?: number;
+  key?: string;
   description?: string;
   isActive?: boolean;
 }
@@ -270,6 +271,7 @@ const mapCatalogCategory = (c: unknown): ProductCategory => {
   return {
     id: String(row.Id ?? row.id ?? ''),
     name: String(row.Name ?? row.name ?? ''),
+    key: String(row.Key ?? row.key ?? ''),
     icon: (row.Icon ?? row.icon) as string | null | undefined,
     color: (row.Color ?? row.color) as string | null | undefined,
     sortOrder: Number(row.SortOrder ?? row.sortOrder ?? 0),

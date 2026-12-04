@@ -7,6 +7,7 @@ export interface Category {
   color?: string;
   icon?: string;
   sortOrder: number;
+  key?: string;
   isActive: boolean;
   productCount?: number;
   createdAt: string;

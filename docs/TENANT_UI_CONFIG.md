@@ -1,10 +1,10 @@
 # Tenant UI config
 
-Per-tenant cashier UI for Storno, Gutschein, the cart column, and the table list. The values live on the existing vertical-profile overlay. They are cashier gates, not fiscal flags, not a new database table, and not the platform feature-flag catalog in [`FEATURE_FLAGS.md`](FEATURE_FLAGS.md).
+Per-tenant cashier UI for Storno, Gutschein, the cart column, category order, and the table list. The values live on the existing vertical-profile overlay. They are cashier gates, not fiscal flags, not a new database table, and not the platform feature-flag catalog in [`FEATURE_FLAGS.md`](FEATURE_FLAGS.md).
 
 Profile catalog and merge rules: [`VERTICAL_PROFILES.md`](VERTICAL_PROFILES.md).
 
-**Last updated:** 2026-12-04. Table count, table names, hidden categories, and quick cash amounts are part of the same overlay.
+**Last updated:** 2026-12-04. Category order, table count, table names, hidden categories, and quick cash amounts are part of the same overlay.
 
 ## What it is
 
@@ -15,6 +15,7 @@ Profile catalog and merge rules: [`VERTICAL_PROFILES.md`](VERTICAL_PROFILES.md).
 | Warenkorb | `posChrome.cartPosition` | `left` | `left` or `right`. On a wide POS layout the cart column moves to that side. |
 | Hidden categories | `posChrome.hiddenCategories` | `[]` | Category ids omitted from the POS category list. |
 | Quick cash | `posChrome.quickCashButtons` | `[10, 20, 50]` | Euro amounts on the cash tender buttons. Positive amounts, at most two decimal places. |
+| Category order | `posChrome.categoryOrder` | `[]` | Optional category keys or names. Listed categories come first. The rest keep SortOrder, then name. The product list uses the same order when every category is shown. |
 | Table count | `posChrome.tableCount` | `10` | Whole number from 1 to 50. The POS table row and the F7 cycle use this count. |
 | Table names | `posChrome.tableNames` | `[]` | Optional labels in table order. A missing or blank slot stays **Tisch N**. |
 
@@ -49,6 +50,7 @@ Storage is one row per tenant in `tenant_vertical_overrides.overrides_json`. `PU
     "cartPosition": "right",
     "hiddenCategories": ["category-id"],
     "quickCashButtons": [10, 20, 50],
+    "categoryOrder": ["food", "drinks"],
     "tableCount": 12,
     "tableNames": ["Terrasse", "Bar"]
   }
@@ -59,8 +61,8 @@ Storage is one row per tenant in `tenant_vertical_overrides.overrides_json`. `PU
 
 | Call | Who | Result |
 |------|-----|--------|
-| `GET /api/admin/pos-ui` | ambient tenant, `settings.view` | `{ "storno": true, "voucher": true, "cartPosition": "left", "hiddenCategories": [], "quickCashButtons": [10, 20, 50], "tableCount": 10, "tableNames": [] }` |
-| `PUT /api/admin/pos-ui` | ambient tenant, `pos.ui.manage` | Same shape. Body fields: `storno`, `voucher`, `cartPosition`, `hiddenCategories`, `quickCashButtons`, `tableCount`, `tableNames`. |
+| `GET /api/admin/pos-ui` | ambient tenant, `settings.view` | `{ "storno": true, "voucher": true, "cartPosition": "left", "hiddenCategories": [], "quickCashButtons": [10, 20, 50], "categoryOrder": [], "tableCount": 10, "tableNames": [] }` |
+| `PUT /api/admin/pos-ui` | ambient tenant, `pos.ui.manage` | Same shape. Body fields: `storno`, `voucher`, `cartPosition`, `hiddenCategories`, `quickCashButtons`, `categoryOrder`, `tableCount`, `tableNames`. |
 | `GET /api/pos/vertical-profile` | POS JWT tenant | Effective profile, including `posFeatures` and `posChrome`. |
 
 A blank name slot stays aligned, so `Terrasse,,Fenster` names table 1 and table 3. More names than `tableCount`, a name longer than 40 characters, or a count outside 1–50 returns HTTP 400 `INVALID_VERTICAL_PROFILE_OVERRIDES`. `PUT` with `cartPosition` other than `left` or `right` returns the same code. A missing ambient tenant returns HTTP 404 `TENANT_NOT_FOUND`. A successful write audits `TENANT_VERTICAL_PROFILE_CHANGED` with the old and new override JSON.

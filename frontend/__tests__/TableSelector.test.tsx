@@ -37,6 +37,7 @@ jest.mock('../contexts/VerticalProfileContext', () => ({
       cartPosition: 'left',
       hiddenCategories: [],
       quickCashButtons: [10, 20, 50],
+      categoryOrder: [],
       tableCount: mockTableProfile.tableCount,
       tableNames: mockTableProfile.tableNames,
     },
