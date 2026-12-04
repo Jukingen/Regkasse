@@ -2,7 +2,7 @@
 
 One-page start for a new chat. Canonical rules stay in `AGENTS.md` and `.cursor/rules/`.
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 
 ## What this project is
 
@@ -36,9 +36,11 @@ Regkasse is a multi-tenant SaaS point-of-sale system for Austria. The production
 - `docs/` — human documentation
 - `ai/` — domain contracts and guardrails
 - Cutover checklist: `docs/PRODUCTION_CUTOVER.md`.
+- Tenant cashier UI (Storno, Gutschein, cart side): `docs/TENANT_UI_CONFIG.md`.
 
 ## Recent milestones
 
+- Tenant cashier UI (Storno, Gutschein, cart side) is stored on `tenant_vertical_overrides.overrides_json`. FA `/settings/pos-layout` (`settings.view` read, `pos.ui.manage` write). POS reads `GET /api/pos/vertical-profile`. A false flag returns HTTP 400 `FEATURE_DISABLED`. Guide: `docs/TENANT_UI_CONFIG.md`.
 - Sales and accounting reports are display and export only, not RKSV receipts. FA `/reporting/sales-detailed` (`report.view`) rolls sales up by product, category, or Vienna day. CSV/XLSX export and the BMD/RZL booking CSV (`report.export`) are documented in `docs/SALES_REPORTS.md` and `docs/ACCOUNTING_EXPORT.md`. POS Tagesumsatz is `GET /api/pos/reports/tagesumsatz`.
 - Local customer demo for slug `dev`: `npm run seed:demo-polished`. Logins and a five-minute flow are in `docs/DEMO_GUIDE.md`.
 - POS web shortcuts are F1–F7, Esc, and `?` (`frontend/utils/posKeyboardShortcuts.ts`). List screens use `PosListSkeleton` while the first page loads. Adding a cart line is optimistic and rolls back when `POST /api/pos/cart/add-item` fails.

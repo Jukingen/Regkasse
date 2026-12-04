@@ -2,7 +2,7 @@
 
 This file is the GitHub-visible index. Cursor applies [`.cursor/rules/000-core.mdc`](.cursor/rules/000-core.mdc) on every task. Other rules attach by glob, or manually for workflow and deploy. Edit the matching `.mdc` file. Do not paste the full rule set back here.
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 
 ## Stack pins
 
@@ -36,6 +36,7 @@ For medium or large tasks, also read [`REGKASSE_AI_ONBOARDING.md`](REGKASSE_AI_O
 
 ## Recent milestones
 
+- Tenant POS UI config (Storno, Gutschein, cart left/right) on `tenant_vertical_overrides.overrides_json`. FA `/settings/pos-layout`. Guide: [`docs/TENANT_UI_CONFIG.md`](docs/TENANT_UI_CONFIG.md).
 - Per-tenant Fiskaly credentials (BYOK) and the production cutover note in [`docs/FISKALY_PRODUCTION_CUTOVER.md`](docs/FISKALY_PRODUCTION_CUTOVER.md).
 - Wolt, Foodora, and Lieferando online-order intake. Operator steps: [`docs/MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md`](docs/MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md).
 - GDPR purge keeps fiscal amounts, TSE signatures, and the RKSV issuer snapshot on payments, and strips other tenant PII.
@@ -48,6 +49,7 @@ For medium or large tasks, also read [`REGKASSE_AI_ONBOARDING.md`](REGKASSE_AI_O
 ## Where to read more
 
 - [`docs/AI_CONTEXT.md`](docs/AI_CONTEXT.md) — one-page start for a new chat
+- [`docs/TENANT_UI_CONFIG.md`](docs/TENANT_UI_CONFIG.md) — per-tenant Storno, Gutschein, and cart position (`/settings/pos-layout`)
 - [docs/PRODUCTION_CUTOVER.md](docs/PRODUCTION_CUTOVER.md) — ordered production cutover checklist (Fiskaly BYOK, marketplaces, audit export, GDPR purge)
 - [`docs/SECURITY_ADVISORIES.md`](docs/SECURITY_ADVISORIES.md) — accepted npm audit risk on the Expo SDK 58 lockfile: 0 high, 26 moderate (checked 2026-11-27), all dev-time. Do not run `npm audit fix --force`.
 
