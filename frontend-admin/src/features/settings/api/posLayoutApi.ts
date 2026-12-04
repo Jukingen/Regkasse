@@ -8,6 +8,7 @@ export type PosUiConfig = {
   cartPosition: CartPosition;
   hiddenCategories: string[];
   quickCashButtons: number[];
+  favoriteProductIds: string[];
 };
 
 type PosUiConfigDto = {
@@ -16,11 +17,13 @@ type PosUiConfigDto = {
   cartPosition?: string;
   hiddenCategories?: string[] | null;
   quickCashButtons?: number[] | null;
+  favoriteProductIds?: string[] | null;
   Storno?: boolean;
   Voucher?: boolean;
   CartPosition?: string;
   HiddenCategories?: string[] | null;
   QuickCashButtons?: number[] | null;
+  FavoriteProductIds?: string[] | null;
 };
 
 export function parseQuickCashText(value: string): { ok: true; values: number[] } | { ok: false } {
@@ -45,6 +48,19 @@ function mapAmounts(value: number[] | null | undefined): number[] {
   return amounts.length > 0 ? amounts : [10, 20, 50];
 }
 
+function mapFavoriteIds(value: string[] | null | undefined): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids: string[] = [];
+  for (const id of value) {
+    if (typeof id !== 'string') continue;
+    const token = id.trim();
+    if (token.length === 0 || token.length > 80 || ids.includes(token)) continue;
+    ids.push(token);
+    if (ids.length === 5) break;
+  }
+  return ids;
+}
+
 function mapCategories(value: string[] | null | undefined): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((id) => typeof id === 'string' && id.trim().length > 0).map((id) => id.trim());
@@ -58,6 +74,7 @@ function mapFromApi(dto: PosUiConfigDto): PosUiConfig {
     cartPosition: cart === 'right' ? 'right' : 'left',
     hiddenCategories: mapCategories(dto.hiddenCategories ?? dto.HiddenCategories),
     quickCashButtons: mapAmounts(dto.quickCashButtons ?? dto.QuickCashButtons),
+    favoriteProductIds: mapFavoriteIds(dto.favoriteProductIds ?? dto.FavoriteProductIds),
   };
 }
 

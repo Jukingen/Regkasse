@@ -5,6 +5,7 @@ import { Alert, Button, Card, Form, Input, Radio, Select, Switch, Tag, Typograph
 import { useEffect, useMemo } from 'react';
 
 import { useAdminCategoriesList } from '@/api/admin/categories';
+import { useAdminProductsList } from '@/api/admin/products';
 import {
   fetchPosUiConfig,
   parseQuickCashText,
@@ -36,6 +37,7 @@ export function PosLayoutSettings() {
   const queryClient = useQueryClient();
   const [form] = Form.useForm<PosUiConfig & { quickCashText: string }>();
   const categories = useAdminCategoriesList();
+  const products = useAdminProductsList({ pageNumber: 1, pageSize: 200, isActive: 'true' });
   const categoryOptions = useMemo(
     () =>
       (categories.data ?? [])
@@ -43,6 +45,14 @@ export function PosLayoutSettings() {
         .map((category) => ({ value: category.id, label: category.name }))
         .sort((left, right) => left.label.localeCompare(right.label)),
     [categories.data]
+  );
+  const productOptions = useMemo(
+    () =>
+      (products.data?.items ?? [])
+        .filter((product) => product.isActive !== false && typeof product.id === 'string' && product.id.length > 0)
+        .map((product) => ({ value: product.id as string, label: product.name ?? product.id ?? '' }))
+        .sort((left, right) => left.label.localeCompare(right.label)),
+    [products.data]
   );
   const storno = Form.useWatch('storno', form);
   const voucher = Form.useWatch('voucher', form);
@@ -110,6 +120,7 @@ export function PosLayoutSettings() {
           cartPosition: 'left',
           hiddenCategories: [],
           quickCashText: '10, 20, 50',
+          favoriteProductIds: [],
         }}
         onFinish={(values) => {
           const parsed = parseQuickCashText(values.quickCashText ?? '');
@@ -119,12 +130,20 @@ export function PosLayoutSettings() {
             ]);
             return;
           }
+          const favoriteProductIds = values.favoriteProductIds ?? [];
+          if (favoriteProductIds.length > 5) {
+            form.setFields([
+              { name: 'favoriteProductIds', errors: [t('settings.posLayout.favoriteProductsInvalid')] },
+            ]);
+            return;
+          }
           save.mutate({
             storno: values.storno,
             voucher: values.voucher,
             cartPosition: values.cartPosition,
             hiddenCategories: values.hiddenCategories ?? [],
             quickCashButtons: parsed.values,
+            favoriteProductIds,
           });
         }}
       >
@@ -200,6 +219,23 @@ export function PosLayoutSettings() {
             aria-label={t('settings.posLayout.quickCashButtons')}
             aria-describedby="pos-layout-quick-cash-help"
             data-testid="pos-layout-quick-cash"
+          />
+        </Form.Item>
+        <Form.Item
+          name="favoriteProductIds"
+          label={t('settings.posLayout.favoriteProducts')}
+          extra={<span id="pos-layout-favorites-help">{t('settings.posLayout.favoriteProductsHelp')}</span>}
+        >
+          <Select
+            mode="multiple"
+            maxCount={5}
+            allowClear
+            optionFilterProp="label"
+            optionLabelProp="label"
+            options={productOptions}
+            aria-label={t('settings.posLayout.favoriteProducts')}
+            aria-describedby="pos-layout-favorites-help"
+            data-testid="pos-layout-favorites"
           />
         </Form.Item>
         <PosLayoutPreview

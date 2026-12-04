@@ -793,7 +793,7 @@
   "posLayout": {
     "pageTitle": "Kassenlayout",
     "cardTitle": "Kasse am POS",
-    "description": "Storno, Gutschein, die Position des Warenkorbs, ausgeblendete Kategorien und die Bar-Schnellwahl gelten für diesen Mandanten. Die App bleibt dieselbe.",
+    "description": "Storno, Gutschein, die Position des Warenkorbs, ausgeblendete Kategorien, die Bar-Schnellwahl und die Favoriten gelten für diesen Mandanten. Die App bleibt dieselbe.",
     "storno": "Storno",
     "stornoHelp": "Blendet Storno und Teilrückerstattung an der Kasse aus. Die Schnittstelle lehnt die Aufrufe ab.",
     "voucher": "Gutschein",
@@ -807,6 +807,9 @@
     "quickCashButtons": "Schnellwahl Bar",
     "quickCashHelp": "Kommagetrennte Euro-Beträge, zum Beispiel 10, 20, 50. Cent mit Punkt: 12.50.",
     "quickCashInvalid": "Geben Sie positive Beträge ein, getrennt durch Kommas.",
+    "favoriteProducts": "Favoriten",
+    "favoriteProductsHelp": "Bis zu 5 Artikel aus dem Katalog. Sie stehen oben in der Kassenliste. Unbekannte Artikel werden ausgelassen.",
+    "favoriteProductsInvalid": "Höchstens 5 Artikel.",
     "previewTitle": "Vorschau",
     "previewHint": "So wirkt die Kasse mit den aktuellen Schaltern. Auf dem Telefon bleiben die Bereiche untereinander.",
     "previewCart": "Warenkorb",

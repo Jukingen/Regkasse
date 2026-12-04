@@ -793,7 +793,7 @@
   "posLayout": {
     "pageTitle": "Cash register layout",
     "cardTitle": "POS register",
-    "description": "Storno, voucher entry, cart side, hidden categories, and quick cash amounts apply to this tenant. The app stays the same.",
+    "description": "Storno, voucher entry, cart side, hidden categories, quick cash amounts, and favorites apply to this tenant. The app stays the same.",
     "storno": "Storno",
     "stornoHelp": "Hides storno and partial refund on the register. The API rejects those calls.",
     "voucher": "Voucher",
@@ -807,6 +807,9 @@
     "quickCashButtons": "Quick cash",
     "quickCashHelp": "Comma-separated euro amounts, for example 10, 20, 50. Use a dot for cents: 12.50.",
     "quickCashInvalid": "Enter positive amounts separated by commas.",
+    "favoriteProducts": "Favorites",
+    "favoriteProductsHelp": "Up to 5 catalog products. They stay at the top of the register list. Unknown products are left out.",
+    "favoriteProductsInvalid": "At most 5 products.",
     "previewTitle": "Preview",
     "previewHint": "This is how the register looks with the current switches. On a phone the areas stay stacked.",
     "previewCart": "Cart",

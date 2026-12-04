@@ -29,11 +29,14 @@ public static class PosChromeKeys
     public const string CartPosition = "cartPosition";
     public const string HiddenCategories = "hiddenCategories";
     public const string QuickCashButtons = "quickCashButtons";
+    public const string FavoriteProductIds = "favoriteProductIds";
     public const string Left = "left";
     public const string Right = "right";
     public const int MaxHiddenCategories = 200;
     public const int MaxCategoryIdLength = 80;
     public const int MaxQuickCashButtons = 12;
+    public const int MaxFavoriteProducts = 5;
+    public const int MaxFavoriteProductIdLength = 80;
 
     public static readonly decimal[] DefaultQuickCashButtons = [10m, 20m, 50m];
 }
@@ -137,6 +140,7 @@ public static partial class VerticalProfileJson
 
         chrome[PosChromeKeys.HiddenCategories] = ToJsonArray(ReadHiddenCategories(chrome[PosChromeKeys.HiddenCategories]));
         chrome[PosChromeKeys.QuickCashButtons] = ToJsonArray(ReadQuickCashButtons(chrome[PosChromeKeys.QuickCashButtons]));
+        chrome[PosChromeKeys.FavoriteProductIds] = ToJsonArray(ReadFavoriteProductIds(chrome[PosChromeKeys.FavoriteProductIds]));
     }
 
     public static IReadOnlyList<string> NormalizeHiddenCategories(IReadOnlyList<string>? values)
@@ -180,6 +184,28 @@ public static partial class VerticalProfileJson
         return result.Count == 0 ? PosChromeKeys.DefaultQuickCashButtons : result;
     }
 
+    public static IReadOnlyList<string> NormalizeFavoriteProductIds(IReadOnlyList<string>? values)
+    {
+        if (values is null || values.Count == 0)
+            return Array.Empty<string>();
+        if (values.Count > PosChromeKeys.MaxFavoriteProducts)
+            throw new ArgumentException($"posChrome.favoriteProductIds accepts at most {PosChromeKeys.MaxFavoriteProducts} ids.");
+
+        var result = new List<string>(values.Count);
+        foreach (var value in values)
+        {
+            var id = value?.Trim() ?? string.Empty;
+            if (id.Length == 0)
+                continue;
+            if (id.Length > PosChromeKeys.MaxFavoriteProductIdLength)
+                throw new ArgumentException($"posChrome.favoriteProductIds entries must be at most {PosChromeKeys.MaxFavoriteProductIdLength} characters.");
+            if (!result.Contains(id, StringComparer.Ordinal))
+                result.Add(id);
+        }
+
+        return result;
+    }
+
     public static void ValidatePosChrome(JsonNode? value)
     {
         if (value is not JsonObject chrome)
@@ -190,7 +216,8 @@ public static partial class VerticalProfileJson
             if (property.Key is not (
                 PosChromeKeys.CartPosition
                 or PosChromeKeys.HiddenCategories
-                or PosChromeKeys.QuickCashButtons))
+                or PosChromeKeys.QuickCashButtons
+                or PosChromeKeys.FavoriteProductIds))
             {
                 throw new ArgumentException($"Unknown posChrome property '{property.Key}'.");
             }
@@ -207,6 +234,8 @@ public static partial class VerticalProfileJson
             NormalizeHiddenCategories(ReadHiddenCategoriesStrict(chrome[PosChromeKeys.HiddenCategories]));
         if (chrome.ContainsKey(PosChromeKeys.QuickCashButtons))
             NormalizeQuickCashButtons(ReadQuickCashButtonsStrict(chrome[PosChromeKeys.QuickCashButtons]));
+        if (chrome.ContainsKey(PosChromeKeys.FavoriteProductIds))
+            NormalizeFavoriteProductIds(ReadFavoriteProductIdsStrict(chrome[PosChromeKeys.FavoriteProductIds]));
     }
 
     private static IReadOnlyList<string> ReadHiddenCategories(JsonNode? node)
@@ -241,6 +270,44 @@ public static partial class VerticalProfileJson
         {
             if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
                 throw new ArgumentException("posChrome.hiddenCategories must be an array of strings.");
+            raw.Add(text);
+        }
+
+        return raw;
+    }
+
+    private static IReadOnlyList<string> ReadFavoriteProductIds(JsonNode? node)
+    {
+        if (node is not JsonArray array)
+            return Array.Empty<string>();
+
+        var result = new List<string>();
+        foreach (var item in array)
+        {
+            if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
+                continue;
+            var id = text.Trim();
+            if (id.Length is 0 or > PosChromeKeys.MaxFavoriteProductIdLength)
+                continue;
+            if (!result.Contains(id, StringComparer.Ordinal))
+                result.Add(id);
+            if (result.Count == PosChromeKeys.MaxFavoriteProducts)
+                break;
+        }
+
+        return result;
+    }
+
+    private static IReadOnlyList<string> ReadFavoriteProductIdsStrict(JsonNode? node)
+    {
+        if (node is not JsonArray array)
+            throw new ArgumentException("posChrome.favoriteProductIds must be an array of strings.");
+
+        var raw = new List<string>(array.Count);
+        foreach (var item in array)
+        {
+            if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
+                throw new ArgumentException("posChrome.favoriteProductIds must be an array of strings.");
             raw.Add(text);
         }
 

@@ -35,6 +35,17 @@ jest.mock('../hooks/useProductsUnified', () => ({
   useProductsUnified: () => mockCatalog,
 }));
 
+const mockPosChrome = {
+  cartPosition: 'left' as const,
+  hiddenCategories: [] as string[],
+  quickCashButtons: [10, 20, 50],
+  favoriteProductIds: [] as string[],
+};
+
+jest.mock('../contexts/VerticalProfileContext', () => ({
+  useVerticalProfileContext: () => ({ posChrome: mockPosChrome }),
+}));
+
 describe('catalogGridItemWidth', () => {
   it('splits the catalog pane into equal columns', () => {
     expect(catalogGridItemWidth(900, 3, 16)).toBe(289);
@@ -49,6 +60,23 @@ describe('ProductList catalog error', () => {
     mockCatalog.error = 'Failed to load catalog';
     mockCatalog.products = [];
     mockCatalog.loading = false;
+    mockPosChrome.favoriteProductIds = [];
+  });
+
+  it('pins catalog favorites and skips ids that are not in the catalog', async () => {
+    mockCatalog.error = null;
+    mockCatalog.products = [
+      { id: 'cola', name: 'Cola' },
+      { id: 'water', name: 'Wasser' },
+    ];
+    mockPosChrome.favoriteProductIds = ['missing', 'cola'];
+
+    await render(<ProductList />);
+
+    expect(await screen.findByText('Favoriten')).toBeTruthy();
+    expect(screen.getByText('Cola')).toBeTruthy();
+    expect(screen.queryByText('Wasser')).toBeNull();
+    expect(screen.queryByText('missing')).toBeNull();
   });
 
   it('keeps the category header visible when the catalog request fails', async () => {
