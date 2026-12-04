@@ -2,7 +2,7 @@
 
 Ordered checklist for the first real production deployment. Piece-by-piece guides stay in the linked docs. This file is the sequence. It is not a legal RKSV or FinanzOnline compliance certificate.
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 
 | Related | Link |
 |---------|------|
@@ -17,6 +17,8 @@ Ordered checklist for the first real production deployment. Piece-by-piece guide
 | Marketplaces (Wolt, Foodora, Lieferando) | [`MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md`](MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md) · [`ONLINE_ORDER_INTEGRATIONS.md`](ONLINE_ORDER_INTEGRATIONS.md) |
 | Marketing | [`../frontend-marketing/README.md`](../frontend-marketing/README.md) |
 | Pre-flight script | [`../scripts/pre-flight-cutover.mjs`](../scripts/pre-flight-cutover.mjs) |
+| Operator checklist | [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) (operator sequence; §8 stays the signature record) |
+| Single-host server | [`PRODUCTION_SERVER_SETUP.md`](PRODUCTION_SERVER_SETUP.md) |
 
 Hosts: `https://regkasse.at`, `https://www.regkasse.at`, `https://api.regkasse.at`, `https://admin.regkasse.at`, `https://pos.regkasse.at`.
 

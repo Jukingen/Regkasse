@@ -9,7 +9,7 @@
 | **Target go-live date** | [YYYY-MM-DD] |
 | **Programme owner** | [Name] |
 | **ComplianceOfficer** | [Name] |
-| **Last updated** | 2026-09-06 |
+| **Last updated** | 2026-12-04 |
 
 **Production hosts**
 
@@ -21,7 +21,91 @@ API:     https://api.regkasse.at
 
 > **No-go if any of these are true at cutover:** FON still Simulation in Production; TSE Soft/Demo/Fake or lock bypassed; ephemeral disk for DB / DEP / data-exports; no signed AVV for first paying customers; DEP history without durable stored files; no on-call and no successful System backup in the last 7 days.
 
-**How to use:** Tick boxes with date + evidence (ticket, screenshot, command output). Prefer a project board that mirrors section IDs. **Agents must not tick host-only items or forge §8 signatures.**
+**How to use:** The operator sequence below is the current cutover path. Tick a row only with date and evidence. Sections §1–§8 stay as the program checklist so existing sign-off links keep working. **Agents must not tick host-only items or forge §8 signatures.**
+
+Server build steps: [`PRODUCTION_SERVER_SETUP.md`](PRODUCTION_SERVER_SETUP.md). Ordered cutover: [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md).
+
+## Operator sequence
+
+Do not write secrets into this file. Do not run a real sale on a real mandant during D-0. This sequence is operational. It is not a legal RKSV or FinanzOnline certificate.
+
+### Production config
+
+Copy [`backend/appsettings.Production.template.json`](../backend/appsettings.Production.template.json) to the gitignored `backend/appsettings.Production.json` and replace every `__FILL_*__` value. A Compose host can skip that file and copy [`.env.production.example`](../.env.production.example) to `.env.production`. `docker-compose.prod.yml` injects the same settings as environment variables. The API reads `JwtSettings:SecretKey` from `JWT_SECRET_KEY`. There is no `Jwt:Secret` key.
+
+The template already sets `Tse:TseMode` to `Device` and `Fiskaly:Environment` to `LIVE`. Receipts for a real mandant use that tenant's own LIVE key, secret, and SCU, saved on FA `/settings`. The host `Fiskaly:ApiKey` is only the `/health/fiskaly` probe. An empty host key does not prove a tenant is ready.
+
+| What to do | Who | Expected outcome | More info |
+|------------|-----|------------------|-----------|
+| Fill the database connection (`ConnectionStrings:DefaultConnection`, or `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`). | Operations | The API starts against the production PostgreSQL instance. Compose uses `Host=postgres;Port=5432`. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Production Config Checklist · [`ENVIRONMENT_CONFIGURATION.md`](ENVIRONMENT_CONFIGURATION.md) |
+| Generate `JWT_SECRET_KEY` on the host (`openssl rand -base64 32`, 32+ characters). | Operations | Logins issue tokens. The old key is retired. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) |
+| Leave Fiskaly environment on `LIVE` (`https://rksv.fiskaly.com/api/v1`). Save each real tenant's API key, secret, and SCU on FA `/settings` (`cash_register.manage`). | Mandanten-Admin, after Operations confirms the host is Production | `GET /api/admin/fiskaly/credentials` shows `configured: true` and `environment: LIVE` for that tenant. | [`FISKALY_PRODUCTION_CUTOVER.md`](FISKALY_PRODUCTION_CUTOVER.md) |
+| Set `SENTRY_DSN_BACKEND` and the admin build-time `NEXT_PUBLIC_SENTRY_DSN`. | Operations | API and FA send errors to Sentry. An empty DSN leaves that SDK off. Health and metrics stay out of Sentry. | [`MONITORING.md`](MONITORING.md) |
+| Put FinanzOnline tid, benid, PIN, and the manufacturer UID (`HerstellerId`) in the secret store. TEST user first. `UseSimulation=false` on the production host. | Operations stores them. ComplianceOfficer supplies `HerstellerId` and approves the TEST-then-PROD order. | `GET /health/finanzonline` shows simulation off. The BMF TEST run is still a separate gate. | [`FINANZONLINE_PROD_CUTOVER_CHECKLIST.md`](FINANZONLINE_PROD_CUTOVER_CHECKLIST.md) · [`BMF_TEST_CREDENTIALS_REQUEST.md`](BMF_TEST_CREDENTIALS_REQUEST.md) |
+
+### BMF TEST
+
+Run this on **Staging**, not Production. Production forces real TEST submission off. Startbeleg is once per register. Jahresbeleg is once per register per year. Use a dedicated TEST register.
+
+| What to do | Who | Expected outcome | More info |
+|------------|-----|------------------|-----------|
+| Request a Registrierkassen webservice user: tid, benid, and PIN. Ask Compliance for the manufacturer UID. Do not paste the PIN into a ticket. | Operations asks the FinanzOnline account admin. ComplianceOfficer supplies `HerstellerId`. | The three webservice values and the UID are in the Staging secret store. | [`BMF_TEST_CREDENTIALS_REQUEST.md`](BMF_TEST_CREDENTIALS_REQUEST.md) · [`BMF_TEST_RUNBOOK.md`](BMF_TEST_RUNBOOK.md) |
+| On Staging set `FinanzOnline:Mode=Test`, `ClientKind=Real`, `EnableRealTestSubmission=true`, and the outbox on. Register the TEST cash register and SCU in FinanzOnline TEST. | Operations | The Staging API boots. `GET /health/finanzonline/mode` matches the TEST posture in the runbook. | [`BMF_TEST_RUNBOOK.md`](BMF_TEST_RUNBOOK.md) · [`STAGING_SETUP.md`](STAGING_SETUP.md) |
+| Create one Startbeleg, then one Jahresbeleg, on that TEST register (FA `/rksv/sonderbelege` and `/rksv/jahresbeleg`). | Operations, with Backend support on call | Each outbox row reaches `ProtocolSuccess` with `Mode=TEST`. The receipt card shows `Verified`. | [`BMF_TEST_E2E_CHECKLIST.md`](BMF_TEST_E2E_CHECKLIST.md) §5 |
+| Sign the run record. Do not tick it for someone else. | Operations and ComplianceOfficer | [`BMF_TEST_E2E_CHECKLIST.md`](BMF_TEST_E2E_CHECKLIST.md) §8 is filled with host, build, register number, and receipt numbers. | [`BMF_TEST_E2E_CHECKLIST.md`](BMF_TEST_E2E_CHECKLIST.md) §8 |
+
+### Marketplace
+
+Only for a mandant on a gastronomy or gastronomy-tables profile. Marketplace orders are not fiscal receipts until a cashier pays the cart on POS.
+
+| What to do | Who | Expected outcome | More info |
+|------------|-----|------------------|-----------|
+| Request Wolt partner OAuth credentials, Foodora client credentials, and Lieferando (JET Connect) keys from those providers. Store them outside git. | Operations requests them. The Mandanten-Admin holds the tenant secrets. | Credentials exist for each provider that mandant will use. Unused providers stay off. | [`MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md`](MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md) · [`ONLINE_ORDER_INTEGRATIONS.md`](ONLINE_ORDER_INTEGRATIONS.md) |
+| Enable the provider and map `(provider, external location id)` to the tenant. | Super Admin (`digital.manage`) on FA `/admin/online-order-integrations` | The provider row is enabled. Wolt shows configured after the partner secret is saved. | [`MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md`](MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md) §1 |
+| Connect Wolt with OAuth. Save Foodora client id, secret, chain id, and webhook token. Save Lieferando authorization key, HMAC secret, Flyt API key, and brand id. | Mandanten-Admin (`digital.orders.manage`) | `GET`/`PUT` credential calls succeed. Secrets are not shown again in plaintext. | [`ONLINE_ORDER_INTEGRATIONS.md`](ONLINE_ORDER_INTEGRATIONS.md) |
+| Send one test webhook per enabled provider to `POST /api/webhooks/online-order-integrations/{wolt\|foodora\|lieferando}`. | Operations with the provider's test tool | The order appears in FA `/orders/online`. A bad signature returns HTTP 400 `SIGNATURE_INVALID` and saves nothing. | [`MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md`](MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md) §4–§5 |
+
+### Server
+
+| What to do | Who | Expected outcome | More info |
+|------------|-----|------------------|-----------|
+| Provision the VM, install Docker, deploy `docker-compose.prod.yml`, publish DNS, and terminate TLS. | Operations | `api.regkasse.at`, `admin.regkasse.at`, and `pos.regkasse.at` answer on HTTPS. Postgres and Redis stay on loopback. | [`PRODUCTION_SERVER_SETUP.md`](PRODUCTION_SERVER_SETUP.md) |
+| Apply migrations with the approved `backend-production-migrations` job. Do not copy Staging rows. | Operations | `pendingCount=0`. The first real tenant is created later with `seedDemo=false`. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Database · [`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](PRODUCTION_DEPLOYMENT_RUNBOOK.md) |
+
+### Smoke test
+
+| What to do | Who | Expected outcome | More info |
+|------------|-----|------------------|-----------|
+| Run `node scripts/pre-flight-cutover.mjs` on the host after secrets are exported. Pass `--api-base`, `--admin-base`, and `--pos-base`. | Operations | Exit code 0. A laptop run without host env is expected to fail. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Pre-flight · [`../scripts/pre-flight-cutover.mjs`](../scripts/pre-flight-cutover.mjs) |
+| Check liveness and readiness on the public API. | Operations | `GET /health/live`, `GET /api/health/live`, `GET /health/ready`, and `GET /api/health/ready` return HTTP 200. Readiness includes a Healthy database check. | [`MONITORING.md`](MONITORING.md) · [`ENVIRONMENT_CONFIGURATION.md`](ENVIRONMENT_CONFIGURATION.md) |
+| Check Fiskaly and FinanzOnline probes. | Operations | `/health/fiskaly` is Healthy only when the host probe key authenticates. `/health/finanzonline` shows simulation off. Tenant readiness is still the credentials GET above. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Verify after the API is up |
+
+### Monitoring
+
+| What to do | Who | Expected outcome | More info |
+|------------|-----|------------------|-----------|
+| Set the API and FA Sentry DSNs before the production image is promoted. | Operations | A thrown test error in a non-production check appears in the matching Sentry project. Health, `/api/health*`, and `/metrics` are not sent. | [`MONITORING.md`](MONITORING.md) |
+| Confirm the uptime workflow can reach the public hosts and that `SLACK_WEBHOOK_URL` is set. | Operations | A failed probe posts the URL and HTTP status to Slack. Probes: `https://api.regkasse.at/api/health/live`, `/api/health/ready`, `https://admin.regkasse.at/login`, `https://pos.regkasse.at`. | [`.github/workflows/uptime-check.yml`](../.github/workflows/uptime-check.yml) · [`ALERTING.md`](ALERTING.md) |
+| Open FA `/admin/monitoring` after Super Admin TOTP login. | Super Admin | The page shows the API, Sentry, and Slack path. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Cutover |
+
+### Backup
+
+| What to do | Who | Expected outcome | More info |
+|------------|-----|------------------|-----------|
+| Confirm backup execution is `PgDump`, not `Fake`, and that staging and archive directories exist. | Operations | A system backup run succeeds. | [`BACKUP_AND_DISASTER_RECOVERY.md`](BACKUP_AND_DISASTER_RECOVERY.md) · [`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](PRODUCTION_DEPLOYMENT_RUNBOOK.md) §4.1 |
+| Run an isolated restore drill on the production host. Do not restore over the live database. | Operations. Two Super Admins approve where the product requires dual approval. | A new **Passed** row in [`BACKUP_RESTORE_DRILL_EVIDENCE.md`](BACKUP_RESTORE_DRILL_EVIDENCE.md). The 2026-09-06 workstation drill is not production evidence. | [`BACKUP_RESTORE_DRILL_EVIDENCE.md`](BACKUP_RESTORE_DRILL_EVIDENCE.md) · [`PITR_RESTORE.md`](PITR_RESTORE.md) |
+
+### Rollback plan
+
+App binaries can move back. Fiscal history cannot. Production smoke failure does not roll the app back by itself. Applied migrations stay. Do not delete or rewrite payments, receipts, TSE signatures, or FinanzOnline outbox rows.
+
+| What to do | Who | Expected outcome | More info |
+|------------|-----|------------------|-----------|
+| Roll the API back to the previous image with `sudo REGKASSE_ROLLBACK_CONFIRM=YES ./scripts/rollback-production.sh`. | Operations, with the ComplianceOfficer informed | `/api/health/live` and `/api/health/ready` return 200 on the previous build. TSE and FinanzOnline stay on the production lock. | [`../DEPLOYMENT.md`](../DEPLOYMENT.md) · [`../scripts/rollback-production.sh`](../scripts/rollback-production.sh) |
+| Redeploy the previous FA image. Roll marketing back in Vercel or with the previous nginx build. | Operations | FA and the marketing site match the previous release. `NEXT_PUBLIC_*` is already baked into that image. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Rollback |
+| Leave the database schema in place. A schema revert is a separate change: restore a pre-migrate backup to an isolated database first. | Operations | Live fiscal rows are unchanged. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Rollback · §6 below |
+
+---
 
 **Sign-off packet (send for review):** [`GO_LIVE_SIGN_OFF_PACKET.md`](GO_LIVE_SIGN_OFF_PACKET.md) — circulate to Technical Lead, Operations, ComplianceOfficer, Product Owner. Fiskaly LIVE: [`FISKALY_PRODUCTION_CUTOVER.md`](FISKALY_PRODUCTION_CUTOVER.md). Deploy gate: [`FINAL_PRODUCTION_DEPLOYMENT_CHECKLIST.md`](FINAL_PRODUCTION_DEPLOYMENT_CHECKLIST.md).
 
@@ -456,6 +540,8 @@ Use only if go-live fails in a way that cannot be fixed forward safely.
 | FA `/admin/deployments/go-live` | Automated GO/NO-GO (`GET /api/admin/deployments/go-live-status`) |
 | [`FISKALY_PRODUCTION_CUTOVER.md`](FISKALY_PRODUCTION_CUTOVER.md) | LIVE SCU / FON / host config |
 | [`FINAL_PRODUCTION_DEPLOYMENT_CHECKLIST.md`](FINAL_PRODUCTION_DEPLOYMENT_CHECKLIST.md) | Deploy gates — do not skip |
+| [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) | Ordered D-7 to D+1 cutover |
+| [`PRODUCTION_SERVER_SETUP.md`](PRODUCTION_SERVER_SETUP.md) | Single-host VM, Compose, DNS, TLS |
 
 ---
 
