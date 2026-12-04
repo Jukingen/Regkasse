@@ -39,7 +39,7 @@ public interface IVerticalProfileService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Patches cashier flags, cart side, hidden categories, quick-cash amounts, and category order on the ambient tenant override.
+    /// Patches cashier flags, cart side, hidden categories, quick-cash amounts, category order, and table labels on the ambient tenant override.
     /// Other override keys stay.
     /// </summary>
     Task<(PosUiConfigDto? Config, VerticalProfileUpdateError? Error)> UpdatePosUiForCurrentTenantAsync(
@@ -51,6 +51,8 @@ public interface IVerticalProfileService
         IReadOnlyList<string>? hiddenCategories = null,
         IReadOnlyList<decimal>? quickCashButtons = null,
         IReadOnlyList<string>? categoryOrder = null,
+        int tableCount = PosChromeKeys.DefaultTableCount,
+        IReadOnlyList<string>? tableNames = null,
         CancellationToken cancellationToken = default);
 }
 
@@ -60,7 +62,9 @@ public sealed record PosUiConfigDto(
     string CartPosition,
     IReadOnlyList<string> HiddenCategories,
     IReadOnlyList<decimal> QuickCashButtons,
-    IReadOnlyList<string> CategoryOrder);
+    IReadOnlyList<string> CategoryOrder,
+    int TableCount,
+    IReadOnlyList<string> TableNames);
 
 public static class PosUiConfigMapper
 {
@@ -70,6 +74,8 @@ public static class PosUiConfigMapper
         IReadOnlyList<string> hidden = Array.Empty<string>();
         IReadOnlyList<decimal> quickCash = PosChromeKeys.DefaultQuickCashButtons;
         IReadOnlyList<string> categoryOrder = Array.Empty<string>();
+        var tableCount = PosChromeKeys.DefaultTableCount;
+        IReadOnlyList<string> tableNames = Array.Empty<string>();
         if (profile.PosChrome.ValueKind == JsonValueKind.Object)
         {
             if (profile.PosChrome.TryGetProperty(PosChromeKeys.CartPosition, out var position)
@@ -86,6 +92,14 @@ public static class PosUiConfigMapper
                 .Where(token => token.Length <= PosChromeKeys.MaxCategoryOrderTokenLength)
                 .Take(PosChromeKeys.MaxCategoryOrder)
                 .ToArray();
+            if (profile.PosChrome.TryGetProperty(PosChromeKeys.TableCount, out var countValue)
+                && countValue.TryGetInt32(out var count)
+                && count is >= PosChromeKeys.MinTableCount and <= PosChromeKeys.MaxTableCount)
+            {
+                tableCount = count;
+            }
+
+            tableNames = ReadOrderedNames(profile.PosChrome, PosChromeKeys.TableNames, tableCount);
         }
 
         return new PosUiConfigDto(
@@ -94,7 +108,34 @@ public static class PosUiConfigMapper
             cart,
             hidden,
             quickCash,
-            categoryOrder);
+            categoryOrder,
+            tableCount,
+            tableNames);
+    }
+
+    private static IReadOnlyList<string> ReadOrderedNames(JsonElement chrome, string name, int limit)
+    {
+        if (!chrome.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array)
+            return Array.Empty<string>();
+
+        var names = new List<string>();
+        foreach (var item in value.EnumerateArray())
+        {
+            if (names.Count == limit)
+                break;
+            if (item.ValueKind != JsonValueKind.String)
+            {
+                names.Add(string.Empty);
+                continue;
+            }
+
+            var text = item.GetString()?.Trim() ?? string.Empty;
+            names.Add(text.Length > PosChromeKeys.MaxTableNameLength ? string.Empty : text);
+        }
+
+        while (names.Count > 0 && names[^1].Length == 0)
+            names.RemoveAt(names.Count - 1);
+        return names;
     }
 
     private static IReadOnlyList<string> ReadStringArray(JsonElement chrome, string name)
@@ -619,6 +660,8 @@ public sealed class VerticalProfileService : IVerticalProfileService
         IReadOnlyList<string>? hiddenCategories = null,
         IReadOnlyList<decimal>? quickCashButtons = null,
         IReadOnlyList<string>? categoryOrder = null,
+        int tableCount = PosChromeKeys.DefaultTableCount,
+        IReadOnlyList<string>? tableNames = null,
         CancellationToken cancellationToken = default)
     {
         if (_tenantAccessor.TenantId is not Guid tenantId || tenantId == Guid.Empty)
@@ -670,11 +713,15 @@ public sealed class VerticalProfileService : IVerticalProfileService
         IReadOnlyList<string> hidden;
         IReadOnlyList<decimal> quickCash;
         IReadOnlyList<string> order;
+        int normalizedTableCount;
+        IReadOnlyList<string> names;
         try
         {
             hidden = VerticalProfileJson.NormalizeHiddenCategories(hiddenCategories);
             quickCash = VerticalProfileJson.NormalizeQuickCashButtons(quickCashButtons);
             order = VerticalProfileJson.NormalizeCategoryOrder(categoryOrder);
+            normalizedTableCount = VerticalProfileJson.NormalizeTableCount(tableCount);
+            names = VerticalProfileJson.NormalizeTableNames(tableNames, normalizedTableCount);
         }
         catch (ArgumentException ex)
         {
@@ -692,9 +739,14 @@ public sealed class VerticalProfileService : IVerticalProfileService
         var categoryOrderNode = new JsonArray();
         foreach (var token in order)
             categoryOrderNode.Add(JsonValue.Create(token));
+        var tableNamesNode = new JsonArray();
+        foreach (var name in names)
+            tableNamesNode.Add(JsonValue.Create(name));
         chrome[PosChromeKeys.HiddenCategories] = hiddenNode;
         chrome[PosChromeKeys.QuickCashButtons] = quickCashNode;
         chrome[PosChromeKeys.CategoryOrder] = categoryOrderNode;
+        chrome[PosChromeKeys.TableCount] = JsonValue.Create(normalizedTableCount);
+        chrome[PosChromeKeys.TableNames] = tableNamesNode;
 
         string normalizedOverrides;
         try

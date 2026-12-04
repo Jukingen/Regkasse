@@ -1,13 +1,15 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, Radio, Select, Switch, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Form, Input, InputNumber, Radio, Select, Switch, Tag, Typography } from 'antd';
 import { useEffect, useMemo } from 'react';
 
 import { useAdminCategoriesList } from '@/api/admin/categories';
 import {
   fetchPosUiConfig,
+  formatTableNames,
   parseQuickCashText,
+  parseTableNamesText,
   updatePosUiConfig,
   type PosUiConfig,
 } from '@/features/settings/api/posLayoutApi';
@@ -34,7 +36,7 @@ export function PosLayoutSettings() {
   const { hasPermission } = usePermissions();
   const canManage = hasPermission(PERMISSIONS.POS_UI_MANAGE);
   const queryClient = useQueryClient();
-  const [form] = Form.useForm<PosUiConfig & { quickCashText: string }>();
+  const [form] = Form.useForm<PosUiConfig & { quickCashText: string; tableNamesText: string }>();
   const categories = useAdminCategoriesList();
   const categoryOptions = useMemo(
     () =>
@@ -71,6 +73,7 @@ export function PosLayoutSettings() {
       form.setFieldsValue({
         ...query.data,
         quickCashText: query.data.quickCashButtons.join(', '),
+        tableNamesText: formatTableNames(query.data.tableNames),
       });
     }
   }, [query.data, form]);
@@ -81,6 +84,7 @@ export function PosLayoutSettings() {
       form.setFieldsValue({
         ...saved,
         quickCashText: saved.quickCashButtons.join(', '),
+        tableNamesText: formatTableNames(saved.tableNames),
       });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'pos-ui'] });
       notify.successKey('settings.posLayout.saveSuccess');
@@ -121,6 +125,8 @@ export function PosLayoutSettings() {
           hiddenCategories: [],
           quickCashText: '10, 20, 50',
           categoryOrder: [],
+          tableCount: 10,
+          tableNamesText: '',
         }}
         onFinish={(values) => {
           const parsed = parseQuickCashText(values.quickCashText ?? '');
@@ -130,6 +136,16 @@ export function PosLayoutSettings() {
             ]);
             return;
           }
+          const tableCount = values.tableCount;
+          if (!Number.isInteger(tableCount) || tableCount < 1 || tableCount > 50) {
+            form.setFields([{ name: 'tableCount', errors: [t('settings.posLayout.tableCountInvalid')] }]);
+            return;
+          }
+          const names = parseTableNamesText(values.tableNamesText ?? '', tableCount);
+          if (!names.ok) {
+            form.setFields([{ name: 'tableNamesText', errors: [t('settings.posLayout.tableNamesInvalid')] }]);
+            return;
+          }
           save.mutate({
             storno: values.storno,
             voucher: values.voucher,
@@ -137,6 +153,8 @@ export function PosLayoutSettings() {
             hiddenCategories: values.hiddenCategories ?? [],
             quickCashButtons: parsed.values,
             categoryOrder: values.categoryOrder ?? [],
+            tableCount,
+            tableNames: names.values,
           });
         }}
       >
@@ -226,6 +244,33 @@ export function PosLayoutSettings() {
             emptyLabel={t('settings.posLayout.categoryOrderEmpty')}
             upLabel={(name) => t('settings.posLayout.categoryOrderUp', { name })}
             downLabel={(name) => t('settings.posLayout.categoryOrderDown', { name })}
+          />
+        </Form.Item>
+        <Form.Item
+          name="tableCount"
+          label={t('settings.posLayout.tableCount')}
+          extra={<span id="pos-layout-table-count-help">{t('settings.posLayout.tableCountHelp')}</span>}
+        >
+          <InputNumber
+            min={1}
+            max={50}
+            precision={0}
+            style={{ width: '100%' }}
+            aria-label={t('settings.posLayout.tableCount')}
+            aria-describedby="pos-layout-table-count-help"
+            data-testid="pos-layout-table-count"
+          />
+        </Form.Item>
+        <Form.Item
+          name="tableNamesText"
+          label={t('settings.posLayout.tableNames')}
+          extra={<span id="pos-layout-table-names-help">{t('settings.posLayout.tableNamesHelp')}</span>}
+        >
+          <Input.TextArea
+            rows={3}
+            aria-label={t('settings.posLayout.tableNames')}
+            aria-describedby="pos-layout-table-names-help"
+            data-testid="pos-layout-table-names"
           />
         </Form.Item>
         <PosLayoutPreview

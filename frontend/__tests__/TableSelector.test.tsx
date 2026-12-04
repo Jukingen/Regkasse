@@ -9,8 +9,13 @@ jest.mock('../components/TableSelectorTile', () => {
   const React = require('react') as typeof import('react');
   const { Text } = require('react-native') as typeof import('react-native');
   return {
-    TableSelectorTile: ({ tableNumber }: { tableNumber: number }) =>
-      React.createElement(Text, null, `tile-${tableNumber}`),
+    TableSelectorTile: ({ tableNumber, label }: { tableNumber: number; label?: string }) =>
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(Text, null, `tile-${tableNumber}`),
+        label && label !== `Tisch ${tableNumber}` ? React.createElement(Text, null, label) : null,
+      ),
     webTablePressableOutlineOff: {},
   };
 });
@@ -19,6 +24,8 @@ const mockTableProfile = {
   profileId: 'gastronomy-tables',
   posLayout: 'tables',
   tables: true,
+  tableCount: 10,
+  tableNames: [] as string[],
 };
 
 jest.mock('../contexts/VerticalProfileContext', () => ({
@@ -26,6 +33,14 @@ jest.mock('../contexts/VerticalProfileContext', () => ({
     profileId: mockTableProfile.profileId,
     posLayout: mockTableProfile.posLayout,
     posFeatures: { tables: mockTableProfile.tables },
+    posChrome: {
+      cartPosition: 'left',
+      hiddenCategories: [],
+      quickCashButtons: [10, 20, 50],
+      categoryOrder: [],
+      tableCount: mockTableProfile.tableCount,
+      tableNames: mockTableProfile.tableNames,
+    },
     requiredFields: { customer: [], product: [] },
     optionalFields: { customer: [], product: [] },
   }),
@@ -54,6 +69,20 @@ describe('TableSelector', () => {
     mockTableProfile.profileId = 'gastronomy-tables';
     mockTableProfile.posLayout = 'tables';
     mockTableProfile.tables = true;
+    mockTableProfile.tableCount = 10;
+    mockTableProfile.tableNames = [];
+  });
+
+  it('renders the tenant table count and custom names', async () => {
+    mockTableProfile.tableCount = 3;
+    mockTableProfile.tableNames = ['Terrasse', 'Bar'];
+    await renderSelector();
+    expect(await screen.findByText('tile-1')).toBeTruthy();
+    expect(screen.getByText('Terrasse')).toBeTruthy();
+    expect(screen.getByText('tile-2')).toBeTruthy();
+    expect(screen.getByText('Bar')).toBeTruthy();
+    expect(screen.getByText('tile-3')).toBeTruthy();
+    expect(screen.queryByText('tile-4')).toBeNull();
   });
 
   it('shows the table row when tables is on', async () => {

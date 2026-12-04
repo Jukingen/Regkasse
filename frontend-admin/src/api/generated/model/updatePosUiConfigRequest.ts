@@ -20,4 +20,11 @@ export interface UpdatePosUiConfigRequest {
   quickCashButtons?: number[] | null;
   /** @nullable */
   categoryOrder?: string[] | null;
+  /**
+   * @minimum 1
+   * @maximum 50
+   */
+  tableCount?: number;
+  /** @nullable */
+  tableNames?: string[] | null;
 }

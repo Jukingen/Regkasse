@@ -33,7 +33,7 @@ describe('cash register keyboard shortcuts wiring', () => {
 
   it('ignores F7 while a table switch is loading and wraps through getNextTableNumber', () => {
     expect(source).toContain('if (tableSelectionLoading != null) return;');
-    expect(source).toContain('void handleTableSelect(getNextTableNumber(activeTableId));');
+    expect(source).toContain('void handleTableSelect(getNextTableNumber(activeTableId, tableCount));');
   });
 
   it('shows a spinner on the kitchen button while sending', () => {

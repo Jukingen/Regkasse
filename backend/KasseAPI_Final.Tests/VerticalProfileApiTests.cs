@@ -204,6 +204,8 @@ public sealed class VerticalProfileApiTests
             [5m, 10.5m],
             again.PosChrome.GetProperty(PosChromeKeys.QuickCashButtons).EnumerateArray().Select(item => item.GetDecimal()));
         Assert.Empty(updated.CategoryOrder);
+        Assert.Equal(PosChromeKeys.DefaultTableCount, updated.TableCount);
+        Assert.Empty(updated.TableNames);
     }
 
     [Fact]
@@ -237,6 +239,39 @@ public sealed class VerticalProfileApiTests
     }
 
     [Fact]
+    public async Task PosUi_OverrideStoresTableCountAndNames_WithoutDroppingProfileFeatures()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            tableCount: 4,
+            tableNames: [" Terrasse ", "Bar", "Terrasse"]);
+
+        Assert.Null(error);
+        Assert.NotNull(updated);
+        Assert.Equal(4, updated!.TableCount);
+        Assert.Equal(["Terrasse", "Bar", "Terrasse"], updated.TableNames);
+        Assert.True(updated.Voucher);
+
+        var again = await service.GetForCurrentTenantAsync();
+        Assert.NotNull(again);
+        Assert.True(again!.PosFeatures.GetProperty("kitchenDisplay").GetBoolean());
+        Assert.Equal(4, again.PosChrome.GetProperty(PosChromeKeys.TableCount).GetInt32());
+        Assert.Equal(
+            ["Terrasse", "Bar", "Terrasse"],
+            again.PosChrome.GetProperty(PosChromeKeys.TableNames).EnumerateArray().Select(item => item.GetString()));
+    }
+
+    [Fact]
     public async Task PosUi_RejectsCategoryOrderTokenThatIsTooLong()
     {
         var tenantId = Guid.NewGuid();
@@ -255,6 +290,40 @@ public sealed class VerticalProfileApiTests
 
         Assert.Null(updated);
         Assert.Equal(VerticalProfileUpdateErrorCodes.InvalidOverrides, error?.Code);
+    }
+
+    [Fact]
+    public async Task PosUi_RejectsTableCountOutsideRange()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            tableCount: 51,
+            tableNames: ["Terrasse", "Bar", "Fenster"]);
+
+        Assert.Null(updated);
+        Assert.Equal(VerticalProfileUpdateErrorCodes.InvalidOverrides, error?.Code);
+
+        var (tooManyNames, nameError) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            tableCount: 2,
+            tableNames: ["Terrasse", "Bar", "Fenster"]);
+
+        Assert.Null(tooManyNames);
+        Assert.Equal(VerticalProfileUpdateErrorCodes.InvalidOverrides, nameError?.Code);
     }
 
     [Fact]

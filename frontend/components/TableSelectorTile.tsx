@@ -22,6 +22,8 @@ export const webTablePressableOutlineOff: ViewStyle =
 
 export interface TableSelectorTileProps {
   tableNumber: number;
+  /** Visible name. Defaults to the table number when the tenant has no custom name. */
+  label?: string;
   itemCount: number;
   isSelected: boolean;
   isLoading: boolean;
@@ -32,6 +34,7 @@ export interface TableSelectorTileProps {
 
 export function TableSelectorTile({
   tableNumber,
+  label,
   itemCount,
   isSelected,
   isLoading,
@@ -44,9 +47,15 @@ export function TableSelectorTile({
     ? t('checkout:posFlow.tableSelector.statusOpen')
     : t('checkout:posFlow.tableSelector.statusFree');
 
-  const accessibilityLabel = isSelected
-    ? t('checkout:posFlow.tableSelector.a11ySelected', { number: tableNumber })
-    : t('checkout:posFlow.tableSelector.a11ySelect', { number: tableNumber });
+  const display = label?.trim() && label.trim() !== `Tisch ${tableNumber}` ? label.trim() : String(tableNumber);
+  const named = display !== String(tableNumber);
+  const accessibilityLabel = named
+    ? t(isSelected ? 'checkout:posFlow.tableSelector.a11ySelectedNamed' : 'checkout:posFlow.tableSelector.a11ySelectNamed', {
+        name: display,
+      })
+    : t(isSelected ? 'checkout:posFlow.tableSelector.a11ySelected' : 'checkout:posFlow.tableSelector.a11ySelect', {
+        number: tableNumber,
+      });
 
   return (
     <Pressable
@@ -78,8 +87,9 @@ export function TableSelectorTile({
             !isSelected && hasItems && styles.numberOccupied,
             isSelected && styles.numberSelected,
           ]}
+          numberOfLines={2}
           maxFontSizeMultiplier={1.4}>
-          {tableNumber}
+          {display}
         </Text>
         <Text
           style={[

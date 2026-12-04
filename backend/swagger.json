@@ -92371,6 +92371,17 @@
               "type": "string"
             },
             "nullable": true
+          },
+          "tableCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tableNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -115181,6 +115192,19 @@
             "nullable": true
           },
           "categoryOrder": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "tableCount": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "tableNames": {
             "type": "array",
             "items": {
               "type": "string"

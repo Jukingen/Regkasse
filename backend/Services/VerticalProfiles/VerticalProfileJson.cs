@@ -30,6 +30,8 @@ public static class PosChromeKeys
     public const string HiddenCategories = "hiddenCategories";
     public const string QuickCashButtons = "quickCashButtons";
     public const string CategoryOrder = "categoryOrder";
+    public const string TableCount = "tableCount";
+    public const string TableNames = "tableNames";
     public const string Left = "left";
     public const string Right = "right";
     public const int MaxHiddenCategories = 200;
@@ -37,6 +39,10 @@ public static class PosChromeKeys
     public const int MaxQuickCashButtons = 12;
     public const int MaxCategoryOrder = 200;
     public const int MaxCategoryOrderTokenLength = 100;
+    public const int DefaultTableCount = 10;
+    public const int MinTableCount = 1;
+    public const int MaxTableCount = 50;
+    public const int MaxTableNameLength = 40;
 
     public static readonly decimal[] DefaultQuickCashButtons = [10m, 20m, 50m];
 }
@@ -141,6 +147,9 @@ public static partial class VerticalProfileJson
         chrome[PosChromeKeys.HiddenCategories] = ToJsonArray(ReadHiddenCategories(chrome[PosChromeKeys.HiddenCategories]));
         chrome[PosChromeKeys.QuickCashButtons] = ToJsonArray(ReadQuickCashButtons(chrome[PosChromeKeys.QuickCashButtons]));
         chrome[PosChromeKeys.CategoryOrder] = ToJsonArray(ReadCategoryOrder(chrome[PosChromeKeys.CategoryOrder]));
+        var tableCount = ReadTableCount(chrome[PosChromeKeys.TableCount]);
+        chrome[PosChromeKeys.TableCount] = JsonValue.Create(tableCount);
+        chrome[PosChromeKeys.TableNames] = ToJsonArray(ReadTableNames(chrome[PosChromeKeys.TableNames], tableCount));
     }
 
     public static IReadOnlyList<string> NormalizeHiddenCategories(IReadOnlyList<string>? values)
@@ -206,6 +215,34 @@ public static partial class VerticalProfileJson
         return result;
     }
 
+    public static int NormalizeTableCount(int value)
+    {
+        if (value < PosChromeKeys.MinTableCount || value > PosChromeKeys.MaxTableCount)
+            throw new ArgumentException("posChrome.tableCount must be a whole number from 1 to 50.");
+        return value;
+    }
+
+    public static IReadOnlyList<string> NormalizeTableNames(IReadOnlyList<string>? values, int tableCount)
+    {
+        if (values is null || values.Count == 0)
+            return Array.Empty<string>();
+        if (values.Count > tableCount)
+            throw new ArgumentException("posChrome.tableNames cannot contain more names than tableCount.");
+
+        var result = new List<string>(values.Count);
+        foreach (var value in values)
+        {
+            var name = value?.Trim() ?? string.Empty;
+            if (name.Length > PosChromeKeys.MaxTableNameLength)
+                throw new ArgumentException($"posChrome.tableNames entries must be at most {PosChromeKeys.MaxTableNameLength} characters.");
+            result.Add(name);
+        }
+
+        while (result.Count > 0 && result[^1].Length == 0)
+            result.RemoveAt(result.Count - 1);
+        return result;
+    }
+
     public static void ValidatePosChrome(JsonNode? value)
     {
         if (value is not JsonObject chrome)
@@ -217,7 +254,9 @@ public static partial class VerticalProfileJson
                 PosChromeKeys.CartPosition
                 or PosChromeKeys.HiddenCategories
                 or PosChromeKeys.QuickCashButtons
-                or PosChromeKeys.CategoryOrder))
+                or PosChromeKeys.CategoryOrder
+                or PosChromeKeys.TableCount
+                or PosChromeKeys.TableNames))
             {
                 throw new ArgumentException($"Unknown posChrome property '{property.Key}'.");
             }
@@ -236,6 +275,11 @@ public static partial class VerticalProfileJson
             NormalizeQuickCashButtons(ReadQuickCashButtonsStrict(chrome[PosChromeKeys.QuickCashButtons]));
         if (chrome.ContainsKey(PosChromeKeys.CategoryOrder))
             NormalizeCategoryOrder(ReadCategoryOrderStrict(chrome[PosChromeKeys.CategoryOrder]));
+        var tableCount = chrome.ContainsKey(PosChromeKeys.TableCount)
+            ? NormalizeTableCount(ReadTableCountStrict(chrome[PosChromeKeys.TableCount]))
+            : PosChromeKeys.DefaultTableCount;
+        if (chrome.ContainsKey(PosChromeKeys.TableNames))
+            NormalizeTableNames(ReadTableNamesStrict(chrome[PosChromeKeys.TableNames]), tableCount);
     }
 
     private static IReadOnlyList<string> ReadHiddenCategories(JsonNode? node)
@@ -347,6 +391,89 @@ public static partial class VerticalProfileJson
         }
 
         return raw;
+    }
+
+    private static int ReadTableCount(JsonNode? node)
+    {
+        if (!TryReadWholeNumber(node, out var count))
+            return PosChromeKeys.DefaultTableCount;
+        if (count < PosChromeKeys.MinTableCount || count > PosChromeKeys.MaxTableCount)
+            return PosChromeKeys.DefaultTableCount;
+        return count;
+    }
+
+    private static int ReadTableCountStrict(JsonNode? node)
+    {
+        if (!TryReadWholeNumber(node, out var count))
+            throw new ArgumentException("posChrome.tableCount must be a whole number from 1 to 50.");
+        return count;
+    }
+
+    private static IReadOnlyList<string> ReadTableNames(JsonNode? node, int tableCount)
+    {
+        if (node is not JsonArray array)
+            return Array.Empty<string>();
+
+        var result = new List<string>();
+        foreach (var item in array)
+        {
+            if (result.Count == tableCount)
+                break;
+            if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
+            {
+                result.Add(string.Empty);
+                continue;
+            }
+
+            var name = text.Trim();
+            result.Add(name.Length > PosChromeKeys.MaxTableNameLength ? string.Empty : name);
+        }
+
+        while (result.Count > 0 && result[^1].Length == 0)
+            result.RemoveAt(result.Count - 1);
+        return result;
+    }
+
+    private static IReadOnlyList<string> ReadTableNamesStrict(JsonNode? node)
+    {
+        if (node is not JsonArray array)
+            throw new ArgumentException("posChrome.tableNames must be an array of strings.");
+
+        var raw = new List<string>(array.Count);
+        foreach (var item in array)
+        {
+            if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
+                throw new ArgumentException("posChrome.tableNames must be an array of strings.");
+            raw.Add(text);
+        }
+
+        return raw;
+    }
+
+    private static bool TryReadWholeNumber(JsonNode? node, out int value)
+    {
+        value = 0;
+        if (node is not JsonValue jsonValue)
+            return false;
+        if (jsonValue.TryGetValue<int>(out value))
+            return true;
+        if (jsonValue.TryGetValue<long>(out var asLong)
+            && asLong is >= int.MinValue and <= int.MaxValue)
+        {
+            value = (int)asLong;
+            return true;
+        }
+
+        if (!jsonValue.TryGetValue<decimal>(out var asDecimal)
+            || asDecimal != decimal.Truncate(asDecimal)
+            || asDecimal < int.MinValue
+            || asDecimal > int.MaxValue)
+        {
+            return false;
+        }
+
+        value = (int)asDecimal;
+        return true;
     }
 
     private static bool TryReadAmount(JsonNode? node, out decimal amount)
