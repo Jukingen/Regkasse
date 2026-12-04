@@ -45,15 +45,33 @@ test('tenant admin saves storno, voucher, and cart side', async ({ page }) => {
   await page.goto('/settings/pos-layout', { waitUntil: 'domcontentloaded' });
 
   await expect(page.getByRole('heading', { name: 'Kassenlayout' })).toBeVisible();
+  await expect(page.getByText('Blendet Storno und Teilrückerstattung an der Kasse aus.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Vorschau' })).toBeVisible();
+  await expect(page.getByTestId('pos-layout-preview')).toHaveAttribute('data-cart', 'left');
   await expect(page.getByRole('switch', { name: 'Storno' })).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Gutschein' })).toBeChecked();
 
-  await page.getByRole('switch', { name: 'Storno' }).click();
+  const stornoSwitch = page.getByRole('switch', { name: 'Storno' });
+  await stornoSwitch.focus();
+  await page.keyboard.press('Space');
+  await expect(stornoSwitch).not.toBeChecked();
+  await page.keyboard.press('Space');
+  await expect(stornoSwitch).toBeChecked();
+
+  await stornoSwitch.click();
   await page.getByRole('switch', { name: 'Gutschein' }).click();
+  await expect(page.getByTestId('pos-layout-preview-storno')).toHaveText('Storno ausgeblendet');
+  await expect(page.getByTestId('pos-layout-preview-voucher')).toHaveText('Gutschein ausgeblendet');
   // Ant Design hides the native radio input; the visible control is the label.
   await page.locator('label.ant-radio-button-wrapper', { hasText: 'Rechts' }).click();
+  await expect(page.getByTestId('pos-layout-preview')).toHaveAttribute('data-cart', 'right');
   await page.getByRole('button', { name: 'Speichern' }).click();
 
   await expect.poll(() => puts.length).toBe(1);
   expect(puts[0]).toMatchObject({ storno: false, voucher: false, cartPosition: 'right' });
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('switch', { name: 'Storno' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Gutschein' })).not.toBeChecked();
+  await expect(page.getByTestId('pos-layout-preview')).toHaveAttribute('data-cart', 'right');
 });
