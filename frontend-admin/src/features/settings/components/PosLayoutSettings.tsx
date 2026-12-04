@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Radio, Switch, Typography } from 'antd';
+import { Alert, Button, Card, Form, Radio, Switch, Tag, Typography } from 'antd';
 import { useEffect } from 'react';
 
 import {
@@ -14,6 +14,18 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useI18n } from '@/i18n';
 import { PERMISSIONS } from '@/shared/auth/permissions';
 
+const liveRegionStyle = {
+  position: 'absolute' as const,
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: 'hidden' as const,
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap' as const,
+  border: 0,
+};
+
 export function PosLayoutSettings() {
   const { t } = useI18n();
   const notify = useNotify();
@@ -21,6 +33,12 @@ export function PosLayoutSettings() {
   const canManage = hasPermission(PERMISSIONS.POS_UI_MANAGE);
   const queryClient = useQueryClient();
   const [form] = Form.useForm<PosUiConfig>();
+  const storno = Form.useWatch('storno', form);
+  const voucher = Form.useWatch('voucher', form);
+  const cartPosition = Form.useWatch('cartPosition', form);
+  const stornoOn = storno !== false;
+  const voucherOn = voucher !== false;
+  const cartOnRight = cartPosition === 'right';
 
   const query = useQuery({
     queryKey: ['admin', 'pos-ui'],
@@ -43,8 +61,13 @@ export function PosLayoutSettings() {
     },
   });
 
+  const formLocked = !canManage || query.isLoading || query.isError || save.isPending;
+
   return (
     <Card title={t('settings.posLayout.cardTitle')} loading={query.isLoading}>
+      <span style={liveRegionStyle} aria-live="polite">
+        {save.isPending ? t('settings.posLayout.saving') : ''}
+      </span>
       {query.isError ? (
         <Alert type="error" showIcon title={t('settings.posLayout.loadFailed')} />
       ) : null}
@@ -60,7 +83,8 @@ export function PosLayoutSettings() {
       <Form
         form={form}
         layout="vertical"
-        disabled={!canManage || query.isLoading}
+        disabled={formLocked}
+        aria-busy={save.isPending}
         initialValues={{ storno: true, voucher: true, cartPosition: 'left' }}
         onFinish={(values) => {
           save.mutate(values);
@@ -69,21 +93,33 @@ export function PosLayoutSettings() {
         <Form.Item
           name="storno"
           label={t('settings.posLayout.storno')}
-          tooltip={t('settings.posLayout.stornoHelp')}
+          extra={<span id="pos-layout-storno-help">{t('settings.posLayout.stornoHelp')}</span>}
           valuePropName="checked"
         >
-          <Switch data-testid="pos-layout-storno" aria-label={t('settings.posLayout.storno')} />
+          <SwitchField
+            testId="pos-layout-storno"
+            label={t('settings.posLayout.storno')}
+            describedBy="pos-layout-storno-help"
+          />
         </Form.Item>
         <Form.Item
           name="voucher"
           label={t('settings.posLayout.voucher')}
-          tooltip={t('settings.posLayout.voucherHelp')}
+          extra={<span id="pos-layout-voucher-help">{t('settings.posLayout.voucherHelp')}</span>}
           valuePropName="checked"
         >
-          <Switch data-testid="pos-layout-voucher" aria-label={t('settings.posLayout.voucher')} />
+          <SwitchField
+            testId="pos-layout-voucher"
+            label={t('settings.posLayout.voucher')}
+            describedBy="pos-layout-voucher-help"
+          />
         </Form.Item>
-        <Form.Item name="cartPosition" label={t('settings.posLayout.cartPosition')}>
-          <Radio.Group>
+        <Form.Item
+          name="cartPosition"
+          label={t('settings.posLayout.cartPosition')}
+          extra={<span id="pos-layout-cart-help">{t('settings.posLayout.cartHelp')}</span>}
+        >
+          <Radio.Group aria-label={t('settings.posLayout.cartPosition')} aria-describedby="pos-layout-cart-help">
             <Radio.Button value="left" data-testid="pos-layout-cart-left">
               {t('settings.posLayout.cartLeft')}
             </Radio.Button>
@@ -92,16 +128,131 @@ export function PosLayoutSettings() {
             </Radio.Button>
           </Radio.Group>
         </Form.Item>
+        <PosLayoutPreview
+          title={t('settings.posLayout.previewTitle')}
+          hint={t('settings.posLayout.previewHint')}
+          cartLabel={t('settings.posLayout.previewCart')}
+          productsLabel={t('settings.posLayout.previewProducts')}
+          stornoLabel={stornoOn ? t('settings.posLayout.previewStornoOn') : t('settings.posLayout.previewStornoOff')}
+          voucherLabel={
+            voucherOn ? t('settings.posLayout.previewVoucherOn') : t('settings.posLayout.previewVoucherOff')
+          }
+          stornoOn={stornoOn}
+          voucherOn={voucherOn}
+          cartOnRight={cartOnRight}
+        />
         <Button
           type="primary"
           htmlType="submit"
           data-testid="pos-layout-save"
           loading={save.isPending}
-          disabled={!canManage}
+          disabled={!canManage || query.isError}
+          aria-label={save.isPending ? t('settings.posLayout.saving') : t('settings.posLayout.save')}
         >
-          {t('settings.posLayout.save')}
+          {save.isPending ? t('settings.posLayout.saving') : t('settings.posLayout.save')}
         </Button>
       </Form>
     </Card>
+  );
+}
+
+function SwitchField({
+  testId,
+  label,
+  describedBy,
+  checked,
+  onChange,
+  disabled,
+}: {
+  testId: string;
+  label: string;
+  describedBy: string;
+  checked?: boolean;
+  onChange?: (next: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Switch
+      data-testid={testId}
+      aria-label={label}
+      aria-describedby={describedBy}
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+    />
+  );
+}
+
+function PosLayoutPreview({
+  title,
+  hint,
+  cartLabel,
+  productsLabel,
+  stornoLabel,
+  voucherLabel,
+  stornoOn,
+  voucherOn,
+  cartOnRight,
+}: {
+  title: string;
+  hint: string;
+  cartLabel: string;
+  productsLabel: string;
+  stornoLabel: string;
+  voucherLabel: string;
+  stornoOn: boolean;
+  voucherOn: boolean;
+  cartOnRight: boolean;
+}) {
+  return (
+    <section
+      aria-label={title}
+      data-testid="pos-layout-preview"
+      data-cart={cartOnRight ? 'right' : 'left'}
+      style={{ marginBottom: 24 }}
+    >
+      <Typography.Title level={5} style={{ marginTop: 0 }}>
+        {title}
+      </Typography.Title>
+      <Typography.Paragraph type="secondary">{hint}</Typography.Paragraph>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: cartOnRight ? 'row-reverse' : 'row',
+          gap: 8,
+          minHeight: 112,
+        }}
+      >
+        <div
+          style={{
+            flex: '0 0 38%',
+            border: '1px solid var(--ant-color-border, #d9d9d9)',
+            borderRadius: 8,
+            padding: 12,
+            background: 'var(--ant-color-fill-quaternary, #fafafa)',
+          }}
+        >
+          <Typography.Text strong>{cartLabel}</Typography.Text>
+        </div>
+        <div
+          style={{
+            flex: 1,
+            border: '1px solid var(--ant-color-border, #d9d9d9)',
+            borderRadius: 8,
+            padding: 12,
+          }}
+        >
+          <Typography.Text type="secondary">{productsLabel}</Typography.Text>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            <Tag color={stornoOn ? 'blue' : 'default'} data-testid="pos-layout-preview-storno">
+              {stornoLabel}
+            </Tag>
+            <Tag color={voucherOn ? 'green' : 'default'} data-testid="pos-layout-preview-voucher">
+              {voucherLabel}
+            </Tag>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -15,6 +15,11 @@ describe('PaymentModal tenant flags', () => {
     expect(canShowPosStornoRefundButton(cashier)).toBe(true);
   });
 
+  it('hides Storno and Gutschein together when the tenant turns both off', () => {
+    expect(canShowPosStornoRefundButton(cashier, { stornoEnabled: false })).toBe(false);
+    expect(canShowPosVoucherEntry(false)).toBe(false);
+  });
+
   it('hides Gutschein only when voucher is explicitly false', () => {
     expect(canShowPosVoucherEntry(false)).toBe(false);
     expect(canShowPosVoucherEntry(true)).toBe(true);
