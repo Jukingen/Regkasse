@@ -37,6 +37,8 @@
       "clearAll": "Tümünü temizle",
       "a11ySelect": "Masa {{number}}, seç",
       "a11ySelected": "Masa {{number}}, seçili",
+      "a11ySelectNamed": "{{name}}, seç",
+      "a11ySelectedNamed": "{{name}}, seçili",
       "a11yClearAll": "Tüm masaları temizle",
       "loadFailed": "Masalar yüklenemedi. Seçim kullanılabilir kalır."
     },

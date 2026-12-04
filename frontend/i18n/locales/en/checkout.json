@@ -37,6 +37,8 @@
       "clearAll": "Clear all",
       "a11ySelect": "Select table {{number}}",
       "a11ySelected": "Table {{number}}, selected",
+      "a11ySelectNamed": "Select {{name}}",
+      "a11ySelectedNamed": "{{name}}, selected",
       "a11yClearAll": "Clear all tables",
       "loadFailed": "Tables could not be loaded. You can still choose a table."
     },
