@@ -4,7 +4,7 @@ Per-tenant cashier UI for Storno, Gutschein, and the cart column. The values liv
 
 Profile catalog and merge rules: [`VERTICAL_PROFILES.md`](VERTICAL_PROFILES.md).
 
-**Last updated:** 2026-12-04. Hidden categories and quick cash amounts are part of the same overlay.
+**Last updated:** 2026-12-04. Category order, hidden categories, and quick cash amounts are part of the same overlay.
 
 ## What it is
 
@@ -15,6 +15,7 @@ Profile catalog and merge rules: [`VERTICAL_PROFILES.md`](VERTICAL_PROFILES.md).
 | Warenkorb | `posChrome.cartPosition` | `left` | `left` or `right`. On a wide POS layout the cart column moves to that side. |
 | Hidden categories | `posChrome.hiddenCategories` | `[]` | Category ids omitted from the POS category list. |
 | Quick cash | `posChrome.quickCashButtons` | `[10, 20, 50]` | Euro amounts on the cash tender buttons. Positive amounts, at most two decimal places. |
+| Category order | `posChrome.categoryOrder` | `[]` | Optional category keys or names. Listed categories come first. The rest keep SortOrder, then name. The product list uses the same order when every category is shown. |
 
 A missing key, or any value that is not JSON `false`, leaves Storno and Gutschein enabled. The cart is on the right only when `cartPosition` is exactly `right`.
 
@@ -35,7 +36,7 @@ POS picks the values up on the next `GET /api/pos/vertical-profile` (login and p
 
 ## How it works
 
-Storage is one row per tenant in `tenant_vertical_overrides.overrides_json`. `PUT` writes only these three keys and keeps the rest of the overlay (other `posFeatures`, field lists, `posLayout`):
+Storage is one row per tenant in `tenant_vertical_overrides.overrides_json`. `PUT` writes the cashier flags and the `posChrome` keys below and keeps the rest of the overlay (other `posFeatures`, field lists, `posLayout`):
 
 ```json
 {
@@ -46,7 +47,8 @@ Storage is one row per tenant in `tenant_vertical_overrides.overrides_json`. `PU
   "posChrome": {
     "cartPosition": "right",
     "hiddenCategories": ["category-id"],
-    "quickCashButtons": [10, 20, 50]
+    "quickCashButtons": [10, 20, 50],
+    "categoryOrder": ["food", "drinks"]
   }
 }
 ```
@@ -55,8 +57,8 @@ Storage is one row per tenant in `tenant_vertical_overrides.overrides_json`. `PU
 
 | Call | Who | Result |
 |------|-----|--------|
-| `GET /api/admin/pos-ui` | ambient tenant, `settings.view` | `{ "storno": true, "voucher": true, "cartPosition": "left", "hiddenCategories": [], "quickCashButtons": [10, 20, 50] }` |
-| `PUT /api/admin/pos-ui` | ambient tenant, `pos.ui.manage` | Same shape. Body fields: `storno`, `voucher`, `cartPosition`, `hiddenCategories`, `quickCashButtons`. |
+| `GET /api/admin/pos-ui` | ambient tenant, `settings.view` | `{ "storno": true, "voucher": true, "cartPosition": "left", "hiddenCategories": [], "quickCashButtons": [10, 20, 50], "categoryOrder": [] }` |
+| `PUT /api/admin/pos-ui` | ambient tenant, `pos.ui.manage` | Same shape. Body fields: `storno`, `voucher`, `cartPosition`, `hiddenCategories`, `quickCashButtons`, `categoryOrder`. |
 | `GET /api/pos/vertical-profile` | POS JWT tenant | Effective profile, including `posFeatures` and `posChrome`. |
 
 `PUT` with `cartPosition` other than `left` or `right` returns HTTP 400 `INVALID_VERTICAL_PROFILE_OVERRIDES`. A missing ambient tenant returns HTTP 404 `TENANT_NOT_FOUND`. A successful write audits `TENANT_VERTICAL_PROFILE_CHANGED` with the old and new override JSON.

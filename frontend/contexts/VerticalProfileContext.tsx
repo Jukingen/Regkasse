@@ -13,7 +13,7 @@ import { apiClient } from '../services/api/config';
 import { secureStorage } from '../services/secureStorage';
 import { tenantStorage } from '../services/tenant/tenantStorage';
 import { verticalProfileCacheKey } from '../services/verticalProfiles/posOnboarding';
-import { normalizeHiddenCategories, normalizeQuickCashButtons } from '../utils/posUiChrome';
+import { normalizeCategoryOrder, normalizeHiddenCategories, normalizeQuickCashButtons } from '../utils/posUiChrome';
 
 export type PosLayout = 'standard' | 'tables' | 'appointment' | 'queue' | 'taxi' | 'ticket' | 'rooms';
 export type PosFeatureMap = Record<string, boolean>;
@@ -24,6 +24,7 @@ export interface PosChrome {
   cartPosition: CartPosition;
   hiddenCategories: string[];
   quickCashButtons: number[];
+  categoryOrder: string[];
 }
 
 export interface EffectiveVerticalProfile {
@@ -50,6 +51,7 @@ const DEFAULT_POS_CHROME: PosChrome = {
   cartPosition: 'left',
   hiddenCategories: [],
   quickCashButtons: [10, 20, 50],
+  categoryOrder: [],
 };
 
 const DEFAULT_PROFILE: EffectiveVerticalProfile = {
@@ -89,6 +91,7 @@ function normalizeChrome(value: unknown): PosChrome {
     cartPosition: raw.cartPosition === 'right' ? 'right' : 'left',
     hiddenCategories: normalizeHiddenCategories(raw.hiddenCategories),
     quickCashButtons: normalizeQuickCashButtons(raw.quickCashButtons),
+    categoryOrder: normalizeCategoryOrder(raw.categoryOrder),
   };
 }
 

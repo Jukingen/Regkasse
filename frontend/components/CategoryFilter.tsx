@@ -29,7 +29,7 @@ import {
   resolveCategoryIcon,
   textOnHex,
 } from '../utils/categoryDisplay';
-import { filterVisibleCategories } from '../utils/posUiChrome';
+import { filterVisibleCategories, orderCategories } from '../utils/posUiChrome';
 
 type CategoryFilterProps = {
   categories: CatalogCategory[];
@@ -50,8 +50,12 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
   const gridColumns = width >= 768 ? 4 : 3;
   const tileWidth = `${100 / gridColumns}%` as DimensionValue;
   const visibleCategories = useMemo(
-    () => filterVisibleCategories(categories, posChrome.hiddenCategories),
-    [categories, posChrome.hiddenCategories]
+    () =>
+      orderCategories(
+        filterVisibleCategories(categories, posChrome.hiddenCategories),
+        posChrome.categoryOrder
+      ),
+    [categories, posChrome.categoryOrder, posChrome.hiddenCategories]
   );
 
   useEffect(() => {

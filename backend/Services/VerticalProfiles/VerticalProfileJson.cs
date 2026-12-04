@@ -29,11 +29,14 @@ public static class PosChromeKeys
     public const string CartPosition = "cartPosition";
     public const string HiddenCategories = "hiddenCategories";
     public const string QuickCashButtons = "quickCashButtons";
+    public const string CategoryOrder = "categoryOrder";
     public const string Left = "left";
     public const string Right = "right";
     public const int MaxHiddenCategories = 200;
     public const int MaxCategoryIdLength = 80;
     public const int MaxQuickCashButtons = 12;
+    public const int MaxCategoryOrder = 200;
+    public const int MaxCategoryOrderTokenLength = 100;
 
     public static readonly decimal[] DefaultQuickCashButtons = [10m, 20m, 50m];
 }
@@ -137,6 +140,7 @@ public static partial class VerticalProfileJson
 
         chrome[PosChromeKeys.HiddenCategories] = ToJsonArray(ReadHiddenCategories(chrome[PosChromeKeys.HiddenCategories]));
         chrome[PosChromeKeys.QuickCashButtons] = ToJsonArray(ReadQuickCashButtons(chrome[PosChromeKeys.QuickCashButtons]));
+        chrome[PosChromeKeys.CategoryOrder] = ToJsonArray(ReadCategoryOrder(chrome[PosChromeKeys.CategoryOrder]));
     }
 
     public static IReadOnlyList<string> NormalizeHiddenCategories(IReadOnlyList<string>? values)
@@ -180,6 +184,28 @@ public static partial class VerticalProfileJson
         return result.Count == 0 ? PosChromeKeys.DefaultQuickCashButtons : result;
     }
 
+    public static IReadOnlyList<string> NormalizeCategoryOrder(IReadOnlyList<string>? values)
+    {
+        if (values is null || values.Count == 0)
+            return Array.Empty<string>();
+        if (values.Count > PosChromeKeys.MaxCategoryOrder)
+            throw new ArgumentException($"posChrome.categoryOrder accepts at most {PosChromeKeys.MaxCategoryOrder} entries.");
+
+        var result = new List<string>(values.Count);
+        foreach (var value in values)
+        {
+            var token = value?.Trim() ?? string.Empty;
+            if (token.Length == 0)
+                continue;
+            if (token.Length > PosChromeKeys.MaxCategoryOrderTokenLength)
+                throw new ArgumentException($"posChrome.categoryOrder entries must be at most {PosChromeKeys.MaxCategoryOrderTokenLength} characters.");
+            if (!result.Contains(token, StringComparer.Ordinal))
+                result.Add(token);
+        }
+
+        return result;
+    }
+
     public static void ValidatePosChrome(JsonNode? value)
     {
         if (value is not JsonObject chrome)
@@ -190,7 +216,8 @@ public static partial class VerticalProfileJson
             if (property.Key is not (
                 PosChromeKeys.CartPosition
                 or PosChromeKeys.HiddenCategories
-                or PosChromeKeys.QuickCashButtons))
+                or PosChromeKeys.QuickCashButtons
+                or PosChromeKeys.CategoryOrder))
             {
                 throw new ArgumentException($"Unknown posChrome property '{property.Key}'.");
             }
@@ -207,6 +234,8 @@ public static partial class VerticalProfileJson
             NormalizeHiddenCategories(ReadHiddenCategoriesStrict(chrome[PosChromeKeys.HiddenCategories]));
         if (chrome.ContainsKey(PosChromeKeys.QuickCashButtons))
             NormalizeQuickCashButtons(ReadQuickCashButtonsStrict(chrome[PosChromeKeys.QuickCashButtons]));
+        if (chrome.ContainsKey(PosChromeKeys.CategoryOrder))
+            NormalizeCategoryOrder(ReadCategoryOrderStrict(chrome[PosChromeKeys.CategoryOrder]));
     }
 
     private static IReadOnlyList<string> ReadHiddenCategories(JsonNode? node)
@@ -241,6 +270,44 @@ public static partial class VerticalProfileJson
         {
             if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
                 throw new ArgumentException("posChrome.hiddenCategories must be an array of strings.");
+            raw.Add(text);
+        }
+
+        return raw;
+    }
+
+    private static IReadOnlyList<string> ReadCategoryOrder(JsonNode? node)
+    {
+        if (node is not JsonArray array)
+            return Array.Empty<string>();
+
+        var result = new List<string>();
+        foreach (var item in array)
+        {
+            if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
+                continue;
+            var token = text.Trim();
+            if (token.Length is 0 or > PosChromeKeys.MaxCategoryOrderTokenLength)
+                continue;
+            if (!result.Contains(token, StringComparer.Ordinal))
+                result.Add(token);
+            if (result.Count == PosChromeKeys.MaxCategoryOrder)
+                break;
+        }
+
+        return result;
+    }
+
+    private static IReadOnlyList<string> ReadCategoryOrderStrict(JsonNode? node)
+    {
+        if (node is not JsonArray array)
+            throw new ArgumentException("posChrome.categoryOrder must be an array of strings.");
+
+        var raw = new List<string>(array.Count);
+        foreach (var item in array)
+        {
+            if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
+                throw new ArgumentException("posChrome.categoryOrder must be an array of strings.");
             raw.Add(text);
         }
 

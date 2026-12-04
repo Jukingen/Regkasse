@@ -44,6 +44,16 @@ export function PosLayoutSettings() {
         .sort((left, right) => left.label.localeCompare(right.label)),
     [categories.data]
   );
+  const orderableCategories = useMemo(
+    () =>
+      (categories.data ?? [])
+        .filter((category) => category.isActive !== false)
+        .map((category) => ({
+          token: category.key?.trim() || category.id,
+          name: category.name,
+        })),
+    [categories.data]
+  );
   const storno = Form.useWatch('storno', form);
   const voucher = Form.useWatch('voucher', form);
   const cartPosition = Form.useWatch('cartPosition', form);
@@ -110,6 +120,7 @@ export function PosLayoutSettings() {
           cartPosition: 'left',
           hiddenCategories: [],
           quickCashText: '10, 20, 50',
+          categoryOrder: [],
         }}
         onFinish={(values) => {
           const parsed = parseQuickCashText(values.quickCashText ?? '');
@@ -125,6 +136,7 @@ export function PosLayoutSettings() {
             cartPosition: values.cartPosition,
             hiddenCategories: values.hiddenCategories ?? [],
             quickCashButtons: parsed.values,
+            categoryOrder: values.categoryOrder ?? [],
           });
         }}
       >
@@ -202,6 +214,20 @@ export function PosLayoutSettings() {
             data-testid="pos-layout-quick-cash"
           />
         </Form.Item>
+        <Form.Item
+          name="categoryOrder"
+          label={t('settings.posLayout.categoryOrder')}
+          extra={<span id="pos-layout-category-order-help">{t('settings.posLayout.categoryOrderHelp')}</span>}
+        >
+          <CategoryOrderList
+            categories={orderableCategories}
+            disabled={formLocked}
+            label={t('settings.posLayout.categoryOrder')}
+            emptyLabel={t('settings.posLayout.categoryOrderEmpty')}
+            upLabel={(name) => t('settings.posLayout.categoryOrderUp', { name })}
+            downLabel={(name) => t('settings.posLayout.categoryOrderDown', { name })}
+          />
+        </Form.Item>
         <PosLayoutPreview
           title={t('settings.posLayout.previewTitle')}
           hint={t('settings.posLayout.previewHint')}
@@ -254,6 +280,83 @@ function SwitchField({
       disabled={disabled}
       onChange={onChange}
     />
+  );
+}
+
+function CategoryOrderList({
+  categories,
+  value,
+  onChange,
+  disabled,
+  label,
+  emptyLabel,
+  upLabel,
+  downLabel,
+}: {
+  categories: { token: string; name: string }[];
+  value?: string[];
+  onChange?: (next: string[]) => void;
+  disabled?: boolean;
+  label: string;
+  emptyLabel: string;
+  upLabel: (name: string) => string;
+  downLabel: (name: string) => string;
+}) {
+  const saved = value ?? [];
+  const ordered = categories
+    .map((category, index) => {
+      const byToken = saved.indexOf(category.token);
+      const byName =
+        byToken >= 0
+          ? byToken
+          : saved.findIndex((item) => item.localeCompare(category.name, undefined, { sensitivity: 'accent' }) === 0);
+      return { category, index, rank: byName >= 0 ? byName : Number.POSITIVE_INFINITY };
+    })
+    .sort((left, right) => left.rank - right.rank || left.index - right.index)
+    .map((entry) => entry.category);
+
+  const move = (index: number, direction: -1 | 1) => {
+    const next = [...ordered];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    const [item] = next.splice(index, 1);
+    if (!item) return;
+    next.splice(target, 0, item);
+    onChange?.(next.map((category) => category.token));
+  };
+
+  if (ordered.length === 0) {
+    return <Typography.Text type="secondary">{emptyLabel}</Typography.Text>;
+  }
+
+  return (
+    <ul
+      aria-label={label}
+      data-testid="pos-layout-category-order"
+      style={{ listStyle: 'none', margin: 0, padding: 0 }}
+    >
+      {ordered.map((category, index) => (
+        <li key={category.token} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <span style={{ flex: 1 }}>{category.name}</span>
+          <Button
+            htmlType="button"
+            aria-label={upLabel(category.name)}
+            disabled={disabled || index === 0}
+            onClick={() => move(index, -1)}
+          >
+            ↑
+          </Button>
+          <Button
+            htmlType="button"
+            aria-label={downLabel(category.name)}
+            disabled={disabled || index === ordered.length - 1}
+            onClick={() => move(index, 1)}
+          >
+            ↓
+          </Button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

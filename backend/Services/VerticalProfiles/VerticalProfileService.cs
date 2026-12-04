@@ -39,7 +39,7 @@ public interface IVerticalProfileService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Patches cashier flags, cart side, hidden categories, and quick-cash amounts on the ambient tenant override.
+    /// Patches cashier flags, cart side, hidden categories, quick-cash amounts, and category order on the ambient tenant override.
     /// Other override keys stay.
     /// </summary>
     Task<(PosUiConfigDto? Config, VerticalProfileUpdateError? Error)> UpdatePosUiForCurrentTenantAsync(
@@ -50,6 +50,7 @@ public interface IVerticalProfileService
         string actorRole,
         IReadOnlyList<string>? hiddenCategories = null,
         IReadOnlyList<decimal>? quickCashButtons = null,
+        IReadOnlyList<string>? categoryOrder = null,
         CancellationToken cancellationToken = default);
 }
 
@@ -58,7 +59,8 @@ public sealed record PosUiConfigDto(
     bool Voucher,
     string CartPosition,
     IReadOnlyList<string> HiddenCategories,
-    IReadOnlyList<decimal> QuickCashButtons);
+    IReadOnlyList<decimal> QuickCashButtons,
+    IReadOnlyList<string> CategoryOrder);
 
 public static class PosUiConfigMapper
 {
@@ -67,6 +69,7 @@ public static class PosUiConfigMapper
         var cart = PosChromeKeys.Left;
         IReadOnlyList<string> hidden = Array.Empty<string>();
         IReadOnlyList<decimal> quickCash = PosChromeKeys.DefaultQuickCashButtons;
+        IReadOnlyList<string> categoryOrder = Array.Empty<string>();
         if (profile.PosChrome.ValueKind == JsonValueKind.Object)
         {
             if (profile.PosChrome.TryGetProperty(PosChromeKeys.CartPosition, out var position)
@@ -79,6 +82,10 @@ public static class PosUiConfigMapper
             var amounts = ReadDecimalArray(profile.PosChrome, PosChromeKeys.QuickCashButtons);
             if (amounts.Count > 0)
                 quickCash = amounts;
+            categoryOrder = ReadStringArray(profile.PosChrome, PosChromeKeys.CategoryOrder)
+                .Where(token => token.Length <= PosChromeKeys.MaxCategoryOrderTokenLength)
+                .Take(PosChromeKeys.MaxCategoryOrder)
+                .ToArray();
         }
 
         return new PosUiConfigDto(
@@ -86,7 +93,8 @@ public static class PosUiConfigMapper
             PosUiFeatureGate.IsEnabled(profile, PosUiFeatureKeys.Voucher),
             cart,
             hidden,
-            quickCash);
+            quickCash,
+            categoryOrder);
     }
 
     private static IReadOnlyList<string> ReadStringArray(JsonElement chrome, string name)
@@ -610,6 +618,7 @@ public sealed class VerticalProfileService : IVerticalProfileService
         string actorRole,
         IReadOnlyList<string>? hiddenCategories = null,
         IReadOnlyList<decimal>? quickCashButtons = null,
+        IReadOnlyList<string>? categoryOrder = null,
         CancellationToken cancellationToken = default)
     {
         if (_tenantAccessor.TenantId is not Guid tenantId || tenantId == Guid.Empty)
@@ -660,10 +669,12 @@ public sealed class VerticalProfileService : IVerticalProfileService
         chrome[PosChromeKeys.CartPosition] = position;
         IReadOnlyList<string> hidden;
         IReadOnlyList<decimal> quickCash;
+        IReadOnlyList<string> order;
         try
         {
             hidden = VerticalProfileJson.NormalizeHiddenCategories(hiddenCategories);
             quickCash = VerticalProfileJson.NormalizeQuickCashButtons(quickCashButtons);
+            order = VerticalProfileJson.NormalizeCategoryOrder(categoryOrder);
         }
         catch (ArgumentException ex)
         {
@@ -678,8 +689,12 @@ public sealed class VerticalProfileService : IVerticalProfileService
         var quickCashNode = new JsonArray();
         foreach (var amount in quickCash)
             quickCashNode.Add(JsonValue.Create(amount));
+        var categoryOrderNode = new JsonArray();
+        foreach (var token in order)
+            categoryOrderNode.Add(JsonValue.Create(token));
         chrome[PosChromeKeys.HiddenCategories] = hiddenNode;
         chrome[PosChromeKeys.QuickCashButtons] = quickCashNode;
+        chrome[PosChromeKeys.CategoryOrder] = categoryOrderNode;
 
         string normalizedOverrides;
         try

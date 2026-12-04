@@ -268,6 +268,7 @@ namespace KasseAPI_Final.Controllers
             {
                 Id = c.Id,
                 Name = c.Name,
+                Key = c.Key,
                 VatRate = c.VatRate,
                 Icon = CategoryAppearance.NormalizeIcon(c.Icon),
                 Color = c.Color,

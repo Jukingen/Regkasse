@@ -8,6 +8,7 @@ export type PosUiConfig = {
   cartPosition: CartPosition;
   hiddenCategories: string[];
   quickCashButtons: number[];
+  categoryOrder: string[];
 };
 
 type PosUiConfigDto = {
@@ -16,11 +17,13 @@ type PosUiConfigDto = {
   cartPosition?: string;
   hiddenCategories?: string[] | null;
   quickCashButtons?: number[] | null;
+  categoryOrder?: string[] | null;
   Storno?: boolean;
   Voucher?: boolean;
   CartPosition?: string;
   HiddenCategories?: string[] | null;
   QuickCashButtons?: number[] | null;
+  CategoryOrder?: string[] | null;
 };
 
 export function parseQuickCashText(value: string): { ok: true; values: number[] } | { ok: false } {
@@ -58,6 +61,7 @@ function mapFromApi(dto: PosUiConfigDto): PosUiConfig {
     cartPosition: cart === 'right' ? 'right' : 'left',
     hiddenCategories: mapCategories(dto.hiddenCategories ?? dto.HiddenCategories),
     quickCashButtons: mapAmounts(dto.quickCashButtons ?? dto.QuickCashButtons),
+    categoryOrder: mapCategories(dto.categoryOrder ?? dto.CategoryOrder),
   };
 }
 

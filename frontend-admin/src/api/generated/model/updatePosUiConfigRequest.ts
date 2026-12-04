@@ -18,4 +18,6 @@ export interface UpdatePosUiConfigRequest {
   hiddenCategories?: string[] | null;
   /** @nullable */
   quickCashButtons?: number[] | null;
+  /** @nullable */
+  categoryOrder?: string[] | null;
 }

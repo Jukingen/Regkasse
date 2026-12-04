@@ -7,6 +7,8 @@ namespace KasseAPI_Final.DTOs
     {
         public Guid Id { get; set; }
         public string Name { get; set; } = string.Empty;
+        /// <summary>Immutable category slug. POS layout order can match this or <see cref="Name"/>.</summary>
+        public string Key { get; set; } = string.Empty;
         public decimal VatRate { get; set; }
         public string? Icon { get; set; }
         public string? Color { get; set; }

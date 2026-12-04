@@ -203,6 +203,58 @@ public sealed class VerticalProfileApiTests
         Assert.Equal(
             [5m, 10.5m],
             again.PosChrome.GetProperty(PosChromeKeys.QuickCashButtons).EnumerateArray().Select(item => item.GetDecimal()));
+        Assert.Empty(updated.CategoryOrder);
+    }
+
+    [Fact]
+    public async Task PosUi_OverrideStoresCategoryOrder_WithoutDroppingProfileFeatures()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            categoryOrder: [" Speisen ", "drinks", "Speisen"]);
+
+        Assert.Null(error);
+        Assert.NotNull(updated);
+        Assert.Equal(["Speisen", "drinks"], updated!.CategoryOrder);
+        Assert.True(updated.Voucher);
+
+        var again = await service.GetForCurrentTenantAsync();
+        Assert.NotNull(again);
+        Assert.True(again!.PosFeatures.GetProperty("kitchenDisplay").GetBoolean());
+        Assert.Equal(
+            ["Speisen", "drinks"],
+            again.PosChrome.GetProperty(PosChromeKeys.CategoryOrder).EnumerateArray().Select(item => item.GetString()));
+    }
+
+    [Fact]
+    public async Task PosUi_RejectsCategoryOrderTokenThatIsTooLong()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            categoryOrder: [new string('x', PosChromeKeys.MaxCategoryOrderTokenLength + 1)]);
+
+        Assert.Null(updated);
+        Assert.Equal(VerticalProfileUpdateErrorCodes.InvalidOverrides, error?.Code);
     }
 
     [Fact]
