@@ -66,6 +66,7 @@ public static class PermissionCatalogMetadata
         ["backup"] = "Backup & Disaster Recovery",
         // Einstellungen
         ["settings"] = "Einstellungen",
+        ["pos"] = "Einstellungen",
         ["license"] = "Einstellungen",
         ["website"] = "Einstellungen",
         ["localization"] = "Einstellungen",
@@ -167,6 +168,7 @@ public static class PermissionCatalogMetadata
             AppPermissions.CashRegisterDecommission => "Kassen stilllegen",
             AppPermissions.BackupManage => "Backups verwalten (manuell auslösen, Zeitplan bearbeiten)",
             AppPermissions.SettingsBackup => "Backup-Einstellungen (Legacy; bevorzugt backup.manage)",
+            AppPermissions.PosUiManage => "POS-Kassenlayout und Kassenfunktionen (Storno, Gutschein) ändern",
             AppPermissions.DailyClosingView => "Tagesabschluss anzeigen",
             AppPermissions.DailyClosingExecute => "Tagesabschluss durchführen",
             AppPermissions.WebsiteManage => "Domain und Website-Anpassung verwalten",

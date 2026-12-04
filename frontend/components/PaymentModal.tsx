@@ -124,7 +124,8 @@ import {
   registerPosTseStatusCheckOutcome,
 } from '../constants/posOperatorWarnings';
 import { usePosPermissions } from '../hooks/usePosPermissions';
-import { canShowPosStornoRefundButton } from '../utils/posStornoRefundGate';
+import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
+import { canShowPosStornoRefundButton, canShowPosVoucherEntry } from '../utils/posStornoRefundGate';
 import { POS_TIME_SYNC_ADMIN_CONTACT_MESSAGE_DE } from '../constants/posTimeSyncContact';
 import { useAuth } from '../contexts/AuthContext';
 import { useSystem } from '../contexts/SystemContext';
@@ -287,10 +288,15 @@ export default function PaymentModal({
   ]);
   const { t: tLicense } = useTranslation('license');
   const { user } = useAuth();
+  const { posFeatures } = useVerticalFeatures();
+  const tenantStornoEnabled = posFeatures.storno !== false;
+  const tenantVoucherEnabled = canShowPosVoucherEntry(posFeatures.voucher);
   const { canMakePayment, canReprintReceipt } = usePosPermissions();
   const { status: licenseSnapshot } = useLicenseStatus();
   const { isBlocking: maintenanceBlocksPayment } = useMaintenance();
-  const showStornoRefundEntry = canShowPosStornoRefundButton(user);
+  const showStornoRefundEntry = canShowPosStornoRefundButton(user, {
+    stornoEnabled: tenantStornoEnabled,
+  });
   const { refetch: refetchTimeSync, timeSyncCritical, timeSyncWarningBand } = useTimeSyncStatus();
   const { isOnline } = useSystem();
   const tseHealth = useTseHealth();
@@ -341,6 +347,9 @@ export default function PaymentModal({
   const [voucherCode, setVoucherCode] = useState('');
   const [voucherScannerVisible, setVoucherScannerVisible] = useState(false);
   const [voucherEnabled, setVoucherEnabled] = useState(false);
+  useEffect(() => {
+    if (!tenantVoucherEnabled) setVoucherEnabled(false);
+  }, [tenantVoucherEnabled]);
   /** Gutschein: true when code has non-whitespace (inline ?? when false while method is voucher). */
   const [isVoucherCodeValid, setIsVoucherCodeValid] = useState(true);
   const [voucherRedeemAmountStr, setVoucherRedeemAmountStr] = useState('');
@@ -2131,7 +2140,7 @@ export default function PaymentModal({
                 </View>
               )}
 
-              {selectedPaymentMethod && (
+              {selectedPaymentMethod && tenantVoucherEnabled && (
                 <View style={styles.section}>
                   <Text style={styles.stepLabel}>{shouldCollectCashAmount ? 4 : 3}</Text>
                   <View style={styles.paymentMethodsContainer}>

@@ -112,6 +112,62 @@
         }
       }
     },
+    "/api/admin/accounting/export": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "GET /api/admin/accounting/export?fromUtc=&toUtc=&format=csv",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "csv"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/activities": {
       "get": {
         "tags": [
@@ -1588,7 +1644,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Downloads the primary artifact of a succeeded run (logical dump preferred).\r\nStreamed via !:PhysicalFileResult.EnableRangeProcessing.",
+        "summary": "Downloads the primary artifact of a succeeded run (logical dump preferred).\r\nStreamed via `PhysicalFileResult.EnableRangeProcessing`.",
         "parameters": [
           {
             "name": "id",
@@ -16314,6 +16370,81 @@
         }
       }
     },
+    "/api/admin/pos-ui": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosUiConfigDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePosUiConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosUiConfigDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/orders/preorder-stats": {
       "get": {
         "tags": [
@@ -17188,6 +17319,7 @@
           {
             "name": "pageNumber",
             "in": "query",
+            "description": "Legacy page number when the filter does not already carry paging.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -17196,6 +17328,7 @@
           {
             "name": "pageSize",
             "in": "query",
+            "description": "Legacy page size when the filter does not already carry paging.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -17204,6 +17337,7 @@
           {
             "name": "categoryId",
             "in": "query",
+            "description": "Legacy category filter.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -17212,6 +17346,7 @@
           {
             "name": "name",
             "in": "query",
+            "description": "Legacy product name filter.",
             "schema": {
               "type": "string"
             }
@@ -21077,6 +21212,152 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/reports/sales-detailed": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "GET /api/admin/reports/sales-detailed?fromUtc=&toUtc=&groupBy=product|category|day",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "groupBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "product"
+            }
+          },
+          {
+            "name": "cashRegisterId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDetailedReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/reports/sales-detailed/export": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "GET /api/admin/reports/sales-detailed/export?format=csv|xlsx",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "groupBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "product"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "csv"
+            }
+          },
+          {
+            "name": "cashRegisterId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
           "400": {
             "description": "Bad Request",
             "content": {
@@ -41480,6 +41761,7 @@
           {
             "name": "cashRegisterId",
             "in": "query",
+            "description": "Cash register identifier.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -41488,6 +41770,7 @@
           {
             "name": "fromUtc",
             "in": "query",
+            "description": "Inclusive range start in UTC.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -41496,6 +41779,7 @@
           {
             "name": "toUtc",
             "in": "query",
+            "description": "Exclusive range end in UTC.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -41504,6 +41788,7 @@
           {
             "name": "includeCsv",
             "in": "query",
+            "description": "When true, the export also includes a CSV payload.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -48061,6 +48346,54 @@
         }
       }
     },
+    "/api/pos/reports/tagesumsatz": {
+      "get": {
+        "tags": [
+          "POS"
+        ],
+        "summary": "GET /api/pos/reports/tagesumsatz?date=yyyy-MM-dd&cashRegisterId=",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "cashRegisterId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosDailySalesDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pos/favorites": {
       "get": {
         "tags": [
@@ -53601,6 +53934,7 @@
           }
         ],
         "requestBody": {
+          "description": "Request payload.",
           "content": {
             "application/json": {
               "schema": {
@@ -64397,7 +64731,7 @@
           },
           "artifactCompletenessPolicyNote": {
             "type": "string",
-            "description": "İngilizce: !:CompletenessFlag ve terminal `Succeeded` ilişkisi (adapter’a göre; restore kanıtı değil).",
+            "description": "İngilizce: `CompletenessFlag` ve terminal `Succeeded` ilişkisi (adapter’a göre; restore kanıtı değil).",
             "nullable": true
           },
           "pipeline": {
@@ -71385,7 +71719,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Current mandant row bound on !:Tenancy.ICurrentTenantAccessor (FA tenant context provider)."
+        "description": "Current mandant row bound on `Tenancy.ICurrentTenantAccessor` (FA tenant context provider)."
       },
       "CurrentTenantSettingsDto": {
         "type": "object",
@@ -75570,6 +75904,7 @@
             "format": "double",
             "nullable": true
           },
+          "posChrome": { },
           "isTaxiProfile": {
             "type": "boolean",
             "readOnly": true
@@ -82139,7 +82474,7 @@
           },
           "isDevelopmentBypass": {
             "type": "boolean",
-            "description": "True when !:IDevelopmentModeService.ShouldBypassLicense supplied the current snapshot (Development host only)."
+            "description": "True when `IDevelopmentModeService.ShouldBypassLicense` supplied the current snapshot (Development host only)."
           },
           "canAccess": {
             "type": "boolean",
@@ -88382,7 +88717,7 @@
           },
           "message": {
             "type": "string",
-            "description": "Human-readable outcome; UI may localize via !:Code.",
+            "description": "Human-readable outcome; UI may localize via KasseAPI_Final.DTOs.PaymentApiErrorBody.Code.",
             "nullable": true
           },
           "correlationId": {
@@ -88455,7 +88790,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Unified payment error body (v2). Aligns with !:ApiError where possible."
+        "description": "Unified payment error body (v2). Aligns with KasseAPI_Final.Models.ApiError where possible."
       },
       "PaymentApiErrorContext": {
         "type": "object",
@@ -91763,7 +92098,7 @@
           },
           "lastClosingPerformedAt": {
             "type": "string",
-            "description": "When the latest daily closing was performed (UTC !:DailyClosing.CreatedAt).",
+            "description": "When the latest daily closing was performed (UTC `DailyClosing.CreatedAt`).",
             "format": "date-time",
             "nullable": true
           },
@@ -91773,6 +92108,39 @@
           }
         },
         "additionalProperties": false
+      },
+      "PosDailySalesDto": {
+        "type": "object",
+        "properties": {
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "totalSales": {
+            "type": "number",
+            "format": "double"
+          },
+          "receiptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "topProducts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesDetailedRowDto"
+            },
+            "nullable": true
+          },
+          "vatBreakdown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosVatBreakdownDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "On-demand POS day summary for the current tenant (optional cash register)."
       },
       "PosReceiptCancelRequest": {
         "type": "object",
@@ -91968,6 +92336,44 @@
         },
         "additionalProperties": false,
         "description": "POS TSE status for the header indicator. SIGN AT SCU is exposed as KasseAPI_Final.DTOs.PosTseStatusDto.ScuId\r\n(German TSS analog). Does not replace RKSV compact JWS signing."
+      },
+      "PosUiConfigDto": {
+        "type": "object",
+        "properties": {
+          "storno": {
+            "type": "boolean"
+          },
+          "voucher": {
+            "type": "boolean"
+          },
+          "cartPosition": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PosVatBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "rateLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "vat": {
+            "type": "number",
+            "format": "double"
+          },
+          "gross": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
       },
       "PostRestoreContinuityProofState": {
         "enum": [
@@ -99098,6 +99504,99 @@
         },
         "additionalProperties": false
       },
+      "SalesDetailedReportDto": {
+        "type": "object",
+        "properties": {
+          "fromUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "toUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "groupBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesDetailedRowDto"
+            },
+            "nullable": true
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalesDetailedTotalsDto"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Product, category, or Vienna-day sales rollup. Display only; not an RKSV payload."
+      },
+      "SalesDetailedRowDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Product name, category name, or Vienna calendar date (`yyyy-MM-dd`).",
+            "nullable": true
+          },
+          "productName": {
+            "type": "string",
+            "description": "Set when KasseAPI_Final.DTOs.SalesDetailedReportDto.GroupBy is `product`.",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "gross": {
+            "type": "number",
+            "format": "double"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "vat": {
+            "type": "number",
+            "format": "double"
+          },
+          "date": {
+            "type": "string",
+            "description": "Vienna business date. Set for `groupBy=day`; otherwise null.",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SalesDetailedTotalsDto": {
+        "type": "object",
+        "properties": {
+          "receiptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "gross": {
+            "type": "number",
+            "format": "double"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "vat": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "SalesReport": {
         "type": "object",
         "properties": {
@@ -100659,7 +101158,7 @@
         "properties": {
           "cartId": {
             "type": "string",
-            "description": "Cart row id (!:Models.Cart.Id uuid).",
+            "description": "Cart row id (`Models.Cart.Id` uuid).",
             "format": "uuid"
           }
         },
@@ -114627,6 +115126,26 @@
         },
         "additionalProperties": false
       },
+      "UpdatePosUiConfigRequest": {
+        "required": [
+          "cartPosition"
+        ],
+        "type": "object",
+        "properties": {
+          "storno": {
+            "type": "boolean"
+          },
+          "voucher": {
+            "type": "boolean"
+          },
+          "cartPosition": {
+            "maxLength": 8,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdatePreorderStatusRequest": {
         "required": [
           "status"
@@ -117859,6 +118378,10 @@
       "description": "Admin calendar for daily-closing status (Vienna business days). Mandant-scoped; not a Super Admin SaaS prefix."
     },
     {
+      "name": "AdminAccountingExport",
+      "description": "Receipt-level booking CSV (`regkasse-buchungen-v1`) for BMD and RZL import assistants.\r\nSee docs/ACCOUNTING_EXPORT.md."
+    },
+    {
       "name": "AdminActivities",
       "description": "Admin activity feed and in-app notifications."
     },
@@ -118151,6 +118674,10 @@
       "name": "AdminPermissionRequests"
     },
     {
+      "name": "AdminPosUi",
+      "description": "Ambient-tenant POS cashier flags and cart side. Stored on `tenant_vertical_overrides`."
+    },
+    {
       "name": "AdminPreorder",
       "description": "FA Vorbestellung stats and list. Not website online-orders."
     },
@@ -118226,6 +118753,10 @@
     },
     {
       "name": "AdminRksvSignature"
+    },
+    {
+      "name": "AdminSalesDetailedReport",
+      "description": "Product, category, and Vienna-day sales report. Display only; not an RKSV payload."
     },
     {
       "name": "AdminSession",
@@ -118496,7 +119027,8 @@
       "description": "Comprehensive audit log controller for managing and accessing audit logs\r\nThis controller provides detailed audit trail access for compliance and security monitoring"
     },
     {
-      "name": "Auth"
+      "name": "Auth",
+      "description": "Auth endpoints. Effective permissions for JSON responses (login user payload, GET /me) use\r\nKasseAPI_Final.Services.IRolePermissionResolver (system roles → RolePermissionMatrix; custom roles → AspNetRoleClaims).\r\nCanonical system-role JWTs omit the permission catalog (cookie size); SuperAdmin keeps `system.critical`.\r\nTenant fields on login come from KasseAPI_Final.Tenancy.ILoginTenantResolver (membership, else `dev`/platform fallback).\r\nGET /me uses KasseAPI_Final.Tenancy.IAuthTenantSnapshotProvider (JWT `tenant_id` when valid, else default)."
     },
     {
       "name": "BenefitAssignments",
@@ -118686,6 +119218,10 @@
     {
       "name": "PosCustomer",
       "description": "POS customer lookup and tenant-scoped customer creation. Benefits are applied at payment."
+    },
+    {
+      "name": "PosDailySales",
+      "description": "On-demand Tagesumsatz for the POS. Not a live feed; the client refreshes when the cashier asks."
     },
     {
       "name": "PosFavorites"

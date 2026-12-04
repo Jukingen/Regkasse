@@ -7,7 +7,7 @@
  */
 
 /**
- * Current mandant row bound on !:Tenancy.ICurrentTenantAccessor (FA tenant context provider).
+ * Current mandant row bound on `Tenancy.ICurrentTenantAccessor` (FA tenant context provider).
  */
 export interface CurrentTenantDto {
   id?: string;

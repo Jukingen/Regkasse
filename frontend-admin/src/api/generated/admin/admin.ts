@@ -318,6 +318,7 @@ import type {
   GenerateTseDrRunbookRequestDto,
   GenerateWebsiteRequestDto,
   GenerateWebsiteResponseDto,
+  GetApiAdminAccountingExportParams,
   GetApiAdminActivitiesParams,
   GetApiAdminAnalyticsPaymentVolumeParams,
   GetApiAdminAnalyticsTseParams,
@@ -447,6 +448,8 @@ import type {
   GetApiAdminReportsReportTypeReportIdPdfParams,
   GetApiAdminReportsRksvHistoricalParams,
   GetApiAdminReportsRksvTaxBreakdownParams,
+  GetApiAdminReportsSalesDetailedExportParams,
+  GetApiAdminReportsSalesDetailedParams,
   GetApiAdminReportsTaxExportParams,
   GetApiAdminReportsTaxParams,
   GetApiAdminReportsTaxTrendParams,
@@ -689,6 +692,7 @@ import type {
   PitrDryRunRequestDto,
   PitrDryRunResponseDto,
   PitrPreRestoreValidationDto,
+  PosUiConfigDto,
   PostApiAdminBackupArtifactsImportBody,
   PostApiAdminExportEmailSendBody,
   PostApiAdminLicenseTestRefreshParams,
@@ -813,6 +817,7 @@ import type {
   RoomDto,
   RoomMinibarItemDto,
   RunRestoreDrillRequestDto,
+  SalesDetailedReportDto,
   SaveBackupKnownGapsRequest,
   SaveDashboardPreferencesRequestDto,
   SaveUserPreferencesRequestDto,
@@ -1053,6 +1058,7 @@ import type {
   UpdateOnlineOrderStatusResponseDto,
   UpdatePaymentGatewaySettingsRequestDto,
   UpdatePaymentMethodDefinitionRequest,
+  UpdatePosUiConfigRequest,
   UpdatePricingRuleRequest,
   UpdateProductVariantRequest,
   UpdateReceiptSettingsRequest,
@@ -1419,6 +1425,139 @@ export function useGetApiAdminDailyClosingDashboardSummary<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetApiAdminDailyClosingDashboardSummaryQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary GET /api/admin/accounting/export?fromUtc=&toUtc=&format=csv
+ */
+export const getApiAdminAccountingExport = (
+  params?: GetApiAdminAccountingExportParams,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<unknown>(
+    { url: `/api/admin/accounting/export`, method: 'GET', params, signal },
+    options
+  );
+};
+
+export const getGetApiAdminAccountingExportQueryKey = (
+  params?: GetApiAdminAccountingExportParams
+) => {
+  return [`/api/admin/accounting/export`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetApiAdminAccountingExportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminAccountingExport>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminAccountingExportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminAccountingExport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiAdminAccountingExportQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAdminAccountingExport>>> = ({
+    signal,
+  }) => getApiAdminAccountingExport(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminAccountingExport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminAccountingExportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminAccountingExport>>
+>;
+export type GetApiAdminAccountingExportQueryError = ProblemDetails;
+
+/** @summary GET /api/admin/accounting/export?fromUtc=&toUtc=&format=csv */
+export function useGetApiAdminAccountingExport<
+  TData = Awaited<ReturnType<typeof getApiAdminAccountingExport>>,
+  TError = ProblemDetails,
+>(
+  params: undefined | GetApiAdminAccountingExportParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminAccountingExport>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminAccountingExport>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminAccountingExport>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/admin/accounting/export?fromUtc=&toUtc=&format=csv */
+export function useGetApiAdminAccountingExport<
+  TData = Awaited<ReturnType<typeof getApiAdminAccountingExport>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminAccountingExportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminAccountingExport>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminAccountingExport>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminAccountingExport>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/admin/accounting/export?fromUtc=&toUtc=&format=csv */
+export function useGetApiAdminAccountingExport<
+  TData = Awaited<ReturnType<typeof getApiAdminAccountingExport>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminAccountingExportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminAccountingExport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/admin/accounting/export?fromUtc=&toUtc=&format=csv */
+export function useGetApiAdminAccountingExport<
+  TData = Awaited<ReturnType<typeof getApiAdminAccountingExport>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminAccountingExportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminAccountingExport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminAccountingExportQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -5822,7 +5961,7 @@ export function useGetApiAdminBackupRunsRunIdArtifactsArtifactIdDownload<
 
 /**
  * @summary Downloads the primary artifact of a succeeded run (logical dump preferred).
-Streamed via !:PhysicalFileResult.EnableRangeProcessing.
+Streamed via `PhysicalFileResult.EnableRangeProcessing`.
  */
 export const getApiAdminBackupRunsIdDownload = (
   id: string,
@@ -5878,7 +6017,7 @@ export type GetApiAdminBackupRunsIdDownloadQueryError = ProblemDetails;
 
 /**
  * @summary Downloads the primary artifact of a succeeded run (logical dump preferred).
-Streamed via !:PhysicalFileResult.EnableRangeProcessing.
+Streamed via `PhysicalFileResult.EnableRangeProcessing`.
  */
 export function useGetApiAdminBackupRunsIdDownload<
   TData = Awaited<ReturnType<typeof getApiAdminBackupRunsIdDownload>>,
@@ -5903,7 +6042,7 @@ export function useGetApiAdminBackupRunsIdDownload<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * @summary Downloads the primary artifact of a succeeded run (logical dump preferred).
-Streamed via !:PhysicalFileResult.EnableRangeProcessing.
+Streamed via `PhysicalFileResult.EnableRangeProcessing`.
  */
 export function useGetApiAdminBackupRunsIdDownload<
   TData = Awaited<ReturnType<typeof getApiAdminBackupRunsIdDownload>>,
@@ -5928,7 +6067,7 @@ export function useGetApiAdminBackupRunsIdDownload<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * @summary Downloads the primary artifact of a succeeded run (logical dump preferred).
-Streamed via !:PhysicalFileResult.EnableRangeProcessing.
+Streamed via `PhysicalFileResult.EnableRangeProcessing`.
  */
 export function useGetApiAdminBackupRunsIdDownload<
   TData = Awaited<ReturnType<typeof getApiAdminBackupRunsIdDownload>>,
@@ -5945,7 +6084,7 @@ export function useGetApiAdminBackupRunsIdDownload<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * @summary Downloads the primary artifact of a succeeded run (logical dump preferred).
-Streamed via !:PhysicalFileResult.EnableRangeProcessing.
+Streamed via `PhysicalFileResult.EnableRangeProcessing`.
  */
 export function useGetApiAdminBackupRunsIdDownload<
   TData = Awaited<ReturnType<typeof getApiAdminBackupRunsIdDownload>>,
@@ -45994,6 +46133,190 @@ export const usePostApiAdminPermissionRequestsIdReject = <
     queryClient
   );
 };
+export const getApiAdminPosUi = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosUiConfigDto>(
+    { url: `/api/admin/pos-ui`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiAdminPosUiQueryKey = () => {
+  return [`/api/admin/pos-ui`] as const;
+};
+
+export const getGetApiAdminPosUiQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminPosUi>>,
+  TError = ProblemDetails,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosUi>>, TError, TData>>;
+  request?: SecondParameter<typeof customInstance>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiAdminPosUiQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAdminPosUi>>> = ({ signal }) =>
+    getApiAdminPosUi(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminPosUi>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminPosUiQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAdminPosUi>>>;
+export type GetApiAdminPosUiQueryError = ProblemDetails;
+
+export function useGetApiAdminPosUi<
+  TData = Awaited<ReturnType<typeof getApiAdminPosUi>>,
+  TError = ProblemDetails,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosUi>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminPosUi>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminPosUi>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminPosUi<
+  TData = Awaited<ReturnType<typeof getApiAdminPosUi>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosUi>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminPosUi>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminPosUi>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminPosUi<
+  TData = Awaited<ReturnType<typeof getApiAdminPosUi>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosUi>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminPosUi<
+  TData = Awaited<ReturnType<typeof getApiAdminPosUi>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosUi>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminPosUiQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const putApiAdminPosUi = (
+  updatePosUiConfigRequest?: UpdatePosUiConfigRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosUiConfigDto>(
+    {
+      url: `/api/admin/pos-ui`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: updatePosUiConfigRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPutApiAdminPosUiMutationKey = () => ['putApiAdminPosUi'] as const;
+
+export const getPutApiAdminPosUiMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putApiAdminPosUi>>,
+    TError,
+    PutApiAdminPosUiMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putApiAdminPosUi>>,
+  TError,
+  PutApiAdminPosUiMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutApiAdminPosUiMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putApiAdminPosUi>>,
+    PutApiAdminPosUiMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return putApiAdminPosUi(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PutApiAdminPosUiMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putApiAdminPosUi>>
+>;
+export type PutApiAdminPosUiMutationBody = UpdatePosUiConfigRequest | undefined;
+export type PutApiAdminPosUiMutationError = ProblemDetails;
+export type PutApiAdminPosUiMutationVariables = { data?: UpdatePosUiConfigRequest };
+
+export const usePutApiAdminPosUi = <TError = ProblemDetails, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putApiAdminPosUi>>,
+      TError,
+      PutApiAdminPosUiMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof putApiAdminPosUi>>,
+  TError,
+  PutApiAdminPosUiMutationVariables,
+  TContext
+> => {
+  return useMutation(getPutApiAdminPosUiMutationOptions(options), queryClient);
+};
 export const getApiAdminOrdersPreorderStats = (
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal
@@ -59972,6 +60295,293 @@ export const usePostApiAdminRksvSignatureVerify = <TError = ProblemDetails, TCon
 > => {
   return useMutation(getPostApiAdminRksvSignatureVerifyMutationOptions(options), queryClient);
 };
+/**
+ * @summary GET /api/admin/reports/sales-detailed?fromUtc=&toUtc=&groupBy=product|category|day
+ */
+export const getApiAdminReportsSalesDetailed = (
+  params?: GetApiAdminReportsSalesDetailedParams,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<SalesDetailedReportDto>(
+    { url: `/api/admin/reports/sales-detailed`, method: 'GET', params, signal },
+    options
+  );
+};
+
+export const getGetApiAdminReportsSalesDetailedQueryKey = (
+  params?: GetApiAdminReportsSalesDetailedParams
+) => {
+  return [`/api/admin/reports/sales-detailed`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetApiAdminReportsSalesDetailedQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminReportsSalesDetailedParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiAdminReportsSalesDetailedQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>> = ({
+    signal,
+  }) => getApiAdminReportsSalesDetailed(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminReportsSalesDetailedQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>
+>;
+export type GetApiAdminReportsSalesDetailedQueryError = ProblemDetails;
+
+/** @summary GET /api/admin/reports/sales-detailed?fromUtc=&toUtc=&groupBy=product|category|day */
+export function useGetApiAdminReportsSalesDetailed<
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>,
+  TError = ProblemDetails,
+>(
+  params: undefined | GetApiAdminReportsSalesDetailedParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/admin/reports/sales-detailed?fromUtc=&toUtc=&groupBy=product|category|day */
+export function useGetApiAdminReportsSalesDetailed<
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminReportsSalesDetailedParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/admin/reports/sales-detailed?fromUtc=&toUtc=&groupBy=product|category|day */
+export function useGetApiAdminReportsSalesDetailed<
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminReportsSalesDetailedParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/admin/reports/sales-detailed?fromUtc=&toUtc=&groupBy=product|category|day */
+export function useGetApiAdminReportsSalesDetailed<
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminReportsSalesDetailedParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminReportsSalesDetailed>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminReportsSalesDetailedQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary GET /api/admin/reports/sales-detailed/export?format=csv|xlsx
+ */
+export const getApiAdminReportsSalesDetailedExport = (
+  params?: GetApiAdminReportsSalesDetailedExportParams,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<unknown>(
+    { url: `/api/admin/reports/sales-detailed/export`, method: 'GET', params, signal },
+    options
+  );
+};
+
+export const getGetApiAdminReportsSalesDetailedExportQueryKey = (
+  params?: GetApiAdminReportsSalesDetailedExportParams
+) => {
+  return [`/api/admin/reports/sales-detailed/export`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetApiAdminReportsSalesDetailedExportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminReportsSalesDetailedExportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetApiAdminReportsSalesDetailedExportQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>
+  > = ({ signal }) => getApiAdminReportsSalesDetailedExport(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminReportsSalesDetailedExportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>
+>;
+export type GetApiAdminReportsSalesDetailedExportQueryError = ProblemDetails;
+
+/** @summary GET /api/admin/reports/sales-detailed/export?format=csv|xlsx */
+export function useGetApiAdminReportsSalesDetailedExport<
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+  TError = ProblemDetails,
+>(
+  params: undefined | GetApiAdminReportsSalesDetailedExportParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/admin/reports/sales-detailed/export?format=csv|xlsx */
+export function useGetApiAdminReportsSalesDetailedExport<
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminReportsSalesDetailedExportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/admin/reports/sales-detailed/export?format=csv|xlsx */
+export function useGetApiAdminReportsSalesDetailedExport<
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminReportsSalesDetailedExportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary GET /api/admin/reports/sales-detailed/export?format=csv|xlsx */
+export function useGetApiAdminReportsSalesDetailedExport<
+  TData = Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+  TError = ProblemDetails,
+>(
+  params?: GetApiAdminReportsSalesDetailedExportParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminReportsSalesDetailedExport>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminReportsSalesDetailedExportQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 /**
  * @summary List auth sessions (POS + Admin) with optional filters. Manager is limited to the ambient tenant.
  */

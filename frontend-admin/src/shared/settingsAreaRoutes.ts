@@ -12,6 +12,7 @@ export const SETTINGS_AREA_ROUTE_PATHS = [
   '/settings/company',
   '/settings/receipt',
   '/settings/working-hours',
+  '/settings/pos-layout',
   '/settings/tax-groups',
   '/settings/tax-history',
   '/settings/tse',

@@ -16,7 +16,7 @@ export interface PaymentApiEnvelopeOfPaymentCreateSuccessData {
   apiVersion?: string | null;
   success?: boolean;
   /**
-   * Human-readable outcome; UI may localize via !:Code.
+   * Human-readable outcome; UI may localize via KasseAPI_Final.DTOs.PaymentApiErrorBody.Code.
    * @nullable
    */
   message?: string | null;

@@ -17,6 +17,11 @@ import { verticalProfileCacheKey } from '../services/verticalProfiles/posOnboard
 export type PosLayout = 'standard' | 'tables' | 'appointment' | 'queue' | 'taxi' | 'ticket' | 'rooms';
 export type PosFeatureMap = Record<string, boolean>;
 export type VerticalFieldMap = Record<string, string[]>;
+export type CartPosition = 'left' | 'right';
+
+export interface PosChrome {
+  cartPosition: CartPosition;
+}
 
 export interface EffectiveVerticalProfile {
   profileId: string;
@@ -25,6 +30,7 @@ export interface EffectiveVerticalProfile {
   requiredFields: VerticalFieldMap;
   optionalFields: VerticalFieldMap;
   posLayout: PosLayout;
+  posChrome: PosChrome;
   taxiTariffPerKm: number | null;
 }
 
@@ -37,12 +43,15 @@ interface VerticalProfileContextValue extends EffectiveVerticalProfile {
   refresh: () => Promise<void>;
 }
 
+const DEFAULT_POS_CHROME: PosChrome = { cartPosition: 'left' };
+
 const DEFAULT_PROFILE: EffectiveVerticalProfile = {
   profileId: 'default',
-  posFeatures: {},
+  posFeatures: { storno: true, voucher: true },
   requiredFields: { customer: [], product: [] },
   optionalFields: { customer: [], product: [] },
   posLayout: 'standard',
+  posChrome: DEFAULT_POS_CHROME,
   taxiTariffPerKm: null,
 };
 
@@ -55,11 +64,21 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 function normalizeFeatures(value: unknown): PosFeatureMap {
-  return Object.fromEntries(
+  const parsed = Object.fromEntries(
     Object.entries(asRecord(value)).filter((entry): entry is [string, boolean] => {
       return typeof entry[1] === 'boolean';
     })
   );
+  return {
+    storno: true,
+    voucher: true,
+    ...parsed,
+  };
+}
+
+function normalizeChrome(value: unknown): PosChrome {
+  const raw = asRecord(value);
+  return { cartPosition: raw.cartPosition === 'right' ? 'right' : 'left' };
 }
 
 function normalizeFields(value: unknown): VerticalFieldMap {
@@ -128,6 +147,7 @@ export function normalizeVerticalProfile(value: unknown): EffectiveVerticalProfi
       ...optionalFields,
     },
     posLayout: normalizeLayout(raw.posLayout),
+    posChrome: normalizeChrome(raw.posChrome),
     taxiTariffPerKm: normalizeTariff(raw.taxiTariffPerKm),
   };
 }
@@ -258,10 +278,25 @@ export function useVerticalProfileContext(): VerticalProfileContextValue {
 }
 
 export function useVerticalFeatures() {
-  const { profileId, posFeatures, requiredFields, optionalFields, posLayout, taxiTariffPerKm } =
-    useVerticalProfileContext();
+  const {
+    profileId,
+    posFeatures,
+    requiredFields,
+    optionalFields,
+    posLayout,
+    posChrome,
+    taxiTariffPerKm,
+  } = useVerticalProfileContext();
   return useMemo(
-    () => ({ profileId, posFeatures, requiredFields, optionalFields, posLayout, taxiTariffPerKm }),
-    [profileId, posFeatures, requiredFields, optionalFields, posLayout, taxiTariffPerKm]
+    () => ({
+      profileId,
+      posFeatures,
+      requiredFields,
+      optionalFields,
+      posLayout,
+      posChrome,
+      taxiTariffPerKm,
+    }),
+    [profileId, posFeatures, requiredFields, optionalFields, posLayout, posChrome, taxiTariffPerKm]
   );
 }

@@ -14,6 +14,7 @@ import {
   DisconnectOutlined,
   ExperimentOutlined,
   LaptopOutlined,
+  LayoutOutlined,
   PercentageOutlined,
   FileTextOutlined,
   HistoryOutlined,
@@ -41,6 +42,10 @@ const SETTINGS_TAB_META: Record<SettingsAreaRoutePath, { labelKey: string; Icon:
     '/settings/working-hours': {
       labelKey: ADMIN_NAV_LABEL_KEYS.workingHours,
       Icon: CalendarOutlined,
+    },
+    '/settings/pos-layout': {
+      labelKey: ADMIN_NAV_LABEL_KEYS.posLayout,
+      Icon: LayoutOutlined,
     },
     '/settings/tax-groups': {
       labelKey: ADMIN_NAV_LABEL_KEYS.taxGroups,

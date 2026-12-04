@@ -23,7 +23,8 @@ public sealed record EffectiveVerticalProfileDto(
     JsonElement OptionalFields,
     string PosLayout,
     JsonElement Overrides,
-    decimal? TaxiTariffPerKm = null)
+    decimal? TaxiTariffPerKm = null,
+    JsonElement PosChrome = default)
 {
     public bool HasPosFeature(string key)
     {

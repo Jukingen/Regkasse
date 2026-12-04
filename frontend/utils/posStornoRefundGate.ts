@@ -10,8 +10,10 @@ export type PosStornoRefundGateUser = {
 };
 
 export function canShowPosStornoRefundButton(
-  user: PosStornoRefundGateUser | null | undefined
+  user: PosStornoRefundGateUser | null | undefined,
+  options?: { stornoEnabled?: boolean }
 ): boolean {
+  if (options?.stornoEnabled === false) return false;
   if (!user) return false;
   if (user.role === 'SuperAdmin') return true;
   const roles = user.roles ?? [];
@@ -19,4 +21,9 @@ export function canShowPosStornoRefundButton(
 
   const p = new Set((user.permissions ?? []).map((x) => x.toLowerCase()));
   return p.has('payment.cancel') && p.has('refund.create');
+}
+
+/** Gutschein entry. Absent or true stays on; only an explicit false hides it. */
+export function canShowPosVoucherEntry(voucherEnabled: boolean | undefined): boolean {
+  return voucherEnabled !== false;
 }

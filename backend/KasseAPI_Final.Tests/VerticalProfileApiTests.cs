@@ -125,6 +125,45 @@ public sealed class VerticalProfileApiTests
         Assert.Equal(
             ["name", "price", "taxGroup"],
             profile.RequiredFields.GetProperty("product").EnumerateArray().Select(value => value.GetString()));
+        Assert.True(profile.PosFeatures.GetProperty("storno").GetBoolean());
+        Assert.Equal("left", profile.PosChrome.GetProperty("cartPosition").GetString());
+    }
+
+    [Fact]
+    public async Task PosUi_OverrideSetsStornoOffAndCartRight_WithoutDroppingProfileFeatures()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var initial = await service.GetForCurrentTenantAsync();
+        Assert.NotNull(initial);
+        Assert.True(initial!.PosFeatures.GetProperty(PosUiFeatureKeys.Storno).GetBoolean());
+        Assert.True(initial.PosFeatures.GetProperty(PosUiFeatureKeys.Voucher).GetBoolean());
+        Assert.Equal(PosChromeKeys.Left, initial.PosChrome.GetProperty(PosChromeKeys.CartPosition).GetString());
+
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: false,
+            voucher: true,
+            cartPosition: PosChromeKeys.Right,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager);
+
+        Assert.Null(error);
+        Assert.NotNull(updated);
+        Assert.False(updated!.Storno);
+        Assert.True(updated.Voucher);
+        Assert.Equal(PosChromeKeys.Right, updated.CartPosition);
+
+        var again = await service.GetForCurrentTenantAsync();
+        Assert.NotNull(again);
+        Assert.False(again!.PosFeatures.GetProperty(PosUiFeatureKeys.Storno).GetBoolean());
+        Assert.True(again.PosFeatures.GetProperty("kitchenDisplay").GetBoolean());
+        Assert.Equal(PosChromeKeys.Right, again.PosChrome.GetProperty(PosChromeKeys.CartPosition).GetString());
+        Assert.False(PosUiFeatureGate.IsEnabled(again, PosUiFeatureKeys.Storno));
+        Assert.True(PosUiFeatureGate.IsEnabled(again, PosUiFeatureKeys.Voucher));
     }
 
     [Fact]

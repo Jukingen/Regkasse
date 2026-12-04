@@ -69,6 +69,7 @@ import {
   Space8,
 } from '../../constants/SoftTheme';
 import { isPosSplitLayout, TAB_BAR_HEIGHT } from '../../constants/breakpoints';
+import { posSplitDirection, posSplitTestId } from '../../utils/posChromeLayout';
 import { POS_ENSURE_READY_ON_ENTRY } from '../../constants/posFeatureFlags';
 import { useCart, getCartDisplayTotals } from '../../contexts/CartContext';
 import { useImeiSelections } from '../../contexts/ImeiSelectionContext';
@@ -443,7 +444,8 @@ function usePOSOrderFlow(
  */
 export default function CashRegisterScreen() {
   const { t } = useTranslation(['checkout', 'common', 'receipts', 'settings', 'verticalProfiles', 'cart']);
-  const { posLayout, posFeatures, profileId } = useVerticalFeatures();
+  const { posLayout, posFeatures, profileId, posChrome } = useVerticalFeatures();
+  const cartOnRight = posChrome.cartPosition === 'right';
   const showTables =
     posFeatures.tables === true ||
     profileId === 'gastronomy-tables' ||
@@ -1343,10 +1345,15 @@ export default function CashRegisterScreen() {
         />
       ) : (
       <View
-        testID={splitLayout ? 'pos-split-layout' : 'pos-stack-layout'}
-        style={splitLayout ? styles.splitRow : styles.stackFill}>
+        testID={posSplitTestId(splitLayout, cartOnRight ? 'right' : 'left')}
+        style={[
+          splitLayout ? styles.splitRow : styles.stackFill,
+          splitLayout && posSplitDirection(cartOnRight ? 'right' : 'left') === 'row-reverse'
+            ? styles.splitRowReverse
+            : null,
+        ]}>
         {splitLayout ? (
-          <View style={styles.splitCartColumn}>
+          <View style={[styles.splitCartColumn, cartOnRight ? styles.splitCartColumnOnRight : null]}>
             {tablePane ? (
               <ScrollView
                 style={styles.splitTablesPane}
@@ -1517,6 +1524,9 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     minHeight: 0,
   },
+  splitRowReverse: {
+    flexDirection: 'row-reverse',
+  },
   splitCartColumn: {
     width: 380,
     maxWidth: '40%',
@@ -1526,6 +1536,11 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     borderRightColor: SoftColors.borderLight,
     backgroundColor: SoftColors.bgCard,
+  },
+  splitCartColumnOnRight: {
+    borderRightWidth: 0,
+    borderLeftWidth: 1,
+    borderLeftColor: SoftColors.borderLight,
   },
   splitTablesPane: {
     flexGrow: 0,

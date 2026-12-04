@@ -18,6 +18,14 @@ public class RolePermissionMatrixTests
     }
 
     [Fact]
+    public void RoleHasPermission_Manager_Has_PosUiManage_CashierDoesNot()
+    {
+        Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Manager, AppPermissions.PosUiManage));
+        Assert.False(RolePermissionMatrix.RoleHasPermission(Roles.Cashier, AppPermissions.PosUiManage));
+        Assert.Contains(AppPermissions.PosUiManage, PermissionCatalog.All);
+    }
+
+    [Fact]
     public void RoleHasPermission_Cashier_Has_RefundCreate()
     {
         Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Cashier, AppPermissions.RefundCreate));

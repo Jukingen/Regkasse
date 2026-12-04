@@ -50,6 +50,8 @@ export const PERMISSIONS = {
   SALE_CREATE: 'sale.create',
   SETTINGS_VIEW: 'settings.view',
   SETTINGS_MANAGE: 'settings.manage',
+  /** POS cashier flags and cart side. Backend: AppPermissions.PosUiManage. */
+  POS_UI_MANAGE: 'pos.ui.manage',
   /** Tenant-scoped backup management (trigger + schedule); narrower than settings.manage. Backend: AppPermissions.BackupManage. */
   BACKUP_MANAGE: 'backup.manage',
   /** Domain / website customization. Backend: AppPermissions.WebsiteManage. */

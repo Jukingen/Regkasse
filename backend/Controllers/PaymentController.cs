@@ -31,6 +31,7 @@ namespace KasseAPI_Final.Controllers
         private readonly SignaturePipeline _signaturePipeline;
         private readonly IAuthorizationService _authorizationService;
         private readonly IRksvEnvironmentService _rksvEnvironment;
+        private readonly IVerticalProfileService? _verticalProfiles;
 
         private readonly IQrImageService _qrImageService;
 
@@ -42,7 +43,8 @@ namespace KasseAPI_Final.Controllers
             SignaturePipeline signaturePipeline,
             IAuthorizationService authorizationService,
             IRksvEnvironmentService rksvEnvironment,
-            ILogger<PaymentController> logger)
+            ILogger<PaymentController> logger,
+            IVerticalProfileService? verticalProfiles = null)
             : base(logger)
         {
             _paymentService = paymentService;
@@ -52,6 +54,7 @@ namespace KasseAPI_Final.Controllers
             _signaturePipeline = signaturePipeline;
             _authorizationService = authorizationService;
             _rksvEnvironment = rksvEnvironment;
+            _verticalProfiles = verticalProfiles;
         }
 
         /// <summary>
@@ -216,6 +219,26 @@ namespace KasseAPI_Final.Controllers
                         PermissionCatalog.PolicyPrefix + AppPermissions.RefundCreate);
                     if (!refundAuth.Succeeded)
                         return Forbid();
+                }
+
+                if (request.IsStorno || request.IsRefund)
+                {
+                    var stornoBlocked = await PosUiFeatureGate.DisabledFeatureAsync(
+                        _verticalProfiles,
+                        PosUiFeatureKeys.Storno,
+                        CancellationToken.None).ConfigureAwait(false);
+                    if (stornoBlocked is not null)
+                        return BadRequest(PosUiFeatureGate.DisabledBody(stornoBlocked));
+                }
+
+                if (RequestsVoucher(request))
+                {
+                    var voucherBlocked = await PosUiFeatureGate.DisabledFeatureAsync(
+                        _verticalProfiles,
+                        PosUiFeatureKeys.Voucher,
+                        CancellationToken.None).ConfigureAwait(false);
+                    if (voucherBlocked is not null)
+                        return BadRequest(PosUiFeatureGate.DisabledBody(voucherBlocked));
                 }
 
                 var result = await _paymentService.CreatePaymentAsync(request, userId);
@@ -490,6 +513,13 @@ namespace KasseAPI_Final.Controllers
                     return ErrorResponse("User not authenticated", 401);
                 }
 
+                var stornoBlocked = await PosUiFeatureGate.DisabledFeatureAsync(
+                    _verticalProfiles,
+                    PosUiFeatureKeys.Storno,
+                    CancellationToken.None).ConfigureAwait(false);
+                if (stornoBlocked is not null)
+                    return BadRequest(PosUiFeatureGate.DisabledBody(stornoBlocked));
+
                 // Cancel is tenant-scoped via EF global query filters + payment.take. Cross-tenant ids return 404.
                 var result = await _paymentService.CancelPaymentAsync(
                     id,
@@ -536,6 +566,13 @@ namespace KasseAPI_Final.Controllers
                 {
                     return ErrorResponse("User not authenticated", 401);
                 }
+
+                var stornoBlocked = await PosUiFeatureGate.DisabledFeatureAsync(
+                    _verticalProfiles,
+                    PosUiFeatureKeys.Storno,
+                    CancellationToken.None).ConfigureAwait(false);
+                if (stornoBlocked is not null)
+                    return BadRequest(PosUiFeatureGate.DisabledBody(stornoBlocked));
 
                 var result = await _paymentService.RefundPaymentAsync(
                     id,
@@ -839,6 +876,18 @@ namespace KasseAPI_Final.Controllers
             {
                 return HandleException(ex, "Verify Signature");
             }
+        }
+
+        private static bool RequestsVoucher(CreatePaymentRequest request)
+        {
+            var payment = request.Payment;
+            if (payment is null)
+                return false;
+            if (string.Equals(payment.Method, "voucher", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (!string.IsNullOrWhiteSpace(payment.VoucherCode))
+                return true;
+            return payment.VoucherRedemptions is { Count: > 0 };
         }
     }
 

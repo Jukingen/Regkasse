@@ -789,5 +789,22 @@
       "loadFailed": "Monatsbeleg-Richtlinie konnte nicht geladen werden.",
       "readOnly": "Sie haben keine Berechtigung, die Monatsbeleg-Richtlinie zu ändern."
     }
+  },
+  "posLayout": {
+    "pageTitle": "Kassenlayout",
+    "cardTitle": "Kasse am POS",
+    "description": "Storno, Gutschein und die Position des Warenkorbs gelten für diesen Mandanten. Die App bleibt dieselbe.",
+    "storno": "Storno",
+    "stornoHelp": "Blendet Storno und Teilrückerstattung an der Kasse aus. Die Schnittstelle lehnt die Aufrufe ab.",
+    "voucher": "Gutschein",
+    "voucherHelp": "Blendet die Gutschein-Eingabe an der Kasse aus. Die Schnittstelle lehnt die Einlösung ab.",
+    "cartPosition": "Warenkorb",
+    "cartLeft": "Links",
+    "cartRight": "Rechts",
+    "save": "Speichern",
+    "saveSuccess": "Kassenlayout gespeichert.",
+    "saveFailed": "Kassenlayout konnte nicht gespeichert werden.",
+    "loadFailed": "Kassenlayout konnte nicht geladen werden.",
+    "readOnly": "Sie können das Kassenlayout ansehen, aber nicht ändern."
   }
 }

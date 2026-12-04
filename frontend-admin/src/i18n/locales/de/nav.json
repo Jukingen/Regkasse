@@ -96,6 +96,7 @@
   },
   "companyFiscal": "Firma & Fiskal",
   "workingHours": "Öffnungszeiten",
+  "posLayout": "Kassenlayout",
   "taxGroups": "Steuergruppen",
   "taxHistory": "Steueränderungsverlauf",
   "websiteGenerator": "Website & App",

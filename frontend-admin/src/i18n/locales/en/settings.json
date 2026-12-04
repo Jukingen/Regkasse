@@ -789,5 +789,22 @@
       "loadFailed": "Monatsbeleg policy could not be loaded.",
       "readOnly": "You do not have permission to change the Monatsbeleg policy."
     }
+  },
+  "posLayout": {
+    "pageTitle": "Cash register layout",
+    "cardTitle": "POS register",
+    "description": "Storno, voucher entry, and cart side apply to this tenant. The app stays the same.",
+    "storno": "Storno",
+    "stornoHelp": "Hides storno and partial refund on the register. The API rejects those calls.",
+    "voucher": "Voucher",
+    "voucherHelp": "Hides voucher entry on the register. The API rejects redemption.",
+    "cartPosition": "Cart",
+    "cartLeft": "Left",
+    "cartRight": "Right",
+    "save": "Save",
+    "saveSuccess": "Cash register layout saved.",
+    "saveFailed": "Cash register layout could not be saved.",
+    "loadFailed": "Cash register layout could not be loaded.",
+    "readOnly": "You can view the cash register layout, but not change it."
   }
 }
