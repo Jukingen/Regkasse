@@ -15,4 +15,7 @@ export interface PosUiConfigDto {
   hiddenCategories?: string[] | null;
   /** @nullable */
   quickCashButtons?: number[] | null;
+  tableCount?: number;
+  /** @nullable */
+  tableNames?: string[] | null;
 }

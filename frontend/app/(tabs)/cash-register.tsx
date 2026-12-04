@@ -446,6 +446,7 @@ export default function CashRegisterScreen() {
   const { t } = useTranslation(['checkout', 'common', 'receipts', 'settings', 'verticalProfiles', 'cart']);
   const { posLayout, posFeatures, profileId, posChrome } = useVerticalFeatures();
   const cartOnRight = posChrome.cartPosition === 'right';
+  const tableCount = posChrome.tableCount;
   const showTables =
     posFeatures.tables === true ||
     profileId === 'gastronomy-tables' ||
@@ -764,7 +765,7 @@ export default function CashRegisterScreen() {
   // Contract: User can always switch table; having items on current table must not block.
   const handleTableSelect = useCallback(
     async (tableNumber: number) => {
-      if (!tableNumber || tableNumber < 1 || tableNumber > 10) {
+      if (!tableNumber || tableNumber < 1 || tableNumber > tableCount) {
         addToast('error', t('checkout:posFlow.toast.invalidTableNumber'), 3000);
         return;
       }
@@ -802,7 +803,7 @@ export default function CashRegisterScreen() {
         setTimeout(clearLoading, 300);
       }
     },
-    [activeTableId, switchTable, addToast]
+    [activeTableId, switchTable, addToast, tableCount]
   );
 
   const handleQuantityUpdate = useCallback(
@@ -1122,10 +1123,10 @@ export default function CashRegisterScreen() {
     };
     if (canOpenReceiptList) handlers.receipts = handleOpenReceiptList;
     if (showTables) {
-      // F7 cycles 1..10 and wraps. Ignored while a table switch is still loading so rapid presses cannot stack.
+      // F7 cycles 1..tableCount and wraps. Ignored while a table switch is still loading so rapid presses cannot stack.
       handlers.nextTable = () => {
         if (tableSelectionLoading != null) return;
-        void handleTableSelect(getNextTableNumber(activeTableId));
+        void handleTableSelect(getNextTableNumber(activeTableId, tableCount));
       };
     }
     if (posFeatures.kitchenDisplay) {
@@ -1147,6 +1148,7 @@ export default function CashRegisterScreen() {
     handleSendToKitchen,
     handleTableSelect,
     posFeatures.kitchenDisplay,
+    tableCount,
     posLayout,
     sendingToKitchen,
     shortcutHelpVisible,

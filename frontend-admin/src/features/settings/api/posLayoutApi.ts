@@ -8,6 +8,8 @@ export type PosUiConfig = {
   cartPosition: CartPosition;
   hiddenCategories: string[];
   quickCashButtons: number[];
+  tableCount: number;
+  tableNames: string[];
 };
 
 type PosUiConfigDto = {
@@ -16,12 +18,19 @@ type PosUiConfigDto = {
   cartPosition?: string;
   hiddenCategories?: string[] | null;
   quickCashButtons?: number[] | null;
+  tableCount?: number | null;
+  tableNames?: string[] | null;
   Storno?: boolean;
   Voucher?: boolean;
   CartPosition?: string;
   HiddenCategories?: string[] | null;
   QuickCashButtons?: number[] | null;
+  TableCount?: number | null;
+  TableNames?: string[] | null;
 };
+
+const MAX_TABLE_COUNT = 50;
+const MAX_TABLE_NAME_LENGTH = 40;
 
 export function parseQuickCashText(value: string): { ok: true; values: number[] } | { ok: false } {
   const tokens = value
@@ -45,6 +54,51 @@ function mapAmounts(value: number[] | null | undefined): number[] {
   return amounts.length > 0 ? amounts : [10, 20, 50];
 }
 
+export function parseTableNamesText(
+  value: string,
+  tableCount: number,
+): { ok: true; values: string[] } | { ok: false } {
+  const text = value.trim();
+  if (!Number.isInteger(tableCount) || tableCount < 1 || tableCount > MAX_TABLE_COUNT) return { ok: false };
+  if (text.length === 0) return { ok: true, values: [] };
+
+  let raw: string[];
+  if (text.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      if (!Array.isArray(parsed) || parsed.some((item) => typeof item !== 'string')) return { ok: false };
+      raw = parsed as string[];
+    } catch {
+      return { ok: false };
+    }
+  } else {
+    raw = text.split(',').map((token) => token.trim());
+    while (raw.length > 0 && raw[raw.length - 1] === '') raw.pop();
+  }
+
+  if (raw.length > tableCount) return { ok: false };
+  if (raw.some((name) => name.length > MAX_TABLE_NAME_LENGTH)) return { ok: false };
+  return { ok: true, values: raw };
+}
+
+export function formatTableNames(names: readonly string[]): string {
+  if (names.some((name) => name.includes(',') || name.includes('"') || name.includes('\n'))) {
+    return JSON.stringify(names);
+  }
+  return names.join(', ');
+}
+
+function mapTableCount(value: number | null | undefined): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_TABLE_COUNT ? value : 10;
+}
+
+function mapTableNames(value: string[] | null | undefined, tableCount: number): string[] {
+  if (!Array.isArray(value)) return [];
+  const names = value.slice(0, tableCount).map((name) => (typeof name === 'string' ? name.trim() : ''));
+  while (names.length > 0 && names[names.length - 1] === '') names.pop();
+  return names.map((name) => (name.length > MAX_TABLE_NAME_LENGTH ? '' : name));
+}
+
 function mapCategories(value: string[] | null | undefined): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((id) => typeof id === 'string' && id.trim().length > 0).map((id) => id.trim());
@@ -58,6 +112,8 @@ function mapFromApi(dto: PosUiConfigDto): PosUiConfig {
     cartPosition: cart === 'right' ? 'right' : 'left',
     hiddenCategories: mapCategories(dto.hiddenCategories ?? dto.HiddenCategories),
     quickCashButtons: mapAmounts(dto.quickCashButtons ?? dto.QuickCashButtons),
+    tableCount: mapTableCount(dto.tableCount ?? dto.TableCount),
+    tableNames: mapTableNames(dto.tableNames ?? dto.TableNames, mapTableCount(dto.tableCount ?? dto.TableCount)),
   };
 }
 

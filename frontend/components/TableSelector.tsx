@@ -14,6 +14,7 @@ import {
   SoftTypography,
 } from '../constants/SoftTheme';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
+import { tableLabel, tableNumbers } from '../utils/posUiChrome';
 
 interface TableSelectorProps {
   selectedTable: number;
@@ -36,9 +37,9 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   layout = 'scroll',
 }) => {
   const { t } = useTranslation(['checkout']);
-  const { posFeatures, profileId, posLayout } = useVerticalFeatures();
+  const { posFeatures, profileId, posLayout, posChrome } = useVerticalFeatures();
   const insets = useSafeAreaInsets();
-  const tableNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const numbers = tableNumbers(posChrome.tableCount);
   const tablesEnabled =
     posFeatures.tables === true ||
     profileId === 'gastronomy-tables' ||
@@ -65,15 +66,17 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
 
   const tableTiles = (
     <>
-      {tableNumbers.map((tableNumber) => {
+      {numbers.map((tableNumber) => {
         const itemCount = getTableItemCount(tableNumber);
         const isSelected = selectedTable === tableNumber;
         const isLoading = tableSelectionLoading === tableNumber;
+        const label = tableLabel(tableNumber, posChrome.tableNames);
 
         return (
           <TableSelectorTile
             key={tableNumber}
             tableNumber={tableNumber}
+            label={label}
             itemCount={itemCount}
             isSelected={isSelected}
             isLoading={isLoading}
