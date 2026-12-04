@@ -13,6 +13,7 @@ import { apiClient } from '../services/api/config';
 import { secureStorage } from '../services/secureStorage';
 import { tenantStorage } from '../services/tenant/tenantStorage';
 import { verticalProfileCacheKey } from '../services/verticalProfiles/posOnboarding';
+import { normalizeHiddenCategories, normalizeQuickCashButtons } from '../utils/posUiChrome';
 
 export type PosLayout = 'standard' | 'tables' | 'appointment' | 'queue' | 'taxi' | 'ticket' | 'rooms';
 export type PosFeatureMap = Record<string, boolean>;
@@ -21,6 +22,8 @@ export type CartPosition = 'left' | 'right';
 
 export interface PosChrome {
   cartPosition: CartPosition;
+  hiddenCategories: string[];
+  quickCashButtons: number[];
 }
 
 export interface EffectiveVerticalProfile {
@@ -43,7 +46,11 @@ interface VerticalProfileContextValue extends EffectiveVerticalProfile {
   refresh: () => Promise<void>;
 }
 
-const DEFAULT_POS_CHROME: PosChrome = { cartPosition: 'left' };
+const DEFAULT_POS_CHROME: PosChrome = {
+  cartPosition: 'left',
+  hiddenCategories: [],
+  quickCashButtons: [10, 20, 50],
+};
 
 const DEFAULT_PROFILE: EffectiveVerticalProfile = {
   profileId: 'default',
@@ -78,7 +85,11 @@ function normalizeFeatures(value: unknown): PosFeatureMap {
 
 function normalizeChrome(value: unknown): PosChrome {
   const raw = asRecord(value);
-  return { cartPosition: raw.cartPosition === 'right' ? 'right' : 'left' };
+  return {
+    cartPosition: raw.cartPosition === 'right' ? 'right' : 'left',
+    hiddenCategories: normalizeHiddenCategories(raw.hiddenCategories),
+    quickCashButtons: normalizeQuickCashButtons(raw.quickCashButtons),
+  };
 }
 
 function normalizeFields(value: unknown): VerticalFieldMap {

@@ -162,8 +162,68 @@ public sealed class VerticalProfileApiTests
         Assert.False(again!.PosFeatures.GetProperty(PosUiFeatureKeys.Storno).GetBoolean());
         Assert.True(again.PosFeatures.GetProperty("kitchenDisplay").GetBoolean());
         Assert.Equal(PosChromeKeys.Right, again.PosChrome.GetProperty(PosChromeKeys.CartPosition).GetString());
+        Assert.Equal(
+            PosChromeKeys.DefaultQuickCashButtons,
+            again.PosChrome.GetProperty(PosChromeKeys.QuickCashButtons).EnumerateArray().Select(item => item.GetDecimal()));
+        Assert.Empty(again.PosChrome.GetProperty(PosChromeKeys.HiddenCategories).EnumerateArray());
         Assert.False(PosUiFeatureGate.IsEnabled(again, PosUiFeatureKeys.Storno));
         Assert.True(PosUiFeatureGate.IsEnabled(again, PosUiFeatureKeys.Voucher));
+    }
+
+    [Fact]
+    public async Task PosUi_OverrideStoresHiddenCategoriesAndQuickCash_WithoutDroppingProfileFeatures()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: false,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            hiddenCategories: [" drinks ", "drinks", "food"],
+            quickCashButtons: [5m, 10.5m, 5m]);
+
+        Assert.Null(error);
+        Assert.NotNull(updated);
+        Assert.Equal(["drinks", "food"], updated!.HiddenCategories);
+        Assert.Equal([5m, 10.5m], updated.QuickCashButtons);
+        Assert.False(updated.Voucher);
+
+        var again = await service.GetForCurrentTenantAsync();
+        Assert.NotNull(again);
+        Assert.True(again!.PosFeatures.GetProperty("kitchenDisplay").GetBoolean());
+        Assert.Equal(
+            ["drinks", "food"],
+            again.PosChrome.GetProperty(PosChromeKeys.HiddenCategories).EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal(
+            [5m, 10.5m],
+            again.PosChrome.GetProperty(PosChromeKeys.QuickCashButtons).EnumerateArray().Select(item => item.GetDecimal()));
+    }
+
+    [Fact]
+    public async Task PosUi_RejectsNonPositiveQuickCash()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            quickCashButtons: [0m]);
+
+        Assert.Null(updated);
+        Assert.Equal(VerticalProfileUpdateErrorCodes.InvalidOverrides, error?.Code);
     }
 
     [Fact]

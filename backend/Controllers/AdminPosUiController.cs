@@ -53,6 +53,8 @@ public sealed class AdminPosUiController : ControllerBase
                 request.CartPosition,
                 userId,
                 User.GetActorRole() ?? string.Empty,
+                request.HiddenCategories,
+                request.QuickCashButtons,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -76,4 +78,8 @@ public sealed class UpdatePosUiConfigRequest
     [Required]
     [MaxLength(8)]
     public string CartPosition { get; set; } = PosChromeKeys.Left;
+
+    public List<string> HiddenCategories { get; set; } = new();
+
+    public List<decimal> QuickCashButtons { get; set; } = new(PosChromeKeys.DefaultQuickCashButtons);
 }

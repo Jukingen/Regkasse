@@ -27,8 +27,15 @@ public static class PosChromeKeys
 {
     public const string ObjectName = "posChrome";
     public const string CartPosition = "cartPosition";
+    public const string HiddenCategories = "hiddenCategories";
+    public const string QuickCashButtons = "quickCashButtons";
     public const string Left = "left";
     public const string Right = "right";
+    public const int MaxHiddenCategories = 200;
+    public const int MaxCategoryIdLength = 80;
+    public const int MaxQuickCashButtons = 12;
+
+    public static readonly decimal[] DefaultQuickCashButtons = [10m, 20m, 50m];
 }
 
 public static class VerticalProfileFeatureKeys
@@ -127,6 +134,50 @@ public static partial class VerticalProfileJson
         {
             chrome[PosChromeKeys.CartPosition] = PosChromeKeys.Left;
         }
+
+        chrome[PosChromeKeys.HiddenCategories] = ToJsonArray(ReadHiddenCategories(chrome[PosChromeKeys.HiddenCategories]));
+        chrome[PosChromeKeys.QuickCashButtons] = ToJsonArray(ReadQuickCashButtons(chrome[PosChromeKeys.QuickCashButtons]));
+    }
+
+    public static IReadOnlyList<string> NormalizeHiddenCategories(IReadOnlyList<string>? values)
+    {
+        if (values is null)
+            return Array.Empty<string>();
+        if (values.Count > PosChromeKeys.MaxHiddenCategories)
+            throw new ArgumentException($"posChrome.hiddenCategories accepts at most {PosChromeKeys.MaxHiddenCategories} ids.");
+
+        var result = new List<string>(values.Count);
+        foreach (var value in values)
+        {
+            var id = value?.Trim() ?? string.Empty;
+            if (id.Length == 0)
+                continue;
+            if (id.Length > PosChromeKeys.MaxCategoryIdLength)
+                throw new ArgumentException($"posChrome.hiddenCategories entries must be at most {PosChromeKeys.MaxCategoryIdLength} characters.");
+            if (!result.Contains(id, StringComparer.Ordinal))
+                result.Add(id);
+        }
+
+        return result;
+    }
+
+    public static IReadOnlyList<decimal> NormalizeQuickCashButtons(IReadOnlyList<decimal>? values)
+    {
+        if (values is null || values.Count == 0)
+            return PosChromeKeys.DefaultQuickCashButtons;
+        if (values.Count > PosChromeKeys.MaxQuickCashButtons)
+            throw new ArgumentException($"posChrome.quickCashButtons accepts at most {PosChromeKeys.MaxQuickCashButtons} amounts.");
+
+        var result = new List<decimal>(values.Count);
+        foreach (var value in values)
+        {
+            if (!IsQuickCashAmount(value))
+                throw new ArgumentException("posChrome.quickCashButtons entries must be positive amounts with at most two decimal places.");
+            if (!result.Contains(value))
+                result.Add(value);
+        }
+
+        return result.Count == 0 ? PosChromeKeys.DefaultQuickCashButtons : result;
     }
 
     public static void ValidatePosChrome(JsonNode? value)
@@ -136,8 +187,13 @@ public static partial class VerticalProfileJson
 
         foreach (var property in chrome)
         {
-            if (!string.Equals(property.Key, PosChromeKeys.CartPosition, StringComparison.Ordinal))
+            if (property.Key is not (
+                PosChromeKeys.CartPosition
+                or PosChromeKeys.HiddenCategories
+                or PosChromeKeys.QuickCashButtons))
+            {
                 throw new ArgumentException($"Unknown posChrome property '{property.Key}'.");
+            }
         }
 
         if (chrome[PosChromeKeys.CartPosition] is not JsonValue jsonValue
@@ -146,6 +202,109 @@ public static partial class VerticalProfileJson
         {
             throw new ArgumentException("posChrome.cartPosition must be left or right.");
         }
+
+        if (chrome.ContainsKey(PosChromeKeys.HiddenCategories))
+            NormalizeHiddenCategories(ReadHiddenCategoriesStrict(chrome[PosChromeKeys.HiddenCategories]));
+        if (chrome.ContainsKey(PosChromeKeys.QuickCashButtons))
+            NormalizeQuickCashButtons(ReadQuickCashButtonsStrict(chrome[PosChromeKeys.QuickCashButtons]));
+    }
+
+    private static IReadOnlyList<string> ReadHiddenCategories(JsonNode? node)
+    {
+        if (node is not JsonArray array)
+            return Array.Empty<string>();
+
+        var result = new List<string>();
+        foreach (var item in array)
+        {
+            if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
+                continue;
+            var id = text.Trim();
+            if (id.Length is 0 or > PosChromeKeys.MaxCategoryIdLength)
+                continue;
+            if (!result.Contains(id, StringComparer.Ordinal))
+                result.Add(id);
+            if (result.Count == PosChromeKeys.MaxHiddenCategories)
+                break;
+        }
+
+        return result;
+    }
+
+    private static IReadOnlyList<string> ReadHiddenCategoriesStrict(JsonNode? node)
+    {
+        if (node is not JsonArray array)
+            throw new ArgumentException("posChrome.hiddenCategories must be an array of strings.");
+
+        var raw = new List<string>(array.Count);
+        foreach (var item in array)
+        {
+            if (item is not JsonValue jsonValue || !jsonValue.TryGetValue<string>(out var text))
+                throw new ArgumentException("posChrome.hiddenCategories must be an array of strings.");
+            raw.Add(text);
+        }
+
+        return raw;
+    }
+
+    private static IReadOnlyList<decimal> ReadQuickCashButtons(JsonNode? node)
+    {
+        if (node is not JsonArray array || array.Count == 0)
+            return PosChromeKeys.DefaultQuickCashButtons;
+
+        var result = new List<decimal>();
+        foreach (var item in array)
+        {
+            if (!TryReadAmount(item, out var amount) || !IsQuickCashAmount(amount))
+                continue;
+            if (!result.Contains(amount))
+                result.Add(amount);
+            if (result.Count == PosChromeKeys.MaxQuickCashButtons)
+                break;
+        }
+
+        return result.Count == 0 ? PosChromeKeys.DefaultQuickCashButtons : result;
+    }
+
+    private static IReadOnlyList<decimal> ReadQuickCashButtonsStrict(JsonNode? node)
+    {
+        if (node is not JsonArray array)
+            throw new ArgumentException("posChrome.quickCashButtons must be an array of numbers.");
+
+        var raw = new List<decimal>(array.Count);
+        foreach (var item in array)
+        {
+            if (!TryReadAmount(item, out var amount))
+                throw new ArgumentException("posChrome.quickCashButtons must be an array of numbers.");
+            raw.Add(amount);
+        }
+
+        return raw;
+    }
+
+    private static bool TryReadAmount(JsonNode? node, out decimal amount)
+    {
+        amount = 0m;
+        return node is JsonValue jsonValue && jsonValue.TryGetValue<decimal>(out amount);
+    }
+
+    private static bool IsQuickCashAmount(decimal value) =>
+        value > 0m && value <= 100_000m && decimal.Round(value, 2) == value;
+
+    private static JsonArray ToJsonArray(IReadOnlyList<string> values)
+    {
+        var array = new JsonArray();
+        foreach (var value in values)
+            array.Add(JsonValue.Create(value));
+        return array;
+    }
+
+    private static JsonArray ToJsonArray(IReadOnlyList<decimal> values)
+    {
+        var array = new JsonArray();
+        foreach (var value in values)
+            array.Add(JsonValue.Create(value));
+        return array;
     }
 
     private static bool HasBoolean(JsonObject features, string key) =>

@@ -1,11 +1,13 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Radio, Switch, Tag, Typography } from 'antd';
-import { useEffect } from 'react';
+import { Alert, Button, Card, Form, Input, Radio, Select, Switch, Tag, Typography } from 'antd';
+import { useEffect, useMemo } from 'react';
 
+import { useAdminCategoriesList } from '@/api/admin/categories';
 import {
   fetchPosUiConfig,
+  parseQuickCashText,
   updatePosUiConfig,
   type PosUiConfig,
 } from '@/features/settings/api/posLayoutApi';
@@ -32,7 +34,16 @@ export function PosLayoutSettings() {
   const { hasPermission } = usePermissions();
   const canManage = hasPermission(PERMISSIONS.POS_UI_MANAGE);
   const queryClient = useQueryClient();
-  const [form] = Form.useForm<PosUiConfig>();
+  const [form] = Form.useForm<PosUiConfig & { quickCashText: string }>();
+  const categories = useAdminCategoriesList();
+  const categoryOptions = useMemo(
+    () =>
+      (categories.data ?? [])
+        .filter((category) => category.isActive !== false)
+        .map((category) => ({ value: category.id, label: category.name }))
+        .sort((left, right) => left.label.localeCompare(right.label)),
+    [categories.data]
+  );
   const storno = Form.useWatch('storno', form);
   const voucher = Form.useWatch('voucher', form);
   const cartPosition = Form.useWatch('cartPosition', form);
@@ -46,13 +57,21 @@ export function PosLayoutSettings() {
   });
 
   useEffect(() => {
-    if (query.data) form.setFieldsValue(query.data);
+    if (query.data) {
+      form.setFieldsValue({
+        ...query.data,
+        quickCashText: query.data.quickCashButtons.join(', '),
+      });
+    }
   }, [query.data, form]);
 
   const save = useMutation({
     mutationFn: updatePosUiConfig,
     onSuccess: async (saved) => {
-      form.setFieldsValue(saved);
+      form.setFieldsValue({
+        ...saved,
+        quickCashText: saved.quickCashButtons.join(', '),
+      });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'pos-ui'] });
       notify.successKey('settings.posLayout.saveSuccess');
     },
@@ -85,9 +104,28 @@ export function PosLayoutSettings() {
         layout="vertical"
         disabled={formLocked}
         aria-busy={save.isPending}
-        initialValues={{ storno: true, voucher: true, cartPosition: 'left' }}
+        initialValues={{
+          storno: true,
+          voucher: true,
+          cartPosition: 'left',
+          hiddenCategories: [],
+          quickCashText: '10, 20, 50',
+        }}
         onFinish={(values) => {
-          save.mutate(values);
+          const parsed = parseQuickCashText(values.quickCashText ?? '');
+          if (!parsed.ok) {
+            form.setFields([
+              { name: 'quickCashText', errors: [t('settings.posLayout.quickCashInvalid')] },
+            ]);
+            return;
+          }
+          save.mutate({
+            storno: values.storno,
+            voucher: values.voucher,
+            cartPosition: values.cartPosition,
+            hiddenCategories: values.hiddenCategories ?? [],
+            quickCashButtons: parsed.values,
+          });
         }}
       >
         <Form.Item
@@ -127,6 +165,42 @@ export function PosLayoutSettings() {
               {t('settings.posLayout.cartRight')}
             </Radio.Button>
           </Radio.Group>
+        </Form.Item>
+        <Form.Item
+          name="hiddenCategories"
+          label={t('settings.posLayout.hiddenCategories')}
+          extra={<span id="pos-layout-hidden-categories-help">{t('settings.posLayout.hiddenCategoriesHelp')}</span>}
+        >
+          <Select
+            mode="multiple"
+            allowClear
+            optionFilterProp="label"
+            optionLabelProp="label"
+            options={categoryOptions}
+            aria-label={t('settings.posLayout.hiddenCategories')}
+            aria-describedby="pos-layout-hidden-categories-help"
+            data-testid="pos-layout-hidden-categories"
+          />
+        </Form.Item>
+        <Form.Item
+          name="quickCashText"
+          label={t('settings.posLayout.quickCashButtons')}
+          extra={<span id="pos-layout-quick-cash-help">{t('settings.posLayout.quickCashHelp')}</span>}
+          rules={[
+            {
+              validator: async (_, value: string) => {
+                if (!parseQuickCashText(value ?? '').ok) {
+                  throw new Error(t('settings.posLayout.quickCashInvalid'));
+                }
+              },
+            },
+          ]}
+        >
+          <Input
+            aria-label={t('settings.posLayout.quickCashButtons')}
+            aria-describedby="pos-layout-quick-cash-help"
+            data-testid="pos-layout-quick-cash"
+          />
         </Form.Item>
         <PosLayoutPreview
           title={t('settings.posLayout.previewTitle')}

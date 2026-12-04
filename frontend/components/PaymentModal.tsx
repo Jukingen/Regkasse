@@ -142,6 +142,7 @@ import {
   isLicenseExpiredForCriticalActions,
   isTrialLikeLicenseStatus,
 } from '../utils/licenseCriticalActionGuard';
+import { quickCashPresets } from '../utils/posUiChrome';
 
 /**
  * Map backend blocked reason to short UI text. Fail-safe: unknown codes return neutral fallback;
@@ -288,7 +289,7 @@ export default function PaymentModal({
   ]);
   const { t: tLicense } = useTranslation('license');
   const { user } = useAuth();
-  const { posFeatures } = useVerticalFeatures();
+  const { posFeatures, posChrome } = useVerticalFeatures();
   const tenantStornoEnabled = posFeatures.storno !== false;
   const tenantVoucherEnabled = canShowPosVoucherEntry(posFeatures.voucher);
   const { canMakePayment, canReprintReceipt } = usePosPermissions();
@@ -632,22 +633,7 @@ export default function PaymentModal({
 
   const insets = useSafeAreaInsets();
 
-  // Smart Cash Presets Logic
-  const getCashPresets = (total: number): number[] => {
-    const presets: number[] = [];
-    // Base denominations (Euro)
-    const bills = [5, 10, 20, 50, 100, 200, 500];
-
-    for (const bill of bills) {
-      if (bill >= total) {
-        presets.push(bill);
-      }
-    }
-    // Limit to 4 options
-    return presets.slice(0, 4);
-  };
-
-  const cashPresets = getCashPresets(settlementAmountDue);
+  const cashPresets = quickCashPresets(posChrome.quickCashButtons);
 
   const mixedCoverage = useMemo(
     () =>

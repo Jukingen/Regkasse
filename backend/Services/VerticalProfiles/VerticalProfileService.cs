@@ -39,7 +39,8 @@ public interface IVerticalProfileService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Patches cashier flags and cart side on the ambient tenant override. Other override keys stay.
+    /// Patches cashier flags, cart side, hidden categories, and quick-cash amounts on the ambient tenant override.
+    /// Other override keys stay.
     /// </summary>
     Task<(PosUiConfigDto? Config, VerticalProfileUpdateError? Error)> UpdatePosUiForCurrentTenantAsync(
         bool storno,
@@ -47,27 +48,73 @@ public interface IVerticalProfileService
         string cartPosition,
         string actorUserId,
         string actorRole,
+        IReadOnlyList<string>? hiddenCategories = null,
+        IReadOnlyList<decimal>? quickCashButtons = null,
         CancellationToken cancellationToken = default);
 }
 
-public sealed record PosUiConfigDto(bool Storno, bool Voucher, string CartPosition);
+public sealed record PosUiConfigDto(
+    bool Storno,
+    bool Voucher,
+    string CartPosition,
+    IReadOnlyList<string> HiddenCategories,
+    IReadOnlyList<decimal> QuickCashButtons);
 
 public static class PosUiConfigMapper
 {
     public static PosUiConfigDto FromEffective(EffectiveVerticalProfileDto profile)
     {
         var cart = PosChromeKeys.Left;
-        if (profile.PosChrome.ValueKind == JsonValueKind.Object
-            && profile.PosChrome.TryGetProperty(PosChromeKeys.CartPosition, out var position)
-            && string.Equals(position.GetString(), PosChromeKeys.Right, StringComparison.Ordinal))
+        IReadOnlyList<string> hidden = Array.Empty<string>();
+        IReadOnlyList<decimal> quickCash = PosChromeKeys.DefaultQuickCashButtons;
+        if (profile.PosChrome.ValueKind == JsonValueKind.Object)
         {
-            cart = PosChromeKeys.Right;
+            if (profile.PosChrome.TryGetProperty(PosChromeKeys.CartPosition, out var position)
+                && string.Equals(position.GetString(), PosChromeKeys.Right, StringComparison.Ordinal))
+            {
+                cart = PosChromeKeys.Right;
+            }
+
+            hidden = ReadStringArray(profile.PosChrome, PosChromeKeys.HiddenCategories);
+            var amounts = ReadDecimalArray(profile.PosChrome, PosChromeKeys.QuickCashButtons);
+            if (amounts.Count > 0)
+                quickCash = amounts;
         }
 
         return new PosUiConfigDto(
             PosUiFeatureGate.IsEnabled(profile, PosUiFeatureKeys.Storno),
             PosUiFeatureGate.IsEnabled(profile, PosUiFeatureKeys.Voucher),
-            cart);
+            cart,
+            hidden,
+            quickCash);
+    }
+
+    private static IReadOnlyList<string> ReadStringArray(JsonElement chrome, string name)
+    {
+        if (!chrome.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array)
+            return Array.Empty<string>();
+        return value.EnumerateArray()
+            .Where(item => item.ValueKind == JsonValueKind.String)
+            .Select(item => item.GetString())
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Select(item => item!.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static IReadOnlyList<decimal> ReadDecimalArray(JsonElement chrome, string name)
+    {
+        if (!chrome.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array)
+            return Array.Empty<decimal>();
+        var amounts = new List<decimal>();
+        foreach (var item in value.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Number || !item.TryGetDecimal(out var amount))
+                continue;
+            amounts.Add(amount);
+        }
+
+        return amounts;
     }
 }
 
@@ -561,6 +608,8 @@ public sealed class VerticalProfileService : IVerticalProfileService
         string cartPosition,
         string actorUserId,
         string actorRole,
+        IReadOnlyList<string>? hiddenCategories = null,
+        IReadOnlyList<decimal>? quickCashButtons = null,
         CancellationToken cancellationToken = default)
     {
         if (_tenantAccessor.TenantId is not Guid tenantId || tenantId == Guid.Empty)
@@ -609,6 +658,28 @@ public sealed class VerticalProfileService : IVerticalProfileService
         }
 
         chrome[PosChromeKeys.CartPosition] = position;
+        IReadOnlyList<string> hidden;
+        IReadOnlyList<decimal> quickCash;
+        try
+        {
+            hidden = VerticalProfileJson.NormalizeHiddenCategories(hiddenCategories);
+            quickCash = VerticalProfileJson.NormalizeQuickCashButtons(quickCashButtons);
+        }
+        catch (ArgumentException ex)
+        {
+            return (null, new VerticalProfileUpdateError(
+                VerticalProfileUpdateErrorCodes.InvalidOverrides,
+                ex.Message));
+        }
+
+        var hiddenNode = new JsonArray();
+        foreach (var id in hidden)
+            hiddenNode.Add(JsonValue.Create(id));
+        var quickCashNode = new JsonArray();
+        foreach (var amount in quickCash)
+            quickCashNode.Add(JsonValue.Create(amount));
+        chrome[PosChromeKeys.HiddenCategories] = hiddenNode;
+        chrome[PosChromeKeys.QuickCashButtons] = quickCashNode;
 
         string normalizedOverrides;
         try
