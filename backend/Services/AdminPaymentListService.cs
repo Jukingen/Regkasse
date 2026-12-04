@@ -262,7 +262,9 @@ public sealed class AdminPaymentListService : IAdminPaymentListService
                 FinanzOnlineRetryCount = p.FinanzOnlineRetryCount,
                 InvoicePersisted = invoice != null,
                 VoucherRedeemedAmount = voucherAmount,
+#pragma warning disable CS0618 // Redundant flag stays on the wire until planned removal
                 HasVoucherRedemption = hasVoucher,
+#pragma warning restore CS0618
                 IsStorno = p.IsStorno,
                 IsRefund = p.IsRefund,
                 StornoReason = p.StornoReason,

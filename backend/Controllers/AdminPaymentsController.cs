@@ -201,7 +201,9 @@ public class AdminPaymentsController : ControllerBase
                 InvoicePersisted = invoice != null,
                 VoucherRedeemedAmount = voucherRedeemedAmount,
                 SettlementAmount = decimal.Round(p.TotalAmount - voucherRedeemedAmount, 2, MidpointRounding.AwayFromZero),
+#pragma warning disable CS0618 // Redundant flag stays on the wire until planned removal
                 HasVoucherRedemption = voucherRedeemedAmount > 0m,
+#pragma warning restore CS0618
                 StornoRefundAudit = stornoRefundAudit,
                 HasStornoReversal = stornoReversalPaymentId.HasValue,
                 StornoReversalPaymentId = stornoReversalPaymentId,
@@ -530,7 +532,9 @@ public class AdminPaymentsController : ControllerBase
         {
             Success = result.Success && !pendingApproval,
             RequiresApproval = result.RequiresApproval || pendingApproval,
+#pragma warning disable CS0618 // Approval id stays on the wire until planned removal
             ApprovalId = result.ApprovalRequestId,
+#pragma warning restore CS0618
             Message = message,
             WaitTimeSeconds = pendingApproval ? waitSeconds : null,
             CancelledAt = result.Success && !pendingApproval
@@ -564,7 +568,9 @@ public class AdminPaymentsController : ControllerBase
         {
             Success = result.Success && !pendingApproval,
             RequiresApproval = result.RequiresApproval || pendingApproval,
+#pragma warning disable CS0618 // Approval id stays on the wire until planned removal
             ApprovalId = result.ApprovalRequestId,
+#pragma warning restore CS0618
             Message = message,
             WaitTimeSeconds = pendingApproval ? waitSeconds : null,
             RefundedAt = result.Success && !pendingApproval

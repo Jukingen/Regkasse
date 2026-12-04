@@ -350,7 +350,9 @@ namespace KasseAPI_Final.Controllers
                 }
 
                 // Phase 3 prep: No new legacy modifier writes. Base product is treated as product-only; add-ons as separate add-item calls. SelectedModifiers accepted in request but ignored for write (read compat kept).
+#pragma warning disable CS0618 // Legacy request field; ignored for writes
                 var rawMods = request.SelectedModifiers ?? new List<SelectedModifierInputDto>();
+#pragma warning restore CS0618
                 var normalizedMods = rawMods
                     .Where(s => s.Id != Guid.Empty)
                     .GroupBy(s => s.Id)
@@ -536,6 +538,7 @@ namespace KasseAPI_Final.Controllers
                 cartItem.Notes = request.Notes ?? cartItem.Notes;
 
                 // Phase 3 prep: No new legacy modifier writes. SelectedModifiers in request are ignored for write; existing CartItem.Modifiers left unchanged (historical read compat).
+#pragma warning disable CS0618 // Legacy request field; ignored for writes
                 if (request.SelectedModifiers != null)
                 {
                     var legacyUpdateMods = request.SelectedModifiers.Where(s => s.Id != Guid.Empty).ToList();
@@ -543,6 +546,7 @@ namespace KasseAPI_Final.Controllers
                     if (legacyUpdateMods.Count > 0)
                         _logger.LogInformation("Phase2.LegacyModifier.UpdateItemRequestSelectedModifiers CartItemId={CartItemId} ModifierCount={ModifierCount} (ignored for write - Phase 3)", cartItem.Id, legacyUpdateMods.Count);
                 }
+#pragma warning restore CS0618
 
                 await _context.SaveChangesAsync();
 
@@ -1333,8 +1337,10 @@ namespace KasseAPI_Final.Controllers
                             TaxRate = item.TaxRate,
                             TaxType = item.TaxType,
                             Notes = item.Notes,
+#pragma warning disable CS0618 // Legacy embedded modifiers stay on the table-order payload
                             SelectedModifiers = (item.Modifiers ?? Enumerable.Empty<TableOrderItemModifier>())
                                 .Select(m => new SelectedModifierDto { Id = m.ModifierId, Name = m.Name, Price = m.Price, Quantity = m.Quantity, GroupId = m.ModifierGroupId }).ToList()
+#pragma warning restore CS0618
                         }).ToList()
                     };
                 }).ToList();
@@ -1407,8 +1413,10 @@ namespace KasseAPI_Final.Controllers
                                     TaxRate = product != null ? TaxTypes.GetTaxRate(product.TaxType) : 20m,
                                     TaxType = product?.TaxType ?? 1,
                                     Notes = item.Notes,
+#pragma warning disable CS0618 // Legacy embedded modifiers stay on the table-order payload
                                     SelectedModifiers = (item.Modifiers ?? Enumerable.Empty<CartItemModifier>())
                                         .Select(m => new SelectedModifierDto { Id = m.ModifierId, Name = m.Name, Price = m.Price, Quantity = m.Quantity, GroupId = m.ModifierGroupId }).ToList()
+#pragma warning restore CS0618
                                 };
                             }).ToList()
                         };
@@ -1621,12 +1629,16 @@ namespace KasseAPI_Final.Controllers
                     TaxType = productLine.TaxType,
                     TaxRate = productLine.TaxRate,
                     AppliedPricingRuleId = ci.AppliedPricingRuleId,
+#pragma warning disable CS0618 // Legacy embedded modifiers stay on the cart payload
                     SelectedModifiers = selectedModifiers
+#pragma warning restore CS0618
                 };
             }).ToList();
 
             // Phase 2 observability: when this log stops appearing, no carts with embedded CartItemModifiers are loaded anymore.
+#pragma warning disable CS0618 // Legacy embedded modifiers stay on the cart payload
             var itemsWithEmbeddedModifiers = items.Count(i => (i.SelectedModifiers?.Count ?? 0) > 0);
+#pragma warning restore CS0618
             if (itemsWithEmbeddedModifiers > 0)
                 _logger.LogInformation("Phase2.LegacyModifier.CartLoadedWithEmbeddedModifiers CartId={CartId} ItemsWithModifiersCount={ItemsWithModifiersCount}", cart.CartId, itemsWithEmbeddedModifiers);
 
