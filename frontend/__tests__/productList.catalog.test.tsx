@@ -39,11 +39,16 @@ const mockPosChrome = {
   cartPosition: 'left' as const,
   hiddenCategories: [] as string[],
   quickCashButtons: [10, 20, 50],
+  categoryOrder: [] as string[],
+  tableCount: 10,
+  tableNames: [] as string[],
   favoriteProductIds: [] as string[],
 };
 
 jest.mock('../contexts/VerticalProfileContext', () => ({
-  useVerticalProfileContext: () => ({ posChrome: mockPosChrome }),
+  useVerticalProfileContext: () => ({
+    posChrome: mockPosChrome,
+  }),
 }));
 
 describe('catalogGridItemWidth', () => {

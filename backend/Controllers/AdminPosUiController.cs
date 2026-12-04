@@ -55,6 +55,9 @@ public sealed class AdminPosUiController : ControllerBase
                 User.GetActorRole() ?? string.Empty,
                 request.HiddenCategories,
                 request.QuickCashButtons,
+                request.CategoryOrder,
+                request.TableCount,
+                request.TableNames,
                 request.FavoriteProductIds,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -83,6 +86,13 @@ public sealed class UpdatePosUiConfigRequest
     public List<string> HiddenCategories { get; set; } = new();
 
     public List<decimal> QuickCashButtons { get; set; } = new(PosChromeKeys.DefaultQuickCashButtons);
+
+    public List<string> CategoryOrder { get; set; } = new();
+
+    [Range(PosChromeKeys.MinTableCount, PosChromeKeys.MaxTableCount)]
+    public int TableCount { get; set; } = PosChromeKeys.DefaultTableCount;
+
+    public List<string> TableNames { get; set; } = new();
 
     public List<string> FavoriteProductIds { get; set; } = new();
 }

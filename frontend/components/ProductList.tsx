@@ -35,7 +35,7 @@ import {
   isCategoryColor,
   resolveCategoryIcon,
 } from '../utils/categoryDisplay';
-import { pickFavoriteProducts } from '../utils/posUiChrome';
+import { orderCategories, orderProductsByCategory, pickFavoriteProducts } from '../utils/posUiChrome';
 
 /** Breakpoint: tablet = 768+ for grid columns. */
 const TABLET_MIN_WIDTH = 768;
@@ -129,6 +129,7 @@ export const ProductList: React.FC<ProductListProps> = ({
     refreshData,
     searchProducts,
     getProductsByCategory,
+    categories,
   } = useProductsUnified();
   const { posChrome } = useVerticalProfileContext();
   const favoriteProducts = useMemo(
@@ -180,6 +181,11 @@ export const ProductList: React.FC<ProductListProps> = ({
         productsData = getProductsByCategory(null);
       }
 
+      if (!categoryFilterId && posChrome.categoryOrder.length > 0) {
+        const orderedCategories = orderCategories(categories, posChrome.categoryOrder);
+        productsData = orderProductsByCategory(productsData, orderedCategories);
+      }
+
       setProducts(productsData);
     } catch (err) {
       console.error('Error loading products:', err);
@@ -190,6 +196,8 @@ export const ProductList: React.FC<ProductListProps> = ({
     stockStatusFilter,
     searchQuery,
     cachedProducts,
+    categories,
+    posChrome.categoryOrder,
     searchProducts,
     getProductsByCategory,
   ]);

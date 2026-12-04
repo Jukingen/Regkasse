@@ -170,6 +170,7 @@ class ProductCache {
           icon: c.icon,
           color: c.color,
           sortOrder: c.sortOrder,
+          key: c.key,
           vatRate: c.vatRate,
         }));
 
@@ -204,6 +205,7 @@ class ProductCache {
                 icon: c.icon,
                 color: c.color,
                 sortOrder: c.sortOrder,
+                key: c.key,
               }
         );
 

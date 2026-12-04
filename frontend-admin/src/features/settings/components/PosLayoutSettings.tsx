@@ -1,14 +1,16 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, Radio, Select, Switch, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Form, Input, InputNumber, Radio, Select, Switch, Tag, Typography } from 'antd';
 import { useEffect, useMemo } from 'react';
 
 import { useAdminCategoriesList } from '@/api/admin/categories';
 import { useAdminProductsList } from '@/api/admin/products';
 import {
   fetchPosUiConfig,
+  formatTableNames,
   parseQuickCashText,
+  parseTableNamesText,
   updatePosUiConfig,
   type PosUiConfig,
 } from '@/features/settings/api/posLayoutApi';
@@ -35,7 +37,7 @@ export function PosLayoutSettings() {
   const { hasPermission } = usePermissions();
   const canManage = hasPermission(PERMISSIONS.POS_UI_MANAGE);
   const queryClient = useQueryClient();
-  const [form] = Form.useForm<PosUiConfig & { quickCashText: string }>();
+  const [form] = Form.useForm<PosUiConfig & { quickCashText: string; tableNamesText: string }>();
   const categories = useAdminCategoriesList();
   const products = useAdminProductsList({ pageNumber: 1, pageSize: 200, isActive: 'true' });
   const categoryOptions = useMemo(
@@ -54,6 +56,16 @@ export function PosLayoutSettings() {
         .sort((left, right) => left.label.localeCompare(right.label)),
     [products.data]
   );
+  const orderableCategories = useMemo(
+    () =>
+      (categories.data ?? [])
+        .filter((category) => category.isActive !== false)
+        .map((category) => ({
+          token: category.key?.trim() || category.id,
+          name: category.name,
+        })),
+    [categories.data]
+  );
   const storno = Form.useWatch('storno', form);
   const voucher = Form.useWatch('voucher', form);
   const cartPosition = Form.useWatch('cartPosition', form);
@@ -71,6 +83,7 @@ export function PosLayoutSettings() {
       form.setFieldsValue({
         ...query.data,
         quickCashText: query.data.quickCashButtons.join(', '),
+        tableNamesText: formatTableNames(query.data.tableNames),
       });
     }
   }, [query.data, form]);
@@ -81,6 +94,7 @@ export function PosLayoutSettings() {
       form.setFieldsValue({
         ...saved,
         quickCashText: saved.quickCashButtons.join(', '),
+        tableNamesText: formatTableNames(saved.tableNames),
       });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'pos-ui'] });
       notify.successKey('settings.posLayout.saveSuccess');
@@ -120,6 +134,9 @@ export function PosLayoutSettings() {
           cartPosition: 'left',
           hiddenCategories: [],
           quickCashText: '10, 20, 50',
+          categoryOrder: [],
+          tableCount: 10,
+          tableNamesText: '',
           favoriteProductIds: [],
         }}
         onFinish={(values) => {
@@ -128,6 +145,16 @@ export function PosLayoutSettings() {
             form.setFields([
               { name: 'quickCashText', errors: [t('settings.posLayout.quickCashInvalid')] },
             ]);
+            return;
+          }
+          const tableCount = values.tableCount;
+          if (!Number.isInteger(tableCount) || tableCount < 1 || tableCount > 50) {
+            form.setFields([{ name: 'tableCount', errors: [t('settings.posLayout.tableCountInvalid')] }]);
+            return;
+          }
+          const names = parseTableNamesText(values.tableNamesText ?? '', tableCount);
+          if (!names.ok) {
+            form.setFields([{ name: 'tableNamesText', errors: [t('settings.posLayout.tableNamesInvalid')] }]);
             return;
           }
           const favoriteProductIds = values.favoriteProductIds ?? [];
@@ -143,6 +170,9 @@ export function PosLayoutSettings() {
             cartPosition: values.cartPosition,
             hiddenCategories: values.hiddenCategories ?? [],
             quickCashButtons: parsed.values,
+            categoryOrder: values.categoryOrder ?? [],
+            tableCount,
+            tableNames: names.values,
             favoriteProductIds,
           });
         }}
@@ -222,6 +252,47 @@ export function PosLayoutSettings() {
           />
         </Form.Item>
         <Form.Item
+          name="categoryOrder"
+          label={t('settings.posLayout.categoryOrder')}
+          extra={<span id="pos-layout-category-order-help">{t('settings.posLayout.categoryOrderHelp')}</span>}
+        >
+          <CategoryOrderList
+            categories={orderableCategories}
+            disabled={formLocked}
+            label={t('settings.posLayout.categoryOrder')}
+            emptyLabel={t('settings.posLayout.categoryOrderEmpty')}
+            upLabel={(name) => t('settings.posLayout.categoryOrderUp', { name })}
+            downLabel={(name) => t('settings.posLayout.categoryOrderDown', { name })}
+          />
+        </Form.Item>
+        <Form.Item
+          name="tableCount"
+          label={t('settings.posLayout.tableCount')}
+          extra={<span id="pos-layout-table-count-help">{t('settings.posLayout.tableCountHelp')}</span>}
+        >
+          <InputNumber
+            min={1}
+            max={50}
+            precision={0}
+            style={{ width: '100%' }}
+            aria-label={t('settings.posLayout.tableCount')}
+            aria-describedby="pos-layout-table-count-help"
+            data-testid="pos-layout-table-count"
+          />
+        </Form.Item>
+        <Form.Item
+          name="tableNamesText"
+          label={t('settings.posLayout.tableNames')}
+          extra={<span id="pos-layout-table-names-help">{t('settings.posLayout.tableNamesHelp')}</span>}
+        >
+          <Input.TextArea
+            rows={3}
+            aria-label={t('settings.posLayout.tableNames')}
+            aria-describedby="pos-layout-table-names-help"
+            data-testid="pos-layout-table-names"
+          />
+        </Form.Item>
+        <Form.Item
           name="favoriteProductIds"
           label={t('settings.posLayout.favoriteProducts')}
           extra={<span id="pos-layout-favorites-help">{t('settings.posLayout.favoriteProductsHelp')}</span>}
@@ -290,6 +361,83 @@ function SwitchField({
       disabled={disabled}
       onChange={onChange}
     />
+  );
+}
+
+function CategoryOrderList({
+  categories,
+  value,
+  onChange,
+  disabled,
+  label,
+  emptyLabel,
+  upLabel,
+  downLabel,
+}: {
+  categories: { token: string; name: string }[];
+  value?: string[];
+  onChange?: (next: string[]) => void;
+  disabled?: boolean;
+  label: string;
+  emptyLabel: string;
+  upLabel: (name: string) => string;
+  downLabel: (name: string) => string;
+}) {
+  const saved = value ?? [];
+  const ordered = categories
+    .map((category, index) => {
+      const byToken = saved.indexOf(category.token);
+      const byName =
+        byToken >= 0
+          ? byToken
+          : saved.findIndex((item) => item.localeCompare(category.name, undefined, { sensitivity: 'accent' }) === 0);
+      return { category, index, rank: byName >= 0 ? byName : Number.POSITIVE_INFINITY };
+    })
+    .sort((left, right) => left.rank - right.rank || left.index - right.index)
+    .map((entry) => entry.category);
+
+  const move = (index: number, direction: -1 | 1) => {
+    const next = [...ordered];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    const [item] = next.splice(index, 1);
+    if (!item) return;
+    next.splice(target, 0, item);
+    onChange?.(next.map((category) => category.token));
+  };
+
+  if (ordered.length === 0) {
+    return <Typography.Text type="secondary">{emptyLabel}</Typography.Text>;
+  }
+
+  return (
+    <ul
+      aria-label={label}
+      data-testid="pos-layout-category-order"
+      style={{ listStyle: 'none', margin: 0, padding: 0 }}
+    >
+      {ordered.map((category, index) => (
+        <li key={category.token} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <span style={{ flex: 1 }}>{category.name}</span>
+          <Button
+            htmlType="button"
+            aria-label={upLabel(category.name)}
+            disabled={disabled || index === 0}
+            onClick={() => move(index, -1)}
+          >
+            ↑
+          </Button>
+          <Button
+            htmlType="button"
+            aria-label={downLabel(category.name)}
+            disabled={disabled || index === ordered.length - 1}
+            onClick={() => move(index, 1)}
+          >
+            ↓
+          </Button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

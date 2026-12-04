@@ -39,7 +39,7 @@ public interface IVerticalProfileService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Patches cashier flags, cart side, hidden categories, quick-cash amounts, and pinned products on the ambient tenant override.
+    /// Patches cashier flags, cart side, hidden categories, quick-cash amounts, category order, table labels, and pinned products on the ambient tenant override.
     /// Other override keys stay.
     /// </summary>
     Task<(PosUiConfigDto? Config, VerticalProfileUpdateError? Error)> UpdatePosUiForCurrentTenantAsync(
@@ -50,6 +50,9 @@ public interface IVerticalProfileService
         string actorRole,
         IReadOnlyList<string>? hiddenCategories = null,
         IReadOnlyList<decimal>? quickCashButtons = null,
+        IReadOnlyList<string>? categoryOrder = null,
+        int tableCount = PosChromeKeys.DefaultTableCount,
+        IReadOnlyList<string>? tableNames = null,
         IReadOnlyList<string>? favoriteProductIds = null,
         CancellationToken cancellationToken = default);
 }
@@ -60,6 +63,9 @@ public sealed record PosUiConfigDto(
     string CartPosition,
     IReadOnlyList<string> HiddenCategories,
     IReadOnlyList<decimal> QuickCashButtons,
+    IReadOnlyList<string> CategoryOrder,
+    int TableCount,
+    IReadOnlyList<string> TableNames,
     IReadOnlyList<string> FavoriteProductIds);
 
 public static class PosUiConfigMapper
@@ -69,6 +75,9 @@ public static class PosUiConfigMapper
         var cart = PosChromeKeys.Left;
         IReadOnlyList<string> hidden = Array.Empty<string>();
         IReadOnlyList<decimal> quickCash = PosChromeKeys.DefaultQuickCashButtons;
+        IReadOnlyList<string> categoryOrder = Array.Empty<string>();
+        var tableCount = PosChromeKeys.DefaultTableCount;
+        IReadOnlyList<string> tableNames = Array.Empty<string>();
         IReadOnlyList<string> favorites = Array.Empty<string>();
         if (profile.PosChrome.ValueKind == JsonValueKind.Object)
         {
@@ -82,6 +91,18 @@ public static class PosUiConfigMapper
             var amounts = ReadDecimalArray(profile.PosChrome, PosChromeKeys.QuickCashButtons);
             if (amounts.Count > 0)
                 quickCash = amounts;
+            categoryOrder = ReadStringArray(profile.PosChrome, PosChromeKeys.CategoryOrder)
+                .Where(token => token.Length <= PosChromeKeys.MaxCategoryOrderTokenLength)
+                .Take(PosChromeKeys.MaxCategoryOrder)
+                .ToArray();
+            if (profile.PosChrome.TryGetProperty(PosChromeKeys.TableCount, out var countValue)
+                && countValue.TryGetInt32(out var count)
+                && count is >= PosChromeKeys.MinTableCount and <= PosChromeKeys.MaxTableCount)
+            {
+                tableCount = count;
+            }
+
+            tableNames = ReadOrderedNames(profile.PosChrome, PosChromeKeys.TableNames, tableCount);
             favorites = ReadStringArray(profile.PosChrome, PosChromeKeys.FavoriteProductIds)
                 .Where(id => id.Length <= PosChromeKeys.MaxFavoriteProductIdLength)
                 .Take(PosChromeKeys.MaxFavoriteProducts)
@@ -94,7 +115,35 @@ public static class PosUiConfigMapper
             cart,
             hidden,
             quickCash,
+            categoryOrder,
+            tableCount,
+            tableNames,
             favorites);
+    }
+
+    private static IReadOnlyList<string> ReadOrderedNames(JsonElement chrome, string name, int limit)
+    {
+        if (!chrome.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array)
+            return Array.Empty<string>();
+
+        var names = new List<string>();
+        foreach (var item in value.EnumerateArray())
+        {
+            if (names.Count == limit)
+                break;
+            if (item.ValueKind != JsonValueKind.String)
+            {
+                names.Add(string.Empty);
+                continue;
+            }
+
+            var text = item.GetString()?.Trim() ?? string.Empty;
+            names.Add(text.Length > PosChromeKeys.MaxTableNameLength ? string.Empty : text);
+        }
+
+        while (names.Count > 0 && names[^1].Length == 0)
+            names.RemoveAt(names.Count - 1);
+        return names;
     }
 
     private static IReadOnlyList<string> ReadStringArray(JsonElement chrome, string name)
@@ -618,6 +667,9 @@ public sealed class VerticalProfileService : IVerticalProfileService
         string actorRole,
         IReadOnlyList<string>? hiddenCategories = null,
         IReadOnlyList<decimal>? quickCashButtons = null,
+        IReadOnlyList<string>? categoryOrder = null,
+        int tableCount = PosChromeKeys.DefaultTableCount,
+        IReadOnlyList<string>? tableNames = null,
         IReadOnlyList<string>? favoriteProductIds = null,
         CancellationToken cancellationToken = default)
     {
@@ -669,11 +721,17 @@ public sealed class VerticalProfileService : IVerticalProfileService
         chrome[PosChromeKeys.CartPosition] = position;
         IReadOnlyList<string> hidden;
         IReadOnlyList<decimal> quickCash;
+        IReadOnlyList<string> order;
+        int normalizedTableCount;
+        IReadOnlyList<string> names;
         IReadOnlyList<string> favorites;
         try
         {
             hidden = VerticalProfileJson.NormalizeHiddenCategories(hiddenCategories);
             quickCash = VerticalProfileJson.NormalizeQuickCashButtons(quickCashButtons);
+            order = VerticalProfileJson.NormalizeCategoryOrder(categoryOrder);
+            normalizedTableCount = VerticalProfileJson.NormalizeTableCount(tableCount);
+            names = VerticalProfileJson.NormalizeTableNames(tableNames, normalizedTableCount);
             favorites = VerticalProfileJson.NormalizeFavoriteProductIds(favoriteProductIds);
         }
         catch (ArgumentException ex)
@@ -689,11 +747,20 @@ public sealed class VerticalProfileService : IVerticalProfileService
         var quickCashNode = new JsonArray();
         foreach (var amount in quickCash)
             quickCashNode.Add(JsonValue.Create(amount));
+        var categoryOrderNode = new JsonArray();
+        foreach (var token in order)
+            categoryOrderNode.Add(JsonValue.Create(token));
+        var tableNamesNode = new JsonArray();
+        foreach (var name in names)
+            tableNamesNode.Add(JsonValue.Create(name));
         var favoritesNode = new JsonArray();
         foreach (var id in favorites)
             favoritesNode.Add(JsonValue.Create(id));
         chrome[PosChromeKeys.HiddenCategories] = hiddenNode;
         chrome[PosChromeKeys.QuickCashButtons] = quickCashNode;
+        chrome[PosChromeKeys.CategoryOrder] = categoryOrderNode;
+        chrome[PosChromeKeys.TableCount] = JsonValue.Create(normalizedTableCount);
+        chrome[PosChromeKeys.TableNames] = tableNamesNode;
         chrome[PosChromeKeys.FavoriteProductIds] = favoritesNode;
 
         string normalizedOverrides;

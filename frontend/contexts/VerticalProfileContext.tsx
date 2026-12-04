@@ -14,9 +14,12 @@ import { secureStorage } from '../services/secureStorage';
 import { tenantStorage } from '../services/tenant/tenantStorage';
 import { verticalProfileCacheKey } from '../services/verticalProfiles/posOnboarding';
 import {
+  normalizeCategoryOrder,
   normalizeFavoriteProductIds,
   normalizeHiddenCategories,
   normalizeQuickCashButtons,
+  normalizeTableCount,
+  normalizeTableNames,
 } from '../utils/posUiChrome';
 
 export type PosLayout = 'standard' | 'tables' | 'appointment' | 'queue' | 'taxi' | 'ticket' | 'rooms';
@@ -28,6 +31,9 @@ export interface PosChrome {
   cartPosition: CartPosition;
   hiddenCategories: string[];
   quickCashButtons: number[];
+  categoryOrder: string[];
+  tableCount: number;
+  tableNames: string[];
   favoriteProductIds: string[];
 }
 
@@ -55,6 +61,9 @@ const DEFAULT_POS_CHROME: PosChrome = {
   cartPosition: 'left',
   hiddenCategories: [],
   quickCashButtons: [10, 20, 50],
+  categoryOrder: [],
+  tableCount: 10,
+  tableNames: [],
   favoriteProductIds: [],
 };
 
@@ -95,6 +104,9 @@ function normalizeChrome(value: unknown): PosChrome {
     cartPosition: raw.cartPosition === 'right' ? 'right' : 'left',
     hiddenCategories: normalizeHiddenCategories(raw.hiddenCategories),
     quickCashButtons: normalizeQuickCashButtons(raw.quickCashButtons),
+    categoryOrder: normalizeCategoryOrder(raw.categoryOrder),
+    tableCount: normalizeTableCount(raw.tableCount),
+    tableNames: normalizeTableNames(raw.tableNames, normalizeTableCount(raw.tableCount)),
     favoriteProductIds: normalizeFavoriteProductIds(raw.favoriteProductIds),
   };
 }
