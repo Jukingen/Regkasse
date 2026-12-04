@@ -2,7 +2,7 @@
 
 Ordered checklist for the first real production deployment. Piece-by-piece guides stay in the linked docs. This file is the sequence. It is not a legal RKSV or FinanzOnline compliance certificate.
 
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-03
 
 | Related | Link |
 |---------|------|
@@ -64,6 +64,37 @@ node scripts/pre-flight-cutover.mjs \
 ```
 
 There is no CI job for this script. `npm run validate:scripts` only checks that the filename stays documented.
+
+## Production Config Checklist
+
+Copy [`backend/appsettings.Production.template.json`](../backend/appsettings.Production.template.json) to the gitignored `backend/appsettings.Production.json` and replace every `__FILL_*__` value. A Compose host can skip that file and copy [`.env.production.example`](../.env.production.example) to `.env.production` instead. `docker-compose.prod.yml` injects the same settings as environment variables. Never commit the filled file.
+
+The API reads `JwtSettings:SecretKey`. Compose maps that from `JWT_SECRET_KEY`. There is no `Jwt:Secret` key.
+
+| Required value | Env var | Where to get it |
+|----------------|---------|-----------------|
+| `ConnectionStrings:DefaultConnection` | Built from `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | PostgreSQL admin for the production instance. Compose uses `Host=postgres;Port=5432;Database=…;Username=…;Password=…;Pooling=true`. |
+| `JwtSettings:SecretKey` (32+ random characters) | `JWT_SECRET_KEY` | Generate on the host (`openssl rand -base64 32`). Not issued by a vendor. |
+| `Fiskaly:ApiKey` | `FISKALY_API_KEY` | Fiskaly dashboard, LIVE organization, SIGN AT (`https://rksv.fiskaly.com/api/v1`). Production receipts use each tenant's own keys saved in FA `/settings`. The host value is the `/health/fiskaly` probe. |
+| `Fiskaly:ApiSecret` | `FISKALY_API_SECRET` | Same Fiskaly LIVE organization, API secret. |
+| `Fiskaly:ScuId` | `FISKALY_SCU_ID` | Fiskaly dashboard, signature creation unit UUID for that LIVE organization. |
+| `Sentry:Dsn` | `SENTRY_DSN_BACKEND` | Sentry project for the API (Client Keys / DSN). Empty leaves the API SDK off. |
+| Admin Sentry DSN | `NEXT_PUBLIC_SENTRY_DSN` | Sentry project for the admin app. Baked in at image build, together with `NEXT_PUBLIC_SENTRY_ENVIRONMENT` and `NEXT_PUBLIC_SENTRY_RELEASE`. |
+| `FinanzOnline:Session:DefaultCredential:Username` | `FINANZONLINE_USERNAME` | FinanzOnline webservice user (benid) from the account administrator. TEST user first. |
+| `FinanzOnline:Session:DefaultCredential:Password` | `FINANZONLINE_PASSWORD` | PIN for that webservice user. Never write it into git or this checklist. |
+| `FinanzOnline:Session:DefaultCredential:TelematikId` | `FINANZONLINE_TELEMATIK_ID` | Telematik-ID (tid) issued with the webservice user. |
+| `FinanzOnline:Session:DefaultCredential:HerstellerId` | `FINANZONLINE_HERSTELLER_ID` | UID of the software manufacturer, from Compliance. Not issued by BMF. See [`BMF_TEST_CREDENTIALS_REQUEST.md`](BMF_TEST_CREDENTIALS_REQUEST.md). |
+| Public API origin for FA and Sites | `ADMIN_API_URL` | `https://api.regkasse.at` |
+| POS API origin, including `/api` | `POS_API_URL` | `https://api.regkasse.at/api` |
+
+Compose also requires those six names with no default: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `JWT_SECRET_KEY`, `ADMIN_API_URL`, `POS_API_URL`. The template already sets `Tse:TseMode` to `Device` and `Fiskaly:Environment` to `LIVE`.
+
+Verify after the API is up:
+
+- `GET /health/live` and `GET /api/health/live` return HTTP 200.
+- `GET /health/ready` and `GET /api/health/ready` return HTTP 200 with the database check Healthy.
+- `GET /health/fiskaly` returns Healthy when the host Fiskaly keys authenticate. An empty host key does not prove a tenant is ready; check `GET /api/admin/fiskaly/credentials` for `configured: true` and `environment: LIVE`.
+- `GET /health/finanzonline` shows simulation off. The BMF TEST Startbeleg and Jahresbeleg run is still a separate, not-yet-executed gate ([`BMF_TEST_E2E_CHECKLIST.md`](BMF_TEST_E2E_CHECKLIST.md)).
 
 ## DNS and TLS (D-5)
 
