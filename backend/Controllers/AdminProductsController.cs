@@ -1192,7 +1192,9 @@ namespace KasseAPI_Final.Controllers
                 SortOrder = g.SortOrder,
                 IsActive = g.IsActive,
                 Products = products,
+#pragma warning disable CS0618 // Empty modifiers list stays on the wire for read compatibility
                 Modifiers = new List<ModifierDto>()
+#pragma warning restore CS0618
             };
         }
 

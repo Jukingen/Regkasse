@@ -53,7 +53,9 @@ public static class CartResponseBuilder
                 TaxType = productLine.TaxType,
                 TaxRate = productLine.TaxRate,
                 AppliedPricingRuleId = ci.AppliedPricingRuleId,
+#pragma warning disable CS0618 // Legacy embedded modifiers stay on the cart payload
                 SelectedModifiers = selectedModifiers,
+#pragma warning restore CS0618
             };
         }).ToList();
 

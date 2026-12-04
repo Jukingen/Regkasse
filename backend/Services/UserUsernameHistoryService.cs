@@ -50,7 +50,9 @@ public sealed class UserUsernameHistoryService : IUserUsernameHistoryService
                 OldUsername = h.OldUsername,
                 NewUsername = h.NewUsername,
                 ChangedByUserId = h.ChangedByUserId,
+#pragma warning disable CS0618 // Actor email stays on the wire until planned removal
                 ChangedByEmail = actor != null ? actor.Email : null,
+#pragma warning restore CS0618
                 ChangedAtUtc = h.ChangedAtUtc,
                 Reason = h.Reason,
             })

@@ -129,7 +129,9 @@ public sealed class PaymentTrendAnalysisService : IPaymentTrendAnalysisService
                         TotalAmount = g.Sum(p => p.TotalAmount),
                         TransactionCount = g.Count(),
                         AverageAmount = g.Average(p => p.TotalAmount),
+#pragma warning disable CS0618 // Week number stays on the wire until planned removal
                         WeekNumber = isoWeek,
+#pragma warning restore CS0618
                         Label = $"KW {isoWeek}",
                     };
                 })
