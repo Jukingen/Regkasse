@@ -1,6 +1,6 @@
 // Soft minimal category filter – backend'den gelen kategoriler; "Alle" sadece UI.
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Text,
@@ -21,6 +21,7 @@ import {
   SoftState,
   SoftTypography,
 } from '../constants/SoftTheme';
+import { useVerticalProfileContext } from '../contexts/VerticalProfileContext';
 import type { CatalogCategory } from '../hooks/useProductsUnified';
 import {
   categoryColorTint,
@@ -28,6 +29,7 @@ import {
   resolveCategoryIcon,
   textOnHex,
 } from '../utils/categoryDisplay';
+import { filterVisibleCategories } from '../utils/posUiChrome';
 
 type CategoryFilterProps = {
   categories: CatalogCategory[];
@@ -41,11 +43,22 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
   onCategoryChange,
 }) => {
   const { t } = useTranslation(['products']);
+  const { posChrome } = useVerticalProfileContext();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [viewMode, setViewMode] = useState<'chips' | 'grid'>('chips');
   const gridColumns = width >= 768 ? 4 : 3;
   const tileWidth = `${100 / gridColumns}%` as DimensionValue;
+  const visibleCategories = useMemo(
+    () => filterVisibleCategories(categories, posChrome.hiddenCategories),
+    [categories, posChrome.hiddenCategories]
+  );
+
+  useEffect(() => {
+    if (!selectedCategoryId) return;
+    if (visibleCategories.some((category) => category.id === selectedCategoryId)) return;
+    onCategoryChange(null);
+  }, [onCategoryChange, selectedCategoryId, visibleCategories]);
 
   const renderAllChip = (compact: boolean) => {
     const isSelected = selectedCategoryId === null;
@@ -197,7 +210,7 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
             { paddingRight: Math.max(SoftSpacing.md, insets.right) },
           ]}>
           {renderAllChip(false)}
-          {categories.map((cat) => renderCategory(cat, false))}
+          {visibleCategories.map((cat) => renderCategory(cat, false))}
         </ScrollView>
       ) : (
         <View
@@ -206,7 +219,7 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
             { paddingRight: Math.max(SoftSpacing.md, insets.right) },
           ]}>
           <View style={[styles.tileWrap, { width: tileWidth }]}>{renderAllChip(true)}</View>
-          {categories.map((cat) => (
+          {visibleCategories.map((cat) => (
             <View key={cat.id} style={[styles.tileWrap, { width: tileWidth }]}>
               {renderCategory(cat, true)}
             </View>

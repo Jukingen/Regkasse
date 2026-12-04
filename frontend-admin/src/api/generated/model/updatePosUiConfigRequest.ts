@@ -14,4 +14,8 @@ export interface UpdatePosUiConfigRequest {
    * @maxLength 8
    */
   cartPosition: string;
+  /** @nullable */
+  hiddenCategories?: string[] | null;
+  /** @nullable */
+  quickCashButtons?: number[] | null;
 }

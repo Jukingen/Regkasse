@@ -11,4 +11,8 @@ export interface PosUiConfigDto {
   voucher?: boolean;
   /** @nullable */
   cartPosition?: string | null;
+  /** @nullable */
+  hiddenCategories?: string[] | null;
+  /** @nullable */
+  quickCashButtons?: number[] | null;
 }
