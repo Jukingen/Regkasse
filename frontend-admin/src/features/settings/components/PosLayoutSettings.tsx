@@ -11,6 +11,7 @@ import {
   formatTableNames,
   parseQuickCashText,
   parseTableNamesText,
+  parseTipOptionsText,
   updatePosUiConfig,
   type PosUiConfig,
 } from '@/features/settings/api/posLayoutApi';
@@ -37,7 +38,9 @@ export function PosLayoutSettings() {
   const { hasPermission } = usePermissions();
   const canManage = hasPermission(PERMISSIONS.POS_UI_MANAGE);
   const queryClient = useQueryClient();
-  const [form] = Form.useForm<PosUiConfig & { quickCashText: string; tableNamesText: string }>();
+  const [form] = Form.useForm<
+    PosUiConfig & { quickCashText: string; tipOptionsText: string; tableNamesText: string }
+  >();
   const categories = useAdminCategoriesList();
   const products = useAdminProductsList({ pageNumber: 1, pageSize: 200, isActive: 'true' });
   const categoryOptions = useMemo(
@@ -83,6 +86,7 @@ export function PosLayoutSettings() {
       form.setFieldsValue({
         ...query.data,
         quickCashText: query.data.quickCashButtons.join(', '),
+        tipOptionsText: query.data.tipOptions.join(', '),
         tableNamesText: formatTableNames(query.data.tableNames),
       });
     }
@@ -94,6 +98,7 @@ export function PosLayoutSettings() {
       form.setFieldsValue({
         ...saved,
         quickCashText: saved.quickCashButtons.join(', '),
+        tipOptionsText: saved.tipOptions.join(', '),
         tableNamesText: formatTableNames(saved.tableNames),
       });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'pos-ui'] });
@@ -138,12 +143,20 @@ export function PosLayoutSettings() {
           tableCount: 10,
           tableNamesText: '',
           favoriteProductIds: [],
+          tips: false,
+          tipOptionsText: '5, 10, 15',
         }}
         onFinish={(values) => {
           const parsed = parseQuickCashText(values.quickCashText ?? '');
-          if (!parsed.ok) {
+          const tipPercents = parseTipOptionsText(values.tipOptionsText ?? '');
+          if (!parsed.ok || !tipPercents.ok) {
             form.setFields([
-              { name: 'quickCashText', errors: [t('settings.posLayout.quickCashInvalid')] },
+              ...(!parsed.ok
+                ? [{ name: 'quickCashText' as const, errors: [t('settings.posLayout.quickCashInvalid')] }]
+                : []),
+              ...(!tipPercents.ok
+                ? [{ name: 'tipOptionsText' as const, errors: [t('settings.posLayout.tipOptionsInvalid')] }]
+                : []),
             ]);
             return;
           }
@@ -174,6 +187,8 @@ export function PosLayoutSettings() {
             tableCount,
             tableNames: names.values,
             favoriteProductIds,
+            tips: values.tips === true,
+            tipOptions: tipPercents.values,
           });
         }}
       >
@@ -307,6 +322,38 @@ export function PosLayoutSettings() {
             aria-label={t('settings.posLayout.favoriteProducts')}
             aria-describedby="pos-layout-favorites-help"
             data-testid="pos-layout-favorites"
+          />
+        </Form.Item>
+        <Form.Item
+          name="tips"
+          label={t('settings.posLayout.tips')}
+          extra={<span id="pos-layout-tips-help">{t('settings.posLayout.tipsHelp')}</span>}
+          valuePropName="checked"
+        >
+          <SwitchField
+            testId="pos-layout-tips"
+            label={t('settings.posLayout.tips')}
+            describedBy="pos-layout-tips-help"
+          />
+        </Form.Item>
+        <Form.Item
+          name="tipOptionsText"
+          label={t('settings.posLayout.tipOptions')}
+          extra={<span id="pos-layout-tip-options-help">{t('settings.posLayout.tipOptionsHelp')}</span>}
+          rules={[
+            {
+              validator: async (_, value: string) => {
+                if (!parseTipOptionsText(value ?? '').ok) {
+                  throw new Error(t('settings.posLayout.tipOptionsInvalid'));
+                }
+              },
+            },
+          ]}
+        >
+          <Input
+            aria-label={t('settings.posLayout.tipOptions')}
+            aria-describedby="pos-layout-tip-options-help"
+            data-testid="pos-layout-tip-options"
           />
         </Form.Item>
         <PosLayoutPreview

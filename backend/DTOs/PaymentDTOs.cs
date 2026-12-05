@@ -51,6 +51,13 @@ namespace KasseAPI_Final.DTOs
         /// </summary>
         public decimal? CashGiven { get; set; }
 
+        /// <summary>
+        /// Optional tip in EUR collected with this sale. Not part of the RKSV signature
+        /// or the TSE payload. The fiscal total stays the catalog lines.
+        /// </summary>
+        [Range(0, 100000)]
+        public decimal? TipAmount { get; set; }
+
         /// <summary>Optional idempotency key for this payment attempt. When retried with the same key, the existing payment result is returned.</summary>
         [MaxLength(64)]
         public string? IdempotencyKey { get; set; }

@@ -20,6 +20,7 @@ public static class PosUiFeatureKeys
 {
     public const string Storno = "storno";
     public const string Voucher = "voucher";
+    public const string Tips = "tips";
     public const string DisabledCode = "FEATURE_DISABLED";
 }
 
@@ -33,6 +34,7 @@ public static class PosChromeKeys
     public const string TableCount = "tableCount";
     public const string TableNames = "tableNames";
     public const string FavoriteProductIds = "favoriteProductIds";
+    public const string TipOptions = "tipOptions";
     public const string Left = "left";
     public const string Right = "right";
     public const int MaxHiddenCategories = 200;
@@ -46,8 +48,10 @@ public static class PosChromeKeys
     public const int MaxTableNameLength = 40;
     public const int MaxFavoriteProducts = 5;
     public const int MaxFavoriteProductIdLength = 80;
+    public const int MaxTipOptions = 8;
 
     public static readonly decimal[] DefaultQuickCashButtons = [10m, 20m, 50m];
+    public static readonly decimal[] DefaultTipOptions = [5m, 10m, 15m];
 }
 
 public static class VerticalProfileFeatureKeys
@@ -133,6 +137,8 @@ public static partial class VerticalProfileJson
             features[PosUiFeatureKeys.Storno] = true;
         if (!HasBoolean(features, PosUiFeatureKeys.Voucher))
             features[PosUiFeatureKeys.Voucher] = true;
+        if (!HasBoolean(features, PosUiFeatureKeys.Tips))
+            features[PosUiFeatureKeys.Tips] = false;
 
         if (effective[PosChromeKeys.ObjectName] is not JsonObject chrome)
         {
@@ -154,6 +160,7 @@ public static partial class VerticalProfileJson
         chrome[PosChromeKeys.TableCount] = JsonValue.Create(tableCount);
         chrome[PosChromeKeys.TableNames] = ToJsonArray(ReadTableNames(chrome[PosChromeKeys.TableNames], tableCount));
         chrome[PosChromeKeys.FavoriteProductIds] = ToJsonArray(ReadFavoriteProductIds(chrome[PosChromeKeys.FavoriteProductIds]));
+        chrome[PosChromeKeys.TipOptions] = ToJsonArray(ReadTipOptions(chrome[PosChromeKeys.TipOptions]));
     }
 
     public static IReadOnlyList<string> NormalizeHiddenCategories(IReadOnlyList<string>? values)
@@ -268,6 +275,26 @@ public static partial class VerticalProfileJson
 
         return result;
     }
+
+    public static IReadOnlyList<decimal> NormalizeTipOptions(IReadOnlyList<decimal>? values)
+    {
+        if (values is null || values.Count == 0)
+            return PosChromeKeys.DefaultTipOptions;
+        if (values.Count > PosChromeKeys.MaxTipOptions)
+            throw new ArgumentException($"posChrome.tipOptions accepts at most {PosChromeKeys.MaxTipOptions} percentages.");
+
+        var result = new List<decimal>(values.Count);
+        foreach (var value in values)
+        {
+            if (!IsTipPercent(value))
+                throw new ArgumentException("posChrome.tipOptions entries must be percentages greater than 0 and at most 100, with at most two decimal places.");
+            if (!result.Contains(value))
+                result.Add(value);
+        }
+
+        return result.Count == 0 ? PosChromeKeys.DefaultTipOptions : result;
+    }
+
     public static void ValidatePosChrome(JsonNode? value)
     {
         if (value is not JsonObject chrome)
@@ -282,7 +309,8 @@ public static partial class VerticalProfileJson
                 or PosChromeKeys.CategoryOrder
                 or PosChromeKeys.TableCount
                 or PosChromeKeys.TableNames
-                or PosChromeKeys.FavoriteProductIds))
+                or PosChromeKeys.FavoriteProductIds
+                or PosChromeKeys.TipOptions))
             {
                 throw new ArgumentException($"Unknown posChrome property '{property.Key}'.");
             }
@@ -308,6 +336,8 @@ public static partial class VerticalProfileJson
             NormalizeTableNames(ReadTableNamesStrict(chrome[PosChromeKeys.TableNames]), tableCount);
         if (chrome.ContainsKey(PosChromeKeys.FavoriteProductIds))
             NormalizeFavoriteProductIds(ReadFavoriteProductIdsStrict(chrome[PosChromeKeys.FavoriteProductIds]));
+        if (chrome.ContainsKey(PosChromeKeys.TipOptions))
+            NormalizeTipOptions(ReadTipOptionsStrict(chrome[PosChromeKeys.TipOptions]));
     }
 
     private static IReadOnlyList<string> ReadHiddenCategories(JsonNode? node)
@@ -548,8 +578,46 @@ public static partial class VerticalProfileJson
         return node is JsonValue jsonValue && jsonValue.TryGetValue<decimal>(out amount);
     }
 
+    private static IReadOnlyList<decimal> ReadTipOptions(JsonNode? node)
+    {
+        if (node is not JsonArray array || array.Count == 0)
+            return PosChromeKeys.DefaultTipOptions;
+
+        var result = new List<decimal>();
+        foreach (var item in array)
+        {
+            if (!TryReadAmount(item, out var percent) || !IsTipPercent(percent))
+                continue;
+            if (!result.Contains(percent))
+                result.Add(percent);
+            if (result.Count == PosChromeKeys.MaxTipOptions)
+                break;
+        }
+
+        return result.Count == 0 ? PosChromeKeys.DefaultTipOptions : result;
+    }
+
+    private static IReadOnlyList<decimal> ReadTipOptionsStrict(JsonNode? node)
+    {
+        if (node is not JsonArray array)
+            throw new ArgumentException("posChrome.tipOptions must be an array of numbers.");
+
+        var raw = new List<decimal>(array.Count);
+        foreach (var item in array)
+        {
+            if (!TryReadAmount(item, out var percent))
+                throw new ArgumentException("posChrome.tipOptions must be an array of numbers.");
+            raw.Add(percent);
+        }
+
+        return raw;
+    }
+
     private static bool IsQuickCashAmount(decimal value) =>
         value > 0m && value <= 100_000m && decimal.Round(value, 2) == value;
+
+    private static bool IsTipPercent(decimal value) =>
+        value > 0m && value <= 100m && decimal.Round(value, 2) == value;
 
     private static JsonArray ToJsonArray(IReadOnlyList<string> values)
     {

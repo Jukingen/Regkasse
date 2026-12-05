@@ -13,6 +13,7 @@ import { apiClient } from '../services/api/config';
 import { secureStorage } from '../services/secureStorage';
 import { tenantStorage } from '../services/tenant/tenantStorage';
 import { verticalProfileCacheKey } from '../services/verticalProfiles/posOnboarding';
+import { normalizeTipOptions } from '../utils/posTip';
 import {
   normalizeCategoryOrder,
   normalizeFavoriteProductIds,
@@ -35,6 +36,7 @@ export interface PosChrome {
   tableCount: number;
   tableNames: string[];
   favoriteProductIds: string[];
+  tipOptions: number[];
 }
 
 export interface EffectiveVerticalProfile {
@@ -65,11 +67,12 @@ const DEFAULT_POS_CHROME: PosChrome = {
   tableCount: 10,
   tableNames: [],
   favoriteProductIds: [],
+  tipOptions: [5, 10, 15],
 };
 
 const DEFAULT_PROFILE: EffectiveVerticalProfile = {
   profileId: 'default',
-  posFeatures: { storno: true, voucher: true },
+  posFeatures: { storno: true, voucher: true, tips: false },
   requiredFields: { customer: [], product: [] },
   optionalFields: { customer: [], product: [] },
   posLayout: 'standard',
@@ -94,6 +97,7 @@ function normalizeFeatures(value: unknown): PosFeatureMap {
   return {
     storno: true,
     voucher: true,
+    tips: false,
     ...parsed,
   };
 }
@@ -108,6 +112,7 @@ function normalizeChrome(value: unknown): PosChrome {
     tableCount: normalizeTableCount(raw.tableCount),
     tableNames: normalizeTableNames(raw.tableNames, normalizeTableCount(raw.tableCount)),
     favoriteProductIds: normalizeFavoriteProductIds(raw.favoriteProductIds),
+    tipOptions: normalizeTipOptions(raw.tipOptions),
   };
 }
 

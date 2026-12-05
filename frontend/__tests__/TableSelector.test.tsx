@@ -40,6 +40,8 @@ jest.mock('../contexts/VerticalProfileContext', () => ({
       categoryOrder: [],
       tableCount: mockTableProfile.tableCount,
       tableNames: mockTableProfile.tableNames,
+      favoriteProductIds: [],
+      tipOptions: [5, 10, 15],
     },
     requiredFields: { customer: [], product: [] },
     optionalFields: { customer: [], product: [] },

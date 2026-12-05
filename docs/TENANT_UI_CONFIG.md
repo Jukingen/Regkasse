@@ -1,10 +1,10 @@
 # Tenant UI config
 
-Per-tenant cashier UI for Storno, Gutschein, the cart column, category order, the table list, and pinned favorites. The values live on the existing vertical-profile overlay. They are cashier gates, not fiscal flags, not a new database table, and not the platform feature-flag catalog in [`FEATURE_FLAGS.md`](FEATURE_FLAGS.md).
+Per-tenant cashier UI for Storno, Gutschein, the cart column, category order, the table list, pinned favorites, and tips. The values live on the existing vertical-profile overlay. They are cashier gates, not fiscal flags, not a new database table, and not the platform feature-flag catalog in [`FEATURE_FLAGS.md`](FEATURE_FLAGS.md).
 
 Profile catalog and merge rules: [`VERTICAL_PROFILES.md`](VERTICAL_PROFILES.md).
 
-**Last updated:** 2026-12-04. Category order, table count, table names, pinned favorites, hidden categories, and quick cash amounts are part of the same overlay.
+**Last updated:** 2026-12-05. Category order, table count, table names, pinned favorites, hidden categories, quick cash amounts, and tip options are part of the same overlay.
 
 ## What it is
 
@@ -19,6 +19,8 @@ Profile catalog and merge rules: [`VERTICAL_PROFILES.md`](VERTICAL_PROFILES.md).
 | Table count | `posChrome.tableCount` | `10` | Whole number from 1 to 50. The POS table row and the F7 cycle use this count. |
 | Table names | `posChrome.tableNames` | `[]` | Optional labels in table order. A missing or blank slot stays **Tisch N**. |
 | Favorites | `posChrome.favoriteProductIds` | `[]` | Up to 5 product ids pinned at the top of the POS product list. Ids that are not in the catalog are skipped. |
+| Trinkgeld | `posFeatures.tips` | `false` | Shows tip percentages and a custom amount on the POS payment modal. Absent means off. |
+| Tip percentages | `posChrome.tipOptions` | `[5, 10, 15]` | Percent buttons. Greater than 0 and at most 100, at most two decimal places. |
 
 A missing key, or any value that is not JSON `false`, leaves Storno and Gutschein enabled. The cart is on the right only when `cartPosition` is exactly `right`.
 
@@ -45,7 +47,8 @@ Storage is one row per tenant in `tenant_vertical_overrides.overrides_json`. `PU
 {
   "posFeatures": {
     "storno": false,
-    "voucher": true
+    "voucher": true,
+    "tips": false
   },
   "posChrome": {
     "cartPosition": "right",
@@ -54,7 +57,8 @@ Storage is one row per tenant in `tenant_vertical_overrides.overrides_json`. `PU
     "categoryOrder": ["food", "drinks"],
     "tableCount": 12,
     "tableNames": ["Terrasse", "Bar"],
-    "favoriteProductIds": ["product-id"]
+    "favoriteProductIds": ["product-id"],
+    "tipOptions": [5, 10, 15]
   }
 }
 ```
@@ -63,13 +67,13 @@ Storage is one row per tenant in `tenant_vertical_overrides.overrides_json`. `PU
 
 | Call | Who | Result |
 |------|-----|--------|
-| `GET /api/admin/pos-ui` | ambient tenant, `settings.view` | `{ "storno": true, "voucher": true, "cartPosition": "left", "hiddenCategories": [], "quickCashButtons": [10, 20, 50], "categoryOrder": [], "tableCount": 10, "tableNames": [], "favoriteProductIds": [] }` |
-| `PUT /api/admin/pos-ui` | ambient tenant, `pos.ui.manage` | Same shape. Body fields: `storno`, `voucher`, `cartPosition`, `hiddenCategories`, `quickCashButtons`, `categoryOrder`, `tableCount`, `tableNames`, `favoriteProductIds`. |
+| `GET /api/admin/pos-ui` | ambient tenant, `settings.view` | `{ "storno": true, "voucher": true, "cartPosition": "left", "hiddenCategories": [], "quickCashButtons": [10, 20, 50], "categoryOrder": [], "tableCount": 10, "tableNames": [], "favoriteProductIds": [], "tips": false, "tipOptions": [5, 10, 15] }` |
+| `PUT /api/admin/pos-ui` | ambient tenant, `pos.ui.manage` | Same shape. Body fields: `storno`, `voucher`, `cartPosition`, `hiddenCategories`, `quickCashButtons`, `categoryOrder`, `tableCount`, `tableNames`, `favoriteProductIds`, `tips`, `tipOptions`. |
 | `GET /api/pos/vertical-profile` | POS JWT tenant | Effective profile, including `posFeatures` and `posChrome`. |
 
 A blank name slot stays aligned, so `Terrasse,,Fenster` names table 1 and table 3. More names than `tableCount`, a name longer than 40 characters, a count outside 1–50, more than 5 favorite ids, a favorite id longer than 80 characters, or a category-order entry longer than 100 characters returns HTTP 400 `INVALID_VERTICAL_PROFILE_OVERRIDES`. `PUT` with `cartPosition` other than `left` or `right` returns the same code. A missing ambient tenant returns HTTP 404 `TENANT_NOT_FOUND`. A successful write audits `TENANT_VERTICAL_PROFILE_CHANGED` with the old and new override JSON.
 
-POS reads the profile in `VerticalProfileContext` (`frontend/contexts/VerticalProfileContext.tsx`) through `apiClient.get('/pos/vertical-profile')`. The payment modal shows **Storno / Rückerstattung** only when the cashier also has `payment.cancel` and `refund.create`, and `posFeatures.storno` is not `false`. The voucher block is shown only after a payment method is selected, and only when `posFeatures.voucher` is not `false`.
+POS reads the profile in `VerticalProfileContext` (`frontend/contexts/VerticalProfileContext.tsx`) through `apiClient.get('/pos/vertical-profile')`. The payment modal shows **Storno / Rückerstattung** only when the cashier also has `payment.cancel` and `refund.create`, and `posFeatures.storno` is not `false`. The voucher block is shown only after a payment method is selected, and only when `posFeatures.voucher` is not `false`. **Trinkgeld** is shown only when `posFeatures.tips` is `true`. The selected amount is sent as `tipAmount` and appended to the payment note. It is not a catalog line and does not change the signed receipt total.
 
 On a POS width of 768 or more, and when the layout is not `taxi`, the split row is `row` (cart first, left) or `row-reverse` (cart on the right). Narrow widths stack. The taxi layout is not flipped.
 

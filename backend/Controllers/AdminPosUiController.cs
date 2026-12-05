@@ -59,6 +59,8 @@ public sealed class AdminPosUiController : ControllerBase
                 request.TableCount,
                 request.TableNames,
                 request.FavoriteProductIds,
+                request.Tips,
+                request.TipOptions,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -95,4 +97,8 @@ public sealed class UpdatePosUiConfigRequest
     public List<string> TableNames { get; set; } = new();
 
     public List<string> FavoriteProductIds { get; set; } = new();
+
+    public bool Tips { get; set; }
+
+    public List<decimal> TipOptions { get; set; } = new(PosChromeKeys.DefaultTipOptions);
 }

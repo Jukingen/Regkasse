@@ -70350,6 +70350,14 @@
             "format": "double",
             "nullable": true
           },
+          "tipAmount": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number",
+            "description": "Optional tip in EUR collected with this sale. Not part of the RKSV signature\r\nor the TSE payload. The fiscal total stays the catalog lines.",
+            "format": "double",
+            "nullable": true
+          },
           "idempotencyKey": {
             "maxLength": 64,
             "type": "string",
@@ -92387,6 +92395,17 @@
             "type": "array",
             "items": {
               "type": "string"
+            },
+            "nullable": true
+          },
+          "tips": {
+            "type": "boolean"
+          },
+          "tipOptions": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
             },
             "nullable": true
           }
@@ -115222,6 +115241,17 @@
             "type": "array",
             "items": {
               "type": "string"
+            },
+            "nullable": true
+          },
+          "tips": {
+            "type": "boolean"
+          },
+          "tipOptions": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
             },
             "nullable": true
           }

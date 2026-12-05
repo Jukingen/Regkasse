@@ -43,6 +43,7 @@ const mockPosChrome = {
   tableCount: 10,
   tableNames: [] as string[],
   favoriteProductIds: [] as string[],
+  tipOptions: [5, 10, 15],
 };
 
 jest.mock('../contexts/VerticalProfileContext', () => ({
