@@ -29,6 +29,7 @@ export function TipSelection({
   const customInvalid = customText.trim().length > 0 && parseCustomTip(customText) == null;
   const amount = resolveTipEuros({ baseAmount, selectedPercent, customText });
   const line = buildTipLine(amount);
+  const noneSelected = customText.trim().length === 0 && selectedPercent == null;
 
   return (
     <View style={styles.wrap} testID="tip-selection">
@@ -58,14 +59,17 @@ export function TipSelection({
           testID="tip-none"
           disabled={disabled}
           accessibilityRole="button"
+          accessibilityState={{ selected: noneSelected, disabled }}
           accessibilityLabel={t('posFlow.payment.tip.none')}
           onPress={() => {
             onCustomText('');
             onSelectPercent(null);
           }}
-          style={styles.button}
+          style={[styles.button, noneSelected && styles.buttonSelected]}
         >
-          <Text style={styles.buttonText}>{t('posFlow.payment.tip.none')}</Text>
+          <Text style={[styles.buttonText, noneSelected && styles.buttonTextSelected]}>
+            {t('posFlow.payment.tip.none')}
+          </Text>
         </Pressable>
       </View>
       <TextInput

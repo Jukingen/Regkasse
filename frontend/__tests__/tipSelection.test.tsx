@@ -41,6 +41,16 @@ describe('tip selection', () => {
     expect(onCustomText).toHaveBeenCalledWith('');
   });
 
+  it('highlights Kein Trinkgeld when no tip is selected', async () => {
+    const { view } = await renderTips({ selectedPercent: null, customText: '' });
+    const none = view.getByTestId('tip-none');
+    const style = Array.isArray(none.props.style)
+      ? Object.assign({}, ...none.props.style.filter(Boolean))
+      : none.props.style;
+    expect(none.props.accessibilityState?.selected).toBe(true);
+    expect(style.borderColor).toBeTruthy();
+  });
+
   it('keeps tip controls at least 44dp tall for touch targets', async () => {
     const { view } = await renderTips();
     const percent = view.getByTestId('tip-percent-5');

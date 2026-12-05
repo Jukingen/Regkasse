@@ -1,4 +1,5 @@
 // Soft minimal table selector component
+import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -25,6 +26,7 @@ import {
 } from '../constants/SoftTheme';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
 import {
+  canScrollTablesFurther,
   TABLE_STRIP_MAX_HEIGHT,
   TABLE_STRIP_ROWS,
   TABLE_STRIP_TILE_GAP,
@@ -61,8 +63,10 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   const useWrap = layout === 'wrap' && numbers.length <= TABLE_WRAP_LIMIT;
   const useStrip = layout === 'wrap' && numbers.length > TABLE_WRAP_LIMIT;
   const showRange = useStrip || (layout === 'scroll' && numbers.length > TABLE_WRAP_LIMIT);
+  const showPhoneScrollCue = layout === 'scroll' && numbers.length > TABLE_WRAP_LIMIT;
   const [scrollX, setScrollX] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
 
   const tablesEnabled =
     posFeatures.tables === true ||
@@ -93,12 +97,23 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
 
   const onStripScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     setScrollX(event.nativeEvent.contentOffset.x);
+    const nextContent = Math.round(event.nativeEvent.contentSize.width);
+    if (nextContent > 0) {
+      setContentWidth((prev) => (prev === nextContent ? prev : nextContent));
+    }
   }, []);
 
   const onStripLayout = useCallback((event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.width);
     setViewportWidth((prev) => (prev === next ? prev : next));
   }, []);
+
+  const onScrollContentSizeChange = useCallback((width: number) => {
+    const next = Math.round(width);
+    setContentWidth((prev) => (prev === next ? prev : next));
+  }, []);
+
+  const showScrollCue = showPhoneScrollCue && canScrollTablesFurther(scrollX, viewportWidth, contentWidth);
 
   if (!tablesEnabled) return null;
 
@@ -204,20 +219,36 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
           {tableTiles(true, true)}
         </ScrollView>
       ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          testID="pos-table-scroll"
-          style={styles.tableScroll}
-          onScroll={showRange ? onStripScroll : undefined}
-          scrollEventThrottle={showRange ? 16 : undefined}
-          onLayout={showRange ? onStripLayout : undefined}
-          contentContainerStyle={[
-            styles.tableScrollContent,
-            { paddingRight: Math.max(SoftSpacing.lg, insets.right) },
-          ]}>
-          {tableTiles(false, false)}
-        </ScrollView>
+        <View style={styles.tableScrollWrap}>
+          <ScrollView
+            horizontal
+            nestedScrollEnabled
+            showsHorizontalScrollIndicator={false}
+            testID="pos-table-scroll"
+            style={styles.tableScroll}
+            onScroll={showRange || showPhoneScrollCue ? onStripScroll : undefined}
+            scrollEventThrottle={showRange || showPhoneScrollCue ? 16 : undefined}
+            onLayout={showRange || showPhoneScrollCue ? onStripLayout : undefined}
+            onContentSizeChange={
+              showPhoneScrollCue ? (width) => onScrollContentSizeChange(width) : undefined
+            }
+            contentContainerStyle={[
+              styles.tableScrollContent,
+              { paddingRight: Math.max(SoftSpacing.lg, insets.right) },
+            ]}>
+            {tableTiles(false, false)}
+          </ScrollView>
+          {showScrollCue ? (
+            <View
+              pointerEvents="none"
+              testID="pos-table-scroll-cue"
+              style={styles.scrollCue}
+              accessibilityElementsHidden>
+              <View style={styles.scrollCueFade} />
+              <Ionicons name="chevron-forward" size={18} color={SoftColors.textSecondary} />
+            </View>
+          ) : null}
+        </View>
       )}
     </View>
   );
@@ -259,6 +290,9 @@ const styles = StyleSheet.create({
     color: SoftColors.textSecondary,
     fontWeight: '600',
   },
+  tableScrollWrap: {
+    position: 'relative',
+  },
   tableScroll: {
     flexDirection: 'row',
     minHeight: 100,
@@ -267,6 +301,20 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingBottom: 2,
     paddingRight: SoftSpacing.lg,
+  },
+  scrollCue: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scrollCueFade: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: SoftColors.bgCard,
+    opacity: 0.72,
   },
   tableStrip: {
     maxHeight: TABLE_STRIP_MAX_HEIGHT,

@@ -3,7 +3,10 @@ import { describe, expect, it } from '@jest/globals';
 import {
   Breakpoints,
   isPosSplitLayout,
+  POS_SPLIT_CART_WIDTH,
+  POS_SPLIT_CART_WIDTH_NARROW,
   POS_SPLIT_MIN_HEIGHT,
+  posSplitCartColumnSize,
   posSplitTablesPaneMaxHeight,
 } from '../constants/breakpoints';
 
@@ -37,5 +40,25 @@ describe('posSplitTablesPaneMaxHeight', () => {
   it('grows the pane for the two-row strip and range label', () => {
     expect(posSplitTablesPaneMaxHeight(11)).toBe(168);
     expect(posSplitTablesPaneMaxHeight(50)).toBe(168);
+  });
+});
+
+describe('posSplitCartColumnSize', () => {
+  it('narrows the cart column on 768–900 tablets so the catalog keeps room', () => {
+    expect(posSplitCartColumnSize(768)).toEqual({
+      width: POS_SPLIT_CART_WIDTH_NARROW,
+      minWidth: 280,
+      maxWidth: '40%',
+    });
+    expect(posSplitCartColumnSize(900)).toEqual({
+      width: POS_SPLIT_CART_WIDTH_NARROW,
+      minWidth: 280,
+      maxWidth: '40%',
+    });
+  });
+
+  it('keeps the wider cart column on large tablets and desktop', () => {
+    expect(posSplitCartColumnSize(901).width).toBe(POS_SPLIT_CART_WIDTH);
+    expect(posSplitCartColumnSize(1280).width).toBe(POS_SPLIT_CART_WIDTH);
   });
 });

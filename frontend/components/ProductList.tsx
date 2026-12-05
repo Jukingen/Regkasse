@@ -2,6 +2,7 @@
 // POS: Tek tıkla sepete ekleme; Extras tıklanabilir chip ile seçilir (onAddProduct + onToggleModifier).
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Ionicons } from '@expo/vector-icons';
 import {
   View,
   Text,
@@ -438,11 +439,20 @@ export const ProductList: React.FC<ProductListProps> = ({
             {catalogError}
             {favoriteProducts.length > 0 ? (
               <View testID="pos-favorite-products" style={styles.favoritesSection}>
-                <Text style={styles.productsSectionTitle} accessibilityRole="header">
-                  Favoriten
-                </Text>
+                <View style={styles.tenantFavoritesHeader}>
+                  <Ionicons
+                    name="flame-outline"
+                    size={18}
+                    color={SoftColors.accentDark}
+                    accessibilityElementsHidden
+                  />
+                  <Text style={styles.productsSectionTitle} accessibilityRole="header">
+                    Beliebte Produkte
+                  </Text>
+                </View>
                 <ScrollView
                   horizontal
+                  nestedScrollEnabled={Platform.OS === 'android'}
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.favoritesRow}>
                   {favoriteProducts.map((product) => (
@@ -670,6 +680,11 @@ const styles = StyleSheet.create({
     marginTop: SoftSpacing.md,
     gap: SoftSpacing.xs,
   },
+  tenantFavoritesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SoftSpacing.xs,
+  },
   favoritesRow: {
     gap: SoftSpacing.xs,
     paddingVertical: SoftSpacing.xs,
@@ -680,14 +695,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.lg,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: SoftColors.accentLight,
+    borderWidth: 1,
+    borderColor: SoftColors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     ...SoftShadows.sm,
   },
   favoriteChipText: {
     ...SoftTypography.body,
-    color: SoftColors.textPrimary,
+    color: SoftColors.accentDark,
+    fontWeight: '600',
   },
   viewToggleContainer: {
     alignItems: 'center',

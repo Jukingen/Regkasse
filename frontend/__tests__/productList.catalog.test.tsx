@@ -79,7 +79,7 @@ describe('ProductList catalog error', () => {
 
     await render(<ProductList />);
 
-    expect(await screen.findByText('Favoriten')).toBeTruthy();
+    expect(await screen.findByText('Beliebte Produkte')).toBeTruthy();
     expect(screen.getByText('Cola')).toBeTruthy();
     expect(screen.queryByText('Wasser')).toBeNull();
     expect(screen.queryByText('missing')).toBeNull();
