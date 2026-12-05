@@ -11,6 +11,7 @@ export type PosUiConfig = {
   categoryOrder: string[];
   tableCount: number;
   tableNames: string[];
+  favoriteProductIds: string[];
 };
 
 type PosUiConfigDto = {
@@ -22,6 +23,7 @@ type PosUiConfigDto = {
   categoryOrder?: string[] | null;
   tableCount?: number | null;
   tableNames?: string[] | null;
+  favoriteProductIds?: string[] | null;
   Storno?: boolean;
   Voucher?: boolean;
   CartPosition?: string;
@@ -30,6 +32,7 @@ type PosUiConfigDto = {
   CategoryOrder?: string[] | null;
   TableCount?: number | null;
   TableNames?: string[] | null;
+  FavoriteProductIds?: string[] | null;
 };
 
 const MAX_TABLE_COUNT = 50;
@@ -55,6 +58,19 @@ function mapAmounts(value: number[] | null | undefined): number[] {
   if (!Array.isArray(value) || value.length === 0) return [10, 20, 50];
   const amounts = value.filter((amount) => typeof amount === 'number' && Number.isFinite(amount) && amount > 0);
   return amounts.length > 0 ? amounts : [10, 20, 50];
+}
+
+function mapFavoriteIds(value: string[] | null | undefined): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids: string[] = [];
+  for (const id of value) {
+    if (typeof id !== 'string') continue;
+    const token = id.trim();
+    if (token.length === 0 || token.length > 80 || ids.includes(token)) continue;
+    ids.push(token);
+    if (ids.length === 5) break;
+  }
+  return ids;
 }
 
 export function parseTableNamesText(
@@ -118,6 +134,7 @@ function mapFromApi(dto: PosUiConfigDto): PosUiConfig {
     categoryOrder: mapCategories(dto.categoryOrder ?? dto.CategoryOrder),
     tableCount: mapTableCount(dto.tableCount ?? dto.TableCount),
     tableNames: mapTableNames(dto.tableNames ?? dto.TableNames, mapTableCount(dto.tableCount ?? dto.TableCount)),
+    favoriteProductIds: mapFavoriteIds(dto.favoriteProductIds ?? dto.FavoriteProductIds),
   };
 }
 

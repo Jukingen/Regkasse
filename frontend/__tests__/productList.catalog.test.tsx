@@ -42,6 +42,7 @@ const mockPosChrome = {
   categoryOrder: [] as string[],
   tableCount: 10,
   tableNames: [] as string[],
+  favoriteProductIds: [] as string[],
 };
 
 jest.mock('../contexts/VerticalProfileContext', () => ({
@@ -64,6 +65,23 @@ describe('ProductList catalog error', () => {
     mockCatalog.error = 'Failed to load catalog';
     mockCatalog.products = [];
     mockCatalog.loading = false;
+    mockPosChrome.favoriteProductIds = [];
+  });
+
+  it('pins catalog favorites and skips ids that are not in the catalog', async () => {
+    mockCatalog.error = null;
+    mockCatalog.products = [
+      { id: 'cola', name: 'Cola' },
+      { id: 'water', name: 'Wasser' },
+    ];
+    mockPosChrome.favoriteProductIds = ['missing', 'cola'];
+
+    await render(<ProductList />);
+
+    expect(await screen.findByText('Favoriten')).toBeTruthy();
+    expect(screen.getByText('Cola')).toBeTruthy();
+    expect(screen.queryByText('Wasser')).toBeNull();
+    expect(screen.queryByText('missing')).toBeNull();
   });
 
   it('keeps the category header visible when the catalog request fails', async () => {

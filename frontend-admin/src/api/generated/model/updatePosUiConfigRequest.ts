@@ -27,4 +27,6 @@ export interface UpdatePosUiConfigRequest {
   tableCount?: number;
   /** @nullable */
   tableNames?: string[] | null;
+  /** @nullable */
+  favoriteProductIds?: string[] | null;
 }

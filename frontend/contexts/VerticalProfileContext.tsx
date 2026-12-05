@@ -15,6 +15,7 @@ import { tenantStorage } from '../services/tenant/tenantStorage';
 import { verticalProfileCacheKey } from '../services/verticalProfiles/posOnboarding';
 import {
   normalizeCategoryOrder,
+  normalizeFavoriteProductIds,
   normalizeHiddenCategories,
   normalizeQuickCashButtons,
   normalizeTableCount,
@@ -33,6 +34,7 @@ export interface PosChrome {
   categoryOrder: string[];
   tableCount: number;
   tableNames: string[];
+  favoriteProductIds: string[];
 }
 
 export interface EffectiveVerticalProfile {
@@ -62,6 +64,7 @@ const DEFAULT_POS_CHROME: PosChrome = {
   categoryOrder: [],
   tableCount: 10,
   tableNames: [],
+  favoriteProductIds: [],
 };
 
 const DEFAULT_PROFILE: EffectiveVerticalProfile = {
@@ -104,6 +107,7 @@ function normalizeChrome(value: unknown): PosChrome {
     categoryOrder: normalizeCategoryOrder(raw.categoryOrder),
     tableCount: normalizeTableCount(raw.tableCount),
     tableNames: normalizeTableNames(raw.tableNames, normalizeTableCount(raw.tableCount)),
+    favoriteProductIds: normalizeFavoriteProductIds(raw.favoriteProductIds),
   };
 }
 

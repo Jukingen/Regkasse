@@ -58,6 +58,7 @@ public sealed class AdminPosUiController : ControllerBase
                 request.CategoryOrder,
                 request.TableCount,
                 request.TableNames,
+                request.FavoriteProductIds,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -92,4 +93,6 @@ public sealed class UpdatePosUiConfigRequest
     public int TableCount { get; set; } = PosChromeKeys.DefaultTableCount;
 
     public List<string> TableNames { get; set; } = new();
+
+    public List<string> FavoriteProductIds { get; set; } = new();
 }

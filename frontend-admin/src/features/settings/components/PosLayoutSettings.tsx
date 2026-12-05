@@ -5,6 +5,7 @@ import { Alert, Button, Card, Form, Input, InputNumber, Radio, Select, Switch, T
 import { useEffect, useMemo } from 'react';
 
 import { useAdminCategoriesList } from '@/api/admin/categories';
+import { useAdminProductsList } from '@/api/admin/products';
 import {
   fetchPosUiConfig,
   formatTableNames,
@@ -38,6 +39,7 @@ export function PosLayoutSettings() {
   const queryClient = useQueryClient();
   const [form] = Form.useForm<PosUiConfig & { quickCashText: string; tableNamesText: string }>();
   const categories = useAdminCategoriesList();
+  const products = useAdminProductsList({ pageNumber: 1, pageSize: 200, isActive: 'true' });
   const categoryOptions = useMemo(
     () =>
       (categories.data ?? [])
@@ -45,6 +47,14 @@ export function PosLayoutSettings() {
         .map((category) => ({ value: category.id, label: category.name }))
         .sort((left, right) => left.label.localeCompare(right.label)),
     [categories.data]
+  );
+  const productOptions = useMemo(
+    () =>
+      (products.data?.items ?? [])
+        .filter((product) => product.isActive !== false && typeof product.id === 'string' && product.id.length > 0)
+        .map((product) => ({ value: product.id as string, label: product.name ?? product.id ?? '' }))
+        .sort((left, right) => left.label.localeCompare(right.label)),
+    [products.data]
   );
   const orderableCategories = useMemo(
     () =>
@@ -127,6 +137,7 @@ export function PosLayoutSettings() {
           categoryOrder: [],
           tableCount: 10,
           tableNamesText: '',
+          favoriteProductIds: [],
         }}
         onFinish={(values) => {
           const parsed = parseQuickCashText(values.quickCashText ?? '');
@@ -146,6 +157,13 @@ export function PosLayoutSettings() {
             form.setFields([{ name: 'tableNamesText', errors: [t('settings.posLayout.tableNamesInvalid')] }]);
             return;
           }
+          const favoriteProductIds = values.favoriteProductIds ?? [];
+          if (favoriteProductIds.length > 5) {
+            form.setFields([
+              { name: 'favoriteProductIds', errors: [t('settings.posLayout.favoriteProductsInvalid')] },
+            ]);
+            return;
+          }
           save.mutate({
             storno: values.storno,
             voucher: values.voucher,
@@ -155,6 +173,7 @@ export function PosLayoutSettings() {
             categoryOrder: values.categoryOrder ?? [],
             tableCount,
             tableNames: names.values,
+            favoriteProductIds,
           });
         }}
       >
@@ -271,6 +290,23 @@ export function PosLayoutSettings() {
             aria-label={t('settings.posLayout.tableNames')}
             aria-describedby="pos-layout-table-names-help"
             data-testid="pos-layout-table-names"
+          />
+        </Form.Item>
+        <Form.Item
+          name="favoriteProductIds"
+          label={t('settings.posLayout.favoriteProducts')}
+          extra={<span id="pos-layout-favorites-help">{t('settings.posLayout.favoriteProductsHelp')}</span>}
+        >
+          <Select
+            mode="multiple"
+            maxCount={5}
+            allowClear
+            optionFilterProp="label"
+            optionLabelProp="label"
+            options={productOptions}
+            aria-label={t('settings.posLayout.favoriteProducts')}
+            aria-describedby="pos-layout-favorites-help"
+            data-testid="pos-layout-favorites"
           />
         </Form.Item>
         <PosLayoutPreview

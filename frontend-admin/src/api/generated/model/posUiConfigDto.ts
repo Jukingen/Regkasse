@@ -20,4 +20,6 @@ export interface PosUiConfigDto {
   tableCount?: number;
   /** @nullable */
   tableNames?: string[] | null;
+  /** @nullable */
+  favoriteProductIds?: string[] | null;
 }

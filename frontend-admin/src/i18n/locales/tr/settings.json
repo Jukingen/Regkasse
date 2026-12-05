@@ -793,7 +793,7 @@
   "posLayout": {
     "pageTitle": "Kasa yerleşimi",
     "cardTitle": "POS kasası",
-    "description": "Storno, Gutschein, sepet tarafı, gizlenen kategoriler, nakit kısayolları, kategori sırası ve masalar bu mandant için geçerlidir. Uygulama aynı kalır.",
+    "description": "Storno, Gutschein, sepet tarafı, gizlenen kategoriler, nakit kısayolları, kategori sırası, masalar ve favoriler bu mandant için geçerlidir. Uygulama aynı kalır.",
     "storno": "Storno",
     "stornoHelp": "Kasada Storno ve kısmi iadeyi gizler. API bu çağrıları reddeder.",
     "voucher": "Gutschein",
@@ -807,6 +807,9 @@
     "quickCashButtons": "Nakit kısayolları",
     "quickCashHelp": "Virgülle ayrılmış euro tutarları, örneğin 10, 20, 50. Kuruş için nokta: 12.50.",
     "quickCashInvalid": "Virgülle ayrılmış pozitif tutarlar girin.",
+    "favoriteProducts": "Favoriler",
+    "favoriteProductsHelp": "Katalogdan en fazla 5 ürün. Kasa listesinin en üstünde durur. Bilinmeyen ürünler atlanır.",
+    "favoriteProductsInvalid": "En fazla 5 ürün.",
     "categoryOrder": "Kategori sırası",
     "categoryOrderHelp": "Kasa kategorileri bu sırada gösterir. Kayıt, kategori anahtarı veya addır. Listede olmayan kategoriler mevcut sıralamada kalır.",
     "categoryOrderUp": "{{name}} yukarı",

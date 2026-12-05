@@ -92382,6 +92382,13 @@
               "type": "string"
             },
             "nullable": true
+          },
+          "favoriteProductIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -115205,6 +115212,13 @@
             "format": "int32"
           },
           "tableNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "favoriteProductIds": {
             "type": "array",
             "items": {
               "type": "string"

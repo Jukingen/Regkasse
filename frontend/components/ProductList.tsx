@@ -1,6 +1,6 @@
 // Soft minimal product list with grid/list view modes.
 // POS: Tek tıkla sepete ekleme; Extras tıklanabilir chip ile seçilir (onAddProduct + onToggleModifier).
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -9,6 +9,7 @@ import {
   StyleSheet,
   FlatList,
   RefreshControl,
+  ScrollView,
   useWindowDimensions,
   Platform,
 } from 'react-native';
@@ -34,7 +35,7 @@ import {
   isCategoryColor,
   resolveCategoryIcon,
 } from '../utils/categoryDisplay';
-import { orderCategories, orderProductsByCategory } from '../utils/posUiChrome';
+import { orderCategories, orderProductsByCategory, pickFavoriteProducts } from '../utils/posUiChrome';
 
 /** Breakpoint: tablet = 768+ for grid columns. */
 const TABLET_MIN_WIDTH = 768;
@@ -131,6 +132,10 @@ export const ProductList: React.FC<ProductListProps> = ({
     categories,
   } = useProductsUnified();
   const { posChrome } = useVerticalProfileContext();
+  const favoriteProducts = useMemo(
+    () => pickFavoriteProducts(cachedProducts, posChrome.favoriteProductIds),
+    [cachedProducts, posChrome.favoriteProductIds]
+  );
 
   const [products, setProducts] = useState<Product[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -431,6 +436,41 @@ export const ProductList: React.FC<ProductListProps> = ({
               ? React.createElement(ListHeaderComponent)
               : ListHeaderComponent}
             {catalogError}
+            {favoriteProducts.length > 0 ? (
+              <View testID="pos-favorite-products" style={styles.favoritesSection}>
+                <Text style={styles.productsSectionTitle} accessibilityRole="header">
+                  Favoriten
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.favoritesRow}>
+                  {favoriteProducts.map((product) => (
+                    <Pressable
+                      key={product.id}
+                      testID={`pos-favorite-${product.id}`}
+                      style={styles.favoriteChip}
+                      onPress={() => {
+                        if (onOpenAddOnSheet && (product.modifierGroups?.length ?? 0) > 0) {
+                          onOpenAddOnSheet(product);
+                          return;
+                        }
+                        if (onAddProduct) {
+                          onAddProduct(product);
+                          return;
+                        }
+                        handleProductSelect(product);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={product.name}>
+                      <Text style={styles.favoriteChipText} numberOfLines={1}>
+                        {product.name}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
             <View style={styles.productsSectionHeader}>
               <Text style={styles.stepLabel}>3</Text>
               <Text style={styles.productsSectionTitle} accessibilityRole="header">
@@ -625,6 +665,26 @@ const styles = StyleSheet.create({
     ...SoftTypography.h2,
     color: SoftColors.textPrimary,
     flex: 1,
+  },
+  favoritesSection: {
+    marginTop: SoftSpacing.md,
+    gap: SoftSpacing.xs,
+  },
+  favoritesRow: {
+    gap: SoftSpacing.xs,
+    paddingVertical: SoftSpacing.xs,
+  },
+  favoriteChip: {
+    maxWidth: 180,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    borderRadius: SoftRadius.lg,
+    backgroundColor: SoftColors.bgCard,
+    ...SoftShadows.sm,
+  },
+  favoriteChipText: {
+    ...SoftTypography.body,
+    color: SoftColors.textPrimary,
   },
   viewToggleContainer: {
     alignItems: 'center',

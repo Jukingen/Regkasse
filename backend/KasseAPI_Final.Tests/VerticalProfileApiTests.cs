@@ -206,6 +206,58 @@ public sealed class VerticalProfileApiTests
         Assert.Empty(updated.CategoryOrder);
         Assert.Equal(PosChromeKeys.DefaultTableCount, updated.TableCount);
         Assert.Empty(updated.TableNames);
+        Assert.Empty(updated.FavoriteProductIds);
+    }
+
+    [Fact]
+    public async Task PosUi_OverrideStoresFavoriteProductIds_WithoutDroppingProfileFeatures()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            favoriteProductIds: [" cola ", "cola", "water"]);
+
+        Assert.Null(error);
+        Assert.NotNull(updated);
+        Assert.Equal(["cola", "water"], updated!.FavoriteProductIds);
+        Assert.True(updated.Voucher);
+
+        var again = await service.GetForCurrentTenantAsync();
+        Assert.NotNull(again);
+        Assert.True(again!.PosFeatures.GetProperty("kitchenDisplay").GetBoolean());
+        Assert.Equal(
+            ["cola", "water"],
+            again.PosChrome.GetProperty(PosChromeKeys.FavoriteProductIds).EnumerateArray().Select(item => item.GetString()));
+    }
+
+    [Fact]
+    public async Task PosUi_RejectsMoreThanFiveFavoriteProducts()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            favoriteProductIds: ["a", "b", "c", "d", "e", "f"]);
+
+        Assert.Null(updated);
+        Assert.Equal(VerticalProfileUpdateErrorCodes.InvalidOverrides, error?.Code);
     }
 
     [Fact]
