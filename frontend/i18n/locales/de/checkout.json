@@ -40,6 +40,8 @@
       "a11ySelectNamed": "{{name}} wählen",
       "a11ySelectedNamed": "{{name}}, ausgewählt",
       "a11yClearAll": "Alle Tische leeren",
+      "rangeLabel": "{{start}}–{{end}} / {{total}}",
+      "rangeA11y": "Tische {{start}} bis {{end}} von {{total}}",
       "loadFailed": "Die Tische konnten nicht geladen werden. Die Auswahl bleibt verfügbar."
     },
     "summaryStrip": "Tisch {{table}} · {{itemCount}} Artikel · GESAMT {{total}}",

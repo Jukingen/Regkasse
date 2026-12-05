@@ -3376,7 +3376,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: SoftColors.borderLight,
     minWidth: 72,
+    minHeight: 44,
     alignItems: 'center',
+    justifyContent: 'center',
     flex: 1,
   },
   presetButtonSelected: {

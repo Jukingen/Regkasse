@@ -123,8 +123,29 @@ describe('TableSelector', () => {
       />
     );
     expect(await screen.findByText('Tisch wählen')).toBeTruthy();
+    expect(screen.getByTestId('pos-table-wrap')).toBeTruthy();
     expect(screen.getByText('tile-1')).toBeTruthy();
     expect(screen.getByText('tile-10')).toBeTruthy();
     expect(screen.queryByText('tile-11')).toBeNull();
+  });
+
+  it('uses a horizontal strip with a range label when wrap has more than 10 tables', async () => {
+    mockTableProfile.tableCount = 20;
+    await render(
+      <TableSelector
+        selectedTable={1}
+        onTableSelect={() => undefined}
+        tableCarts={new Map()}
+        recoveryData={null}
+        tableSelectionLoading={null}
+        onClearAllTables={() => undefined}
+        layout="wrap"
+      />
+    );
+    expect(await screen.findByTestId('pos-table-strip')).toBeTruthy();
+    expect(screen.queryByTestId('pos-table-wrap')).toBeNull();
+    expect(screen.getByTestId('pos-table-range')).toBeTruthy();
+    expect(screen.getByText('tile-1')).toBeTruthy();
+    expect(screen.getByText('tile-20')).toBeTruthy();
   });
 });

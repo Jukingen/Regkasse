@@ -41,6 +41,22 @@ describe('tip selection', () => {
     expect(onCustomText).toHaveBeenCalledWith('');
   });
 
+  it('keeps tip controls at least 44dp tall for touch targets', async () => {
+    const { view } = await renderTips();
+    const percent = view.getByTestId('tip-percent-5');
+    const custom = view.getByTestId('tip-custom');
+    const percentStyle = Array.isArray(percent.props.style)
+      ? Object.assign({}, ...percent.props.style.filter(Boolean))
+      : percent.props.style;
+    const customStyle = Array.isArray(custom.props.style)
+      ? Object.assign({}, ...custom.props.style.filter(Boolean))
+      : custom.props.style;
+    expect(percentStyle.minHeight).toBeGreaterThanOrEqual(44);
+    expect(percentStyle.minWidth).toBeGreaterThanOrEqual(44);
+    expect(customStyle.minHeight).toBeGreaterThanOrEqual(44);
+    expect(customStyle.paddingVertical).toBeGreaterThanOrEqual(12);
+  });
+
   it('shows a Trinkgeld line for 10 percent of the bill', async () => {
     const { view } = await renderTips({ selectedPercent: 10 });
     expect(view.getByTestId('tip-line')).toBeTruthy();

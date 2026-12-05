@@ -1,15 +1,41 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { Breakpoints, isPosSplitLayout } from '../constants/breakpoints';
+import {
+  Breakpoints,
+  isPosSplitLayout,
+  POS_SPLIT_MIN_HEIGHT,
+  posSplitTablesPaneMaxHeight,
+} from '../constants/breakpoints';
 
 describe('isPosSplitLayout', () => {
   it('keeps phones on the stacked cash-register layout', () => {
-    expect(isPosSplitLayout(0)).toBe(false);
-    expect(isPosSplitLayout(Breakpoints.lg - 1)).toBe(false);
+    expect(isPosSplitLayout(0, 800)).toBe(false);
+    expect(isPosSplitLayout(Breakpoints.lg - 1, 800)).toBe(false);
   });
 
   it('uses the split cash-register layout from the tablet breakpoint up', () => {
+    expect(isPosSplitLayout(Breakpoints.lg, POS_SPLIT_MIN_HEIGHT)).toBe(true);
+    expect(isPosSplitLayout(1280, 900)).toBe(true);
+  });
+
+  it('keeps phone landscape stacked even when width is tablet-wide', () => {
+    // iPhone 15 landscape ≈ 844×390
+    expect(isPosSplitLayout(844, 390)).toBe(false);
+    expect(isPosSplitLayout(Breakpoints.lg, POS_SPLIT_MIN_HEIGHT - 1)).toBe(false);
+  });
+
+  it('defaults a missing height to tall so width-only callers still split on tablets', () => {
     expect(isPosSplitLayout(Breakpoints.lg)).toBe(true);
-    expect(isPosSplitLayout(1280)).toBe(true);
+  });
+});
+
+describe('posSplitTablesPaneMaxHeight', () => {
+  it('keeps a short wrap pane for ten or fewer tables', () => {
+    expect(posSplitTablesPaneMaxHeight(10)).toBe(128);
+  });
+
+  it('grows the pane for the two-row strip and range label', () => {
+    expect(posSplitTablesPaneMaxHeight(11)).toBe(168);
+    expect(posSplitTablesPaneMaxHeight(50)).toBe(168);
   });
 });
