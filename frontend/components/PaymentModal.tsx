@@ -109,6 +109,7 @@ import { shouldRequireTseForPosPayment } from '../utils/shouldRequireTseForPosPa
 import { TseStatusIndicator } from './TseStatusIndicator';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import StornoRefundSelection from './StornoRefundSelection';
+import { TipSelection } from './TipSelection';
 import {
   SoftColors,
   SoftRadius,
@@ -143,6 +144,7 @@ import {
   isTrialLikeLicenseStatus,
 } from '../utils/licenseCriticalActionGuard';
 import { quickCashPresets } from '../utils/posUiChrome';
+import { attachTipToPaymentRequest, resolveTipEuros } from '../utils/posTip';
 
 /**
  * Map backend blocked reason to short UI text. Fail-safe: unknown codes return neutral fallback;
@@ -292,6 +294,9 @@ export default function PaymentModal({
   const { posFeatures, posChrome } = useVerticalFeatures();
   const tenantStornoEnabled = posFeatures.storno !== false;
   const tenantVoucherEnabled = canShowPosVoucherEntry(posFeatures.voucher);
+  const tenantTipsEnabled = posFeatures.tips === true;
+  const [tipPercent, setTipPercent] = useState<number | null>(null);
+  const [tipCustomText, setTipCustomText] = useState('');
   const { canMakePayment, canReprintReceipt } = usePosPermissions();
   const { status: licenseSnapshot } = useLicenseStatus();
   const { isBlocking: maintenanceBlocksPayment } = useMaintenance();
@@ -824,6 +829,8 @@ export default function PaymentModal({
       resetCheckoutPaymentUi();
       setVoucherEnabled(false);
       setAmountReceived('');
+      setTipPercent(null);
+      setTipCustomText('');
       return;
     }
     if (settlementPaymentMethods.length === 0) return;
@@ -1358,52 +1365,64 @@ export default function PaymentModal({
         tender: cashTender,
       });
 
-      const paymentRequest: PaymentRequest = {
-        customerId: finalCustomerId, // Always send valid customer ID (guest or registered)
-        items: paymentItems,
-        payment: {
-          method: selectedPaymentMethod,
-          tseRequired: shouldRequireTse,
-          amount:
-            settlementPaymentAmountNumeric != null &&
-            Number.isFinite(settlementPaymentAmountNumeric)
-              ? settlementPaymentAmountNumeric
-              : undefined,
-          ...(voucherEnabled
+      const tipEuros = tenantTipsEnabled
+        ? resolveTipEuros({
+            baseAmount: totalAmount,
+            selectedPercent: tipPercent,
+            customText: tipCustomText,
+          })
+        : 0;
+      const paymentNotes = notes || `Tisch ${resolvedTableNumber} - ${formatUserDateTime(new Date())}`;
+
+      const paymentRequest: PaymentRequest = attachTipToPaymentRequest(
+        {
+          customerId: finalCustomerId, // Always send valid customer ID (guest or registered)
+          items: paymentItems,
+          payment: {
+            method: selectedPaymentMethod,
+            tseRequired: shouldRequireTse,
+            amount:
+              settlementPaymentAmountNumeric != null &&
+              Number.isFinite(settlementPaymentAmountNumeric)
+                ? settlementPaymentAmountNumeric
+                : undefined,
+            ...(voucherEnabled
+              ? {
+                  voucherRedemptions: [
+                    { code: voucherCode.trim(), amount: voucherRedeemAmountEffective },
+                  ],
+                }
+              : {}),
+            ...(effectiveCardIntentId ? { cardPaymentIntentId: effectiveCardIntentId } : {}),
+            ...(hostedOnlinePaymentId ? { onlinePaymentId: hostedOnlinePaymentId } : {}),
+          },
+          tableNumber: resolvedTableNumber,
+          totalAmount,
+          cashRegisterId,
+          notes: paymentNotes,
+          idempotencyKey,
+          ...(cashGivenForRequest != null ? { cashGiven: cashGivenForRequest } : {}),
+          isPreorder,
+          preorderCustomerNotes: isPreorder ? notes || undefined : undefined,
+          preorderRemainingAmount: isPreorder
+            ? Number(preorderRemainingText.replace(',', '.')) || 0
+            : undefined,
+          preorderBalanceOrderId:
+            !isPreorder && balanceOrder?.id ? balanceOrder.id : undefined,
+          ...(isPrescription
+            ? { prescriptionReference: 'Rezept' }
+            : {}),
+          ...(taxiTrip?.startedAtUtc
             ? {
-                voucherRedemptions: [
-                  { code: voucherCode.trim(), amount: voucherRedeemAmountEffective },
-                ],
+                routeFrom: taxiTrip.routeFrom.trim() || undefined,
+                routeTo: taxiTrip.routeTo.trim() || undefined,
+                routeKm: parseTaxiKm(taxiTrip.routeKm) ?? undefined,
+                tripStartedAtUtc: taxiTrip.startedAtUtc,
               }
             : {}),
-          ...(effectiveCardIntentId ? { cardPaymentIntentId: effectiveCardIntentId } : {}),
-          ...(hostedOnlinePaymentId ? { onlinePaymentId: hostedOnlinePaymentId } : {}),
         },
-        tableNumber: resolvedTableNumber,
-        totalAmount,
-        cashRegisterId,
-        notes: notes || `Tisch ${resolvedTableNumber} - ${formatUserDateTime(new Date())}`,
-        idempotencyKey,
-        ...(cashGivenForRequest != null ? { cashGiven: cashGivenForRequest } : {}),
-        isPreorder,
-        preorderCustomerNotes: isPreorder ? notes || undefined : undefined,
-        preorderRemainingAmount: isPreorder
-          ? Number(preorderRemainingText.replace(',', '.')) || 0
-          : undefined,
-        preorderBalanceOrderId:
-          !isPreorder && balanceOrder?.id ? balanceOrder.id : undefined,
-        ...(isPrescription
-          ? { prescriptionReference: 'Rezept' }
-          : {}),
-        ...(taxiTrip?.startedAtUtc
-          ? {
-              routeFrom: taxiTrip.routeFrom.trim() || undefined,
-              routeTo: taxiTrip.routeTo.trim() || undefined,
-              routeKm: parseTaxiKm(taxiTrip.routeKm) ?? undefined,
-              tripStartedAtUtc: taxiTrip.startedAtUtc,
-            }
-          : {}),
-      };
+        tipEuros,
+      );
 
       logPay('Step 4b: Payment payload fields', {
         method: paymentRequest.payment.method,
@@ -1793,6 +1812,17 @@ export default function PaymentModal({
                   <Text style={styles.totalLabel}>{t('checkout:posFlow.payment.totalLabel')}</Text>
                   <Text style={styles.totalAmount}>{formatPrice(totalAmount)}</Text>
                 </View>
+                {tenantTipsEnabled ? (
+                  <TipSelection
+                    options={posChrome.tipOptions}
+                    baseAmount={totalAmount}
+                    selectedPercent={tipPercent}
+                    customText={tipCustomText}
+                    onSelectPercent={setTipPercent}
+                    onCustomText={setTipCustomText}
+                    disabled={paymentInteractionsLocked}
+                  />
+                ) : null}
               </View>
 
               {registerHardStopDecommissioned ? (

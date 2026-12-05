@@ -22,4 +22,7 @@ export interface PosUiConfigDto {
   tableNames?: string[] | null;
   /** @nullable */
   favoriteProductIds?: string[] | null;
+  tips?: boolean;
+  /** @nullable */
+  tipOptions?: number[] | null;
 }

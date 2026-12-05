@@ -29,4 +29,7 @@ export interface UpdatePosUiConfigRequest {
   tableNames?: string[] | null;
   /** @nullable */
   favoriteProductIds?: string[] | null;
+  tips?: boolean;
+  /** @nullable */
+  tipOptions?: number[] | null;
 }

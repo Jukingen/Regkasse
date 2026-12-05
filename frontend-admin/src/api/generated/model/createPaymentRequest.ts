@@ -49,6 +49,14 @@ export interface CreatePaymentRequest {
    */
   cashGiven?: number | null;
   /**
+   * Optional tip in EUR collected with this sale. Not part of the RKSV signature
+   * or the TSE payload. The fiscal total stays the catalog lines.
+   * @minimum 0
+   * @maximum 100000
+   * @nullable
+   */
+  tipAmount?: number | null;
+  /**
    * Optional idempotency key for this payment attempt. When retried with the same key, the existing payment result is returned.
    * @maxLength 64
    * @nullable

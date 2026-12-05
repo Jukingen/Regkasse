@@ -158,6 +158,15 @@
         "cash": "Nakit odeme",
         "voucherRedeem": "Kupon kullan"
       },
+      "tip": {
+        "title": "Trinkgeld",
+        "none": "Kein Trinkgeld",
+        "percentA11y": "{{percent}} Prozent Trinkgeld",
+        "customPlaceholder": "Eigener Betrag",
+        "customA11y": "Eigenes Trinkgeld in Euro",
+        "customInvalid": "Geben Sie einen positiven Betrag ein.",
+        "notOnReceipt": "Das Trinkgeld steht in der Notiz und ist nicht Teil des signierten Belegs."
+      },
       "cash": {
         "receivedLabel": "Alinan tutar",
         "receivedA11y": "Euro cinsinden alinan tutar",

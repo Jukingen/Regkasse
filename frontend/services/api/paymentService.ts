@@ -114,6 +114,12 @@ export interface PaymentRequest {
   /** Cash tendered (EUR), cash sales only. Backend stores it with the computed change. Omit for exact payment. */
   cashGiven?: number;
 
+  /**
+   * Optional tip in EUR. Not part of the RKSV total. The fiscal amount stays the catalog lines.
+   * The same amount is also written into notes.
+   */
+  tipAmount?: number;
+
   /** Optional explicit customer classification (server infers when omitted). */
   customerKind?: CustomerKind;
 

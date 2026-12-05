@@ -207,6 +207,67 @@ public sealed class VerticalProfileApiTests
         Assert.Equal(PosChromeKeys.DefaultTableCount, updated.TableCount);
         Assert.Empty(updated.TableNames);
         Assert.Empty(updated.FavoriteProductIds);
+        Assert.False(updated.Tips);
+        Assert.Equal(PosChromeKeys.DefaultTipOptions, updated.TipOptions);
+        Assert.False(again.PosFeatures.GetProperty(PosUiFeatureKeys.Tips).GetBoolean());
+        Assert.Equal(
+            PosChromeKeys.DefaultTipOptions,
+            again.PosChrome.GetProperty(PosChromeKeys.TipOptions).EnumerateArray().Select(item => item.GetDecimal()));
+    }
+
+    [Fact]
+    public async Task PosUi_OverrideStoresTipsAndTipOptions_WithoutDroppingProfileFeatures()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            tips: true,
+            tipOptions: [10m, 5m, 10m, 12.5m]);
+
+        Assert.Null(error);
+        Assert.NotNull(updated);
+        Assert.True(updated!.Tips);
+        Assert.Equal([10m, 5m, 12.5m], updated.TipOptions);
+        Assert.True(updated.Voucher);
+
+        var again = await service.GetForCurrentTenantAsync();
+        Assert.NotNull(again);
+        Assert.True(again!.PosFeatures.GetProperty(PosUiFeatureKeys.Tips).GetBoolean());
+        Assert.True(again.PosFeatures.GetProperty("kitchenDisplay").GetBoolean());
+        Assert.Equal(
+            [10m, 5m, 12.5m],
+            again.PosChrome.GetProperty(PosChromeKeys.TipOptions).EnumerateArray().Select(item => item.GetDecimal()));
+    }
+
+    [Fact]
+    public async Task PosUi_RejectsTipPercentOutsideRange()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        SeedTenantAndSettings(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        var (updated, error) = await service.UpdatePosUiForCurrentTenantAsync(
+            storno: true,
+            voucher: true,
+            cartPosition: PosChromeKeys.Left,
+            actorUserId: "manager-1",
+            actorRole: Roles.Manager,
+            tips: true,
+            tipOptions: [0m]);
+
+        Assert.Null(updated);
+        Assert.Equal(VerticalProfileUpdateErrorCodes.InvalidOverrides, error?.Code);
     }
 
     [Fact]

@@ -12,6 +12,8 @@ export type PosUiConfig = {
   tableCount: number;
   tableNames: string[];
   favoriteProductIds: string[];
+  tips: boolean;
+  tipOptions: number[];
 };
 
 type PosUiConfigDto = {
@@ -24,6 +26,8 @@ type PosUiConfigDto = {
   tableCount?: number | null;
   tableNames?: string[] | null;
   favoriteProductIds?: string[] | null;
+  tips?: boolean;
+  tipOptions?: number[] | null;
   Storno?: boolean;
   Voucher?: boolean;
   CartPosition?: string;
@@ -33,10 +37,28 @@ type PosUiConfigDto = {
   TableCount?: number | null;
   TableNames?: string[] | null;
   FavoriteProductIds?: string[] | null;
+  Tips?: boolean;
+  TipOptions?: number[] | null;
 };
 
 const MAX_TABLE_COUNT = 50;
 const MAX_TABLE_NAME_LENGTH = 40;
+
+export function parseTipOptionsText(value: string): { ok: true; values: number[] } | { ok: false } {
+  const tokens = value
+    .split(',')
+    .map((token) => token.trim())
+    .filter((token) => token.length > 0);
+  if (tokens.length === 0 || tokens.length > 8) return { ok: false };
+  const values: number[] = [];
+  for (const token of tokens) {
+    if (!/^\d+(\.\d{1,2})?$/.test(token)) return { ok: false };
+    const percent = Number(token);
+    if (!Number.isFinite(percent) || percent <= 0 || percent > 100) return { ok: false };
+    if (!values.includes(percent)) values.push(percent);
+  }
+  return values.length > 0 ? { ok: true, values } : { ok: false };
+}
 
 export function parseQuickCashText(value: string): { ok: true; values: number[] } | { ok: false } {
   const tokens = value
@@ -58,6 +80,14 @@ function mapAmounts(value: number[] | null | undefined): number[] {
   if (!Array.isArray(value) || value.length === 0) return [10, 20, 50];
   const amounts = value.filter((amount) => typeof amount === 'number' && Number.isFinite(amount) && amount > 0);
   return amounts.length > 0 ? amounts : [10, 20, 50];
+}
+
+function mapPercents(value: number[] | null | undefined): number[] {
+  if (!Array.isArray(value) || value.length === 0) return [5, 10, 15];
+  const percents = value.filter(
+    (percent) => typeof percent === 'number' && Number.isFinite(percent) && percent > 0 && percent <= 100,
+  );
+  return percents.length > 0 ? percents : [5, 10, 15];
 }
 
 function mapFavoriteIds(value: string[] | null | undefined): string[] {
@@ -135,6 +165,8 @@ function mapFromApi(dto: PosUiConfigDto): PosUiConfig {
     tableCount: mapTableCount(dto.tableCount ?? dto.TableCount),
     tableNames: mapTableNames(dto.tableNames ?? dto.TableNames, mapTableCount(dto.tableCount ?? dto.TableCount)),
     favoriteProductIds: mapFavoriteIds(dto.favoriteProductIds ?? dto.FavoriteProductIds),
+    tips: dto.tips ?? dto.Tips ?? false,
+    tipOptions: mapPercents(dto.tipOptions ?? dto.TipOptions),
   };
 }
 
