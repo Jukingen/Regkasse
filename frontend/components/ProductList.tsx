@@ -676,10 +676,13 @@ const styles = StyleSheet.create({
   },
   favoriteChip: {
     maxWidth: 180,
+    minHeight: 44,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.lg,
     backgroundColor: SoftColors.bgCard,
+    alignItems: 'center',
+    justifyContent: 'center',
     ...SoftShadows.sm,
   },
   favoriteChipText: {

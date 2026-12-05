@@ -30,6 +30,8 @@ export interface TableSelectorTileProps {
   onPress: () => void;
   /** Smaller tile for the desktop order column. */
   compact?: boolean;
+  /** Two-row tablet strip: shorter tiles that still meet the 44dp touch floor. */
+  dense?: boolean;
 }
 
 export function TableSelectorTile({
@@ -40,6 +42,7 @@ export function TableSelectorTile({
   isLoading,
   onPress,
   compact = false,
+  dense = false,
 }: TableSelectorTileProps) {
   const { t } = useTranslation(['checkout']);
   const hasItems = itemCount > 0;
@@ -62,6 +65,7 @@ export function TableSelectorTile({
       style={(state) => [
         styles.tile,
         compact && styles.tileCompact,
+        dense && styles.tileDense,
         webTablePressableOutlineOff,
         !isSelected && !hasItems && styles.tileFree,
         !isSelected && hasItems && styles.tileOccupied,
@@ -78,31 +82,37 @@ export function TableSelectorTile({
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected, disabled: isLoading }}>
-      <View style={[styles.inner, compact && styles.innerCompact]} pointerEvents="none">
+      <View style={[styles.inner, compact && styles.innerCompact, dense && styles.innerDense]} pointerEvents="none">
         <Text
           style={[
             styles.number,
             compact && styles.numberCompact,
+            dense && styles.numberDense,
             !isSelected && !hasItems && styles.numberFree,
             !isSelected && hasItems && styles.numberOccupied,
             isSelected && styles.numberSelected,
           ]}
-          numberOfLines={2}
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
           maxFontSizeMultiplier={1.4}>
           {display}
         </Text>
-        <Text
-          style={[
-            styles.status,
-            !isSelected && !hasItems && styles.statusFree,
-            !isSelected && hasItems && styles.statusOccupied,
-            isSelected && hasItems && styles.statusSelectedOccupied,
-            isSelected && !hasItems && styles.statusSelectedFree,
-          ]}
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.2}>
-          {statusLabel}
-        </Text>
+        {dense ? null : (
+          <Text
+            style={[
+              styles.status,
+              !isSelected && !hasItems && styles.statusFree,
+              !isSelected && hasItems && styles.statusOccupied,
+              isSelected && hasItems && styles.statusSelectedOccupied,
+              isSelected && !hasItems && styles.statusSelectedFree,
+            ]}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}>
+            {statusLabel}
+          </Text>
+        )}
 
         {isLoading && (
           <View style={styles.loadingOverlay}>
@@ -120,7 +130,7 @@ export function TableSelectorTile({
   );
 }
 
-const TILE_W = 88;
+const TILE_W = 96;
 const TILE_H = 92;
 
 const styles = StyleSheet.create({
@@ -133,8 +143,13 @@ const styles = StyleSheet.create({
     ...SoftShadows.sm,
   },
   tileCompact: {
-    width: 64,
+    width: 80,
     minHeight: 56,
+    marginRight: 0,
+  },
+  tileDense: {
+    width: 80,
+    minHeight: 44,
     marginRight: 0,
   },
   tileFree: {
@@ -182,6 +197,10 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingVertical: 4,
   },
+  innerDense: {
+    minHeight: 40,
+    paddingVertical: 2,
+  },
   number: {
     fontSize: 22,
     fontWeight: '800',
@@ -189,8 +208,12 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
   numberCompact: {
-    fontSize: 18,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  numberDense: {
+    fontSize: 14,
+    lineHeight: 18,
   },
   numberFree: {
     color: SoftColors.textPrimary,

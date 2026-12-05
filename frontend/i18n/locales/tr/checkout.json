@@ -40,6 +40,8 @@
       "a11ySelectNamed": "{{name}}, seç",
       "a11ySelectedNamed": "{{name}}, seçili",
       "a11yClearAll": "Tüm masaları temizle",
+      "rangeLabel": "{{start}}–{{end}} / {{total}}",
+      "rangeA11y": "{{total}} masadan {{start}}–{{end}}",
       "loadFailed": "Masalar yüklenemedi. Seçim kullanılabilir kalır."
     },
     "summaryStrip": "Masa {{table}} · {{itemCount}} ürün · TOPLAM {{total}}",

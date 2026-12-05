@@ -68,7 +68,11 @@ import {
   SoftTypography,
   Space8,
 } from '../../constants/SoftTheme';
-import { isPosSplitLayout, TAB_BAR_HEIGHT } from '../../constants/breakpoints';
+import {
+  isPosSplitLayout,
+  posSplitTablesPaneMaxHeight,
+  TAB_BAR_HEIGHT,
+} from '../../constants/breakpoints';
 import { posSplitDirection, posSplitTestId } from '../../utils/posChromeLayout';
 import { POS_ENSURE_READY_ON_ENTRY } from '../../constants/posFeatureFlags';
 import { useCart, getCartDisplayTotals } from '../../contexts/CartContext';
@@ -624,8 +628,8 @@ export default function CashRegisterScreen() {
   // Use context's currentCart so summary/checkout always follow active table (no stale table cart)
   const cart = currentCart;
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
-  const splitLayout = posLayout !== 'taxi' && isPosSplitLayout(windowWidth);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const splitLayout = posLayout !== 'taxi' && isPosSplitLayout(windowWidth, windowHeight);
   const footerBottomPadding = TAB_BAR_HEIGHT + insets.bottom;
 
   // ——— Derived UI state (from cart / tables) ———
@@ -1358,7 +1362,7 @@ export default function CashRegisterScreen() {
           <View style={[styles.splitCartColumn, cartOnRight ? styles.splitCartColumnOnRight : null]}>
             {tablePane ? (
               <ScrollView
-                style={styles.splitTablesPane}
+                style={[styles.splitTablesPane, { maxHeight: posSplitTablesPaneMaxHeight(tableCount) }]}
                 nestedScrollEnabled
                 keyboardShouldPersistTaps="handled">
                 {tablePane}
@@ -1547,7 +1551,6 @@ const styles = StyleSheet.create({
   splitTablesPane: {
     flexGrow: 0,
     flexShrink: 1,
-    maxHeight: 128,
   },
   splitOrderPane: {
     flex: 1,

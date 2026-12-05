@@ -1,7 +1,17 @@
 // Soft minimal table selector component
-import React from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable, ScrollView, StyleSheet, Vibration } from 'react-native';
+import {
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Vibration,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableSelectorTile, webTablePressableOutlineOff } from './TableSelectorTile';
@@ -14,6 +24,14 @@ import {
   SoftTypography,
 } from '../constants/SoftTheme';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
+import {
+  TABLE_STRIP_MAX_HEIGHT,
+  TABLE_STRIP_ROWS,
+  TABLE_STRIP_TILE_GAP,
+  TABLE_STRIP_TILE_WIDTH,
+  TABLE_WRAP_LIMIT,
+  visibleStripTableRange,
+} from '../utils/posTableStrip';
 import { tableLabel, tableNumbers } from '../utils/posUiChrome';
 
 interface TableSelectorProps {
@@ -23,7 +41,7 @@ interface TableSelectorProps {
   recoveryData: any;
   tableSelectionLoading: number | null;
   onClearAllTables: () => void;
-  /** scroll: phone strip. wrap: tiles flow in the desktop order column. */
+  /** scroll: phone strip. wrap: tiles flow in the desktop order column (≤10). */
   layout?: 'scroll' | 'wrap';
 }
 
@@ -40,6 +58,12 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   const { posFeatures, profileId, posLayout, posChrome } = useVerticalFeatures();
   const insets = useSafeAreaInsets();
   const numbers = tableNumbers(posChrome.tableCount);
+  const useWrap = layout === 'wrap' && numbers.length <= TABLE_WRAP_LIMIT;
+  const useStrip = layout === 'wrap' && numbers.length > TABLE_WRAP_LIMIT;
+  const showRange = useStrip || (layout === 'scroll' && numbers.length > TABLE_WRAP_LIMIT);
+  const [scrollX, setScrollX] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState(0);
+
   const tablesEnabled =
     posFeatures.tables === true ||
     profileId === 'gastronomy-tables' ||
@@ -62,9 +86,27 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
     return recoveryOrder?.itemCount ?? 0;
   };
 
+  const range = useMemo(
+    () => visibleStripTableRange(scrollX, viewportWidth, numbers.length),
+    [numbers.length, scrollX, viewportWidth]
+  );
+
+  const onStripScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setScrollX(event.nativeEvent.contentOffset.x);
+  }, []);
+
+  const onStripLayout = useCallback((event: LayoutChangeEvent) => {
+    const next = Math.round(event.nativeEvent.layout.width);
+    setViewportWidth((prev) => (prev === next ? prev : next));
+  }, []);
+
   if (!tablesEnabled) return null;
 
-  const tableTiles = (
+  const stripContentWidth =
+    Math.ceil((numbers.length + 1) / TABLE_STRIP_ROWS) *
+    (TABLE_STRIP_TILE_WIDTH + TABLE_STRIP_TILE_GAP);
+
+  const tableTiles = (compact: boolean, dense: boolean) => (
     <>
       {numbers.map((tableNumber) => {
         const itemCount = getTableItemCount(tableNumber);
@@ -80,7 +122,8 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
             itemCount={itemCount}
             isSelected={isSelected}
             isLoading={isLoading}
-            compact={layout === 'wrap'}
+            compact={compact}
+            dense={dense}
             onPress={() => {
               handleTablePress(tableNumber);
             }}
@@ -91,7 +134,8 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
       <Pressable
         style={({ pressed }) => [
           styles.clearAllButton,
-          layout === 'wrap' && styles.clearAllButtonWrap,
+          (compact || dense) && styles.clearAllButtonWrap,
+          dense && styles.clearAllButtonDense,
           webTablePressableOutlineOff,
           pressed && styles.clearAllButtonPressed,
         ]}
@@ -99,36 +143,80 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         accessibilityLabel={t('checkout:posFlow.tableSelector.a11yClearAll')}
         accessibilityRole="button">
-        <Text style={styles.clearAllEmoji}>🧹</Text>
-        <Text style={styles.clearAllText}>{t('checkout:posFlow.tableSelector.clearAll')}</Text>
+        <Text style={[styles.clearAllEmoji, dense && styles.clearAllEmojiDense]}>🧹</Text>
+        <Text style={styles.clearAllText} numberOfLines={1}>
+          {t('checkout:posFlow.tableSelector.clearAll')}
+        </Text>
       </Pressable>
     </>
   );
 
   return (
     <View
-      style={[styles.tableSection, layout === 'wrap' && styles.tableSectionCompact]}
+      style={[styles.tableSection, (useWrap || useStrip) && styles.tableSectionCompact]}
       pointerEvents="box-none"
       accessibilityRole="none"
-      collapsable={false}>
+      collapsable={false}
+      testID="pos-table-selector">
       <View style={styles.sectionTitleRow}>
         <Text style={styles.stepLabel}>1</Text>
         <Text style={styles.sectionTitle} accessibilityRole="header">
           {t('checkout:posFlow.section.table')}
         </Text>
+        {showRange && range.start > 0 ? (
+          <Text
+            style={styles.rangeLabel}
+            testID="pos-table-range"
+            accessibilityLabel={t('checkout:posFlow.tableSelector.rangeA11y', {
+              start: range.start,
+              end: range.end,
+              total: numbers.length,
+            })}>
+            {t('checkout:posFlow.tableSelector.rangeLabel', {
+              start: range.start,
+              end: range.end,
+              total: numbers.length,
+            })}
+          </Text>
+        ) : null}
       </View>
-      {layout === 'wrap' ? (
-        <View style={styles.tableWrap}>{tableTiles}</View>
+      {useWrap ? (
+        <View style={styles.tableWrap} testID="pos-table-wrap">
+          {tableTiles(true, false)}
+        </View>
+      ) : useStrip ? (
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator
+          testID="pos-table-strip"
+          style={styles.tableStrip}
+          onScroll={onStripScroll}
+          scrollEventThrottle={16}
+          onLayout={onStripLayout}
+          contentContainerStyle={[
+            styles.tableStripContent,
+            {
+              width: stripContentWidth,
+              paddingRight: Math.max(SoftSpacing.lg, insets.right),
+            },
+          ]}>
+          {tableTiles(true, true)}
+        </ScrollView>
       ) : (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          testID="pos-table-scroll"
           style={styles.tableScroll}
+          onScroll={showRange ? onStripScroll : undefined}
+          scrollEventThrottle={showRange ? 16 : undefined}
+          onLayout={showRange ? onStripLayout : undefined}
           contentContainerStyle={[
             styles.tableScrollContent,
             { paddingRight: Math.max(SoftSpacing.lg, insets.right) },
           ]}>
-          {tableTiles}
+          {tableTiles(false, false)}
         </ScrollView>
       )}
     </View>
@@ -166,6 +254,11 @@ const styles = StyleSheet.create({
     color: SoftColors.textPrimary,
     flex: 1,
   },
+  rangeLabel: {
+    ...SoftTypography.caption,
+    color: SoftColors.textSecondary,
+    fontWeight: '600',
+  },
   tableScroll: {
     flexDirection: 'row',
     minHeight: 100,
@@ -174,6 +267,16 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingBottom: 2,
     paddingRight: SoftSpacing.lg,
+  },
+  tableStrip: {
+    maxHeight: TABLE_STRIP_MAX_HEIGHT,
+  },
+  tableStripContent: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignContent: 'flex-start',
+    height: TABLE_STRIP_MAX_HEIGHT,
+    gap: TABLE_STRIP_TILE_GAP,
   },
   tableWrap: {
     flexDirection: 'row',
@@ -198,13 +301,23 @@ const styles = StyleSheet.create({
   clearAllButtonWrap: {
     marginLeft: 0,
     minHeight: 56,
-    minWidth: 56,
+    minWidth: 80,
     paddingHorizontal: SoftSpacing.xs,
+  },
+  clearAllButtonDense: {
+    width: TABLE_STRIP_TILE_WIDTH,
+    minHeight: 44,
+    minWidth: TABLE_STRIP_TILE_WIDTH,
+    paddingVertical: 2,
   },
   clearAllButtonPressed: SoftState.pressed,
   clearAllEmoji: {
     fontSize: 20,
     marginBottom: SoftSpacing.xs,
+  },
+  clearAllEmojiDense: {
+    fontSize: 14,
+    marginBottom: 0,
   },
   clearAllText: {
     ...SoftTypography.caption,
