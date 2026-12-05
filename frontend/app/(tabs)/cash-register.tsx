@@ -70,6 +70,7 @@ import {
 } from '../../constants/SoftTheme';
 import {
   isPosSplitLayout,
+  posSplitCartColumnSize,
   posSplitTablesPaneMaxHeight,
   TAB_BAR_HEIGHT,
 } from '../../constants/breakpoints';
@@ -630,6 +631,7 @@ export default function CashRegisterScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const splitLayout = posLayout !== 'taxi' && isPosSplitLayout(windowWidth, windowHeight);
+  const splitCartSize = posSplitCartColumnSize(windowWidth);
   const footerBottomPadding = TAB_BAR_HEIGHT + insets.bottom;
 
   // ——— Derived UI state (from cart / tables) ———
@@ -1359,7 +1361,19 @@ export default function CashRegisterScreen() {
             : null,
         ]}>
         {splitLayout ? (
-          <View style={[styles.splitCartColumn, cartOnRight ? styles.splitCartColumnOnRight : null]}>
+          <View
+            testID={
+              splitCartSize.width === 280 ? 'pos-split-cart-narrow' : 'pos-split-cart-wide'
+            }
+            style={[
+              styles.splitCartColumn,
+              {
+                width: splitCartSize.width,
+                minWidth: splitCartSize.minWidth,
+                maxWidth: splitCartSize.maxWidth,
+              },
+              cartOnRight ? styles.splitCartColumnOnRight : null,
+            ]}>
             {tablePane ? (
               <ScrollView
                 style={[styles.splitTablesPane, { maxHeight: posSplitTablesPaneMaxHeight(tableCount) }]}
@@ -1534,9 +1548,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
   },
   splitCartColumn: {
-    width: 380,
-    maxWidth: '40%',
-    minWidth: 280,
     minHeight: 0,
     flexDirection: 'column',
     borderRightWidth: 1,

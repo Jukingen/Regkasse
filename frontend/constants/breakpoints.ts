@@ -51,6 +51,36 @@ export function posSplitTablesPaneMaxHeight(tableCount: number): number {
   return tableCount > 10 ? POS_SPLIT_TABLES_STRIP_PANE_MAX_HEIGHT : POS_SPLIT_TABLES_PANE_MAX_HEIGHT;
 }
 
+/** Narrow tablet band where the cart column should leave more room for the catalog. */
+export const POS_NARROW_TABLET_MAX_WIDTH = 900;
+
+/** Preferred cart column width on wide tablets / desktop. */
+export const POS_SPLIT_CART_WIDTH = 380;
+
+/** Preferred cart column width on narrow tablets (768–900). */
+export const POS_SPLIT_CART_WIDTH_NARROW = 280;
+
+/** Floor width for the split cart column. */
+export const POS_SPLIT_CART_MIN_WIDTH = 280;
+
+/**
+ * Cart column sizing for the cash-register split.
+ * Narrow tablets use a 280dp preferred width so the catalog keeps more space.
+ */
+export function posSplitCartColumnSize(windowWidth: number): {
+  width: number;
+  minWidth: number;
+  maxWidth: `${number}%`;
+} {
+  const narrow =
+    windowWidth >= Breakpoints.lg && windowWidth <= POS_NARROW_TABLET_MAX_WIDTH;
+  return {
+    width: narrow ? POS_SPLIT_CART_WIDTH_NARROW : POS_SPLIT_CART_WIDTH,
+    minWidth: POS_SPLIT_CART_MIN_WIDTH,
+    maxWidth: '40%',
+  };
+}
+
 /** Responsive padding (8px base): smaller on xs/sm so content doesn’t cramp */
 export function getContentPaddingHorizontal(width: number): number {
   const key = getBreakpoint(width);

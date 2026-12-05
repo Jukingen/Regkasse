@@ -1,6 +1,17 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { visibleStripTableRange } from '../utils/posTableStrip';
+import { canScrollTablesFurther, visibleStripTableRange } from '../utils/posTableStrip';
+
+describe('canScrollTablesFurther', () => {
+  it('hides the cue when everything already fits', () => {
+    expect(canScrollTablesFurther(0, 360, 300)).toBe(false);
+  });
+
+  it('shows the cue while more tables remain to the right', () => {
+    expect(canScrollTablesFurther(0, 360, 2000)).toBe(true);
+    expect(canScrollTablesFurther(1640, 360, 2000)).toBe(false);
+  });
+});
 
 describe('visibleStripTableRange', () => {
   it('returns an empty range when there are no tables', () => {

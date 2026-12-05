@@ -4,6 +4,17 @@ export const TABLE_STRIP_TILE_GAP = 8;
 export const TABLE_STRIP_MAX_HEIGHT = 96;
 export const TABLE_WRAP_LIMIT = 10;
 
+/** True when a horizontal table strip still has content past the right edge. */
+export function canScrollTablesFurther(
+  scrollX: number,
+  viewportWidth: number,
+  contentWidth: number,
+  epsilon: number = 8
+): boolean {
+  if (viewportWidth <= 0 || contentWidth <= viewportWidth) return false;
+  return scrollX + viewportWidth < contentWidth - epsilon;
+}
+
 /** Visible table index range for a 2-row horizontal strip (1-based, inclusive). */
 export function visibleStripTableRange(
   scrollX: number,

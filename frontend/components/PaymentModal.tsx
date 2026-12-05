@@ -15,6 +15,7 @@ import {
   Platform,
   Switch,
   ActivityIndicator,
+  KeyboardAvoidingView,
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -110,6 +111,7 @@ import { TseStatusIndicator } from './TseStatusIndicator';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import StornoRefundSelection from './StornoRefundSelection';
 import { TipSelection } from './TipSelection';
+import { paymentKeyboardAvoidingBehavior } from '../utils/paymentKeyboard';
 import {
   SoftColors,
   SoftRadius,
@@ -1779,7 +1781,12 @@ export default function PaymentModal({
         transparent
         onRequestClose={handleClose}
         accessibilityLabel={t('checkout:posFlow.payment.title')}>
-        <View style={styles.overlay} accessibilityViewIsModal>
+        <KeyboardAvoidingView
+          testID="payment-keyboard-avoiding"
+          style={styles.overlay}
+          accessibilityViewIsModal
+          behavior={paymentKeyboardAvoidingBehavior()}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}>
           {/* Use View (not Pressable) so web does not swallow inner button presses. */}
           <View style={styles.modal}>
             <View style={styles.header}>
@@ -2766,7 +2773,7 @@ export default function PaymentModal({
               </View>
             )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal
