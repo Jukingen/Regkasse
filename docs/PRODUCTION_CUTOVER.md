@@ -2,11 +2,14 @@
 
 Ordered checklist for the first real production deployment. Piece-by-piece guides stay in the linked docs. This file is the sequence. It is not a legal RKSV or FinanzOnline compliance certificate.
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-06
+
+Responsive testing is complete for phone, tablet, and web (FavoritesBar touch target, layout E2E). The iOS PaymentModal keyboard check is a manual step documented in [`RESPONSIVE_TESTING.md`](RESPONSIVE_TESTING.md). Operator go-live steps stay in [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md); keep both that file and this sequence in sync with the linked docs below.
 
 | Related | Link |
 |---------|------|
 | Cashier capacity | [`LOAD_TEST_FINDINGS.md`](LOAD_TEST_FINDINGS.md) |
+| POS responsive / touch / layout E2E | [`RESPONSIVE_TESTING.md`](RESPONSIVE_TESTING.md) · [`TENANT_UI_CONFIG.md`](TENANT_UI_CONFIG.md) |
 | Host deploy | [`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](PRODUCTION_DEPLOYMENT_RUNBOOK.md) · [`../DEPLOYMENT.md`](../DEPLOYMENT.md) |
 | Environments | [`ENVIRONMENT_CONFIGURATION.md`](ENVIRONMENT_CONFIGURATION.md) |
 | Pipeline | [`CI_CD.md`](CI_CD.md) · [`GITHUB_ACTIONS.md`](GITHUB_ACTIONS.md) |
@@ -19,6 +22,7 @@ Ordered checklist for the first real production deployment. Piece-by-piece guide
 | Pre-flight script | [`../scripts/pre-flight-cutover.mjs`](../scripts/pre-flight-cutover.mjs) |
 | Operator checklist | [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) (operator sequence; §8 stays the signature record) |
 | Single-host server | [`PRODUCTION_SERVER_SETUP.md`](PRODUCTION_SERVER_SETUP.md) |
+| AI / chat start | [`AI_CONTEXT.md`](AI_CONTEXT.md) |
 
 Hosts: `https://regkasse.at`, `https://www.regkasse.at`, `https://api.regkasse.at`, `https://admin.regkasse.at`, `https://pos.regkasse.at`.
 
@@ -48,6 +52,7 @@ Lab notes: [`LOAD_TEST_FINDINGS.md`](LOAD_TEST_FINDINGS.md). Fake TSE, one API p
 - [ ] NTP is configured. Online fiscal payments stay blocked when sync fails or the offset is over `MaxAllowedOffsetSeconds`.
 - [ ] Marketing URLs are decided: site `https://regkasse.at`, API `https://api.regkasse.at` (`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_BASE_URL` at build time).
 - [ ] Legal pages render: `/impressum`, `/datenschutz`, `/agb` (German copy on the marketing site).
+- [ ] POS responsive coverage is understood before go-live: phone/tablet/web layout E2E and FavoritesBar touch floor are covered; optional iOS PaymentModal keyboard check follows [`RESPONSIVE_TESTING.md`](RESPONSIVE_TESTING.md). Operator sequence: [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md).
 
 Manual dry run of the checker (expect FAIL until the host env is exported):
 
