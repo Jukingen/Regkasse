@@ -579,6 +579,7 @@ public class RksvDepExportService : IRksvDepExportService
             .AsNoTracking()
             .Where(p =>
                 p.CashRegisterId == cashRegisterId
+                && !p.OutageFlag
                 && p.TseSignature != null
                 && p.TseSignature != "")
             .OrderBy(p => p.CreatedAt)
@@ -612,6 +613,7 @@ public class RksvDepExportService : IRksvDepExportService
             .AsNoTracking()
             .Where(p =>
                 p.CashRegisterId == cashRegisterId
+                && !p.OutageFlag
                 && p.TseSignature != null
                 && p.TseSignature != "")
             .Select(p => p.CertificateThumbprint)
@@ -686,6 +688,7 @@ public class RksvDepExportService : IRksvDepExportService
                 p.CashRegisterId == cashRegisterId
                 && p.CreatedAt >= fromUtc
                 && p.CreatedAt <= toUtc
+                && !p.OutageFlag
                 && p.RksvSpecialReceiptKind == null
                 && p.TseSignature != null
                 && p.TseSignature != "")
@@ -709,6 +712,7 @@ public class RksvDepExportService : IRksvDepExportService
                     && p.RksvSpecialReceiptKind != null
                     && p.CreatedAt >= fromUtc
                     && p.CreatedAt <= toUtc
+                    && !p.OutageFlag
                     && p.TseSignature != null
                     && p.TseSignature != "")
                 .Select(p => new PaymentSignatureRow(

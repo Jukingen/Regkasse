@@ -1350,6 +1350,22 @@
     "monatsbelegFonInfoBmfLink": "BMF Handbuch Registrierkassen (PDF)",
     "selectRegisterFirst": "Bitte zuerst eine Kasse auswählen.",
     "demoNullbelegSuccess": "Test-Nullbeleg für aktuellen Monat erstellt.",
-    "demoTseResetSuccess": "TSE-Simulation zurückgesetzt (Demo-Helfer)."
+    "demoTseResetSuccess": "TSE-Simulation zurückgesetzt (Demo-Helfer).",
+    "sammelbeleg": {
+      "title": "Sammelbeleg",
+      "lead": "Nach einem TSE-Ausfall fasst der Sammelbeleg die Bruttobeträge der unsignierten Ausfallbelege in einem signierten Beleg zusammen.",
+      "episode": "Ausfall",
+      "count": "Ausfallbelege",
+      "gross": "Brutto",
+      "receipt": "Sammelbeleg-Nr.",
+      "action": "Aktion",
+      "create": "Sammelbeleg erstellen",
+      "empty": "Keine Ausfallbelege für diese Kasse.",
+      "alreadySigned": "Bereits signiert",
+      "nothingToSign": "Nichts zu signieren",
+      "created": "Sammelbeleg erstellt: {{receiptNumber}}",
+      "createdWithoutNumber": "Sammelbeleg erstellt.",
+      "failed": "Sammelbeleg konnte nicht erstellt werden."
+    }
   }
 }

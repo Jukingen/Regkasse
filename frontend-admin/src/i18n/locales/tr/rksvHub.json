@@ -1350,6 +1350,22 @@
     "monatsbelegFonInfoBmfLink": "BMF Handbuch Registrierkassen (PDF)",
     "selectRegisterFirst": "Lütfen önce bir kasa seçin.",
     "demoNullbelegSuccess": "Geçerli ay için test Nullbeleg oluşturuldu.",
-    "demoTseResetSuccess": "TSE simülasyonu sıfırlandı (demo yardımcısı)."
+    "demoTseResetSuccess": "TSE simülasyonu sıfırlandı (demo yardımcısı).",
+    "sammelbeleg": {
+      "title": "Toplu fiş",
+      "lead": "TSE kesintisinden sonra toplu fiş, imzasız kesinti fişlerinin brüt toplamını tek imzalı fişte toplar.",
+      "episode": "Kesinti",
+      "count": "Kesinti fişleri",
+      "gross": "Brüt",
+      "receipt": "Toplu fiş no.",
+      "action": "İşlem",
+      "create": "Toplu fiş oluştur",
+      "empty": "Bu kasa için kesinti fişi yok.",
+      "alreadySigned": "Zaten imzalandı",
+      "nothingToSign": "İmzalanacak tutar yok",
+      "created": "Toplu fiş oluşturuldu: {{receiptNumber}}",
+      "createdWithoutNumber": "Toplu fiş oluşturuldu.",
+      "failed": "Toplu fiş oluşturulamadı."
+    }
   }
 }

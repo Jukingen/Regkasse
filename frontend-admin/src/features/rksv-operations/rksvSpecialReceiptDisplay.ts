@@ -4,7 +4,7 @@
  */
 
 export type RksvSpecialReceiptKindCode =
-  'Nullbeleg' | 'Startbeleg' | 'Monatsbeleg' | 'Jahresbeleg' | 'Schlussbeleg';
+  'Nullbeleg' | 'Startbeleg' | 'Monatsbeleg' | 'Jahresbeleg' | 'Schlussbeleg' | 'Sammelbeleg';
 
 const KNOWN: Record<string, RksvSpecialReceiptKindCode> = {
   Nullbeleg: 'Nullbeleg',
@@ -12,6 +12,7 @@ const KNOWN: Record<string, RksvSpecialReceiptKindCode> = {
   Monatsbeleg: 'Monatsbeleg',
   Jahresbeleg: 'Jahresbeleg',
   Schlussbeleg: 'Schlussbeleg',
+  Sammelbeleg: 'Sammelbeleg',
 };
 
 export function normalizeRksvSpecialReceiptKind(
@@ -37,6 +38,8 @@ export function rksvSpecialReceiptKindLabelDe(kind: string | null | undefined): 
       return 'Jahresbeleg';
     case 'Schlussbeleg':
       return 'Schlussbeleg (Endbeleg)';
+    case 'Sammelbeleg':
+      return 'Sammelbeleg';
     default:
       return '—';
   }

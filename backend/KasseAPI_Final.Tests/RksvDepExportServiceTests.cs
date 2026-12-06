@@ -523,6 +523,42 @@ public sealed class RksvDepExportServiceTests
     }
 
     [Fact]
+    public async Task GenerateDepExport_IncludesSammelbeleg_AndExcludesOutageReceipts()
+    {
+        await using var db = CreateDb();
+        var regId = await SeedRegisterAsync(db);
+        var from = new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc);
+        var to = new DateTime(2026, 4, 30, 23, 59, 59, DateTimeKind.Utc);
+        var issued = new DateTime(2026, 4, 5, 10, 0, 0, DateTimeKind.Utc);
+
+        var outage = CreatePayment(regId, issued, "AT-TSE-20260405-0001", tseSignature: ValidJwsFor("outage"));
+        outage.OutageFlag = true;
+        outage.TotalAmount = 10m;
+        var unsigned = CreatePayment(regId, issued.AddMinutes(1), "AT-TSE-20260405-0002", tseSignature: "");
+        unsigned.OutageFlag = true;
+        unsigned.TotalAmount = 12.5m;
+        var sammel = CreatePayment(
+            regId,
+            issued.AddMinutes(2),
+            "AT-TSE-20260405-0003",
+            RksvSpecialReceiptKinds.Sammelbeleg,
+            tseSignature: ValidJwsFor("sammel"));
+        sammel.TotalAmount = 22.5m;
+        db.PaymentDetails.AddRange(outage, unsigned, sammel);
+        await db.SaveChangesAsync();
+
+        var export = await CreateService(db).GenerateDepExportAsync(
+            regId,
+            from,
+            to,
+            includeSpecialReceipts: true,
+            includeDailyClosings: false);
+
+        Assert.Single(export.BelegeGruppe);
+        Assert.Equal(new[] { ValidJwsFor("sammel") }, export.BelegeGruppe[0].BelegeKompakt);
+    }
+
+    [Fact]
     public async Task GenerateDepExport_ExcludesSpecialReceipts_WhenFlagDisabled()
     {
         await using var db = CreateDb();

@@ -46,6 +46,7 @@ import {
 } from '@/features/receipts/utils/rksvFinanzOnlineSubmissionUi';
 import { reportPdfTypeFromSpecialReceiptKind } from '@/features/reports/api/reportPdfApi';
 import { StoredReportPdfButton } from '@/features/reports/components/StoredReportPdfButton';
+import { SammelbelegSection } from '@/features/rksv-operations/components/SammelbelegSection';
 import { SonderbelegeRegisterPicker } from '@/features/rksv-operations/components/SonderbelegeRegisterPicker';
 import { rksvSpecialReceiptKindLabelDe } from '@/features/rksv-operations/rksvSpecialReceiptDisplay';
 import {
@@ -1047,6 +1048,8 @@ export default function RksvSonderbelegePage() {
           { title: 'RKSV Sonderbelege' },
         ]}
       />
+
+      <SammelbelegSection cashRegisterId={registerId} />
 
       <Card style={{ marginBottom: 16 }}>
         <Space orientation="vertical" style={{ width: '100%' }} size="middle">
