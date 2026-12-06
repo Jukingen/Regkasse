@@ -50,7 +50,8 @@ public static class PaymentApiContractMapper
             TimeSyncWarning = result.TimeSyncWarning,
             NonFiscalOfflineQueued = result.NonFiscalOfflineQueued,
             OfflineTransactionId = result.OfflineTransactionId,
-            IssuedTickets = result.IssuedTickets
+            IssuedTickets = result.IssuedTickets,
+            DiagnosticCode = result.DiagnosticCode
         };
 
         return new PaymentApiEnvelope<PaymentCreateSuccessData>

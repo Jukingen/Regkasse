@@ -320,6 +320,34 @@ public sealed class PaymentDocumentPersistenceService : IPaymentDocumentPersiste
                 });
             }
         }
+        else if (sale.CountryBinding.Profile.FiscalSystem == FiscalSystem.RKSV_AT && sale.OutageReceipt)
+        {
+            var requiresPrescriptionByProduct = new Dictionary<Guid, bool>();
+            foreach (var priced in totals.PricedLines)
+                requiresPrescriptionByProduct[priced.Product.Id] = priced.Product.RequiresPrescription;
+
+            (taxResult, taxDetails) = await ApplyBeforeSignCartAsync(
+                totals.EffectiveTenantId,
+                payment,
+                paymentItems,
+                taxResult,
+                taxDetails,
+                sale.TaxStrategy,
+                sale.CountryBinding,
+                totals.RateCatalog,
+                request.Steuernummer,
+                requiresPrescriptionByProduct);
+            totalAmount = payment.TotalAmount;
+            totalTaxAmount = payment.TaxAmount;
+            payment.OutageFlag = true;
+            payment.TseSignature = string.Empty;
+            payment.PrevSignatureValueUsed = null;
+            payment.CertificateThumbprint = null;
+            _logger.LogWarning(
+                "RKSV outage receipt stored without TSE signature. BelegNr={BelegNr} CashRegisterId={CashRegisterId}",
+                preReceiptNumber,
+                cashRegisterId);
+        }
         else if (sale.CountryBinding.Profile.FiscalSystem == FiscalSystem.RKSV_AT && effectiveTseRequired)
         {
             var requiresPrescriptionByProduct = new Dictionary<Guid, bool>();

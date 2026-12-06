@@ -299,6 +299,23 @@ namespace KasseAPI_Final.Services
                     };
                 }
 
+                var outageTenantId = await _settingsTenantResolver.ResolveEffectiveTenantIdAsync().ConfigureAwait(false);
+                if (await CashRegisterOutageQueries.IsActiveForRegisterAsync(
+                        _context,
+                        outageTenantId,
+                        payment.CashRegisterId)
+                    .ConfigureAwait(false))
+                {
+                    return new PaymentResult
+                    {
+                        Success = false,
+                        Message = "Storno is blocked while the signature device is in outage.",
+                        Errors = { "RKSV outage receipts are cash or card sales only." },
+                        DiagnosticCode = RksvOutageCodes.ReversalBlocked,
+                        IsDeterministicFailure = true
+                    };
+                }
+
                 var hasRefundRows = await _context.PaymentDetails.AsNoTracking()
                     .AnyAsync(p => p.OriginalPaymentId == paymentId && p.IsRefund && p.IsActive);
                 if (hasRefundRows)

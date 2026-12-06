@@ -1,5 +1,14 @@
 namespace KasseAPI_Final.DTOs;
 
+/// <summary>POS read-only snapshot: whether this register must print unsigned outage receipts.</summary>
+public sealed class CashRegisterOutageStatusDto
+{
+    public bool Active { get; set; }
+    public Guid? EpisodeId { get; set; }
+    public DateTimeOffset? BeginnUtc { get; set; }
+    public Guid CashRegisterId { get; set; }
+}
+
 public sealed class RksvAusfallEpisodeDto
 {
     public Guid Id { get; set; }
@@ -26,6 +35,7 @@ public sealed class RksvAusfallEpisodeDto
     public string? LastErrorMessage { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset? UpdatedAtUtc { get; set; }
+    public bool IsActiveOutage { get; set; }
 }
 
 public sealed class RksvAusfallTriggerRequest

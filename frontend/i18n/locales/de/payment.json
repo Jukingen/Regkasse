@@ -76,6 +76,7 @@
     "licenseLockedTitle": "Lizenz gesperrt",
     "licenseLocked": "Lizenz gesperrt. Bitte Administrator kontaktieren.",
     "monatsbelegRequired": "Monatsbeleg erforderlich",
+    "outageBlocked": "Während des TSE-Ausfalls sind nur Bar- und Kartenzahlungen möglich. Storno, Erstattung und Gutschein sind gesperrt.",
     "limitExceeded": "Mandanten-Limit erreicht.",
     "limitDailyTransactions": "Tägliches Transaktionslimit ({{limit}}) erreicht. Aktuell: {{current}}. Bitte warten Sie bis morgen.",
     "limitTransactionAmount": "Maximaler Transaktionsbetrag ({{limit}} €) überschritten. Bitte reduzieren Sie den Betrag.",

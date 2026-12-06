@@ -263,6 +263,7 @@ export * from './cashRegisterDeviceInfoDto';
 export * from './cashRegisterDto';
 export * from './cashRegisterOpenRequestDto';
 export * from './cashRegisterOpenRequestMutationResult';
+export * from './cashRegisterOutageStatusDto';
 export * from './cashRegisterSelectableRow';
 export * from './cashRegisterSettings';
 export * from './cashRegisterTransaction';

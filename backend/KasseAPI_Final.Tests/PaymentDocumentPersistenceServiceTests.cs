@@ -98,6 +98,63 @@ public sealed class PaymentDocumentPersistenceServiceTests
     }
 
     [Fact]
+    public async Task Persist_OutageReceipt_SkipsSignAndLeavesChainUntouched()
+    {
+        await using var ctx = PaymentServiceCoverageHarness.CreateContext();
+        var (request, gates, sale, totals, settlement) = Sale(outage: true);
+        var chain = new SignatureChainState
+        {
+            Id = Guid.NewGuid(),
+            TenantId = SystemTenantIds.Platform,
+            CashRegisterId = request.CashRegisterId,
+            LastSignature = "prev-sig",
+            LastCounter = 4,
+            LastTurnoverCounterCents = 1000,
+            UpdatedAt = DateTime.UtcNow
+        };
+        ctx.SignatureChainState.Add(chain);
+        await ctx.SaveChangesAsync();
+        ctx.ChangeTracker.Clear();
+
+        var signer = new Mock<IFiscalSignatureRouter>();
+        Receipt? stored = null;
+        var receipts = new Mock<IReceiptService>();
+        receipts.Setup(service => service.AddReceiptFromPaymentToContextAsync(It.IsAny<PaymentDetails>()))
+            .Callback<PaymentDetails>(payment =>
+            {
+                stored = new Receipt
+                {
+                    PaymentId = payment.Id,
+                    ReceiptNumber = payment.ReceiptNumber ?? "",
+                    TenantId = totals.EffectiveTenantId,
+                    CashRegisterId = payment.CashRegisterId,
+                    IsOutageReceipt = payment.OutageFlag,
+                    SignatureValue = payment.TseSignature
+                };
+                ctx.Receipts.Add(stored);
+            })
+            .Returns(Task.CompletedTask);
+        var sut = Create(ctx, signer.Object, receipts.Object, (_, _, _, _) => Task.FromResult("AT-OUTAGE-1"));
+
+        var result = await sut.PersistFiscalDocumentsAsync(
+            request, "cashier", new Mock<IDbContextTransaction>().Object, gates, sale, totals, settlement,
+            request.CashRegisterId, "K1", null, null, null);
+
+        Assert.Null(result.Stop);
+        Assert.True(result.Value!.Payment.OutageFlag);
+        Assert.Equal(string.Empty, result.Value.Payment.TseSignature);
+        Assert.Null(result.Value.Payment.PrevSignatureValueUsed);
+        Assert.NotNull(stored);
+        Assert.True(stored!.IsOutageReceipt);
+        signer.Verify(service => service.SignAsync(It.IsAny<FiscalSignatureContext>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        var unchanged = await ctx.SignatureChainState.AsNoTracking().SingleAsync();
+        Assert.Equal("prev-sig", unchanged.LastSignature);
+        Assert.Equal(4, unchanged.LastCounter);
+        Assert.Equal(1000, unchanged.LastTurnoverCounterCents);
+    }
+
+    [Fact]
     public async Task Persist_TseUnavailable_DoesNotSave()
     {
         await using var ctx = PaymentServiceCoverageHarness.CreateContext();
@@ -289,7 +346,8 @@ public sealed class PaymentDocumentPersistenceServiceTests
 
     private static (CreatePaymentRequest Request, PaymentPreconditions Gates, PreparedFiscalSale Sale, SaleTotals Totals, SaleSettlement Settlement) Sale(
         ProductImei? imei = null,
-        bool ticket = false)
+        bool ticket = false,
+        bool outage = false)
     {
         var customerId = Guid.NewGuid();
         var productId = Guid.NewGuid();
@@ -332,7 +390,8 @@ public sealed class PaymentDocumentPersistenceServiceTests
             Principal = new ClaimsPrincipal(),
             VoucherLikelyFromClientMethod = false,
             HasVoucherPayload = false,
-            EffectiveTseRequired = true
+            EffectiveTseRequired = true,
+            OutageReceipt = outage
         };
         var settlement = new SaleSettlement
         {

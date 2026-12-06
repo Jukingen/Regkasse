@@ -127,6 +127,11 @@ export interface PaymentDetails {
    * @nullable
    */
   transactionId?: string | null;
+  /**
+   * True when this fiscal row was stored during an active SE outage.
+   * Signature columns stay empty and the signature chain is not advanced.
+   */
+  outageFlag?: boolean;
   /** @minLength 1 */
   tseSignature: string;
   /**

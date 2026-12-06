@@ -32,6 +32,7 @@ import {
   getPaymentErrorDisplayMessage,
   getPaymentResponseFailureMessage,
 } from '../features/payment/paymentErrors';
+import { useCashRegisterOutage } from '../hooks/useCashRegisterOutage';
 import { cartService } from '../services/api/cartService';
 import { getPreorderByReceipt } from '../services/api/preorderService';
 import {
@@ -401,6 +402,7 @@ export default function PaymentModal({
     posReadinessMessageCode,
     posReadinessRegisterStatus,
   } = usePosCashRegisterAssignment(visible);
+  const outage = useCashRegisterOutage(cashRegisterId);
 
   const registerGateCtx = useMemo(
     () =>
@@ -687,7 +689,8 @@ export default function PaymentModal({
 
   const needFiscalTseForPay = shouldRequireTse;
   /** When backend health is Offline, cash-only queue is allowed � do not block on local device probe. */
-  const payGateTseBlocked = needFiscalTseForPay && !tseServerOffline && fiscalTseGateOk !== true;
+  const payGateTseBlocked =
+    needFiscalTseForPay && !tseServerOffline && !outage.active && fiscalTseGateOk !== true;
   const offlineBlocksVoucher =
     (!isOnline && voucherEnabled) || (tseServerOffline && voucherEnabled);
   const offlineBlocksOnlinePayment = isOnlinePaymentDisabledOffline(
@@ -1647,7 +1650,8 @@ export default function PaymentModal({
     if (!licenseOk) {
       return;
     }
-    if (needFiscalTseForPay && !tseServerOffline) {
+    const outageActive = await outage.refresh();
+    if (needFiscalTseForPay && !tseServerOffline && !outageActive) {
       try {
         const latest = await tseHealth.refresh();
         const indicator = String(latest?.status ?? tseHealth.indicatorStatus);
@@ -1819,7 +1823,7 @@ export default function PaymentModal({
                   <Text style={styles.totalLabel}>{t('checkout:posFlow.payment.totalLabel')}</Text>
                   <Text style={styles.totalAmount}>{formatPrice(totalAmount)}</Text>
                 </View>
-                {tenantTipsEnabled ? (
+                {tenantTipsEnabled && !outage.active ? (
                   <TipSelection
                     options={posChrome.tipOptions}
                     baseAmount={totalAmount}
@@ -1831,6 +1835,14 @@ export default function PaymentModal({
                   />
                 ) : null}
               </View>
+
+              {outage.active ? (
+                <View style={styles.registerBanner} accessibilityRole="alert" testID="pos-outage-banner">
+                  <Text style={styles.registerBannerTitle}>
+                    {t('checkout:posFlow.payment.outageBanner')}
+                  </Text>
+                </View>
+              ) : null}
 
               {registerHardStopDecommissioned ? (
                 <View style={styles.registerHardStopBanner} accessibilityRole="alert">

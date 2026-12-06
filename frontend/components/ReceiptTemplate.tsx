@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 
 import { RksvQrCodeSvg } from './RksvQrCodeSvg';
-import { formatTseSignatureDisplay } from '../services/receiptFormatter';
+import { formatTseSignatureDisplay, RKSV_OUTAGE_RECEIPT_NOTICE } from '../services/receiptFormatter';
 import { ReceiptDTO } from '../types/ReceiptDTO';
 import { formatUserDateTime } from '../utils/dateFormatter';
 import { resolveRksvQrEcl } from '../utils/rksvQrEncode';
@@ -181,14 +181,22 @@ export const ReceiptTemplate: React.FC<ReceiptTemplateProps> = ({ receipt }) => 
 
       {/* RKSV Signature */}
       <View style={styles.signatureBlock}>
-        <Text style={styles.signatureHeader}>Sicherheitseinrichtung</Text>
-        {signature && (
+        {receipt.isOutageReceipt ? (
+          <Text style={styles.signatureHeader} testID="outage-receipt-notice">
+            {RKSV_OUTAGE_RECEIPT_NOTICE}
+          </Text>
+        ) : (
           <>
-            <ReceiptSignatureQr payload={signature.qrData} size={150} />
-            <Text style={styles.signatureText}>{formatTseSignatureDisplay(signature?.value)}</Text>
-            <Text style={styles.signatureMeta}>
-              {signature.serialNumber} | {signature.timestamp}
-            </Text>
+            <Text style={styles.signatureHeader}>Sicherheitseinrichtung</Text>
+            {signature && (
+              <>
+                <ReceiptSignatureQr payload={signature.qrData} size={150} />
+                <Text style={styles.signatureText}>{formatTseSignatureDisplay(signature?.value)}</Text>
+                <Text style={styles.signatureMeta}>
+                  {signature.serialNumber} | {signature.timestamp}
+                </Text>
+              </>
+            )}
           </>
         )}
       </View>

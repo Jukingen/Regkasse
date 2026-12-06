@@ -175,7 +175,10 @@ public sealed class PaymentPostCommitService : IPaymentPostCommitService
         return new PaymentResult
         {
             Success = true,
-            Message = "Payment created successfully",
+            Message = createdPayment.OutageFlag
+                ? "Outage receipt stored without TSE signature"
+                : "Payment created successfully",
+            DiagnosticCode = createdPayment.OutageFlag ? RksvOutageCodes.OutageReceipt : null,
             Payment = createdPayment,
             PaymentId = createdPayment.Id,
             TseSignature = createdPayment.TseSignature,
@@ -234,7 +237,7 @@ public sealed class PaymentPostCommitService : IPaymentPostCommitService
             }
 
             // FinanzOnline: best-effort after commit; failure does not roll back DB.
-            if (effectiveTseRequired)
+            if (effectiveTseRequired && !createdPayment.OutageFlag)
             {
                 try
                 {

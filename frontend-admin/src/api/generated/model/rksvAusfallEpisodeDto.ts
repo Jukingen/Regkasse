@@ -52,4 +52,5 @@ export interface RksvAusfallEpisodeDto {
   createdAtUtc?: string;
   /** @nullable */
   updatedAtUtc?: string | null;
+  isActiveOutage?: boolean;
 }

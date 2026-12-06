@@ -63,6 +63,11 @@ export interface ReceiptDTO {
   /** RKSV doğrulama URL'si (varsa fişte metin olarak basılır) */
   verificationUrl?: string;
 
+  /** Unsigned fiscal receipt while the signature device is down. */
+  isOutageReceipt?: boolean;
+  /** Backend copy of the outage notice. Print uses RKSV_OUTAGE_RECEIPT_NOTICE. */
+  outageNotice?: string | null;
+
   /** null = normal sale; Storno | Refund reversal trace from backend. */
   fiscalTraceKind?: string | null;
   /** Paid Vorbestellung — pickup later; no second fiscal receipt. */

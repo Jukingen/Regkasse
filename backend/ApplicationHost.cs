@@ -1403,6 +1403,7 @@ internal static class ApplicationHost
         builder.Services.AddScoped<RksvSpecialReceiptFinanzOnlineOutboxHandler>();
         builder.Services.AddScoped<RksvAusfallFinanzOnlineOutboxHandler>();
         builder.Services.AddScoped<IRksvAusfallEpisodeService, RksvAusfallEpisodeService>();
+        builder.Services.AddScoped<ICashRegisterOutageService, CashRegisterOutageService>();
         builder.Services.AddScoped<FakeRksvFinanzOnlineSubmissionClient>();
         builder.Services.AddScoped<NotImplementedRksvFinanzOnlineSubmissionClient>();
         builder.Services.AddScoped<RksvFinanzOnlineSubmissionClient>();
@@ -1579,7 +1580,8 @@ internal static class ApplicationHost
             sp.GetService<IHostEnvironment>(),
             sp.GetService<IOptionsMonitor<DevelopmentOptions>>(),
             sp.GetService<IVerticalProfileService>(),
-            sp.GetService<IVerticalProfileGuard>()));
+            sp.GetService<IVerticalProfileGuard>(),
+            sp.GetRequiredService<ICashRegisterOutageService>()));
         builder.Services.AddScoped<IPaymentSettlementService>(sp => new PaymentSettlementService(
             sp.GetRequiredService<ILogger<PaymentService>>(),
             sp.GetRequiredService<IPaymentMethodCatalogService>(),

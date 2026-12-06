@@ -72,6 +72,10 @@ public sealed class PaymentCreateSuccessData
     [JsonPropertyName("offlineTransactionId")]
     public Guid? OfflineTransactionId { get; set; }
 
+    /// <summary>Set to OUTAGE_RECEIPT when the sale was stored as an unsigned fiscal outage receipt.</summary>
+    [JsonPropertyName("diagnosticCode")]
+    public string? DiagnosticCode { get; set; }
+
     /// <summary>Plaintext ticket codes for print only. Not part of the RKSV QR payload.</summary>
     [JsonPropertyName("issuedTickets")]
     public IReadOnlyList<KasseAPI_Final.Services.Tickets.IssuedTicketDto> IssuedTickets { get; set; } =

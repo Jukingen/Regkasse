@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using KasseAPI_Final.Configuration;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
@@ -15,6 +16,7 @@ using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
@@ -225,6 +227,69 @@ public sealed class PaymentSaleGateServiceTests
         Assert.True(result.Stop?.IsDeterministicFailure);
     }
 
+    [Fact]
+    public async Task Prepare_CashSale_WhenOutageActive_SetsOutageReceipt()
+    {
+        await using var ctx = PaymentServiceCoverageHarness.CreateContext();
+        var registerId = Guid.NewGuid();
+        await SeedActiveOutageAsync(ctx, registerId);
+        var sut = CreateGate(
+            ctx,
+            register: CashRegisterResolutionValidationResult.Success(registerId, "K1"),
+            outage: OutageService(ctx));
+        var request = PaymentServiceCoverageHarness.SaleRequest(Guid.NewGuid(), Guid.NewGuid(), registerId);
+
+        var result = await sut.PrepareFiscalSaleAsync(request, "cashier", new Customer { Id = request.CustomerId, Name = "Gast" });
+
+        Assert.Null(result.Stop);
+        Assert.True(result.Value!.OutageReceipt);
+    }
+
+    [Fact]
+    public async Task Prepare_BlocksVoucherAndStorno_WhenOutageActive()
+    {
+        await using var ctx = PaymentServiceCoverageHarness.CreateContext();
+        var registerId = Guid.NewGuid();
+        await SeedActiveOutageAsync(ctx, registerId);
+        var sut = CreateGate(
+            ctx,
+            register: CashRegisterResolutionValidationResult.Success(registerId, "K1"),
+            outage: OutageService(ctx));
+
+        var voucher = PaymentServiceCoverageHarness.SaleRequest(Guid.NewGuid(), Guid.NewGuid(), registerId, method: "voucher");
+        voucher.Payment.VoucherCode = "GUT-1";
+        var voucherResult = await sut.PrepareFiscalSaleAsync(voucher, "cashier", new Customer { Id = voucher.CustomerId, Name = "Gast" });
+        Assert.Equal(RksvOutageCodes.VoucherBlocked, voucherResult.Stop?.DiagnosticCode);
+
+        var storno = PaymentServiceCoverageHarness.SaleRequest(Guid.NewGuid(), Guid.NewGuid(), registerId);
+        storno.IsStorno = true;
+        var stornoResult = await sut.PrepareFiscalSaleAsync(storno, "cashier", new Customer { Id = storno.CustomerId, Name = "Gast" });
+        Assert.Equal(RksvOutageCodes.ReversalBlocked, stornoResult.Stop?.DiagnosticCode);
+    }
+
+    private static async Task SeedActiveOutageAsync(AppDbContext ctx, Guid registerId)
+    {
+        ctx.RksvAusfallEpisodes.Add(new RksvAusfallEpisode
+        {
+            TenantId = SystemTenantIds.Platform,
+            CashRegisterId = registerId,
+            EpisodeType = RksvAusfallEpisodeTypes.Kasse,
+            OperationKind = RksvAusfallOperationKinds.Ausfall,
+            Begruendung = RksvAusfallBegruendungCodes.Other,
+            Status = RksvAusfallEpisodeStatuses.Suggested,
+            IsActiveOutage = true,
+            BeginnUtc = DateTimeOffset.UtcNow
+        });
+        await ctx.SaveChangesAsync();
+    }
+
+    private static CashRegisterOutageService OutageService(AppDbContext ctx) =>
+        new(
+            ctx,
+            new FixedTseHealth(TseOperationalHealth.Online),
+            Options.Create(new AusfallOptions { AusfallGraceMinutes = 30 }).ToMonitor(),
+            NullLogger<CashRegisterOutageService>.Instance);
+
     private static PaymentSaleGateService CreateGate(
         AppDbContext ctx,
         string? profileId = null,
@@ -232,7 +297,8 @@ public sealed class PaymentSaleGateServiceTests
         string companyTaxNumber = "ATU12345678",
         CashRegisterResolutionValidationResult? register = null,
         TseOptions? tse = null,
-        TseOperationalHealth health = TseOperationalHealth.Online)
+        TseOperationalHealth health = TseOperationalHealth.Online,
+        ICashRegisterOutageService? outage = null)
     {
         var profiles = new Mock<IVerticalProfileService>();
         profiles.Setup(service => service.GetForCurrentTenantAsync(It.IsAny<CancellationToken>()))
@@ -266,7 +332,8 @@ public sealed class PaymentSaleGateServiceTests
             Mock.Of<IPaymentOfflineIntentService>(),
             tse ?? new TseOptions { TseMode = "Demo" },
             new FixedTseHealth(health),
-            verticalProfiles: profiles.Object);
+            verticalProfiles: profiles.Object,
+            cashRegisterOutage: outage);
     }
 
     private static EffectiveVerticalProfileDto Profile(string profileId, IReadOnlyDictionary<string, bool>? features)

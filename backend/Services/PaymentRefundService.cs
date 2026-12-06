@@ -202,6 +202,23 @@ namespace KasseAPI_Final.Services
                     };
                 }
 
+                var outageTenantId = await _settingsTenantResolver.ResolveEffectiveTenantIdAsync().ConfigureAwait(false);
+                if (await CashRegisterOutageQueries.IsActiveForRegisterAsync(
+                        _context,
+                        outageTenantId,
+                        payment.CashRegisterId)
+                    .ConfigureAwait(false))
+                {
+                    return new PaymentResult
+                    {
+                        Success = false,
+                        Message = "Refund is blocked while the signature device is in outage.",
+                        Errors = { "RKSV outage receipts are cash or card sales only." },
+                        DiagnosticCode = RksvOutageCodes.ReversalBlocked,
+                        IsDeterministicFailure = true
+                    };
+                }
+
                 // Sprint 6: Idempotency — if key provided and we already have a refund for this payment with this key, return it.
                 var refundKey = string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim();
                 if (refundKey != null)

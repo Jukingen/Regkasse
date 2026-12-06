@@ -385,6 +385,31 @@ namespace KasseAPI_Final.Services
         /// <inheritdoc />
         public async Task AddReceiptFromPaymentToContextAsync(PaymentDetails payment)
         {
+            if (payment.OutageFlag)
+            {
+                var outageReceipt = new Receipt
+                {
+                    ReceiptId = Guid.NewGuid(),
+                    PaymentId = payment.Id,
+                    ReceiptNumber = payment.ReceiptNumber ?? $"TEMP-{payment.Id.ToString()[..8]}",
+                    IssuedAt = payment.CreatedAt,
+                    CashierId = payment.CashierId,
+                    CashRegisterId = payment.CashRegisterId,
+                    SubTotal = payment.TotalAmount - payment.TaxAmount,
+                    TaxTotal = payment.TaxAmount,
+                    GrandTotal = payment.TotalAmount,
+                    QrCodePayload = null,
+                    SignatureValue = null,
+                    PrevSignatureValue = null,
+                    IsOutageReceipt = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+                FiscalDocumentCountryStamp.CopyFromPayment(outageReceipt, payment);
+                ApplyPaymentItemsToReceipt(outageReceipt, payment);
+                _context.Receipts.Add(outageReceipt);
+                return;
+            }
+
             _ = await ResolveRegisterNumberAsync(payment.CashRegisterId);
             var signatureValue = payment.TseSignature ?? string.Empty;
             var prevSignatureValue = payment.PrevSignatureValueUsed ?? await GetLastSignatureValueForCashRegisterAsync(payment.CashRegisterId);
@@ -899,6 +924,10 @@ namespace KasseAPI_Final.Services
                 OriginalPaymentId = pay?.OriginalPaymentId,
                 OriginalSaleReceiptId = pay?.OriginalReceiptId,
                 FiscalTraceKind = traceKind,
+                IsOutageReceipt = receipt.IsOutageReceipt || pay?.OutageFlag == true,
+                OutageNotice = (receipt.IsOutageReceipt || pay?.OutageFlag == true)
+                    ? RksvOutageCodes.ReceiptNoticeDe
+                    : null,
                 RksvSpecialReceiptKind = pay?.RksvSpecialReceiptKind,
                 RksvNullbelegActsAsJahresbeleg = pay?.RksvNullbelegActsAsJahresbeleg ?? false,
                 RksvFinanzOnlineSubmission = rksvFonSubmission,

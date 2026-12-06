@@ -76,6 +76,7 @@
     "licenseLockedTitle": "License locked",
     "licenseLocked": "License locked. Please contact an administrator.",
     "monatsbelegRequired": "Monthly receipt (Monatsbeleg) required",
+    "outageBlocked": "During a TSE outage only cash and card sales are allowed. Voids, refunds, and vouchers are blocked.",
     "limitExceeded": "Tenant limit reached.",
     "limitDailyTransactions": "Daily transaction limit ({{limit}}) reached. Current: {{current}}. Please wait until tomorrow.",
     "limitTransactionAmount": "Maximum transaction amount ({{limit}} €) exceeded. Please reduce the amount.",

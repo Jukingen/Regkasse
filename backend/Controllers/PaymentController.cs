@@ -301,7 +301,8 @@ namespace KasseAPI_Final.Controllers
                             qrPayload = result.QrPayload,
                             receiptNumber = result.Payment?.ReceiptNumber
                         },
-                        issuedTickets = result.IssuedTickets
+                        issuedTickets = result.IssuedTickets,
+                        diagnosticCode = result.DiagnosticCode
                     };
                     return CreatedAtAction(nameof(GetPayment), new { id = result.Payment!.Id },
                         responseData);

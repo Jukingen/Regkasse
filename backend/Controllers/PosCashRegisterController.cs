@@ -4,6 +4,7 @@ using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Security;
 using KasseAPI_Final.Services;
+using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,8 @@ public sealed class PosCashRegisterController : ControllerBase
     private readonly IMonatsbelegOpsService _monatsbelegOps;
     private readonly IPosCriticalActionAuditService _posCriticalAudit;
     private readonly AppDbContext _db;
+    private readonly ICashRegisterOutageService _outage;
+    private readonly ICurrentTenantAccessor _tenantAccessor;
     private readonly ILogger<PosCashRegisterController> _logger;
 
     public PosCashRegisterController(
@@ -34,6 +37,8 @@ public sealed class PosCashRegisterController : ControllerBase
         IMonatsbelegOpsService monatsbelegOps,
         IPosCriticalActionAuditService posCriticalAudit,
         AppDbContext db,
+        ICashRegisterOutageService outage,
+        ICurrentTenantAccessor tenantAccessor,
         ILogger<PosCashRegisterController> logger)
     {
         _readiness = readiness;
@@ -42,7 +47,35 @@ public sealed class PosCashRegisterController : ControllerBase
         _monatsbelegOps = monatsbelegOps;
         _posCriticalAudit = posCriticalAudit;
         _db = db;
+        _outage = outage;
+        _tenantAccessor = tenantAccessor;
         _logger = logger;
+    }
+
+    /// <summary>
+    /// Whether this register is in an RKSV signature-device outage (unsigned fiscal receipts).
+    /// POS calls this on load and before each sale.
+    /// </summary>
+    [HttpGet("{id:guid}/outage-status")]
+    [HasPermission(AppPermissions.CashRegisterView)]
+    [ProducesResponseType(typeof(CashRegisterOutageStatusDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CashRegisterOutageStatusDto>> GetOutageStatus(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var tenantId = _tenantAccessor.TenantId;
+        if (tenantId is null || tenantId == Guid.Empty)
+            return NotFound();
+
+        var registerExists = await _db.CashRegisters.AsNoTracking()
+            .AnyAsync(r => r.Id == id && r.TenantId == tenantId.Value, cancellationToken)
+            .ConfigureAwait(false);
+        if (!registerExists)
+            return NotFound();
+
+        var status = await _outage.GetStatusAsync(tenantId.Value, id, cancellationToken).ConfigureAwait(false);
+        return Ok(status);
     }
 
     /// <summary>

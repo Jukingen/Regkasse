@@ -46,6 +46,13 @@ export interface ReceiptDTO {
   /** December Nullbeleg Jahres-tag (future Jahresbeleg handling). */
   rksvNullbelegActsAsJahresbeleg?: boolean;
   rksvFinanzOnlineSubmission?: RksvFinanzOnlineSubmissionStatusDto;
+  /** Unsigned fiscal receipt issued while the signature device was down. */
+  isOutageReceipt?: boolean;
+  /**
+   * Printed notice when KasseAPI_Final.DTOs.ReceiptDTO.IsOutageReceipt is true. Otherwise null.
+   * @nullable
+   */
+  outageNotice?: string | null;
   /** True when payment is linked to a controlled offline intent replay. */
   hasOfflineOrigin?: boolean;
   /** @nullable */

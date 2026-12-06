@@ -81,6 +81,7 @@ import { useImeiSelections } from '../../contexts/ImeiSelectionContext';
 import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
 import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessContext';
 import { useCashRegisterCart } from '../../hooks/useCashRegisterCart';
+import { useCashRegisterOutage } from '../../hooks/useCashRegisterOutage';
 import { useFavorites } from '../../hooks/useFavorites';
 import { usePosKeyboardShortcuts, type PosShortcutHandlers } from '../../hooks/usePosKeyboardShortcuts';
 import { getNextTableNumber, type PosShortcutAction } from '../../utils/posKeyboardShortcuts';
@@ -521,6 +522,7 @@ export default function CashRegisterScreen() {
   } = useCart();
 
   const posReadiness = usePosRegisterReadiness();
+  const outage = useCashRegisterOutage(posReadiness.data?.effectiveRegisterId?.trim() || null);
   const { user } = useAuth();
   const retryShiftOpen = useCallback(async () => {
     setShiftRetrying(true);
@@ -1254,6 +1256,11 @@ export default function CashRegisterScreen() {
   return (
     <View style={styles.container}>
       <LicenseModeIndicator />
+      {outage.active ? (
+        <View accessibilityRole="alert" testID="pos-outage-banner">
+          <Text style={styles.outageBannerText}>{t('checkout:posFlow.payment.outageBanner')}</Text>
+        </View>
+      ) : null}
       {/* Toast Notifications */}
       <ToastContainer toasts={toasts} onRemove={removeToast} />
 
@@ -1533,6 +1540,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: SoftColors.bgPrimary,
+  },
+  outageBannerText: {
+    backgroundColor: '#7A1F1F',
+    color: '#FFFFFF',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   stackFill: {
     flex: 1,

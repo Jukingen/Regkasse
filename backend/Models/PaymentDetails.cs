@@ -127,6 +127,13 @@ namespace KasseAPI_Final.Models
         [MaxLength(100)]
         public string? TransactionId { get; set; }
 
+        /// <summary>
+        /// True when this fiscal row was stored during an active SE outage.
+        /// Signature columns stay empty and the signature chain is not advanced.
+        /// </summary>
+        [Column("outage_flag")]
+        public bool OutageFlag { get; set; }
+
         [Required]
         [Column(TypeName = "text")]
         public string TseSignature { get; set; } = string.Empty; // RKSV §6 COMPACT JWS

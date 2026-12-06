@@ -76,6 +76,7 @@
     "licenseLockedTitle": "Lisans kilitli",
     "licenseLocked": "Lisans kilitli. Lütfen yöneticinize başvurun.",
     "monatsbelegRequired": "Monatsbeleg gerekli",
+    "outageBlocked": "TSE kesintisinde yalnızca nakit ve kart satışı yapılabilir. Storno, iade ve hediye çeki kapalıdır.",
     "limitExceeded": "Kiracı limiti doldu.",
     "limitDailyTransactions": "Günlük işlem limiti ({{limit}}) doldu. Mevcut: {{current}}. Lütfen yarına kadar bekleyin.",
     "limitTransactionAmount": "Maksimum işlem tutarı ({{limit}} €) aşıldı. Lütfen tutarı düşürün.",

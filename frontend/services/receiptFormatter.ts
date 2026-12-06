@@ -99,6 +99,9 @@ export function resolveTaxLineNet(rate: {
   return gross - tax;
 }
 
+/** Exact RKSV notice on an unsigned fiscal receipt while the signature device is down. */
+export const RKSV_OUTAGE_RECEIPT_NOTICE = 'Sicherheitseinrichtung ausgefallen';
+
 /** RKSV TSE compact JWS display (matches backend ReceiptService.GetTseSignatureDisplay). */
 export function formatTseSignatureDisplay(signatureValue: string | undefined | null): string {
   const signature = signatureValue?.trim();
@@ -241,8 +244,11 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
   const demoLabel = isDemoFooter
     ? `<div class="qr-demo-label">${escapeHtml(rksvFooterLabel)}</div>`
     : `<div class="qr-fiscal-label">${escapeHtml(rksvFooterLabel)}</div>`;
+  const outageReceipt = data.isOutageReceipt === true;
   const signatureValue = resolveSignatureValue(signature);
-  const tseSignatureHtml = `<div class="tse-signature">${escapeHtml(formatTseSignatureDisplay(signatureValue)).replace(/\n/g, '<br/>')}</div>`;
+  const tseSignatureHtml = outageReceipt
+    ? `<div class="outage-notice">${escapeHtml(RKSV_OUTAGE_RECEIPT_NOTICE)}</div>`
+    : `<div class="tse-signature">${escapeHtml(formatTseSignatureDisplay(signatureValue)).replace(/\n/g, '<br/>')}</div>`;
   const sepDouble = `<div class="sep sep-double">${RECEIPT_SEP_DOUBLE}</div>`;
   const sepSingle = `<div class="sep sep-single">${RECEIPT_SEP_SINGLE}</div>`;
   // qrBase64 must already be a data: URL from the printer service — do not escape (would break the image).
@@ -256,6 +262,7 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
         </div>
       `
     : `<div class="qr-block">${demoLabel}<div class="qr-fallback">QR konnte nicht geladen werden</div>${rksvVerificationLine}</div>`;
+  const qrBlockForReceipt = outageReceipt ? '' : qrBlock;
 
   return `
       <!DOCTYPE html>
@@ -355,9 +362,9 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
         <div class="totals">${paymentsHtml}</div>
         ${sepSingle}
         <div class="signature-block">
-          <div class="section-title">Registrierkassensicherheitsverordnung</div>
-          ${qrBlock}
-          ${tseSignatureHtml}
+          <div class="section-title">${outageReceipt ? escapeHtml(RKSV_OUTAGE_RECEIPT_NOTICE) : 'Registrierkassensicherheitsverordnung'}</div>
+          ${qrBlockForReceipt}
+          ${outageReceipt ? '' : tseSignatureHtml}
           ${signature?.serialNumber && signature?.timestamp ? `<div style="margin-top: 4px; font-size: 9px;">${escapeHtml(signature.serialNumber)} | ${escapeHtml(signature.timestamp)}</div>` : ''}
         </div>
         ${sepSingle}

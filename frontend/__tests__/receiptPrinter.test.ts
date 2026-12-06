@@ -11,6 +11,7 @@ import {
   wrapAtWidth,
   RECEIPT_SEP_DOUBLE,
   RECEIPT_SEP_SINGLE,
+  RKSV_OUTAGE_RECEIPT_NOTICE,
 } from '../services/receiptFormatter';
 import type { ReceiptDTO } from '../types/ReceiptDTO';
 import { normalizeReceiptDto, resolveReceiptNetAmount } from '../utils/normalizeReceiptDto';
@@ -142,6 +143,25 @@ describe('receiptPrinter', () => {
     const html = formatReceiptHtml(data, { isDemoFiscal: true });
     expect(html).not.toContain('NICHT FISKAL');
     expect(html).toContain('RKSV-konform');
+  });
+
+  it('prints the RKSV outage notice and hides the missing-signature line', () => {
+    const data = baseReceipt({
+      grandTotal: 12.5,
+      isOutageReceipt: true,
+      signature: {
+        algorithm: 'ES256',
+        value: '',
+        serialNumber: '',
+        timestamp: '',
+        qrData: '',
+      },
+    });
+    const html = formatReceiptHtml(data);
+    expect(html).toContain(RKSV_OUTAGE_RECEIPT_NOTICE);
+    expect(html).toContain('Sicherheitseinrichtung ausgefallen');
+    expect(html).not.toContain('TSE-Signatur: nicht verfügbar');
+    expect(html).not.toContain('QR konnte nicht geladen werden');
   });
 
   it('does not invent DEMO label from isDemoFiscal when backend omitted rksvFooterLabel', () => {
