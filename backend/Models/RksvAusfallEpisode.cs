@@ -101,6 +101,13 @@ public sealed class RksvAusfallEpisode
 
     [Column("updated_at_utc")]
     public DateTimeOffset? UpdatedAtUtc { get; set; }
+
+    /// <summary>
+    /// Receipt outage is open for this Ausfall: cash/card sales are stored unsigned.
+    /// Cleared by Wiederinbetriebnahme or by cancelling the suggestion. FON Closed does not clear it.
+    /// </summary>
+    [Column("is_active_outage")]
+    public bool IsActiveOutage { get; set; }
 }
 
 public static class RksvAusfallEpisodeTypes

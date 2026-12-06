@@ -39,6 +39,7 @@ import type {
   CardPaymentRequest,
   CashRegisterOpenRequestDto,
   CashRegisterOpenRequestMutationResult,
+  CashRegisterOutageStatusDto,
   CashierFavoriteDto,
   CashierShiftDto,
   ChargeFolioRequest,
@@ -5239,6 +5240,175 @@ export const usePostApiPosCardPaymentIntentIdCancel = <TError = unknown, TContex
 > => {
   return useMutation(getPostApiPosCardPaymentIntentIdCancelMutationOptions(options), queryClient);
 };
+/**
+ * @summary Whether this register is in an RKSV signature-device outage (unsigned fiscal receipts).
+POS calls this on load and before each sale.
+ */
+export const getApiPosCashRegisterIdOutageStatus = (
+  id: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<CashRegisterOutageStatusDto>(
+    { url: `/api/pos/cash-register/${id}/outage-status`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiPosCashRegisterIdOutageStatusQueryKey = (id: string) => {
+  return [`/api/pos/cash-register/${id}/outage-status`] as const;
+};
+
+export const getGetApiPosCashRegisterIdOutageStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+  TError = ProblemDetails,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiPosCashRegisterIdOutageStatusQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>> = ({
+    signal,
+  }) => getApiPosCashRegisterIdOutageStatus(id, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiPosCashRegisterIdOutageStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>
+>;
+export type GetApiPosCashRegisterIdOutageStatusQueryError = ProblemDetails;
+
+/**
+ * @summary Whether this register is in an RKSV signature-device outage (unsigned fiscal receipts).
+POS calls this on load and before each sale.
+ */
+export function useGetApiPosCashRegisterIdOutageStatus<
+  TData = Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+  TError = ProblemDetails,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Whether this register is in an RKSV signature-device outage (unsigned fiscal receipts).
+POS calls this on load and before each sale.
+ */
+export function useGetApiPosCashRegisterIdOutageStatus<
+  TData = Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+  TError = ProblemDetails,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Whether this register is in an RKSV signature-device outage (unsigned fiscal receipts).
+POS calls this on load and before each sale.
+ */
+export function useGetApiPosCashRegisterIdOutageStatus<
+  TData = Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+  TError = ProblemDetails,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Whether this register is in an RKSV signature-device outage (unsigned fiscal receipts).
+POS calls this on load and before each sale.
+ */
+export function useGetApiPosCashRegisterIdOutageStatus<
+  TData = Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+  TError = ProblemDetails,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiPosCashRegisterIdOutageStatus>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiPosCashRegisterIdOutageStatusQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 /**
  * @summary Read-only current POS register context (no auto-open / no settings mutation).
 Prefer this for diagnostics; session bootstrap still uses M:KasseAPI_Final.Controllers.PosCashRegisterController.EnsureReady(System.Threading.CancellationToken).

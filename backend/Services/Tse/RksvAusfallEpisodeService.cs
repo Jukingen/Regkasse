@@ -126,9 +126,6 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
         string actorRole,
         CancellationToken cancellationToken = default)
     {
-        if (IsDemoOrSoftEnvironment())
-            return Fail("AUSFALL_DEMO_SOFT_SKIP", "Ausfall FON reporting is disabled for Demo/Soft/Off TSE modes.");
-
         var episodeType = NormalizeEpisodeType(request.EpisodeType);
         var operation = NormalizeOperation(request.OperationKind);
         var begruendung = string.IsNullOrWhiteSpace(request.Begruendung)
@@ -164,6 +161,13 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
             return Fail("AUSFALL_KASSEN_REQUIRED", "Kassen-ID is required for Kasse Ausfall.");
 
         var isWieder = string.Equals(operation, RksvAusfallOperationKinds.Wiederinbetriebnahme, StringComparison.Ordinal);
+        var isSystemActor = string.Equals(
+            actorUserId,
+            TseFailoverService.SystemActorUserId,
+            StringComparison.OrdinalIgnoreCase);
+        if (IsDemoOrSoftEnvironment() && isSystemActor)
+            return Fail("AUSFALL_DEMO_SOFT_SKIP", "Ausfall FON reporting is disabled for Demo/Soft/Off TSE modes.");
+
         var beginn = request.BeginnUtc?.ToUniversalTime() ?? (isWieder ? null : DateTimeOffset.UtcNow);
         var ende = request.EndeUtc?.ToUniversalTime() ?? (isWieder ? DateTimeOffset.UtcNow : null);
 
@@ -182,10 +186,15 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
             RelatedAusfallEpisodeId = request.RelatedAusfallEpisodeId,
             OperatorNote = Truncate(request.OperatorNote, 500),
             CreatedBy = Truncate(actorUserId, 128),
-            Status = request.EnqueueImmediately
+            Status = request.EnqueueImmediately && !IsDemoOrSoftEnvironment()
                 ? RksvAusfallEpisodeStatuses.PendingApproval
                 : RksvAusfallEpisodeStatuses.Suggested,
+            IsActiveOutage = !isWieder && !isSystemActor,
         };
+
+        if (isWieder)
+            await ClearReceiptOutageAsync(tenantId, cashRegisterId, request.RelatedAusfallEpisodeId, cancellationToken)
+                .ConfigureAwait(false);
 
         _db.RksvAusfallEpisodes.Add(episode);
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -205,7 +214,7 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
             actorUserId,
             cancellationToken).ConfigureAwait(false);
 
-        if (request.EnqueueImmediately)
+        if (!IsDemoOrSoftEnvironment() && request.EnqueueImmediately)
         {
             var enq = await EnqueueAsync(episode, actorUserId, actorRole, cancellationToken).ConfigureAwait(false);
             if (!enq.Success)
@@ -252,6 +261,17 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
             return Fail("AUSFALL_NOT_FOUND", "Episode not found.");
 
         episode.Status = RksvAusfallEpisodeStatuses.Closed;
+        if (string.Equals(episode.OperationKind, RksvAusfallOperationKinds.Wiederinbetriebnahme, StringComparison.Ordinal))
+        {
+            episode.IsActiveOutage = false;
+            await ClearReceiptOutageAsync(
+                    episode.TenantId,
+                    episode.CashRegisterId,
+                    episode.RelatedAusfallEpisodeId,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         episode.ExternalReference = Truncate(request.ExternalReference ?? "PORTAL_MANUAL", 120);
         if (!string.IsNullOrWhiteSpace(request.OperatorNote))
             episode.OperatorNote = Truncate(request.OperatorNote, 500);
@@ -290,6 +310,7 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
             return Fail("AUSFALL_INVALID_STATUS", "Only Suggested/PendingApproval episodes can be cancelled.");
 
         episode.Status = RksvAusfallEpisodeStatuses.Closed;
+        episode.IsActiveOutage = false;
         episode.UpdatedAtUtc = DateTimeOffset.UtcNow;
         episode.OperatorNote = Truncate($"{episode.OperatorNote}; cancelled by {actorUserId}".Trim(';', ' '), 500);
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -495,6 +516,33 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
         };
     }
 
+    private async Task ClearReceiptOutageAsync(
+        Guid tenantId,
+        Guid? cashRegisterId,
+        Guid? relatedAusfallEpisodeId,
+        CancellationToken cancellationToken)
+    {
+        var rows = await _db.RksvAusfallEpisodes
+            .Where(e =>
+                e.TenantId == tenantId
+                && e.IsActiveOutage
+                && e.OperationKind == RksvAusfallOperationKinds.Ausfall)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var row in rows)
+        {
+            var matchesRelated = relatedAusfallEpisodeId.HasValue && row.Id == relatedAusfallEpisodeId;
+            var matchesRegister = cashRegisterId.HasValue && row.CashRegisterId == cashRegisterId;
+            var matchesUnscoped = !cashRegisterId.HasValue && row.CashRegisterId == null;
+            if (!matchesRelated && !matchesRegister && !matchesUnscoped)
+                continue;
+
+            row.IsActiveOutage = false;
+            row.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        }
+    }
+
     private async Task<RksvAusfallEpisode?> FindScopedAsync(Guid id, Guid? scopeTenantId, CancellationToken ct)
     {
         var q = _db.RksvAusfallEpisodes.Where(e => e.Id == id);
@@ -621,6 +669,7 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
         LastErrorMessage = e.LastErrorMessage,
         CreatedAtUtc = e.CreatedAtUtc,
         UpdatedAtUtc = e.UpdatedAtUtc,
+        IsActiveOutage = e.IsActiveOutage,
     };
 
     private static RksvAusfallTriggerResponse Fail(string code, string message) =>

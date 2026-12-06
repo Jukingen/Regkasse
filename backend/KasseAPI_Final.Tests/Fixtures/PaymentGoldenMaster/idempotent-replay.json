@@ -171,6 +171,7 @@
       "OfflineTransactionId": null,
       "OriginalPaymentId": null,
       "OriginalReceiptId": null,
+      "OutageFlag": false,
       "PaymentItems": [
         {
           "CreatedAt": "\u003Ctimestamp\u003E",
@@ -235,6 +236,7 @@
       "CountryCodeAtIssue": "AT",
       "CreatedAt": "\u003Ctimestamp\u003E",
       "GrandTotal": 10,
+      "IsOutageReceipt": false,
       "IssuedAt": "\u003Ctimestamp\u003E",
       "JwsHeader": null,
       "JwsPayload": null,

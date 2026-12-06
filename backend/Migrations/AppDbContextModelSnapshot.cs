@@ -18,7 +18,7 @@ namespace KasseAPI_Final.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -9024,6 +9024,10 @@ namespace KasseAPI_Final.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("original_receipt_id");
 
+                    b.Property<bool>("OutageFlag")
+                        .HasColumnType("boolean")
+                        .HasColumnName("outage_flag");
+
                     b.Property<string>("PaymentItems")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -11004,6 +11008,12 @@ namespace KasseAPI_Final.Migrations
                         .HasColumnType("decimal(10, 2)")
                         .HasColumnName("grand_total");
 
+                    b.Property<bool>("IsOutageReceipt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_outage_receipt");
+
                     b.Property<DateTime>("IssuedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("issued_at");
@@ -11942,6 +11952,12 @@ namespace KasseAPI_Final.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("external_reference");
 
+                    b.Property<bool>("IsActiveOutage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_active_outage");
+
                     b.Property<string>("KassenId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -11997,6 +12013,8 @@ namespace KasseAPI_Final.Migrations
                     b.HasIndex("OutboxMessageId");
 
                     b.HasIndex("TenantId", "Status");
+
+                    b.HasIndex("TenantId", "CashRegisterId", "IsActiveOutage");
 
                     b.ToTable("rksv_ausfall_episodes");
                 });

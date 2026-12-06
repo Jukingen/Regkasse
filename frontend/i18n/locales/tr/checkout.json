@@ -270,6 +270,7 @@
         "openFailed": "Odeme sayfasi acilamadi."
       },
       "offlineQueued": "Odeme cevrimdisi kaydedildi — TSE tekrar cevrimici oldugunda otomatik imzalanir",
+      "outageBanner": "Kesinti aktif: TSE imzası olmayan fiş",
       "operatorWarnings": {
         "largeCashTitle": "Uyari",
         "largeCashMessage": "{{threshold}} € ve uzeri nakit — devam etmeden tutari dogrulayin.",

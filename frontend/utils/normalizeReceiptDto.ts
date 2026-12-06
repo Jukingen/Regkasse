@@ -126,6 +126,8 @@ export function normalizeReceiptDto(raw: unknown): ReceiptDTO {
       typeof (r.showDemoLabel ?? r.ShowDemoLabel) === 'boolean'
         ? Boolean(r.showDemoLabel ?? r.ShowDemoLabel)
         : undefined,
+    isOutageReceipt: Boolean(r.isOutageReceipt ?? r.IsOutageReceipt),
+    outageNotice: (r.outageNotice ?? r.OutageNotice ?? null) as string | null,
     signature: normalizeSignature(r),
     verificationUrl: (r.verificationUrl ?? r.VerificationUrl) as string | undefined,
     fiscalTraceKind: (r.fiscalTraceKind ?? r.FiscalTraceKind ?? null) as string | null,

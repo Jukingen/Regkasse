@@ -49,6 +49,10 @@ namespace KasseAPI_Final.Models
         [Column("grand_total", TypeName = "decimal(10, 2)")]
         public decimal GrandTotal { get; set; }
 
+        /// <summary>Unsigned fiscal receipt issued while the signature device was down.</summary>
+        [Column("is_outage_receipt")]
+        public bool IsOutageReceipt { get; set; }
+
         [Column("qr_code_payload")]
         public string? QrCodePayload { get; set; }
 

@@ -270,6 +270,7 @@
         "openFailed": "Zahlungsseite konnte nicht geöffnet werden."
       },
       "offlineQueued": "Zahlung offline gespeichert – wird automatisch signiert wenn TSE wieder online",
+      "outageBanner": "Ausfall aktiv: Beleg ohne TSE-Signatur",
       "voucher": {
         "codeLabel": "Gutscheincode",
         "checkButton": "Gutschein prüfen",

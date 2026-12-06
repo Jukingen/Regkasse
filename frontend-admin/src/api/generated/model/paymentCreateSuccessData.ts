@@ -26,6 +26,11 @@ export interface PaymentCreateSuccessData {
    */
   offlineTransactionId?: string | null;
   /**
+   * Set to OUTAGE_RECEIPT when the sale was stored as an unsigned fiscal outage receipt.
+   * @nullable
+   */
+  diagnosticCode?: string | null;
+  /**
    * Plaintext ticket codes for print only. Not part of the RKSV QR payload.
    * @nullable
    */

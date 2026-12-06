@@ -5400,6 +5400,8 @@ namespace KasseAPI_Final.Data
                 entity.HasIndex(e => new { e.TenantId, e.Status });
                 entity.HasIndex(e => e.DeviceId);
                 entity.HasIndex(e => e.OutboxMessageId);
+                entity.Property(e => e.IsActiveOutage).HasDefaultValue(false);
+                entity.HasIndex(e => new { e.TenantId, e.CashRegisterId, e.IsActiveOutage });
             });
 
             // Cart configuration - Güvenlik ve performans için index'ler
@@ -5654,6 +5656,7 @@ namespace KasseAPI_Final.Data
                     .HasColumnName("vat_regime_at_issue")
                     .HasConversion<string>()
                     .HasMaxLength(VatRegimeNames.MaxLength);
+                entity.Property(e => e.IsOutageReceipt).HasDefaultValue(false);
             });
 
             builder.Entity<DeReceiptSequence>(entity =>

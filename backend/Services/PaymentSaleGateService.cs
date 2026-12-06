@@ -3,6 +3,7 @@ using KasseAPI_Final.Configuration;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
+using KasseAPI_Final.Models.Countries;
 using KasseAPI_Final.Rksv;
 using KasseAPI_Final.Services.Countries;
 using KasseAPI_Final.Services.Countries.Strategies;
@@ -66,6 +67,9 @@ public sealed class PreparedFiscalSale
     public required bool VoucherLikelyFromClientMethod { get; init; }
     public required bool HasVoucherPayload { get; init; }
     public required bool EffectiveTseRequired { get; init; }
+
+    /// <summary>AT cash/card sale stored unsigned because an SE outage episode is active.</summary>
+    public bool OutageReceipt { get; init; }
 }
 
 public sealed class PaymentSaleGateService : IPaymentSaleGateService
@@ -87,6 +91,7 @@ public sealed class PaymentSaleGateService : IPaymentSaleGateService
     private readonly IOptionsMonitor<DevelopmentOptions>? _developmentOptions;
     private readonly IVerticalProfileService? _verticalProfiles;
     private readonly IVerticalProfileGuard? _profileGuard;
+    private readonly ICashRegisterOutageService? _cashRegisterOutage;
 
     public PaymentSaleGateService(
         AppDbContext context,
@@ -105,7 +110,8 @@ public sealed class PaymentSaleGateService : IPaymentSaleGateService
         IHostEnvironment? hostEnvironment = null,
         IOptionsMonitor<DevelopmentOptions>? developmentOptions = null,
         IVerticalProfileService? verticalProfiles = null,
-        IVerticalProfileGuard? profileGuard = null)
+        IVerticalProfileGuard? profileGuard = null,
+        ICashRegisterOutageService? cashRegisterOutage = null)
     {
         _context = context;
         _logger = logger;
@@ -124,6 +130,7 @@ public sealed class PaymentSaleGateService : IPaymentSaleGateService
         _developmentOptions = developmentOptions;
         _verticalProfiles = verticalProfiles;
         _profileGuard = profileGuard;
+        _cashRegisterOutage = cashRegisterOutage;
     }
 
     /// <summary>
@@ -288,6 +295,56 @@ public sealed class PaymentSaleGateService : IPaymentSaleGateService
             });
         }
 
+        var outageActive = false;
+        if (_cashRegisterOutage != null
+            && countryBinding.Profile.FiscalSystem == FiscalSystem.RKSV_AT)
+        {
+            var tenantId = await _settingsTenantResolver.ResolveEffectiveTenantIdAsync().ConfigureAwait(false);
+            outageActive = await _cashRegisterOutage
+                .IsActiveAsync(tenantId, registerValidation.ResolvedRegisterId!.Value)
+                .ConfigureAwait(false);
+        }
+
+        if (outageActive)
+        {
+            if (request.IsStorno || request.IsRefund)
+            {
+                return SaleGatePhase<PreparedFiscalSale>.Fail(new PaymentResult
+                {
+                    Success = false,
+                    Message = "Storno and refund are blocked while the signature device is in outage.",
+                    Errors = { "RKSV outage receipts are cash or card sales only." },
+                    DiagnosticCode = RksvOutageCodes.ReversalBlocked,
+                    IsDeterministicFailure = true
+                });
+            }
+
+            if (voucherLikelyFromClientMethod || hasVoucherPayload)
+            {
+                return SaleGatePhase<PreparedFiscalSale>.Fail(new PaymentResult
+                {
+                    Success = false,
+                    Message = "Voucher payments are blocked while the signature device is in outage.",
+                    Errors = { "Gutschein requires a TSE signature." },
+                    DiagnosticCode = RksvOutageCodes.VoucherBlocked,
+                    IsDeterministicFailure = true
+                });
+            }
+
+            var outageMethod = requestPaymentMethodCode ?? string.Empty;
+            if (outageMethod is not ("cash" or "card"))
+            {
+                return SaleGatePhase<PreparedFiscalSale>.Fail(new PaymentResult
+                {
+                    Success = false,
+                    Message = "Only cash or card sales can be stored during a signature-device outage.",
+                    Errors = { "Unsupported payment method during RKSV outage." },
+                    DiagnosticCode = RksvOutageCodes.MethodUnsupported,
+                    IsDeterministicFailure = true
+                });
+            }
+        }
+
         var effectiveTseRequired = _tseOptions.RequiresFiscalSignature;
         if (effectiveTseRequired && !request.Payment.TseRequired)
         {
@@ -296,7 +353,7 @@ public sealed class PaymentSaleGateService : IPaymentSaleGateService
                 _tseOptions.TseMode);
         }
 
-        if (effectiveTseRequired && !_tseOptions.UseSoftTseWhenNoDevice)
+        if (!outageActive && effectiveTseRequired && !_tseOptions.UseSoftTseWhenNoDevice)
         {
             var health = _tseHealthMonitor.Snapshot;
             var devBypassTse = _developmentModeService?.ShouldBypassTseCheck() == true;
@@ -369,6 +426,7 @@ public sealed class PaymentSaleGateService : IPaymentSaleGateService
             VoucherLikelyFromClientMethod = voucherLikelyFromClientMethod,
             HasVoucherPayload = hasVoucherPayload,
             EffectiveTseRequired = effectiveTseRequired,
+            OutageReceipt = outageActive,
         });
     }
 

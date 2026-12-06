@@ -270,6 +270,7 @@
         "openFailed": "Could not open the payment page."
       },
       "offlineQueued": "Payment saved offline — will be signed automatically when TSE is online again",
+      "outageBanner": "Outage active: receipt without TSE signature",
       "operatorWarnings": {
         "largeCashTitle": "Notice",
         "largeCashMessage": "Cash payment from {{threshold}} € — please verify the amount before continuing.",

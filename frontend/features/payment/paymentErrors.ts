@@ -8,6 +8,7 @@ export type PaymentErrorCode =
   | 'LICENSE_LOCKED'
   | 'MONATSBELEG_REQUIRED'
   | 'LIMIT_EXCEEDED'
+  | 'OUTAGE_BLOCKED'
   | 'UNKNOWN_PAYMENT_ERROR';
 
 export type LimitErrorPayload = {
@@ -210,6 +211,17 @@ export function normalizePaymentError(error: unknown): PaymentAppError {
     return new PaymentAppError('MONATSBELEG_REQUIRED', status, diagnosticCode ?? code);
   }
 
+  if (
+    diagnosticCode === 'OUTAGE_VOUCHER_BLOCKED' ||
+    diagnosticCode === 'OUTAGE_REVERSAL_BLOCKED' ||
+    diagnosticCode === 'OUTAGE_METHOD_UNSUPPORTED' ||
+    code === 'OUTAGE_VOUCHER_BLOCKED' ||
+    code === 'OUTAGE_REVERSAL_BLOCKED' ||
+    code === 'OUTAGE_METHOD_UNSUPPORTED'
+  ) {
+    return new PaymentAppError('OUTAGE_BLOCKED', status, diagnosticCode ?? code);
+  }
+
   if (diagnosticCode?.startsWith('CASH_REGISTER_')) {
     return new PaymentAppError('UNKNOWN_PAYMENT_ERROR', status, diagnosticCode);
   }
@@ -223,6 +235,7 @@ const PAYMENT_ERROR_I18N_KEYS: Record<PaymentErrorCode, string> = {
   TSE_UNAVAILABLE: 'payment:errors.tseUnavailable',
   LICENSE_LOCKED: 'payment:errors.licenseLocked',
   MONATSBELEG_REQUIRED: 'payment:errors.monatsbelegRequired',
+  OUTAGE_BLOCKED: 'payment:errors.outageBlocked',
   LIMIT_EXCEEDED: 'payment:errors.limitExceeded',
   UNKNOWN_PAYMENT_ERROR: 'payment:errors.retry',
 };

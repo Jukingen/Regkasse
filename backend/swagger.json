@@ -47834,6 +47834,47 @@
         }
       }
     },
+    "/api/pos/cash-register/{id}/outage-status": {
+      "get": {
+        "tags": [
+          "POS"
+        ],
+        "summary": "Whether this register is in an RKSV signature-device outage (unsigned fiscal receipts).\r\nPOS calls this on load and before each sale.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashRegisterOutageStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pos/cash-register/current": {
       "get": {
         "tags": [
@@ -67017,6 +67058,30 @@
           }
         },
         "additionalProperties": false
+      },
+      "CashRegisterOutageStatusDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "episodeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "beginnUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cashRegisterId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "description": "POS read-only snapshot: whether this register must print unsigned outage receipts."
       },
       "CashRegisterSelectableRow": {
         "type": "object",
@@ -88872,6 +88937,11 @@
             "format": "uuid",
             "nullable": true
           },
+          "diagnosticCode": {
+            "type": "string",
+            "description": "Set to OUTAGE_RECEIPT when the sale was stored as an unsigned fiscal outage receipt.",
+            "nullable": true
+          },
           "issuedTickets": {
             "type": "array",
             "items": {
@@ -89078,6 +89148,10 @@
             "maxLength": 100,
             "type": "string",
             "nullable": true
+          },
+          "outageFlag": {
+            "type": "boolean",
+            "description": "True when this fiscal row was stored during an active SE outage.\r\nSignature columns stay empty and the signature chain is not advanced."
           },
           "tseSignature": {
             "minLength": 1,
@@ -94833,6 +94907,15 @@
           "rksvFinanzOnlineSubmission": {
             "$ref": "#/components/schemas/RksvFinanzOnlineSubmissionStatusDto"
           },
+          "isOutageReceipt": {
+            "type": "boolean",
+            "description": "Unsigned fiscal receipt issued while the signature device was down."
+          },
+          "outageNotice": {
+            "type": "string",
+            "description": "Printed notice when KasseAPI_Final.DTOs.ReceiptDTO.IsOutageReceipt is true. Otherwise null.",
+            "nullable": true
+          },
           "hasOfflineOrigin": {
             "type": "boolean",
             "description": "True when payment is linked to a controlled offline intent replay."
@@ -98197,6 +98280,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "isActiveOutage": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

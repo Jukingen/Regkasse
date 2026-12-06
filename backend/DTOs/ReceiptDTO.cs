@@ -29,6 +29,12 @@ namespace KasseAPI_Final.DTOs
         /// <summary>FinanzOnline submission tracking for RKSV Startbeleg/Jahresbeleg only; null for other receipts or when no row exists.</summary>
         public RksvFinanzOnlineSubmissionStatusDto? RksvFinanzOnlineSubmission { get; set; }
 
+        /// <summary>Unsigned fiscal receipt issued while the signature device was down.</summary>
+        public bool IsOutageReceipt { get; set; }
+
+        /// <summary>Printed notice when <see cref="IsOutageReceipt"/> is true. Otherwise null.</summary>
+        public string? OutageNotice { get; set; }
+
         /// <summary>True when payment is linked to a controlled offline intent replay.</summary>
         public bool HasOfflineOrigin { get; set; }
         public Guid? OfflineTransactionId { get; set; }

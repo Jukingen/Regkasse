@@ -95,9 +95,11 @@ public sealed class RksvAusfallEpisodeServiceTests
             tenantId,
             "user1",
             "Manager");
-        Assert.False(result.Success);
-        Assert.Equal("AUSFALL_DEMO_SOFT_SKIP", result.ErrorCode);
-        Assert.Empty(db.RksvAusfallEpisodes);
+        Assert.True(result.Success);
+        Assert.Equal(1, await db.RksvAusfallEpisodes.CountAsync());
+        var episode = await db.RksvAusfallEpisodes.SingleAsync();
+        Assert.True(episode.IsActiveOutage);
+        Assert.Equal(0, await db.FinanzOnlineOutboxMessages.CountAsync());
     }
 
     [Fact]
@@ -120,6 +122,7 @@ public sealed class RksvAusfallEpisodeServiceTests
         Assert.True(result.Success);
         Assert.NotNull(result.Episode);
         Assert.Equal(RksvAusfallEpisodeStatuses.Suggested, result.Episode!.Status);
+        Assert.True(result.Episode.IsActiveOutage);
         Assert.Null(result.Episode.OutboxMessageId);
         Assert.Equal(1, await db.RksvAusfallEpisodes.CountAsync());
         Assert.Equal(0, await db.FinanzOnlineOutboxMessages.CountAsync());
@@ -182,6 +185,7 @@ public sealed class RksvAusfallEpisodeServiceTests
         Assert.Equal(RksvAusfallEpisodeStatuses.Suggested, episode.Status);
         Assert.Equal(RksvAusfallOperationKinds.Ausfall, episode.OperationKind);
         Assert.Equal(device.Id, episode.DeviceId);
+        Assert.False(episode.IsActiveOutage);
     }
 
     [Fact]
