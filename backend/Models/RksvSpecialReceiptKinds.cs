@@ -18,4 +18,10 @@ public static class RksvSpecialReceiptKinds
 
     /// <summary>RKSV Schlussbeleg / Endbeleg — final zero receipt when permanently decommissioning a cash register (one per register).</summary>
     public const string Schlussbeleg = "Schlussbeleg";
+
+    /// <summary>
+    /// Signed collective receipt for one Ausfall episode. Gross and VAT are the sum of the unsigned outage receipts.
+    /// Not a Nullbeleg.
+    /// </summary>
+    public const string Sammelbeleg = "Sammelbeleg";
 }

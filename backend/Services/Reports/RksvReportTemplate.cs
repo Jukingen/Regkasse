@@ -12,6 +12,7 @@ public static class RksvReportNames
     public const string Jahresbeleg = "Jahresbeleg";
     public const string Nullbeleg = "Nullbeleg";
     public const string Schlussbeleg = "Schlussbeleg";
+    public const string Sammelbeleg = "Sammelbeleg";
     public const string Startbeleg = "Startbeleg";
     public const string Beleg = "Beleg";
     public const string StornoBeleg = "Stornobeleg";

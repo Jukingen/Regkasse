@@ -134,6 +134,14 @@ namespace KasseAPI_Final.Models
         [Column("outage_flag")]
         public bool OutageFlag { get; set; }
 
+        /// <summary>Ausfall episode this Sammelbeleg closes. Null on ordinary and outage sale rows.</summary>
+        [Column("rksv_ausfall_episode_id")]
+        public Guid? RksvAusfallEpisodeId { get; set; }
+
+        /// <summary>Set on an outage sale when a Sammelbeleg has included its gross. The sale stays unsigned.</summary>
+        [Column("covered_by_sammelbeleg_payment_id")]
+        public Guid? CoveredBySammelbelegPaymentId { get; set; }
+
         [Required]
         [Column(TypeName = "text")]
         public string TseSignature { get; set; } = string.Empty; // RKSV §6 COMPACT JWS

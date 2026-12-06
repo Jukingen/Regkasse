@@ -8924,6 +8924,10 @@ namespace KasseAPI_Final.Migrations
                         .HasColumnType("character varying(2)")
                         .HasColumnName("country_code_at_issue");
 
+                    b.Property<Guid?>("CoveredBySammelbelegPaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("covered_by_sammelbeleg_payment_id");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -9063,6 +9067,10 @@ namespace KasseAPI_Final.Migrations
 
                     b.Property<DateTime?>("RefundedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RksvAusfallEpisodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rksv_ausfall_episode_id");
 
                     b.Property<bool>("RksvNullbelegActsAsJahresbeleg")
                         .HasColumnType("boolean")
@@ -11991,6 +11999,10 @@ namespace KasseAPI_Final.Migrations
                     b.Property<Guid?>("RelatedAusfallEpisodeId")
                         .HasColumnType("uuid")
                         .HasColumnName("related_ausfall_episode_id");
+
+                    b.Property<Guid?>("SammelbelegPaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sammelbeleg_payment_id");
 
                     b.Property<string>("Status")
                         .IsRequired()

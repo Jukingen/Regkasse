@@ -108,6 +108,10 @@ public sealed class RksvAusfallEpisode
     /// </summary>
     [Column("is_active_outage")]
     public bool IsActiveOutage { get; set; }
+
+    /// <summary>Signed Sammelbeleg for this Ausfall, when one was created. Outage sale rows stay unsigned.</summary>
+    [Column("sammelbeleg_payment_id")]
+    public Guid? SammelbelegPaymentId { get; set; }
 }
 
 public static class RksvAusfallEpisodeTypes

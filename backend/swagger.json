@@ -53819,6 +53819,114 @@
         }
       }
     },
+    "/api/rksv/special-receipts/sammelbeleg": {
+      "get": {
+        "tags": [
+          "RksvSammelbeleg"
+        ],
+        "parameters": [
+          {
+            "name": "cashRegisterId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SammelbelegPreviewDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "RksvSammelbeleg"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSammelbelegRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateSammelbelegResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/rksv/special-receipts/nullbeleg": {
       "post": {
         "tags": [
@@ -71043,6 +71151,58 @@
           "capacity": {
             "maximum": 20,
             "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateSammelbelegRequest": {
+        "type": "object",
+        "properties": {
+          "episodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cashRegisterId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateSammelbelegResponse": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean"
+          },
+          "episodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cashRegisterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "receiptNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "grossTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "outageReceiptCount": {
             "type": "integer",
             "format": "int32"
           }
@@ -89153,6 +89313,18 @@
             "type": "boolean",
             "description": "True when this fiscal row was stored during an active SE outage.\r\nSignature columns stay empty and the signature chain is not advanced."
           },
+          "rksvAusfallEpisodeId": {
+            "type": "string",
+            "description": "Ausfall episode this Sammelbeleg closes. Null on ordinary and outage sale rows.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "coveredBySammelbelegPaymentId": {
+            "type": "string",
+            "description": "Set on an outage sale when a Sammelbeleg has included its gross. The sale stays unsigned.",
+            "format": "uuid",
+            "nullable": true
+          },
           "tseSignature": {
             "minLength": 1,
             "type": "string"
@@ -99782,6 +99954,52 @@
               "$ref": "#/components/schemas/DailySales"
             },
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SammelbelegPreviewDto": {
+        "type": "object",
+        "properties": {
+          "episodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cashRegisterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "beginnUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isActiveOutage": {
+            "type": "boolean"
+          },
+          "outageReceiptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grossTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "sammelbelegPaymentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sammelbelegReceiptNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "canCreate": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -119554,6 +119772,10 @@
     {
       "name": "RksvReceiptQrValidation",
       "description": "RKSV receipt QR format validation (internal, no BMF, no crypto verify)."
+    },
+    {
+      "name": "RksvSammelbeleg",
+      "description": "RKSV Sammelbeleg for an Ausfall episode. Automatic creation also runs on Wiederinbetriebnahme."
     },
     {
       "name": "RksvSpecialReceipts",

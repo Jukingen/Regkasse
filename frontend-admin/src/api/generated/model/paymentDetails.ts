@@ -132,6 +132,16 @@ export interface PaymentDetails {
    * Signature columns stay empty and the signature chain is not advanced.
    */
   outageFlag?: boolean;
+  /**
+   * Ausfall episode this Sammelbeleg closes. Null on ordinary and outage sale rows.
+   * @nullable
+   */
+  rksvAusfallEpisodeId?: string | null;
+  /**
+   * Set on an outage sale when a Sammelbeleg has included its gross. The sale stays unsigned.
+   * @nullable
+   */
+  coveredBySammelbelegPaymentId?: string | null;
   /** @minLength 1 */
   tseSignature: string;
   /**
