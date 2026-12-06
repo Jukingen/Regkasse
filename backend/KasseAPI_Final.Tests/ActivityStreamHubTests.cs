@@ -24,7 +24,7 @@ public sealed class ActivityStreamHubTests
     {
         var hub = CreateHub(pingSeconds: 5);
         var tenantId = Guid.NewGuid();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(800));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
         var received = 0;
         Exception? fault = null;
@@ -49,8 +49,15 @@ public sealed class ActivityStreamHubTests
             }
         });
 
-        // Give the subscriber time to register before publishing.
-        await Task.Delay(50);
+        // Publish drops events until SubscribeAsync registers the channel. On a busy
+        // runner that registration can miss a fixed 50ms head start, so retry until
+        // the first activity arrives or the 5s budget expires.
+        var deadline = Environment.TickCount64 + 5_000;
+        while (Volatile.Read(ref received) == 0 && Environment.TickCount64 < deadline)
+        {
+            hub.Publish(tenantId, new { warmup = true });
+            await Task.Delay(20);
+        }
 
         for (var i = 0; i < 40; i++)
         {
@@ -58,6 +65,7 @@ public sealed class ActivityStreamHubTests
             await Task.Delay(5);
         }
 
+        cts.Cancel();
         await consumeTask;
 
         Assert.Null(fault);
