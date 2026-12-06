@@ -25,6 +25,7 @@ Regkasse is an npm-workspace monorepo for:
 - **Audit log search and export** — full-text search over the audit log, and CSV or XLSX download of the filtered result (`GET /api/admin/audit-logs/export`, permission `audit.view`, up to 100,000 rows).
 - **Sales report** — FA `/reporting/sales-detailed` rolls paid sales up by product, category, or day and downloads CSV or XLSX (`report.view` / `report.export`). Not an RKSV receipt.
 - **Accounting export** — the same page downloads a semicolon CSV (`buchungen-YYYYMMDD.csv`) that BMD and RZL import assistants can map. See [`docs/SALES_REPORTS.md`](docs/SALES_REPORTS.md) and [`docs/ACCOUNTING_EXPORT.md`](docs/ACCOUNTING_EXPORT.md).
+- **POS responsive layout** — phone stack, phone landscape stack, tablet split (cart left/right), FavoritesBar 44dp touch floor, and Playwright layout E2E. Guide: [`docs/RESPONSIVE_TESTING.md`](docs/RESPONSIVE_TESTING.md).
 
 **Single POS UI:** production POS is one shared host (`pos.regkasse.at`); tenant comes from JWT `tenant_id` after login — not `{slug}.regkasse.at` as the POS entry point. See [`docs/POS_PRODUCTION_ARCHITECTURE.md`](docs/POS_PRODUCTION_ARCHITECTURE.md).
 
