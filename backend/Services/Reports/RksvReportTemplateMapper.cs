@@ -196,6 +196,7 @@ public static class RksvReportTemplateMapper
             RksvSpecialReceiptKinds.Monatsbeleg => RksvReportNames.Monatsbeleg,
             RksvSpecialReceiptKinds.Jahresbeleg => RksvReportNames.Jahresbeleg,
             RksvSpecialReceiptKinds.Schlussbeleg => RksvReportNames.Schlussbeleg,
+            RksvSpecialReceiptKinds.Sammelbeleg => RksvReportNames.Sammelbeleg,
             null or "" => RksvReportNames.Beleg,
             _ => receipt.RksvSpecialReceiptKind!,
         };

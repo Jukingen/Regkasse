@@ -42,6 +42,7 @@ export * from './rksv/rksv';
 export * from './rksv-jahresbeleg/rksv-jahresbeleg';
 export * from './rksv-monatsbeleg/rksv-monatsbeleg';
 export * from './rksv-receipt-qr-validation/rksv-receipt-qr-validation';
+export * from './rksv-sammelbeleg/rksv-sammelbeleg';
 export * from './rksv-special-receipts/rksv-special-receipts';
 export * from './settings/settings';
 export * from './stripe-webhook/stripe-webhook';

@@ -1350,6 +1350,22 @@
     "monatsbelegFonInfoBmfLink": "BMF Handbuch Registrierkassen (PDF)",
     "selectRegisterFirst": "Please select a cash register first.",
     "demoNullbelegSuccess": "Test Nullbeleg for the current month created.",
-    "demoTseResetSuccess": "TSE simulation reset (demo helper)."
+    "demoTseResetSuccess": "TSE simulation reset (demo helper).",
+    "sammelbeleg": {
+      "title": "Collective receipt",
+      "lead": "After a TSE outage, the collective receipt signs the combined gross of the unsigned outage receipts.",
+      "episode": "Outage",
+      "count": "Outage receipts",
+      "gross": "Gross",
+      "receipt": "Collective receipt no.",
+      "action": "Action",
+      "create": "Create collective receipt",
+      "empty": "No outage receipts for this register.",
+      "alreadySigned": "Already signed",
+      "nothingToSign": "Nothing to sign",
+      "created": "Collective receipt created: {{receiptNumber}}",
+      "createdWithoutNumber": "Collective receipt created.",
+      "failed": "The collective receipt could not be created."
+    }
   }
 }

@@ -6,6 +6,7 @@ using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services.Activity;
+using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.FeatureFlags;
 using KasseAPI_Final.Services.FinanzOnlineIntegration;
 using Microsoft.EntityFrameworkCore;
@@ -70,6 +71,7 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
     private readonly IAuditLogService _audit;
     private readonly IActivityEventPublisher _activity;
     private readonly IFeatureFlagService _featureFlags;
+    private readonly IRksvSammelbelegService? _sammelbeleg;
     private readonly ILogger<RksvAusfallEpisodeService> _logger;
 
     public RksvAusfallEpisodeService(
@@ -82,7 +84,8 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
         IAuditLogService audit,
         IActivityEventPublisher activity,
         IFeatureFlagService featureFlags,
-        ILogger<RksvAusfallEpisodeService> logger)
+        ILogger<RksvAusfallEpisodeService> logger,
+        IRksvSammelbelegService? sammelbeleg = null)
     {
         _db = db;
         _outbox = outbox;
@@ -93,6 +96,7 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
         _audit = audit;
         _activity = activity;
         _featureFlags = featureFlags;
+        _sammelbeleg = sammelbeleg;
         _logger = logger;
     }
 
@@ -193,8 +197,14 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
         };
 
         if (isWieder)
+        {
+            if (await SammelbelegFailedAsync(tenantId, cashRegisterId, request.RelatedAusfallEpisodeId, actorUserId, cancellationToken)
+                    .ConfigureAwait(false) is { } sammelbelegFailed)
+                return sammelbelegFailed;
+
             await ClearReceiptOutageAsync(tenantId, cashRegisterId, request.RelatedAusfallEpisodeId, cancellationToken)
                 .ConfigureAwait(false);
+        }
 
         _db.RksvAusfallEpisodes.Add(episode);
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -259,6 +269,17 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
         var episode = await FindScopedAsync(episodeId, scopeTenantId, cancellationToken).ConfigureAwait(false);
         if (episode == null)
             return Fail("AUSFALL_NOT_FOUND", "Episode not found.");
+
+        if (string.Equals(episode.OperationKind, RksvAusfallOperationKinds.Wiederinbetriebnahme, StringComparison.Ordinal))
+        {
+            if (await SammelbelegFailedAsync(
+                    episode.TenantId,
+                    episode.CashRegisterId,
+                    episode.RelatedAusfallEpisodeId,
+                    actorUserId,
+                    cancellationToken).ConfigureAwait(false) is { } sammelbelegFailed)
+                return sammelbelegFailed;
+        }
 
         episode.Status = RksvAusfallEpisodeStatuses.Closed;
         if (string.Equals(episode.OperationKind, RksvAusfallOperationKinds.Wiederinbetriebnahme, StringComparison.Ordinal))
@@ -514,6 +535,30 @@ public sealed class RksvAusfallEpisodeService : IRksvAusfallEpisodeService
             Success = true,
             Episode = await LoadDtoAsync(episode.Id, cancellationToken).ConfigureAwait(false),
         };
+    }
+
+    private async Task<RksvAusfallTriggerResponse?> SammelbelegFailedAsync(
+        Guid tenantId,
+        Guid? cashRegisterId,
+        Guid? relatedAusfallEpisodeId,
+        string actorUserId,
+        CancellationToken cancellationToken)
+    {
+        if (_sammelbeleg == null)
+            return null;
+
+        try
+        {
+            await _sammelbeleg
+                .CreateForRecoveryAsync(tenantId, cashRegisterId, relatedAusfallEpisodeId, actorUserId, cancellationToken)
+                .ConfigureAwait(false);
+            return null;
+        }
+        catch (Exception ex) when (ex is TseUnavailableException or InvalidOperationException)
+        {
+            _logger.LogWarning(ex, "Sammelbeleg was not signed; receipt outage stays active.");
+            return Fail("SAMMELBELEG_FAILED", ex.Message);
+        }
     }
 
     private async Task ClearReceiptOutageAsync(
