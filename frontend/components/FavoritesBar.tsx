@@ -97,6 +97,7 @@ export function FavoritesBar({
             renderRightActions(fav.id, progress, translation, methods)
           }>
           <Pressable
+            testID={`pos-cashier-favorite-${fav.productId}`}
             style={styles.favoriteItem}
             onPress={() => void addToCart(fav)}
             onLongPress={() => {
@@ -133,7 +134,9 @@ const styles = StyleSheet.create({
     padding: SoftSpacing.sm,
     marginHorizontal: 4,
     alignItems: 'center',
+    justifyContent: 'center',
     width: 76,
+    minHeight: 44,
     borderWidth: 1,
     borderColor: SoftColors.borderLight,
     ...SoftShadows.sm,

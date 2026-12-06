@@ -23,6 +23,10 @@ describe('FavoritesBar gesture migration', () => {
     expect(source).toContain('overshootRight={false}');
     expect(source).toContain('rightThreshold={40}');
   });
+
+  it('keeps cashier favorite cards at least 44dp tall', () => {
+    expect(source).toMatch(/favoriteItem:\s*\{[\s\S]*?minHeight:\s*44/);
+  });
 });
 
 describe('Reanimated config', () => {
