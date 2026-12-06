@@ -8,6 +8,8 @@
   "rksvSpecialReceiptKind": null,
   "rksvNullbelegActsAsJahresbeleg": false,
   "rksvFinanzOnlineSubmission": null,
+  "isOutageReceipt": false,
+  "outageNotice": null,
   "hasOfflineOrigin": false,
   "offlineTransactionId": null,
   "offlineCreatedAtUtc": null,
