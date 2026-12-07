@@ -2,7 +2,7 @@
 
 One-page start for a new chat. Canonical rules stay in `AGENTS.md` and `.cursor/rules/`.
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-07
 
 ## What this project is
 
@@ -35,12 +35,14 @@ Regkasse is a multi-tenant SaaS point-of-sale system for Austria. The production
 - `.cursor/rules/*.mdc` — modular Cursor rules (`000-core.mdc` always applies)
 - `docs/` — human documentation
 - `ai/` — domain contracts and guardrails
+- RKSV outage mode (3 phases): unsigned outage receipts, Sammelbeleg on recovery, and manual paper-receipt re-entry. Guide: `docs/RKSV_OUTAGE_MODE.md`.
 - Cutover checklist: `docs/PRODUCTION_CUTOVER.md`.
 - Tenant cashier UI (Storno, Gutschein, cart side): `docs/TENANT_UI_CONFIG.md`.
 - POS responsive layout / touch targets / layout E2E: `docs/RESPONSIVE_TESTING.md`.
 
 ## Recent milestones
 
+- RKSV outage mode (3 phases). Phase 1 stores unsigned receipts while the signature device is down (`Sicherheitseinrichtung ausgefallen`). Phase 2 signs one Sammelbeleg on Wiederinbetriebnahme. Phase 3 re-enters paper receipts with `POST /api/pos/manual-sale` after a total POS failure. Guide: `docs/RKSV_OUTAGE_MODE.md`.
 - POS responsive go-live polish: cashier FavoritesBar cards use `minHeight: 44`; Playwright covers phone portrait/landscape stack, tablet cart left/right, and a 50-table strip + range counter (`frontend/tests/e2e/pos-responsive-layout.spec.ts`). Manual iOS PaymentModal keyboard steps are in `docs/RESPONSIVE_TESTING.md`.
 - Tenant cashier UI (Storno, Gutschein, cart side) is stored on `tenant_vertical_overrides.overrides_json`. FA `/settings/pos-layout` (`settings.view` read, `pos.ui.manage` write). POS reads `GET /api/pos/vertical-profile`. A false flag returns HTTP 400 `FEATURE_DISABLED`. Guide: `docs/TENANT_UI_CONFIG.md`.
 - Sales and accounting reports are display and export only, not RKSV receipts. FA `/reporting/sales-detailed` (`report.view`) rolls sales up by product, category, or Vienna day. CSV/XLSX export and the BMD/RZL booking CSV (`report.export`) are documented in `docs/SALES_REPORTS.md` and `docs/ACCOUNTING_EXPORT.md`. POS Tagesumsatz is `GET /api/pos/reports/tagesumsatz`.
