@@ -271,6 +271,22 @@
       },
       "offlineQueued": "Zahlung offline gespeichert – wird automatisch signiert wenn TSE wieder online",
       "outageBanner": "Ausfall aktiv: Beleg ohne TSE-Signatur",
+      "manualSale": {
+        "open": "Manuelle Erfassung",
+        "title": "Manuelle Erfassung",
+        "product": "Artikel",
+        "quantity": "Menge",
+        "paymentMethod": "Zahlungsart",
+        "cash": "Bar",
+        "card": "Karte",
+        "paperNumber": "Belegnummer (Papier)",
+        "saleDate": "Verkaufsdatum",
+        "notes": "Notiz",
+        "submit": "Erfassen",
+        "close": "Schließen",
+        "success": "Beleg {{number}} erfasst.",
+        "failed": "Manuelle Erfassung fehlgeschlagen."
+      },
       "voucher": {
         "codeLabel": "Gutscheincode",
         "checkButton": "Gutschein prüfen",

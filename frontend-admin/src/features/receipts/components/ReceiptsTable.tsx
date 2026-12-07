@@ -24,6 +24,14 @@ import { usePermissions } from '@/shared/auth/usePermissions';
 import { useCountryFormatting } from '@/features/settings/hooks/useCountryFormatting';
 import { formatRegisterDisplayLabel } from '@/shared/utils/registerIdentity';
 
+function formatManualSaleDay(value: string | null | undefined): string {
+  if (!value) return '—';
+  const day = value.slice(0, 10);
+  const [year, month, date] = day.split('-');
+  if (!year || !month || !date) return day;
+  return `${date}.${month}.${year}`;
+}
+
 interface ReceiptsTableProps {
   data: ReceiptListItemDto[];
   loading: boolean;
@@ -139,6 +147,28 @@ function buildColumns(
         ) : (
           <Typography.Text type="secondary">—</Typography.Text>
         ),
+    },
+    {
+      title: t('receipts.table.colManualReceipt'),
+      dataIndex: 'manualReceiptNumber',
+      key: 'manualReceiptNumber',
+      width: 180,
+      render: (value: string | null | undefined, record: ReceiptListItemDto) =>
+        record.isManualReentry ? (
+          <Space size={4} wrap>
+            <Tag color="gold">{t('receipts.table.manualTag')}</Tag>
+            <Typography.Text>{value || '—'}</Typography.Text>
+          </Space>
+        ) : (
+          <Typography.Text type="secondary">—</Typography.Text>
+        ),
+    },
+    {
+      title: t('receipts.table.colManualSaleDate'),
+      dataIndex: 'manualSaleDate',
+      key: 'manualSaleDate',
+      width: 130,
+      render: (value: string | null | undefined) => formatManualSaleDay(value),
     },
     {
       title: t('receipts.table.colGrandTotal'),

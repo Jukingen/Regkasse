@@ -73,4 +73,16 @@ export interface ReceiptListItemDto {
   intendedPeriodDate?: string | null;
   /** True when a persisted RKSV receipt PDF exists for download. */
   hasStoredPdf?: boolean;
+  /** True when the sale re-enters a paper receipt (Nacherfassung). */
+  isManualReentry?: boolean;
+  /**
+   * Paper receipt number supplied by the cashier.
+   * @nullable
+   */
+  manualReceiptNumber?: string | null;
+  /**
+   * Calendar day of the paper sale. The fiscal receipt itself is dated at recovery.
+   * @nullable
+   */
+  manualSaleDate?: string | null;
 }

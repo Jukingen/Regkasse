@@ -142,6 +142,22 @@ namespace KasseAPI_Final.Models
         [Column("covered_by_sammelbeleg_payment_id")]
         public Guid? CoveredBySammelbelegPaymentId { get; set; }
 
+        /// <summary>
+        /// True when this signed sale re-enters a paper receipt issued while the POS was down.
+        /// The signature chain uses <see cref="BaseEntity.CreatedAt"/> (recovery time), not <see cref="ManualSaleDate"/>.
+        /// </summary>
+        [Column("is_manual_reentry")]
+        public bool IsManualReentry { get; set; }
+
+        /// <summary>Number printed on the paper receipt. Not part of the RKSV signature payload.</summary>
+        [MaxLength(64)]
+        [Column("manual_receipt_number")]
+        public string? ManualReceiptNumber { get; set; }
+
+        /// <summary>Calendar day the paper sale happened. The fiscal row itself is not backdated.</summary>
+        [Column("manual_sale_date", TypeName = "date")]
+        public DateTime? ManualSaleDate { get; set; }
+
         [Required]
         [Column(TypeName = "text")]
         public string TseSignature { get; set; } = string.Empty; // RKSV §6 COMPACT JWS

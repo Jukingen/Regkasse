@@ -271,6 +271,22 @@
       },
       "offlineQueued": "Odeme cevrimdisi kaydedildi — TSE tekrar cevrimici oldugunda otomatik imzalanir",
       "outageBanner": "Kesinti aktif: TSE imzası olmayan fiş",
+      "manualSale": {
+        "open": "Manuelle Erfassung",
+        "title": "Manuelle Erfassung",
+        "product": "Artikel",
+        "quantity": "Menge",
+        "paymentMethod": "Zahlungsart",
+        "cash": "Bar",
+        "card": "Karte",
+        "paperNumber": "Belegnummer (Papier)",
+        "saleDate": "Verkaufsdatum",
+        "notes": "Notiz",
+        "submit": "Erfassen",
+        "close": "Schließen",
+        "success": "Beleg {{number}} erfasst.",
+        "failed": "Manuelle Erfassung fehlgeschlagen."
+      },
       "operatorWarnings": {
         "largeCashTitle": "Uyari",
         "largeCashMessage": "{{threshold}} € ve uzeri nakit — devam etmeden tutari dogrulayin.",

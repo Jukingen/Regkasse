@@ -44439,6 +44439,64 @@
         }
       }
     },
+    "/api/pos/manual-sale": {
+      "post": {
+        "tags": [
+          "POS"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateManualSaleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualSaleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/metrics": {
       "get": {
         "tags": [
@@ -52438,6 +52496,13 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "manualOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -70064,6 +70129,50 @@
         },
         "additionalProperties": false
       },
+      "CreateManualSaleRequest": {
+        "required": [
+          "cashRegisterId",
+          "items",
+          "manualReceiptNumber",
+          "paymentMethod",
+          "saleDate"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualSaleItemRequest"
+            }
+          },
+          "paymentMethod": {
+            "maxLength": 16,
+            "minLength": 1,
+            "type": "string"
+          },
+          "manualReceiptNumber": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "saleDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notes": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
+          },
+          "cashRegisterId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Re-entry of a paper receipt issued while the POS could not be used.\r\nFiscal `CreatedAt` stays the recovery time. KasseAPI_Final.DTOs.CreateManualSaleRequest.SaleDate is the paper day."
+      },
       "CreateModifierGroupRequest": {
         "required": [
           "name"
@@ -84398,6 +84507,53 @@
         "additionalProperties": false,
         "description": "Billing mandant key body for Manager activate/extend on `/api/license/*`."
       },
+      "ManualSaleItemRequest": {
+        "required": [
+          "productId"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "maximum": 999,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ManualSaleResponse": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean"
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receiptNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "manualReceiptNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "saleDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "signed": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "ManualTseFailoverRequestDto": {
         "type": "object",
         "properties": {
@@ -89323,6 +89479,22 @@
             "type": "string",
             "description": "Set on an outage sale when a Sammelbeleg has included its gross. The sale stays unsigned.",
             "format": "uuid",
+            "nullable": true
+          },
+          "isManualReentry": {
+            "type": "boolean",
+            "description": "True when this signed sale re-enters a paper receipt issued while the POS was down.\r\nThe signature chain uses KasseAPI_Final.Models.BaseEntity.CreatedAt (recovery time), not KasseAPI_Final.Models.PaymentDetails.ManualSaleDate."
+          },
+          "manualReceiptNumber": {
+            "maxLength": 64,
+            "type": "string",
+            "description": "Number printed on the paper receipt. Not part of the RKSV signature payload.",
+            "nullable": true
+          },
+          "manualSaleDate": {
+            "type": "string",
+            "description": "Calendar day the paper sale happened. The fiscal row itself is not backdated.",
+            "format": "date-time",
             "nullable": true
           },
           "tseSignature": {
@@ -95486,6 +95658,21 @@
           "hasStoredPdf": {
             "type": "boolean",
             "description": "True when a persisted RKSV receipt PDF exists for download."
+          },
+          "isManualReentry": {
+            "type": "boolean",
+            "description": "True when the sale re-enters a paper receipt (Nacherfassung)."
+          },
+          "manualReceiptNumber": {
+            "type": "string",
+            "description": "Paper receipt number supplied by the cashier.",
+            "nullable": true
+          },
+          "manualSaleDate": {
+            "type": "string",
+            "description": "Calendar day of the paper sale. The fiscal receipt itself is dated at recovery.",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -119559,6 +119746,10 @@
     {
       "name": "MaintenanceMode",
       "description": "Platform maintenance mode status (shared) and SuperAdmin start/end controls."
+    },
+    {
+      "name": "ManualSale",
+      "description": "POS re-entry of paper receipts after a total cash-register outage."
     },
     {
       "name": "Metrics",

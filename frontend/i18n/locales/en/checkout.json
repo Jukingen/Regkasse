@@ -271,6 +271,22 @@
       },
       "offlineQueued": "Payment saved offline — will be signed automatically when TSE is online again",
       "outageBanner": "Outage active: receipt without TSE signature",
+      "manualSale": {
+        "open": "Manuelle Erfassung",
+        "title": "Manuelle Erfassung",
+        "product": "Artikel",
+        "quantity": "Menge",
+        "paymentMethod": "Zahlungsart",
+        "cash": "Bar",
+        "card": "Karte",
+        "paperNumber": "Belegnummer (Papier)",
+        "saleDate": "Verkaufsdatum",
+        "notes": "Notiz",
+        "submit": "Erfassen",
+        "close": "Schließen",
+        "success": "Beleg {{number}} erfasst.",
+        "failed": "Manuelle Erfassung fehlgeschlagen."
+      },
       "operatorWarnings": {
         "largeCashTitle": "Notice",
         "largeCashMessage": "Cash payment from {{threshold}} € — please verify the amount before continuing.",

@@ -19,6 +19,8 @@ export interface ReceiptListParams {
   cashierId?: string;
   issuedFrom?: string; // ISO 8601
   issuedTo?: string; // ISO 8601
+  /** When true, only paper-receipt re-entries (Nacherfassung). */
+  manualOnly?: boolean;
 }
 
 /** Defaults applied when searchParams are missing */
@@ -58,6 +60,12 @@ export interface ReceiptListItemDto {
   rksvFinanzOnlineSubmissionStatus?: string | null;
   /** True when a persisted RKSV receipt PDF exists. */
   hasStoredPdf?: boolean;
+  /** True when the sale re-enters a paper receipt. */
+  isManualReentry?: boolean;
+  /** Paper receipt number from Nacherfassung. */
+  manualReceiptNumber?: string | null;
+  /** Calendar day of the paper sale. */
+  manualSaleDate?: string | null;
 }
 
 /** Paginated list envelope */

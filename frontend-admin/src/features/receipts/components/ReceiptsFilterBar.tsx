@@ -23,6 +23,7 @@ interface FilterFormValues {
   cashRegisterId?: string;
   cashierId?: string;
   dateRange?: [dayjs.Dayjs, dayjs.Dayjs] | null;
+  manualOnly?: 'yes';
 }
 
 /**
@@ -59,6 +60,7 @@ export default function ReceiptsFilterBar({
     cashierId: values.cashierId || undefined,
     issuedFrom: values.dateRange?.[0]?.toISOString(),
     issuedTo: values.dateRange?.[1]?.toISOString(),
+    manualOnly: values.manualOnly === 'yes' ? true : undefined,
   });
 
   const handleFinish = (values: FilterFormValues) => {
@@ -69,7 +71,12 @@ export default function ReceiptsFilterBar({
     changed: Partial<FilterFormValues>,
     all: FilterFormValues
   ) => {
-    if (!Object.prototype.hasOwnProperty.call(changed, 'cashRegisterId')) return;
+    if (
+      !Object.prototype.hasOwnProperty.call(changed, 'cashRegisterId') &&
+      !Object.prototype.hasOwnProperty.call(changed, 'manualOnly')
+    ) {
+      return;
+    }
     onFilterChange(toParams(all));
   };
 
@@ -87,6 +94,7 @@ export default function ReceiptsFilterBar({
       initialValues.issuedFrom && initialValues.issuedTo
         ? [dayjs(initialValues.issuedFrom), dayjs(initialValues.issuedTo)]
         : undefined,
+    manualOnly: initialValues.manualOnly ? 'yes' : undefined,
   };
 
   return (
@@ -131,6 +139,15 @@ export default function ReceiptsFilterBar({
         <RangePicker
           format="DD.MM.YYYY"
           placeholder={[t('receipts.filters.dateFrom'), t('receipts.filters.dateTo')]}
+        />
+      </Form.Item>
+
+      <Form.Item name="manualOnly" label={t('receipts.filters.manualOnly')}>
+        <Select
+          allowClear
+          placeholder={t('receipts.filters.manualOnly')}
+          options={[{ value: 'yes', label: t('receipts.filters.manualOnlyYes') }]}
+          style={{ width: 200 }}
         />
       </Form.Item>
 
