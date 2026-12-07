@@ -1703,6 +1703,7 @@ internal static class ApplicationHost
         builder.Services.AddScoped<ICustomerExportService, CustomerExportService>();
         builder.Services.AddScoped<IRksvSpecialReceiptFinanzOnlineSubmissionTracker, RksvSpecialReceiptFinanzOnlineSubmissionTracker>();
         builder.Services.AddScoped<IRksvSammelbelegService, RksvSammelbelegService>();
+        builder.Services.AddScoped<IManualSaleService, ManualSaleService>();
         builder.Services.AddScoped<IRksvSpecialReceiptService, RksvSpecialReceiptService>();
         builder.Services.AddScoped<IRksvStartbelegPolicy, RksvStartbelegPolicy>();
         builder.Services.AddScoped<IRksvMonatsbelegPolicy, RksvMonatsbelegPolicy>();

@@ -50,6 +50,7 @@ import type {
   CreateCashRegisterOpenRequestBody,
   CreateGuestFolioRequest,
   CreateKitchenOrderRequest,
+  CreateManualSaleRequest,
   CreatePaymentRequest,
   CreatePosAppointmentRequest,
   CreatePosCustomerRequest,
@@ -94,6 +95,7 @@ import type {
   LodgingErrorDto,
   MaintenanceModeStatusDto,
   MaintenanceNotificationDto,
+  ManualSaleResponse,
   MergeTableCartsRequest,
   MoveFolioRoomRequest,
   NotifyMonatsbelegManagerRequest,
@@ -2251,6 +2253,87 @@ export function useGetApiPosMaintenanceStatus<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const postApiPosManualSale = (
+  createManualSaleRequest?: CreateManualSaleRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<ManualSaleResponse>(
+    {
+      url: `/api/pos/manual-sale`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createManualSaleRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPostApiPosManualSaleMutationKey = () => ['postApiPosManualSale'] as const;
+
+export const getPostApiPosManualSaleMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postApiPosManualSale>>,
+    TError,
+    PostApiPosManualSaleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postApiPosManualSale>>,
+  TError,
+  PostApiPosManualSaleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostApiPosManualSaleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postApiPosManualSale>>,
+    PostApiPosManualSaleMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return postApiPosManualSale(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiPosManualSaleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiPosManualSale>>
+>;
+export type PostApiPosManualSaleMutationBody = CreateManualSaleRequest | undefined;
+export type PostApiPosManualSaleMutationError = ProblemDetails;
+export type PostApiPosManualSaleMutationVariables = { data?: CreateManualSaleRequest };
+
+export const usePostApiPosManualSale = <TError = ProblemDetails, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postApiPosManualSale>>,
+      TError,
+      PostApiPosManualSaleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof postApiPosManualSale>>,
+  TError,
+  PostApiPosManualSaleMutationVariables,
+  TContext
+> => {
+  return useMutation(getPostApiPosManualSaleMutationOptions(options), queryClient);
+};
 export const getApiPosOfflineHealth = (
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal

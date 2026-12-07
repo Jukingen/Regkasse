@@ -29,6 +29,7 @@ export function useReceiptSearchParams() {
       cashierId: raw.cashierId || undefined,
       issuedFrom: raw.issuedFrom || undefined,
       issuedTo: raw.issuedTo || undefined,
+      manualOnly: raw.manualOnly === 'true' ? true : undefined,
     };
   }, [searchParams]);
 
@@ -57,6 +58,7 @@ export function useReceiptSearchParams() {
       if (merged.cashierId) qp.set('cashierId', merged.cashierId);
       if (merged.issuedFrom) qp.set('issuedFrom', merged.issuedFrom);
       if (merged.issuedTo) qp.set('issuedTo', merged.issuedTo);
+      if (merged.manualOnly) qp.set('manualOnly', 'true');
 
       const qs = qp.toString();
       router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });

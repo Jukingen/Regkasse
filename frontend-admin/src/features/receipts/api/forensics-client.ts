@@ -35,6 +35,9 @@ function toListItem(
     rksvSpecialReceiptKind: row.rksvSpecialReceiptKind ?? null,
     rksvFinanzOnlineSubmissionStatus: row.rksvFinanzOnlineSubmissionStatus ?? null,
     hasStoredPdf: row.hasStoredPdf ?? false,
+    isManualReentry: row.isManualReentry ?? false,
+    manualReceiptNumber: row.manualReceiptNumber ?? null,
+    manualSaleDate: row.manualSaleDate ?? null,
   };
 }
 
@@ -107,6 +110,7 @@ export async function getReceiptListForensics(
     cashierId: params.cashierId,
     issuedFrom: params.issuedFrom,
     issuedTo: params.issuedTo,
+    manualOnly: params.manualOnly,
   });
   return {
     items: (data.items ?? []).map(toListItem),

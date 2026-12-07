@@ -8984,6 +8984,10 @@ namespace KasseAPI_Final.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("rksv_is_late_created");
 
+                    b.Property<bool>("IsManualReentry")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_manual_reentry");
+
                     b.Property<bool>("IsPrinted")
                         .HasColumnType("boolean");
 
@@ -9009,6 +9013,15 @@ namespace KasseAPI_Final.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("rksv_late_creation_reason");
+
+                    b.Property<string>("ManualReceiptNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("manual_receipt_number");
+
+                    b.Property<DateTime?>("ManualSaleDate")
+                        .HasColumnType("date")
+                        .HasColumnName("manual_sale_date");
 
                     b.Property<string>("Notes")
                         .HasColumnType("text");

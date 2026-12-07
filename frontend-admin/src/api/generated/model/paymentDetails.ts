@@ -142,6 +142,22 @@ export interface PaymentDetails {
    * @nullable
    */
   coveredBySammelbelegPaymentId?: string | null;
+  /**
+   * True when this signed sale re-enters a paper receipt issued while the POS was down.
+   * The signature chain uses KasseAPI_Final.Models.BaseEntity.CreatedAt (recovery time), not KasseAPI_Final.Models.PaymentDetails.ManualSaleDate.
+   */
+  isManualReentry?: boolean;
+  /**
+   * Number printed on the paper receipt. Not part of the RKSV signature payload.
+   * @maxLength 64
+   * @nullable
+   */
+  manualReceiptNumber?: string | null;
+  /**
+   * Calendar day the paper sale happened. The fiscal row itself is not backdated.
+   * @nullable
+   */
+  manualSaleDate?: string | null;
   /** @minLength 1 */
   tseSignature: string;
   /**

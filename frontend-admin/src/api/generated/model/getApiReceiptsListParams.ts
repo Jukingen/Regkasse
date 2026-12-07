@@ -15,4 +15,5 @@ export type GetApiReceiptsListParams = {
   cashierId?: string;
   issuedFrom?: string;
   issuedTo?: string;
+  manualOnly?: boolean;
 };

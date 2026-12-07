@@ -37,11 +37,12 @@ namespace KasseAPI_Final.Controllers
             [FromQuery] string? cashRegisterId = null,
             [FromQuery] string? cashierId = null,
             [FromQuery] DateTime? issuedFrom = null,
-            [FromQuery] DateTime? issuedTo = null)
+            [FromQuery] DateTime? issuedTo = null,
+            [FromQuery] bool? manualOnly = null)
         {
             try
             {
-                var result = await _receiptService.GetReceiptListAsync(page, pageSize, sort, receiptNumber, cashRegisterId, cashierId, issuedFrom, issuedTo);
+                var result = await _receiptService.GetReceiptListAsync(page, pageSize, sort, receiptNumber, cashRegisterId, cashierId, issuedFrom, issuedTo, manualOnly);
                 return Ok(result);
             }
             catch (Exception ex)

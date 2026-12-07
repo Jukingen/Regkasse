@@ -87,6 +87,9 @@ import { usePosKeyboardShortcuts, type PosShortcutHandlers } from '../../hooks/u
 import { getNextTableNumber, type PosShortcutAction } from '../../utils/posKeyboardShortcuts';
 import { useProductDisplayLocale } from '../../hooks/useProductDisplayLocale';
 import { useProductsUnified } from '../../hooks/useProductsUnified';
+import { ManualSaleForm, type ManualSaleDraft } from '../../components/ManualSaleForm';
+import { postManualSale } from '../../services/api/manualSaleService';
+import { canOpenManualSale } from '../../utils/manualSaleAccess';
 import { useTableOrdersRecoveryOptimized } from '../../hooks/useTableOrdersRecoveryOptimized';
 import { customerService, isWalkInCustomerId } from '../../services/api/customerService';
 import type { AddOnSelection } from '../../services/api/productModifiersService';
@@ -495,6 +498,10 @@ export default function CashRegisterScreen() {
     getShiftAutoOpenFailureCode
   );
   const [shiftRetrying, setShiftRetrying] = useState(false);
+  const [manualSaleOpen, setManualSaleOpen] = useState(false);
+  const [manualSaleBusy, setManualSaleBusy] = useState(false);
+  const [manualSaleSuccess, setManualSaleSuccess] = useState<string | null>(null);
+  const [manualSaleError, setManualSaleError] = useState<string | null>(null);
   const shiftOpenUx = shiftFailureCode ? resolveRegisterSelectAutoOpenUx(shiftFailureCode) : null;
   const {
     activeTableId,
@@ -522,8 +529,31 @@ export default function CashRegisterScreen() {
   } = useCart();
 
   const posReadiness = usePosRegisterReadiness();
-  const outage = useCashRegisterOutage(posReadiness.data?.effectiveRegisterId?.trim() || null);
+  const manualRegisterId = posReadiness.data?.effectiveRegisterId?.trim() || '';
+  const outage = useCashRegisterOutage(manualRegisterId || null);
   const { user } = useAuth();
+  const showManualSale = canOpenManualSale(outage.active, user?.role, user?.roles);
+  const submitManualSale = useCallback(
+    async (draft: ManualSaleDraft) => {
+      if (!manualRegisterId) {
+        setManualSaleError(t('checkout:posFlow.payment.manualSale.failed'));
+        return;
+      }
+      setManualSaleBusy(true);
+      setManualSaleError(null);
+      try {
+        const result = await postManualSale({ ...draft, cashRegisterId: manualRegisterId });
+        setManualSaleSuccess(
+          t('checkout:posFlow.payment.manualSale.success', { number: result.receiptNumber })
+        );
+      } catch {
+        setManualSaleError(t('checkout:posFlow.payment.manualSale.failed'));
+      } finally {
+        setManualSaleBusy(false);
+      }
+    },
+    [manualRegisterId, t]
+  );
   const retryShiftOpen = useCallback(async () => {
     setShiftRetrying(true);
     try {
@@ -1261,6 +1291,32 @@ export default function CashRegisterScreen() {
           <Text style={styles.outageBannerText}>{t('checkout:posFlow.payment.outageBanner')}</Text>
         </View>
       ) : null}
+      {showManualSale ? (
+        <Pressable
+          testID="pos-manual-sale"
+          accessibilityRole="button"
+          onPress={() => {
+            setManualSaleSuccess(null);
+            setManualSaleError(null);
+            setManualSaleOpen(true);
+          }}
+          style={styles.manualSaleButton}
+        >
+          <Text style={styles.manualSaleButtonText}>{t('checkout:posFlow.payment.manualSale.open')}</Text>
+        </Pressable>
+      ) : null}
+      <ManualSaleForm
+        visible={manualSaleOpen}
+        products={products.map((product) => ({ id: product.id, name: product.name }))}
+        defaultSaleDate={new Date().toISOString().slice(0, 10)}
+        submitting={manualSaleBusy}
+        successMessage={manualSaleSuccess}
+        errorMessage={manualSaleError}
+        onClose={() => setManualSaleOpen(false)}
+        onSubmit={(draft) => {
+          void submitManualSale(draft);
+        }}
+      />
       {/* Toast Notifications */}
       <ToastContainer toasts={toasts} onRemove={removeToast} />
 
@@ -1548,6 +1604,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  manualSaleButton: {
+    minHeight: 44,
+    backgroundColor: '#1F4B2E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  manualSaleButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   stackFill: {
     flex: 1,

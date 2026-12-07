@@ -50,5 +50,14 @@ namespace KasseAPI_Final.DTOs
 
         /// <summary>True when a persisted RKSV receipt PDF exists for download.</summary>
         public bool HasStoredPdf { get; set; }
+
+        /// <summary>True when the sale re-enters a paper receipt (Nacherfassung).</summary>
+        public bool IsManualReentry { get; set; }
+
+        /// <summary>Paper receipt number supplied by the cashier.</summary>
+        public string? ManualReceiptNumber { get; set; }
+
+        /// <summary>Calendar day of the paper sale. The fiscal receipt itself is dated at recovery.</summary>
+        public DateTime? ManualSaleDate { get; set; }
     }
 }

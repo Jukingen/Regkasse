@@ -27,7 +27,7 @@ namespace KasseAPI_Final.Services
         /// Company header prefers <see cref="PaymentDetails"/> snapshot, then live <see cref="CompanySettings"/>.
         /// </summary>
         Task<ReceiptDTO> GenerateReceiptAsync(PaymentDetails payment);
-        Task<PagedResult<ReceiptListItemDto>> GetReceiptListAsync(int page, int pageSize, string? sort, string? receiptNumber, string? cashRegisterId, string? cashierId, DateTime? issuedFrom, DateTime? issuedTo);
+        Task<PagedResult<ReceiptListItemDto>> GetReceiptListAsync(int page, int pageSize, string? sort, string? receiptNumber, string? cashRegisterId, string? cashierId, DateTime? issuedFrom, DateTime? issuedTo, bool? manualOnly = null);
         /// <summary>POS Belegliste: last receipts for one cash register (tenant-scoped). Does not create receipts.</summary>
         Task<PagedResult<ReceiptListItemDto>> GetRecentReceiptsForCashRegisterAsync(Guid cashRegisterId, int limit = 20);
         /// <summary>Persisted receipt when it belongs to the given register and effective tenant; otherwise null (404 semantics).</summary>
@@ -553,7 +553,7 @@ namespace KasseAPI_Final.Services
             return (companyName, address, taxNumber, footer, description);
         }
 
-        public async Task<PagedResult<ReceiptListItemDto>> GetReceiptListAsync(int page, int pageSize, string? sort, string? receiptNumber, string? cashRegisterId, string? cashierId, DateTime? issuedFrom, DateTime? issuedTo)
+        public async Task<PagedResult<ReceiptListItemDto>> GetReceiptListAsync(int page, int pageSize, string? sort, string? receiptNumber, string? cashRegisterId, string? cashierId, DateTime? issuedFrom, DateTime? issuedTo, bool? manualOnly = null)
         {
             if (page < 1)
                 page = 1;
@@ -588,6 +588,8 @@ namespace KasseAPI_Final.Services
                 var (_, toExclusiveUtc) = PostgreSqlUtcDateTime.AustriaLocalCalendarDayToUtcRange(toDay);
                 queryable = queryable.Where(r => r.IssuedAt < toExclusiveUtc);
             }
+            if (manualOnly == true)
+                queryable = queryable.Where(r => r.Payment != null && r.Payment.IsManualReentry);
 
             var totalCount = await queryable.CountAsync();
 
@@ -645,6 +647,9 @@ namespace KasseAPI_Final.Services
                     IsLateCreated = r.Payment != null && r.Payment.IsLateCreated,
                     LateCreationReason = r.Payment != null ? r.Payment.LateCreationReason : null,
                     IntendedPeriodDate = r.Payment != null ? r.Payment.IntendedPeriodDate : null,
+                    IsManualReentry = r.Payment != null && r.Payment.IsManualReentry,
+                    ManualReceiptNumber = r.Payment != null ? r.Payment.ManualReceiptNumber : null,
+                    ManualSaleDate = r.Payment != null ? r.Payment.ManualSaleDate : null,
                 })
                 .ToListAsync();
 

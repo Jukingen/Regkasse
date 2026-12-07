@@ -59,7 +59,9 @@
     "dateFrom": "From",
     "dateTo": "To",
     "search": "Search",
-    "reset": "Reset"
+    "reset": "Reset",
+    "manualOnly": "Manual entry",
+    "manualOnlyYes": "Manual entries only"
   },
   "table": {
     "colReceipt": "Receipt",
@@ -67,6 +69,9 @@
     "colRegisterDisplay": "Register (display)",
     "colCashier": "Cashier (id)",
     "colSpecialKind": "Special receipt (RKSV)",
+    "colManualReceipt": "Paper receipt",
+    "colManualSaleDate": "Sale date",
+    "manualTag": "Manual entry",
     "colGrandTotal": "Grand total",
     "colPdfReprint": "Reprint",
     "colStoredPdf": "PDF",

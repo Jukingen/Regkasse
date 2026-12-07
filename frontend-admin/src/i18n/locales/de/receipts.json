@@ -59,7 +59,9 @@
     "dateFrom": "Von",
     "dateTo": "Bis",
     "search": "Suchen",
-    "reset": "Zurücksetzen"
+    "reset": "Zurücksetzen",
+    "manualOnly": "Manuelle Erfassung",
+    "manualOnlyYes": "Nur manuelle Erfassung"
   },
   "table": {
     "colReceipt": "Beleg",
@@ -67,6 +69,9 @@
     "colRegisterDisplay": "Kassen-ID (Anzeige)",
     "colCashier": "Kassierer (Id)",
     "colSpecialKind": "Sonderbeleg (RKSV)",
+    "colManualReceipt": "Papierbeleg",
+    "colManualSaleDate": "Verkaufsdatum",
+    "manualTag": "Manuelle Erfassung",
     "colGrandTotal": "Gesamtbetrag",
     "colPdfReprint": "Nachdruck",
     "colStoredPdf": "PDF",
