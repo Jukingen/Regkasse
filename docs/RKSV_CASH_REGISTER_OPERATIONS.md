@@ -364,6 +364,24 @@ FinanzOnline management screens are in **admin**; after POS payment, submission 
 
 ---
 
+## 14. RKSV Outage Mode
+
+Receipt handling when the signature device or the whole POS is down. This is separate from the FinanzOnline Ausfallmeldung (SOAP notification). Full operator and system behavior: [`docs/RKSV_OUTAGE_MODE.md`](RKSV_OUTAGE_MODE.md).
+
+### Phase 1: Outage receipts (Sicherheitseinrichtung ausgefallen)
+
+The POS can still take cash or card sales, but the signature device is down. Each sale is stored as an unsigned outage receipt. The printed notice is **Sicherheitseinrichtung ausgefallen**. The signature chain does not move. These receipts stay out of the DEP export.
+
+### Phase 2: Sammelbeleg on recovery
+
+When the Ausfall ends (Wiederinbetriebnahme), one signed **Sammelbeleg** carries the gross and VAT of that episode's unsigned outage receipts. Those original receipts stay unsigned. The signature chain advances by one. FA shows the episode on `/rksv/sonderbelege`.
+
+### Phase 3: Manual receipt entry (Nacherfassung)
+
+The cashier cannot use the POS at all, so paper receipts are issued and re-entered after the POS is back. `POST /api/pos/manual-sale` creates one signed sale per paper receipt. The fiscal timestamp is the recovery time. The paper number and the original sale date are stored beside it. No Sammelbeleg is created for these rows.
+
+---
+
 ## Appendix: Operative Berichte (not Tagesbericht)
 
 **Operative Berichte** / **Report Center** / **Personal / Kassenleistung** — `OperationalReportsController.cs` (`api/Reports/operational/...`). These are operational summaries based on `payment_details`; they must not be confused with formal **Tagesbericht (formal)** (the controller XML comment has an X/Z explanation).
@@ -380,6 +398,8 @@ FinanzOnline management screens are in **admin**; after POS payment, submission 
 | Operational reports | `api/Reports/operational/...` |
 | Legal export completeness | `api/reports/legal-export-completeness/...` |
 | POS payment | `api/pos/payment` (+ legacy `api/Payment`) |
+| Manual receipt re-entry | `api/pos/manual-sale` |
+| Sammelbeleg | `api/rksv/special-receipts/sammelbeleg` |
 | Tagesabschluss | `api/Tagesabschluss/...` |
 | RKSV Sonderbelege | `api/rksv/special-receipts/nullbeleg`, `.../startbeleg`, `.../monatsbeleg`, `.../jahresbeleg`, `.../schlussbeleg` |
 | Receipts | `api/Receipts/...` |
@@ -400,3 +420,4 @@ FinanzOnline management screens are in **admin**; after POS payment, submission 
 | RKSV Sonderbelege (Nullbeleg … Schlussbeleg) | Section 4 + `api/rksv/special-receipts/*`; dedicated FO trail: Startbeleg + Jahresbeleg |
 | Monthly/yearly Tagesabschluss → FinanzOnline | Same automation as daily was not seen in code |
 | Formal-report FO submission | Informational / Non-DEP summary (outbox note) |
+| RKSV outage mode (receipts, Sammelbeleg, Nacherfassung) | Section 14 + [`RKSV_OUTAGE_MODE.md`](RKSV_OUTAGE_MODE.md) |
