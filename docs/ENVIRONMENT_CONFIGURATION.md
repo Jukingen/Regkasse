@@ -88,6 +88,7 @@ Load order (ASP.NET Core): base → environment overlay → user secrets (Develo
 | `/health/ready` fiscal gate | Healthy while sim OK | Unhealthy if soft/sim | Unhealthy if soft/sim |
 
 Staging enforces the same TSE lock as Production when `Tse:EnforceProductionLockInStaging=true` (default).
+Staging uses SoftwareTseKeyProvider by default. Set Tse:UseFiskalyKeyProviderInStaging=true to make Staging use FiskalyTseKeyProvider for Production-like TSE signing tests.
 
 ### Development fiscal defaults
 
@@ -147,6 +148,8 @@ Use BMF **test** credentials on Staging where available; never point Soft TSE at
 - FinanzOnline simulation flags must be **false**
 
 Escape hatch (ops emergency only): `Tse:AllowUnsafeFiscalModesInProduction=true` — logs Critical; do not use for normal go-live.
+
+Staging does not run ProductionRuntimeConfigurationGuard by default. Set ProductionRuntime:EnforceGuardInStaging=true to make Staging fail closed on the same unsafe configuration checks as Production.
 
 DE/CH use a **separate** host-level lock (`CountryFiscalLockEvaluator` / `CountryFiscalLockOptionsValidator`, `ValidateOnStart`). It does not read tenant country. Development bypasses DE/CH. Production **and** Staging always enforce DE/CH (`Tse:EnforceProductionLockInStaging=false` does **not** disable them). There is **no** DE/CH escape hatch. Checks run only when the key is set (non-whitespace):
 

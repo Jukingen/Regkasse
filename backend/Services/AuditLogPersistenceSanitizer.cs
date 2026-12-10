@@ -39,6 +39,14 @@ internal static class AuditLogPersistenceSanitizer
         "VoucherCode",
         "taxNumber",
         "TaxNumber",
+        "SecretKey",
+        "secretKey",
+        "JwtSettings",
+        "jwtSettings",
+        "ConnectionString",
+        "connectionString",
+        "DefaultConnection",
+        "defaultConnection",
     };
 
     public const int EndpointMaxLength = 100;

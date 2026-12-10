@@ -61,14 +61,16 @@ public static class ProductionRuntimeConfigurationGuard
 
     /// <summary>
     /// Throws <see cref="InvalidOperationException"/> when Production config is unsafe.
-    /// No-op outside Production and during OpenAPI export.
+    /// Staging runs the same checks only when <c>ProductionRuntime:EnforceGuardInStaging</c> is true.
+    /// No-op in Development and in Staging by default. OpenAPI export skips the call site.
     /// </summary>
     public static void ThrowIfUnsafe(IHostEnvironment environment, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        if (!environment.IsProduction())
+        if (!environment.IsProduction()
+            && !(environment.IsStaging() && configuration.GetValue<bool>("ProductionRuntime:EnforceGuardInStaging")))
             return;
 
         var errors = CollectViolations(configuration, csrfForceEnabled: false);
