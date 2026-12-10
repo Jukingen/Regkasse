@@ -353,7 +353,7 @@ docker build -f frontend-sites/Dockerfile \
 
 | Area | Technology |
 |------|------------|
-| Backend | ASP.NET Core **10** (`net10.0`), EF Core **10.0.10**, PostgreSQL, JWT / Identity |
+| Backend | ASP.NET Core **10** (`net10.0`), EF Core **10.0.15** (Design/InMemory/Identity **10.0.14**; Npgsql provider **10.0.3**), PostgreSQL, JWT / Identity |
 | Admin (FA) | Next.js **16.4.6**, React **19.3.x**, Ant Design **6**, TanStack Query, Orval |
 | POS | Expo SDK **58**, React Native **0.88.1**, React **19.3.0**, TypeScript |
 | Sites / Marketing | Next.js **16.4.6**, React **19.3.x** |

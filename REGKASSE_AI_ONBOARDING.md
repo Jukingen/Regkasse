@@ -76,10 +76,10 @@ Pinned / package evidence (FA `package.json`, POS `package.json`, `backend/Kasse
 
 | Layer | Stack | Version |
 |-------|--------|---------|
-| Backend | ASP.NET Core / C# / EF Core / Npgsql | **.NET 10** (`net10.0`), EF **10.0.10** |
-| POS | Expo / React Native / TypeScript / Zustand / i18next | Expo **^57.0.0** (SDK 57), RN **0.86.3**, React **19.2.3**, TypeScript **~6.0.3** |
-| Admin (FA) | Next.js App Router / Ant Design / TanStack Query / Orval | Next **16.2.10**, React **19.2.7**, Ant Design **6.4.3** |
-| Sites | Next.js (tenant storefronts) | Next **~16.2.6**, React **~19.2.6** |
+| Backend | ASP.NET Core / C# / EF Core / Npgsql | **.NET 10** (`net10.0`), EF Core **10.0.15** (Design/InMemory/Identity **10.0.14**; `Npgsql.EntityFrameworkCore.PostgreSQL` **10.0.3**; JwtBearer **10.0.15**) |
+| POS | Expo / React Native / TypeScript / Zustand / i18next | Expo **^58.0.0** (SDK 58), RN **0.88.1**, React **19.3.0**, TypeScript **~6.0.3** |
+| Admin (FA) | Next.js App Router / Ant Design / TanStack Query / Orval | Next **^16.4.6**, React **^19.3.1**, Ant Design **^6.4.3**, Orval **^8.49.0** |
+| Sites / Marketing | Next.js (tenant storefronts / marketing) | Next **^16.4.6**, React **^19.3.1** |
 | Database | PostgreSQL | **16+** typical |
 
 ### Backend
@@ -206,7 +206,7 @@ Regkasse uses a multi-tenant architecture where a single backend instance serves
 | **Production** (shared `api`/`pos`/`admin`/`www`) | JWT `tenant_id` after auth (pre-auth ambient unset; header/query ignored) |
 | **Production** (mandant subdomain / custom domain) | Host slug (pre-auth) → JWT `tenant_id` rebind after auth |
 
-Prefer **header** over query in Development (REST-friendly, less cacheable). FA sends `X-Tenant-Id` only; `?tenant=` remains a backend fallback. Production `?tenant=` presence is logged as **Warning** for ops alerting and never applied.
+Prefer **header** over query in Development (REST-friendly, less cacheable). FA sends `X-Tenant-Id` only; `?tenant=` remains a backend fallback. Production `?tenant=` is ignored. The log is a plain `LogWarning` that includes only the tenant slug (no IP, no user id, no metric). A structured event name and Prometheus counter are not implemented.
 
 ### Data Isolation
 
@@ -378,7 +378,7 @@ Full guide: **`docs/USER_MANAGEMENT.md`**.
 2. Backend returns `TenantImpersonationResponseDto` (`token`, `tenantSlug`, `refreshToken`, …).
 3. **Current FA:** `applyTenantImpersonationSession` stores token, sets `dev_tenant_id`, reloads same origin. **Target production UX:** redirect to `https://{slug}.regkasse.at` with token handoff (not fully implemented).
 4. Authenticated calls use target tenant’s `tenant_id` in JWT; EF global filters scope data.
-5. Server logs record actor user id + tenant; **`impersonated_by` on `AuditLog` is not yet implemented** (do not document as present).
+5. Server logs record actor user id + tenant. `AuditLog.ImpersonatedBy` exists (`backend/Models/AuditLog.cs`); column `impersonated_by` was added by migration `20260521135615_AddAuditLogImpersonationFields`; `ImpersonationAuditContext` writes it. Audit API DTOs include `impersonatedBy`. <!-- TODO: verify a Super Admin UI column renders impersonatedBy before cutover -->
 
 Cannot impersonate deleted, suspended, or inactive tenants.
 
@@ -767,7 +767,10 @@ A register requiring Startbeleg must not allow normal sales before Startbeleg is
 Purpose:
 
 - Monthly zero-value control receipt.
-- Must be unique per register/month.
+- Must be unique per register/month, except a completed past Vienna month created with `forcePastMonth=true` (the existing active row is superseded and `RKSV_DUPLICATE_MONATSBELEG` is not thrown).
+- The current or a future Vienna month is rejected before that duplicate check (`InvalidOperationException`), even when `forcePastMonth=true`.
+- A past month without `forcePastMonth` throws `RKSV_MONATSBELEG_PAST_MONTH_REQUIRES_FORCE`.
+- Without `forcePastMonth`, a duplicate in the same month is HTTP **409** `RKSV_DUPLICATE_MONATSBELEG`.
 - Must not affect revenue.
 
 ### Jahresbeleg
@@ -819,11 +822,11 @@ Each fiscal receipt must be chained to the previous receipt signature. The previ
 
 ### Receipt numbers
 
-Receipt numbers should be allocated through the existing receipt sequence service.
+Austrian receipt numbers use the `receipt_sequences` table. Two writers share that table: `ReceiptSequenceService.SetAllocateCommand` increments by 1 (online path) and `SequenceReservationService.AllocateSequenceBlockAsync` increments by N (offline reservation). DE, CH, and EU use separate allocators from `PaymentService.AllocateCountryBelegNrAsync`.
 
 Critical rule:
 
-RKSV special receipts must use the normal receipt number sequence. Do not invent a separate sequence unless explicitly required and reviewed.
+RKSV special receipts must use the normal receipt number sequence. Do not invent a separate sequence table unless explicitly required and reviewed.
 
 ### TSE unavailable behavior
 
@@ -837,7 +840,7 @@ Current position (implementation-based):
 
 - Manual BMF Belegcheck App workflow remains operationally important.
 - Session webservice path uses configurable SOAP transport when credentials and `BaseUrl` are supplied (see backend FinanzOnline session integration); this is not the same as “full production RKSV submission” completeness.
-- RKSV Startbeleg/Jahresbeleg **submission** client performs real SOAP when `FinanzOnline:RksvSubmission:ClientKind=Real` and `Enabled=true`. Default templates use Fake (`appsettings.example.json`, Development). Production/Staging startup now fails closed on incomplete Real config (`ClientKind`, `Enabled`, `AllowOutboundNetworkCalls`, HTTPS `EndpointUrl`, `ParticipantCredentialsConfigurationKey`, `TimeoutSeconds`); `AllowFakeClientInProduction` is a Fake-only escape hatch. BMF E2E verification remains open; do not describe that path as production-proven BMF integration.
+- RKSV Startbeleg/Jahresbeleg **submission** client performs real SOAP when `FinanzOnline:RksvSubmission:ClientKind=Real` and `Enabled=true`. Default templates use Fake (`appsettings.example.json`, Development). Outside Development, `ClientKind=Fake` and `ClientKind=NotImplemented` fail startup validation. `FinanzOnline:RksvSubmission:AllowFakeClientInProduction` stays on the options object and does not change that outcome. Development still skips these checks, so Fake remains the local default. Production/Staging also fail closed on incomplete Real config (`Enabled`, `AllowOutboundNetworkCalls`, HTTPS `EndpointUrl`, `ParticipantCredentialsConfigurationKey`, `TimeoutSeconds`). BMF E2E verification remains open; do not describe that path as production-proven BMF integration.
 - Startbeleg and Jahresbeleg are the special receipt types with explicit FinanzOnline **outbox/tracking** plumbing in code; other special receipt types may still rely on manual Belegcheck depending on operator workflow.
 
 Do not claim legal completeness or guaranteed FinanzOnline acceptance.
@@ -937,7 +940,7 @@ These are mandatory and must not be bypassed:
 - Decommissioned register cannot take payments.
 - Decommissioned register cannot create new receipts.
 - Startbeleg duplicate is blocked.
-- Monatsbeleg duplicate is blocked.
+- Monatsbeleg duplicate is blocked (HTTP **409** `RKSV_DUPLICATE_MONATSBELEG`) unless `forcePastMonth=true` on a completed past Vienna month. The current month is not overwritten by that flag.
 - Jahresbeleg duplicate is blocked.
 - Schlussbeleg invalid state is blocked.
 - Schlussbeleg requires closed register and no open session.
@@ -1067,7 +1070,7 @@ The authoritative API contract is `backend/swagger.json`.
 - **Production (shared hosts):** JWT `tenant_id` after auth; do not send `X-Tenant-Id` / `?tenant=`.
 - **Production (mandant Host / custom domain):** Host slug for pre-auth public APIs; JWT rebinds after auth.
 - **Development (preferred):** `X-Tenant-Id: {slug}` header — tenant **slug** (e.g. `dev`), not the UUID; see `SubdomainTenantProvider.DevTenantHeaderName`.
-- **Development (fallback):** `?tenant={slug}` query parameter (same slug semantics; prefer header). Production presence → Warning log, ignored.
+- **Development (fallback):** `?tenant={slug}` query parameter (same slug semantics; prefer header). Production presence → plain Warning log (slug only), ignored. No metric.
 
 After resolution, the backend sets `ICurrentTenantAccessor.TenantId` (Guid). Authenticated requests may also carry JWT claim `tenant_id` (Guid), applied by `TenantContextMiddleware`.
 
@@ -1155,7 +1158,7 @@ Important constraints:
 
 - Receipt sequence must remain consistent.
 - Signature chain state is per cash register.
-- RKSV special receipts have uniqueness rules, such as one Startbeleg per register, one Monatsbeleg per register/month, one Jahresbeleg per register/year, one Schlussbeleg per register.
+- RKSV special receipts have uniqueness rules, such as one Startbeleg per register, one Monatsbeleg per register/month (past-month `forcePastMonth=true` supersedes the active row instead of `RKSV_DUPLICATE_MONATSBELEG`), one Jahresbeleg per register/year, one Schlussbeleg per register.
 - Voucher code hashes should be unique per tenant.
 - Voucher ledger should preserve auditability.
 
@@ -1340,7 +1343,15 @@ Local development alternative: hosts-file entries such as `dev.regkasse.local` (
 **Tenant resolution mode (backend):**
 
 - **`Development`:** `X-Tenant-Id` header (preferred) then `?tenant=` query overrides are allowed (`SubdomainTenantProvider`); then Host → DX default `dev`.
-- **`Production`** (and other non-Development values such as `Staging`): shared hosts use JWT `tenant_id`; mandant Host may bind pre-auth; header and query overrides are ignored (`?tenant=` → Warning log).
+- **`Production` and `Staging`:** shared hosts use JWT `tenant_id`; mandant Host may bind pre-auth; header and query overrides are ignored (`?tenant=` → plain Warning log, slug only).
+
+`HostEnvironmentNameGuard` (`backend/Configuration/HostEnvironmentNameGuard.cs`) requires `ASPNETCORE_ENVIRONMENT` to be exactly `Development`, `Production`, or `Staging`. Any other value (for example `Prod`, `staging`, `StagingX`) throws `InvalidOperationException` before production locks run. OpenAPI export skips the guard.
+
+`TseMode=Demo` disables `LicenseEnforcementPolicy` only when the host is Development. Production and Staging keep license enforcement, and `ShouldSkipOfflineQueueCaps` follows the same rule, even if Demo TSE was started through the break-glass pair in the next paragraph.
+
+`Tse:AllowUnsafeFiscalModesInProduction=true` alone does not pass startup validation. `Tse:BreakGlassAcknowledgedBy` (operator email or identifier) must also be set. When both are set, `TseBreakGlassStartupAudit` writes one `AuditEventType.TseBreakGlassActivated` row on `AuditLog` for `SystemTenantIds.Platform`. If that write fails, startup aborts. OpenAPI export skips the write. The pair is an emergency recovery hatch, not a fiscally valid mode.
+
+`FiskalyTenantCredentialStartupCheck` still only logs a warning when an active Austrian tenant has no Fiskaly credential row (it does not throw). `FiskalyTenantCredentialHealthCheck` is registered with the ready tag only: in Production or Staging, `GET /api/health/ready` and `GET /health/ready` are Unhealthy (HTTP 503) while any such tenant is missing SIGN AT credentials. Development is Healthy. `Fiskaly:Enabled=false` is Healthy. A coverage-query failure is Unhealthy. `GET /api/health` does not run this check.
 
 Ensure production deployments set `ASPNETCORE_ENVIRONMENT=Production` (not `Development`) so tenant cannot be spoofed via headers.
 
@@ -1429,9 +1440,9 @@ Use this at the top of a new AI/Cursor chat:
 You are working on Regkasse, a full-stack Austrian RKSV-compliant POS cash register system.
 
 Stack:
-- Backend: ASP.NET Core 10 / C# / EF Core 10.0.10 / PostgreSQL
-- POS: Expo ^57.0.0 (SDK 57) / React Native 0.86.3 / TypeScript ~6.0.3 / Zustand / i18n (de-DE UI)
-- Admin: Next.js 16.2 / Ant Design 6 / TanStack Query / Orval client
+- Backend: ASP.NET Core 10 / C# / EF Core 10.0.15 / PostgreSQL
+- POS: Expo ^58.0.0 (SDK 58) / React Native 0.88.1 / React 19.3.0 / TypeScript ~6.0.3 / Zustand / i18n (de-DE UI)
+- Admin: Next.js ^16.4.6 / React ^19.3.1 / Ant Design ^6.4.3 / TanStack Query / Orval client
 - Sites: Next.js frontend-sites (tenant storefronts; non-fiscal)
 
 Critical domain rules:

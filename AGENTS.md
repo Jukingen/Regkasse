@@ -2,7 +2,7 @@
 
 This file is the GitHub-visible index. Cursor applies [`.cursor/rules/000-core.mdc`](.cursor/rules/000-core.mdc) on every task. Other rules attach by glob, or manually for workflow and deploy. Edit the matching `.mdc` file. Do not paste the full rule set back here.
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-09
 
 ## Stack pins
 
@@ -10,7 +10,7 @@ This file is the GitHub-visible index. Cursor applies [`.cursor/rules/000-core.m
 
 | Component | Pin |
 |-----------|-----|
-| .NET / ASP.NET Core / EF Core | .NET 10 (`net10.0`), ASP.NET / EF packages **10.0.14** |
+| .NET / ASP.NET Core / EF Core | .NET 10 (`net10.0`). EF Core **10.0.15**; EF Identity/Design/InMemory **10.0.14**; JwtBearer **10.0.15**; `Npgsql.EntityFrameworkCore.PostgreSQL` **10.0.3** |
 | Node.js | 22+ (CI runs 22). The root `package.json` `engines` still says `>=20`. |
 | Next.js (FA, Sites, Marketing) | 16.4.6 (`^16.4.6`) |
 | React (web) | 19.3.x |
@@ -38,7 +38,9 @@ For medium or large tasks, also read [`REGKASSE_AI_ONBOARDING.md`](REGKASSE_AI_O
 
 - RKSV outage mode (3 phases): outage receipts, Sammelbeleg, and manual receipt entry. Guide: [`docs/RKSV_OUTAGE_MODE.md`](docs/RKSV_OUTAGE_MODE.md).
 - Tenant POS UI config (Storno, Gutschein, cart left/right) on `tenant_vertical_overrides.overrides_json`. FA `/settings/pos-layout`. Guide: [`docs/TENANT_UI_CONFIG.md`](docs/TENANT_UI_CONFIG.md).
-- Per-tenant Fiskaly credentials (BYOK) and the production cutover note in [`docs/FISKALY_PRODUCTION_CUTOVER.md`](docs/FISKALY_PRODUCTION_CUTOVER.md).
+- Per-tenant Fiskaly credentials (BYOK) and the production cutover note in [`docs/FISKALY_PRODUCTION_CUTOVER.md`](docs/FISKALY_PRODUCTION_CUTOVER.md). Startup still only logs a warning when a tenant row is missing. `FiskalyTenantCredentialHealthCheck` (`ready` tag) makes `GET /api/health/ready` and `GET /health/ready` return 503 in Production/Staging until those rows exist. `GET /api/health` is unchanged.
+- `ASPNETCORE_ENVIRONMENT` must be exactly `Development`, `Production`, or `Staging` (`HostEnvironmentNameGuard`). Any other name fails startup. OpenAPI export skips the guard.
+- TSE unsafe modes in Production/Staging need both `Tse:AllowUnsafeFiscalModesInProduction=true` and `Tse:BreakGlassAcknowledgedBy`. Startup then writes `AuditEventType.TseBreakGlassActivated`. `FinanzOnline:RksvSubmission:ClientKind=Fake` fails startup outside Development; `AllowFakeClientInProduction` does not override that.
 - Wolt, Foodora, and Lieferando online-order intake. Operator steps: [`docs/MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md`](docs/MARKETPLACE_INTEGRATIONS_OPERATOR_GUIDE.md).
 - GDPR purge keeps fiscal amounts, TSE signatures, and the RKSV issuer snapshot on payments, and strips other tenant PII.
 - `PaymentService` refactor: split into 14 injected services plus one static helper (`PaymentCommitFailureMapper`), under `backend/Services/Payment*.cs`. `PaymentService.cs` went from 5,487 lines (before the first extraction, `926ac2c1`) to 1,271. It is still a high-risk flow. Change the extracted service that owns the step, not the orchestrator. List: [`docs/AI_CONTEXT.md`](docs/AI_CONTEXT.md).
