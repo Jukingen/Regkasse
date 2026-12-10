@@ -4,7 +4,8 @@ using KasseAPI_Final.Models;
 namespace KasseAPI_Final.Services;
 
 /// <summary>
-/// Central switch for disabling license/grace/offline enforcement in Development and Demo (soft TSE) hosts.
+/// Central switch for disabling license/grace/offline enforcement in Development.
+/// Demo TSE does not disable enforcement outside Development.
 /// </summary>
 public static class LicenseEnforcementPolicy
 {
@@ -32,7 +33,9 @@ public static class LicenseEnforcementPolicy
         if (environment?.IsDevelopment() == true)
             return true;
 
-        if (tseOptions?.UseSoftTseWhenNoDevice == true)
+        // P0-4: Demo TSE (UseSoftTseWhenNoDevice) disables enforcement only in Development.
+        // A null host or Production/Staging keeps enforcement even when TseMode=Demo.
+        if (environment?.IsDevelopment() == true && tseOptions?.UseSoftTseWhenNoDevice == true)
             return true;
 
         if (developmentMode?.ShouldBypassLicense() == true)

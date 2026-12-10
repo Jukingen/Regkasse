@@ -32,13 +32,34 @@ public sealed class LicenseEnforcementPolicyTests
     }
 
     [Fact]
-    public void ShouldDisableEnforcement_InProductionWithDemoTse_ReturnsTrue()
+    public void ShouldDisableEnforcement_InProductionWithDemoTse_ReturnsFalse()
     {
+        // P0-4: Demo TSE must not disable license enforcement outside Development.
         var env = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Production);
 
         var tse = new TseOptions { TseMode = "Demo" };
 
+        Assert.False(LicenseEnforcementPolicy.ShouldDisableEnforcement(env, tse));
+    }
+
+    [Fact]
+    public void ShouldDisableEnforcement_InDevelopmentWithDemoTse_ReturnsTrue()
+    {
+        var env = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Development);
+
+        var tse = new TseOptions { TseMode = "Demo" };
+
         Assert.True(LicenseEnforcementPolicy.ShouldDisableEnforcement(env, tse));
+    }
+
+    [Fact]
+    public void ShouldDisableEnforcement_InStagingWithDemoTse_ReturnsFalse()
+    {
+        var env = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Staging);
+
+        var tse = new TseOptions { TseMode = "Demo" };
+
+        Assert.False(LicenseEnforcementPolicy.ShouldDisableEnforcement(env, tse));
     }
 
     [Fact]
@@ -77,14 +98,15 @@ public sealed class LicenseEnforcementPolicyTests
     }
 
     [Fact]
-    public void GetMaxOfflineTransactions_InProductionDemoTse_ReturnsUnlimited()
+    public void GetMaxOfflineTransactions_InProductionDemoTse_ReturnsConfiguredCap()
     {
+        // P0-4: Demo TSE must not disable license enforcement outside Development.
         var env = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Production);
 
         var tse = new TseOptions { TseMode = "Demo", MaxOfflineTransactionsPerCashRegister = 50 };
 
         Assert.Equal(
-            LicenseEnforcementPolicy.MaxOfflineTransactionsUnlimited,
+            LicenseEnforcementPolicy.MaxOfflineTransactionsProductionDefault,
             LicenseEnforcementPolicy.GetMaxOfflineTransactionsPerCashRegister(env, tse));
     }
 #pragma warning restore CS0618

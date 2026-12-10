@@ -463,5 +463,11 @@ public enum AuditEventType
     /// </summary>
     MonatsbelegReissued = 154,
 
+    /// <summary>
+    /// Production/Staging host started with the TSE unsafe-mode escape hatch and a named operator acknowledgment.
+    /// Numeric 155: 99 is reserved for <see cref="Other"/>.
+    /// </summary>
+    TseBreakGlassActivated = 155,
+
     Other = 99
 }

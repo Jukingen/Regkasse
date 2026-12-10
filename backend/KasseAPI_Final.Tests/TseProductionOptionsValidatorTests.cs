@@ -158,13 +158,16 @@ public sealed class TseProductionOptionsValidatorTests
     [Fact]
     public void Validate_Production_EscapeHatch_Allows_Unsafe_Modes()
     {
+        // P0-1: AllowUnsafeFiscalModesInProduction alone no longer succeeds.
+        // Break-glass also requires Tse:BreakGlassAcknowledgedBy.
         var opts = SafeOptions();
         opts.TseMode = "Demo";
         opts.Mode = "Fake";
         opts.Provider = "soft";
         opts.AllowUnsafeFiscalModesInProduction = true;
         var r = CreateValidator(Environments.Production).Validate(null, opts);
-        Assert.False(r.Failed);
+        Assert.True(r.Failed);
+        Assert.Contains("BreakGlassAcknowledgedBy", r.FailureMessage, StringComparison.Ordinal);
     }
 
     [Fact]
