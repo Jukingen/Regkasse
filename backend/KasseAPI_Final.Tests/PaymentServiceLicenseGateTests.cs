@@ -10,7 +10,7 @@ namespace KasseAPI_Final.Tests;
 
 /// <summary>
 /// Coverage for <c>EnsureLicenseAllowsPaymentAsync</c>.
-/// Enforcement runs only in Production + Device TSE with <see cref="ILicenseService"/> present.
+/// Enforcement runs in Production, including Demo TSE, with <see cref="ILicenseService"/> present.
 /// GraceWrite allows payments (no PaymentResult warning). GET / admin reads are not gated here.
 /// </summary>
 [Collection("OpenApiExportWebHost")]
@@ -242,8 +242,9 @@ public sealed class PaymentServiceLicenseGateTests
     }
 
     [Fact]
-    public async Task CreatePayment_WhenDemoTseAndLockdown_SkipsEnforcement()
+    public async Task CreatePayment_WhenDemoTseAndLockdown_InProduction_ThrowsTenantScope()
     {
+        // P0-4: Demo TSE must not disable license enforcement outside Development.
         await using var ctx = PaymentServiceCoverageHarness.CreateContext();
         var (customerId, productId, registerId, _) = await PaymentServiceCoverageHarness.SeedCatalogAsync(ctx);
         await PaymentServiceCoverageHarness.SetTenantLicenseValidUntilAsync(ctx, DateTime.UtcNow.AddDays(-10));
@@ -257,10 +258,12 @@ public sealed class PaymentServiceLicenseGateTests
                 Host = TenantTestDoubles.ProductionHostEnvironment
             });
 
-        var result = await sut.CreatePaymentAsync(
-            PaymentServiceCoverageHarness.SaleRequest(customerId, productId, registerId),
-            PaymentServiceCoverageHarness.CashierId);
+        var ex = await Assert.ThrowsAsync<LicenseExpiredException>(() =>
+            sut.CreatePaymentAsync(
+                PaymentServiceCoverageHarness.SaleRequest(customerId, productId, registerId),
+                PaymentServiceCoverageHarness.CashierId));
 
-        Assert.True(result.Success, result.Message + ": " + string.Join("; ", result.Errors));
+        Assert.Equal("tenant", ex.Scope);
+        Assert.Equal(0, await ctx.PaymentDetails.CountAsync());
     }
 }
