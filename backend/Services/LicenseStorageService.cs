@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Sentry;
 
 namespace KasseAPI_Final.Services;
 
@@ -71,6 +72,16 @@ public sealed class LicenseStorageService : ILicenseStorageService
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = false,
     };
+
+    /// <summary>
+    /// 71051 LicenseFingerprintDegraded. Next free id after 71031 (Peppol).
+    /// Warning only: startup does not throw when a sentinel is used.
+    /// </summary>
+    internal static readonly EventId LicenseFingerprintDegradedEventId = new(71051, "LicenseFingerprintDegraded");
+
+    internal const string UnknownHostSentinel = "UNKNOWN_HOST";
+    internal const string NoMacSentinel = "NO_MAC";
+    internal const string NoMachineIdSentinel = "NO_MACHINE_ID";
 
     private readonly ILogger<LicenseStorageService> _logger;
     private readonly object _ioGate = new();
@@ -218,20 +229,71 @@ public sealed class LicenseStorageService : ILicenseStorageService
         return SHA256.HashData(buf);
     }
 
-    private static (string Fingerprint, string HashHex) ComputeMachineIdentity()
+    private (string Fingerprint, string HashHex) ComputeMachineIdentity()
     {
         var name = string.IsNullOrWhiteSpace(Environment.MachineName)
-            ? "UNKNOWN_HOST"
+            ? UnknownHostSentinel
             : Environment.MachineName.Trim();
 
-        var mac = GetFirstActiveNicMac() ?? "NO_MAC";
+        var mac = GetFirstActiveNicMac() ?? NoMacSentinel;
         var platform = GetPlatformTag();
-        var stableId = TryReadCrossPlatformMachineId() ?? "NO_MACHINE_ID";
+        var stableId = TryReadCrossPlatformMachineId() ?? NoMachineIdSentinel;
 
         var fingerprint = string.Join('|', name, mac, platform, stableId);
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint));
         var hashHex = Convert.ToHexString(hashBytes).ToLowerInvariant();
+        WarnIfLicenseFingerprintDegraded(_logger, fingerprint);
         return (fingerprint, hashHex);
+    }
+
+    /// <summary>
+    /// Logs when <paramref name="fingerprint"/> contains a sentinel segment.
+    /// The formatted values stay <c>UNKNOWN_HOST</c>, <c>NO_MAC</c>, and <c>NO_MACHINE_ID</c>.
+    /// </summary>
+    internal static void WarnIfLicenseFingerprintDegraded(ILogger logger, string fingerprint)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        var sentinels = DescribeDegradedSentinels(fingerprint);
+        if (sentinels is null)
+            return;
+
+        var scope = new Dictionary<string, object> { ["licenseFingerprintSentinels"] = sentinels };
+        using (logger.BeginScope(scope))
+        {
+            logger.LogWarning(
+                LicenseFingerprintDegradedEventId,
+                "License machine fingerprint is degraded. Sentinels used: {sentinels}. License activation may not be stable across restarts. Production containers should mount /etc/machine-id or set a stable hostname.",
+                sentinels);
+        }
+
+        // LogWarning stays below the default Sentry MinimumEventLevel (Error). Do not lower that level.
+        // Capture the same warning so the license-fingerprint-degraded processor can group it.
+        if (!SentrySdk.IsEnabled)
+            return;
+
+        var captured = new SentryEvent
+        {
+            Level = SentryLevel.Warning,
+            Logger = typeof(LicenseStorageService).FullName,
+            Message = "License machine fingerprint is degraded. Sentinels used: " + sentinels
+                + ". License activation may not be stable across restarts. Production containers should mount /etc/machine-id or set a stable hostname.",
+        };
+        captured.SetTag("eventId", LicenseFingerprintDegradedEventId.Id.ToString());
+        captured.SetTag("licenseFingerprintSentinels", sentinels);
+        SentrySdk.CaptureEvent(captured);
+    }
+
+    internal static string? DescribeDegradedSentinels(string fingerprint)
+    {
+        var parts = fingerprint.Split('|');
+        var used = new List<string>(3);
+        if (parts.Contains(UnknownHostSentinel, StringComparer.Ordinal))
+            used.Add(UnknownHostSentinel);
+        if (parts.Contains(NoMacSentinel, StringComparer.Ordinal))
+            used.Add(NoMacSentinel);
+        if (parts.Contains(NoMachineIdSentinel, StringComparer.Ordinal))
+            used.Add(NoMachineIdSentinel);
+        return used.Count == 0 ? null : string.Join(",", used);
     }
 
     private static string GetPlatformTag()
