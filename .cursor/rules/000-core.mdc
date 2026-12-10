@@ -90,8 +90,8 @@ Developer experience and CI (see root [`README.md`](../../README.md), [`CONTRIBU
 
 | Component | Version (pinned / package.json) |
 |-----------|----------------------------------|
-| Backend (.NET) | **10.0** (`net10.0`; ASP.NET / EF packages **10.0.10**) |
-| EF Core | **10.0.10** |
+| Backend (.NET) | **10.0** (`net10.0`; JwtBearer **10.0.15**; Identity EF **10.0.14**) |
+| EF Core | **10.0.15** (Design and InMemory **10.0.14**; Npgsql provider **10.0.3**) |
 | Next.js (FA) | **16.4.6** |
 | Next.js (Sites) | **16.4.6** (caret in `frontend-sites`) |
 | React (FA) | **19.3.1** |

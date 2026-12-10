@@ -6,7 +6,7 @@
 
 > Goal: When `ASPNETCORE_ENVIRONMENT=Production`, **fail-closed** block Soft/Fake/Off TSE from producing “looks legal” signatures.
 >
-> **Status (2026-07-29):** ✅ Implemented — `TseProductionOptionsValidator` (`ValidateOnStart`), `TseFiscalConfigHealthCheck` (`/health/tse/mode`), escape hatch `Tse:AllowUnsafeFiscalModesInProduction`, FA banner via `GET /api/rksv/environment` lock fields.
+> **Status (2026-12-09):** ✅ Implemented — `TseProductionOptionsValidator` (`ValidateOnStart`), `TseFiscalConfigHealthCheck` (`/health/tse/mode`), escape hatch `Tse:AllowUnsafeFiscalModesInProduction` plus `Tse:BreakGlassAcknowledgedBy`, FA banner via `GET /api/rksv/environment` lock fields.
 
 ---
 
@@ -113,12 +113,13 @@ Similar to FON cutover, **default off**:
 ```json
 "Tse": {
   "AllowUnsafeFiscalModesInProduction": false,
-  "UnsafeFiscalModesApprovalToken": null
+  "BreakGlassAcknowledgedBy": null
 }
 ```
 
-- `AllowUnsafeFiscalModesInProduction=true` **only** with an explicit dual-approval token (Ops runbook); every startup **Critical** log + Activity `TseUnsafeProductionModeEnabled`.
-- This flag must **never** be true in normal prod; checklist item.
+- `AllowUnsafeFiscalModesInProduction=true` alone fails startup. `Tse:BreakGlassAcknowledgedBy` (operator email or identifier) must also be set.
+- When both are set, startup logs Critical event **71002** (`TseUnsafeProductionModeEnabled` on `ILogger`, not an `ActivityEventType`) and `TseBreakGlassStartupAudit` inserts `AuditEventType.TseBreakGlassActivated`. If that audit insert fails, startup aborts. OpenAPI export skips the insert. See `REGKASSE_AI_ONBOARDING.md` (environment variables).
+- This pair must **never** be set in normal production; it is an emergency recovery hatch, not a fiscally valid mode.
 
 Middleware alone is not enough; even the escape hatch is evaluated inside ValidateOnStart.
 
