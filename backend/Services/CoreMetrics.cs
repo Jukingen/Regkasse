@@ -47,6 +47,30 @@ public sealed class CoreMetrics : ICoreMetrics
     private readonly Counter _finanzonlineSubmitFailedTotal;
     private readonly Counter _legacyRouteHitsTotal;
 
+    /// <summary>
+    /// 71061 TenantQueryParamIgnoredInProduction. No labels: the slug is untrusted input.
+    /// Incremented once per ignored <c>?tenant=</c> outside Development.
+    /// </summary>
+    public static readonly Counter TenantQueryParamProductionTotal = global::Prometheus.Metrics.CreateCounter(
+        "tenant_query_param_production_total",
+        "Number of ?tenant= query parameters ignored by production tenant resolution.");
+
+    public static readonly Counter TenantHostMismatchTotal = global::Prometheus.Metrics.CreateCounter(
+        "tenant_host_mismatch_total",
+        "HTTP 403 responses returned by TenantContextMiddleware.RejectJwtHostMismatchAsync (JWT tenant_id does not match host tenant).");
+
+    public static readonly Gauge FinanzOnlineOutboxPending = global::Prometheus.Metrics.CreateGauge(
+        "finanzonline_outbox_pending",
+        "Number of FinanzOnline outbox messages in pending state.");
+
+    public static readonly Gauge NtpClockOffsetSeconds = global::Prometheus.Metrics.CreateGauge(
+        "ntp_clock_offset_seconds",
+        "Last measured NTP clock offset in seconds (absolute value).");
+
+    public static readonly Gauge TseBreakGlassActive = global::Prometheus.Metrics.CreateGauge(
+        "tse_break_glass_active",
+        "1 when Tse:AllowUnsafeFiscalModesInProduction=true and Tse:BreakGlassAcknowledgedBy is set; 0 otherwise.");
+
     public CoreMetrics()
     {
         _replayTotal = global::Prometheus.Metrics.CreateCounter(
