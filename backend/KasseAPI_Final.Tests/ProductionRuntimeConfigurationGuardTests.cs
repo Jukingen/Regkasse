@@ -112,6 +112,69 @@ public sealed class ProductionRuntimeConfigurationGuardTests
             Assert.DoesNotContain(ProductionRuntimeConfigurationGuard.PaymentGatewayMockNotAllowed, errors);
         }
     }
+
+    [Fact]
+    public void ThrowIfUnsafe_Staging_FlagFalse_DoesNotThrow()
+    {
+        ProductionRuntimeConfigurationGuard.ThrowIfUnsafe(
+            Env(Environments.Staging),
+            Config(("Security:Csrf:Enabled", "false"), ("PaymentGateway:Provider", "Mock")));
+    }
+
+    [Fact]
+    public void ThrowIfUnsafe_Staging_FlagTrue_UnsafeConfig_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ProductionRuntimeConfigurationGuard.ThrowIfUnsafe(
+                Env(Environments.Staging),
+                Config(
+                    ("Security:Csrf:Enabled", "false"),
+                    ("PaymentGateway:Provider", "Mock"),
+                    ("ProductionRuntime:EnforceGuardInStaging", "true"))));
+        Assert.Contains(ProductionRuntimeConfigurationGuard.CsrfMustBeEnabled, ex.Message);
+    }
+
+    [Fact]
+    public void ThrowIfUnsafe_Staging_FlagTrue_SafeConfig_DoesNotThrow()
+    {
+        var pairs = SafeProductionPairs().ToList();
+        pairs.Add(("ProductionRuntime:EnforceGuardInStaging", "true"));
+        ProductionRuntimeConfigurationGuard.ThrowIfUnsafe(
+            Env(Environments.Staging),
+            Config(pairs.ToArray()));
+    }
+
+    [Fact]
+    public void ThrowIfUnsafe_Production_FlagAbsent_UnsafeConfig_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            ProductionRuntimeConfigurationGuard.ThrowIfUnsafe(
+                Env(Environments.Production),
+                Config(("Security:Csrf:Enabled", "false"), ("PaymentGateway:Provider", "Mock"))));
+    }
+
+    [Fact]
+    public void ThrowIfUnsafe_Production_FlagFalse_UnsafeConfig_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            ProductionRuntimeConfigurationGuard.ThrowIfUnsafe(
+                Env(Environments.Production),
+                Config(
+                    ("Security:Csrf:Enabled", "false"),
+                    ("PaymentGateway:Provider", "Mock"),
+                    ("ProductionRuntime:EnforceGuardInStaging", "false"))));
+    }
+
+    [Fact]
+    public void ThrowIfUnsafe_Development_FlagTrue_UnsafeConfig_DoesNotThrow()
+    {
+        ProductionRuntimeConfigurationGuard.ThrowIfUnsafe(
+            Env(Environments.Development),
+            Config(
+                ("Security:Csrf:Enabled", "false"),
+                ("PaymentGateway:Provider", "Mock"),
+                ("ProductionRuntime:EnforceGuardInStaging", "true")));
+    }
 }
 
 public sealed class ProductionCsrfPostConfigureTests
