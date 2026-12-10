@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
+using KasseAPI_Final.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -317,6 +318,21 @@ public sealed class FinanzOnlineOutboxHostedService : BackgroundService
                         _cycleIndex,
                         Math.Max(1, (int)opts.PollInterval.TotalSeconds));
                 }
+
+                try
+                {
+                    using var gaugeScope = _serviceProvider.CreateScope();
+                    var gaugeDb = gaugeScope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    await PublishPendingGaugeAsync(gaugeDb, stoppingToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "FinanzOnline outbox pending gauge could not be updated.");
+                }
             }
 
             if (_workerSignal != null)
@@ -324,6 +340,15 @@ public sealed class FinanzOnlineOutboxHostedService : BackgroundService
             else
                 await Task.Delay(opts.PollInterval, stoppingToken).ConfigureAwait(false);
         }
+    }
+
+    internal static async Task PublishPendingGaugeAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        var pending = await db.FinanzOnlineOutboxMessages
+            .CountAsync(x => x.Status == FinanzOnlineOutboxStatuses.Pending, cancellationToken)
+            .ConfigureAwait(false);
+        CoreMetrics.FinanzOnlineOutboxPending.Set(pending);
     }
 
     /// <summary>

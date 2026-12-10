@@ -56,6 +56,8 @@ public sealed class NtpTimeSyncStatus : INtpTimeSyncStatus
             _offsetSeconds = offsetSeconds;
             _lastAttemptSuccess = success;
             _lastErrorMessage = errorMessage;
+            if (offsetSeconds.HasValue)
+                CoreMetrics.NtpClockOffsetSeconds.Set(Math.Abs(offsetSeconds.Value));
         }
     }
 
