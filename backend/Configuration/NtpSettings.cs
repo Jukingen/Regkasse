@@ -18,10 +18,16 @@ public sealed class NtpSettings
     /// <summary>Background sync cadence (default 60 minutes).</summary>
     public int SyncIntervalMinutes { get; set; } = 60;
 
-    /// <summary>Fiscal payments require absolute offset within this bound (seconds).</summary>
+    /// <summary>
+    /// Hard fail for online fiscal payments. <c>NtpTimeSyncStatus.ShouldAllowOnlineFiscalPayment</c>
+    /// rejects the payment when the absolute clock offset exceeds this value (seconds).
+    /// </summary>
     public int MaxAllowedOffsetSeconds { get; set; } = 5;
 
-    /// <summary>Offsets beyond this emit critical telemetry and always fail fiscal guard when NTP is enabled.</summary>
+    /// <summary>
+    /// Warning severity only. Offsets beyond this value set <c>WarningLevel</c> to critical on
+    /// <c>/api/system/time/status</c> banners. This value does not reject payments.
+    /// </summary>
     public int CriticalOffsetSeconds { get; set; } = 60;
 
     public string[] NtpServers { get; set; } =

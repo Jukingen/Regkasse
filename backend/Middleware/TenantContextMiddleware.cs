@@ -143,6 +143,7 @@ public sealed class TenantContextMiddleware
 
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         context.Response.ContentType = "application/json";
+        CoreMetrics.TenantHostMismatchTotal.Inc();
         var error = new
         {
             error = "Forbidden",
