@@ -244,7 +244,48 @@ public sealed class RksvFinanzOnlineSubmissionOptionsValidatorTests
     [InlineData("Staging")]
     public void Validate_NonDevelopment_AllowsFakeWithEscapeHatch(string environmentName)
     {
+        // P0-2: Fake FON client must never pass validation outside Development.
         var result = Create(environmentName).Validate(
+            null,
+            new RksvFinanzOnlineSubmissionClientOptions
+            {
+                ClientKind = RksvFinanzOnlineSubmissionClientKind.Fake,
+                AllowFakeClientInProduction = true,
+            });
+        Assert.True(result.Failed);
+        Assert.Contains("Fake", result.FailureMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_Production_AllowFakeClientInProduction_StillFails()
+    {
+        var result = Create(Environments.Production).Validate(
+            null,
+            new RksvFinanzOnlineSubmissionClientOptions
+            {
+                ClientKind = RksvFinanzOnlineSubmissionClientKind.Fake,
+                AllowFakeClientInProduction = true,
+            });
+        Assert.True(result.Failed);
+    }
+
+    [Fact]
+    public void Validate_Staging_AllowFakeClientInProduction_StillFails()
+    {
+        var result = Create(Environments.Staging).Validate(
+            null,
+            new RksvFinanzOnlineSubmissionClientOptions
+            {
+                ClientKind = RksvFinanzOnlineSubmissionClientKind.Fake,
+                AllowFakeClientInProduction = true,
+            });
+        Assert.True(result.Failed);
+    }
+
+    [Fact]
+    public void Validate_Development_FakeClientWithAllowFlag_Succeeds()
+    {
+        var result = Create(Environments.Development).Validate(
             null,
             new RksvFinanzOnlineSubmissionClientOptions
             {

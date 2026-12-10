@@ -1,3 +1,4 @@
+using KasseAPI_Final.Configuration;
 using KasseAPI_Final.Models;
 using Microsoft.Extensions.Options;
 
@@ -37,6 +38,12 @@ public sealed class TseProductionOptionsValidator : IValidateOptions<TseOptions>
 
         if (result.EscapeHatchActive)
         {
+            var acknowledgedBy = _configuration[TseBreakGlassStartupAudit.AcknowledgedByKey];
+            if (string.IsNullOrWhiteSpace(acknowledgedBy))
+            {
+                return ValidateOptionsResult.Fail(TseBreakGlassStartupAudit.MissingAcknowledgmentMessage);
+            }
+
             _logger.LogCritical(
                 EscapeHatchEventId,
                 "TSE unsafe production mode enabled via AllowUnsafeFiscalModesInProduction. TseMode={TseMode} Mode={Mode} Provider={Provider} RksvMode={RksvMode} RksvTseMode={RksvTseMode} Reasons={Reasons}",
@@ -46,6 +53,9 @@ public sealed class TseProductionOptionsValidator : IValidateOptions<TseOptions>
                 _configuration["RKSV:Mode"] ?? "(unset)",
                 _configuration["RKSV:TseMode"] ?? "(unset)",
                 string.Join("; ", result.Reasons));
+            _logger.LogInformation(
+                "TSE break-glass acknowledged by {AcknowledgedBy}.",
+                acknowledgedBy.Trim());
             return ValidateOptionsResult.Success;
         }
 

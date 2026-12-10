@@ -13,8 +13,8 @@ namespace KasseAPI_Final.Services.FinanzOnlineIntegration;
 /// a <c>PermanentFailure</c> in the FinanzOnline outbox and the legal Belegcheck window could be missed silently.
 /// </para>
 /// <para>
-/// Escape hatch: <c>ClientKind=Fake</c> together with <c>AllowFakeClientInProduction=true</c> is accepted and logged as
-/// Critical. It does not apply to <c>NotImplemented</c>, and it is ignored for <c>Real</c> (all Real checks still apply).
+/// <c>ClientKind=Fake</c> and <c>NotImplemented</c> fail outside Development.
+/// <c>AllowFakeClientInProduction</c> remains on the options object for existing configs and is ignored here.
 /// </para>
 /// Development is never validated here, so the default Fake client keeps working locally.
 /// </summary>
@@ -46,16 +46,6 @@ public sealed class RksvFinanzOnlineSubmissionOptionsValidator : IValidateOption
         if (_environment.IsDevelopment())
             return ValidateOptionsResult.Success;
 
-        // Escape hatch: Fake only, never NotImplemented, ignored for Real.
-        if (options.ClientKind == RksvFinanzOnlineSubmissionClientKind.Fake && options.AllowFakeClientInProduction)
-        {
-            _logger.LogCritical(
-                RejectedEventId,
-                "RKSV FinanzOnline Fake client allowed in {Environment} via AllowFakeClientInProduction. This is not fiscally valid.",
-                _environment.EnvironmentName);
-            return ValidateOptionsResult.Success;
-        }
-
         var failures = new List<string>();
 
         switch (options.ClientKind)
@@ -63,12 +53,16 @@ public sealed class RksvFinanzOnlineSubmissionOptionsValidator : IValidateOption
             case RksvFinanzOnlineSubmissionClientKind.Real:
                 break;
             case RksvFinanzOnlineSubmissionClientKind.Fake:
+            case RksvFinanzOnlineSubmissionClientKind.NotImplemented:
                 failures.Add(
-                    $"{Section}:ClientKind=Fake is forbidden when ASPNETCORE_ENVIRONMENT={_environment.EnvironmentName} (set ClientKind=Real, or AllowFakeClientInProduction=true as a deliberate escape hatch).");
+                    $"{Section}:ClientKind is '{options.ClientKind}' but the host is not Development. " +
+                    "A Fake FinanzOnline client is not allowed outside Development because submissions never reach BMF. " +
+                    "Set ClientKind=Real and provide complete Real configuration, or run in Development.");
                 break;
             default:
                 failures.Add(
-                    $"{Section}:ClientKind={options.ClientKind} is forbidden when ASPNETCORE_ENVIRONMENT={_environment.EnvironmentName} (set ClientKind=Real; the escape hatch applies to Fake only).");
+                    $"{Section}:ClientKind is '{options.ClientKind}' but the host is not Development. " +
+                    "Set ClientKind=Real and provide complete Real configuration, or run in Development.");
                 break;
         }
 

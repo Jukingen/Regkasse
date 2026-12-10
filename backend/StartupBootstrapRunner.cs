@@ -1,6 +1,8 @@
+using KasseAPI_Final.Configuration;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Data.Seed;
 using KasseAPI_Final.Models;
+using KasseAPI_Final.Services;
 using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -120,6 +122,18 @@ namespace KasseAPI_Final
             }
 
             Console.WriteLine("Database seeding completed successfully");
+
+            if (!OpenApiExportMode.IsEnabled)
+            {
+                using var auditScope = serviceProvider.GetRequiredService<IServiceScopeFactory>().CreateScope();
+                var auditDb = auditScope.ServiceProvider.GetRequiredService<AppDbContext>();
+                var auditLogger = auditScope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("KasseAPI_Final.Configuration.TseBreakGlassStartupAudit");
+                var configuration = auditScope.ServiceProvider.GetRequiredService<IConfiguration>();
+                await TseBreakGlassStartupAudit.WriteAsync(auditDb, auditLogger, configuration, CancellationToken.None)
+                    .ConfigureAwait(false);
+                TseBreakGlassStartupAudit.PublishGauge(configuration);
+            }
         }
 
         private static async Task<bool> TableExistsAsync(AppDbContext db, string tableName)
