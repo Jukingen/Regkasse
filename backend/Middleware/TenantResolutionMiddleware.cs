@@ -1,3 +1,4 @@
+using KasseAPI_Final.Services;
 using KasseAPI_Final.Tenancy;
 
 namespace KasseAPI_Final.Middleware;
@@ -38,6 +39,10 @@ public sealed class TenantResolutionMiddleware
     private readonly RequestDelegate _next;
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<TenantResolutionMiddleware> _logger;
+
+    // 71061 TenantQueryParamIgnoredInProduction. Next free id after 71051.
+    private static readonly EventId TenantQueryParamIgnoredInProduction =
+        new(71061, "TenantQueryParamIgnoredInProduction");
 
     public TenantResolutionMiddleware(
         RequestDelegate next,
@@ -111,8 +116,10 @@ public sealed class TenantResolutionMiddleware
         else
         {
             _logger.LogWarning(
+                TenantQueryParamIgnoredInProduction,
                 "Production: Query parameter ignored for tenant resolution: {Tenant}",
                 tenantFromQuery);
+            CoreMetrics.TenantQueryParamProductionTotal.Inc();
         }
     }
 }
