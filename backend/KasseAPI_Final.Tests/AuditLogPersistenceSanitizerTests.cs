@@ -63,6 +63,40 @@ public sealed class AuditLogPersistenceSanitizerTests
     }
 
     [Fact]
+    public void Redact_SecretKey_JwtSettings_ConnectionString_ReplacesWithPlaceholder()
+    {
+        var payload = new Dictionary<string, string>
+        {
+            ["SecretKey"] = "jwt-secret-value",
+            ["secretKey"] = "jwt-secret-camel",
+            ["JwtSettings"] = "jwt-settings-value",
+            ["jwtSettings"] = "jwt-settings-camel",
+            ["ConnectionString"] = "Host=db;Password=test",
+            ["connectionString"] = "Host=db;Password=password",
+            ["DefaultConnection"] = "Host=db;Database=kasse",
+            ["defaultConnection"] = "Host=db;Database=camel",
+            ["password"] = "Secret123!",
+            ["voucherCode"] = "GIFT-ABC-999",
+            ["userName"] = "cashier1",
+        };
+
+        var json = AuditLogPersistenceSanitizer.SerializeObjectToJsonColumn(payload);
+        Assert.NotNull(json);
+        Assert.DoesNotContain("jwt-secret-value", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("jwt-secret-camel", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("jwt-settings-value", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("jwt-settings-camel", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("Host=db;Password=test", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("Host=db;Password=password", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("Host=db;Database=kasse", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("Host=db;Database=camel", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("Secret123!", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("GIFT-ABC-999", json, StringComparison.Ordinal);
+        Assert.Contains(AuditLogPersistenceSanitizer.RedactedPlaceholder, json, StringComparison.Ordinal);
+        Assert.Contains("cashier1", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TruncateForAction_entityType_userRole_respect_model_limits()
     {
         Assert.Equal(50, AuditLogPersistenceSanitizer.TruncateForAction(new string('a', 80)).Length);
