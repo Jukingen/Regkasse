@@ -312,6 +312,19 @@ internal static class ApplicationHost
         return environment.IsStaging();
     }
 
+    /// <summary>
+    /// Production always uses <c>FiskalyTseKeyProvider</c>. Development always uses <c>SoftwareTseKeyProvider</c>,
+    /// even when <c>Tse:UseFiskalyKeyProviderInStaging</c> is true. Staging uses software unless that flag is true.
+    /// The flag is read once at startup, not per request.
+    /// </summary>
+    internal static bool ShouldUseFiskalyKeyProvider(IHostEnvironment env, IConfiguration config)
+    {
+        ArgumentNullException.ThrowIfNull(env);
+        ArgumentNullException.ThrowIfNull(config);
+        return env.IsProduction()
+            || (env.IsStaging() && config.GetValue<bool>("Tse:UseFiskalyKeyProviderInStaging"));
+    }
+
     public static WebApplication CreateWebApplication(string[] args)
     {
         WebApplicationBuilder builder;
@@ -365,7 +378,9 @@ internal static class ApplicationHost
         builder.Services.Configure<MonitoringOptions>(builder.Configuration.GetSection(MonitoringOptions.SectionName));
         builder.Services.Configure<CsrfOptions>(builder.Configuration.GetSection(CsrfOptions.SectionName));
         builder.Services.AddSingleton<IPostConfigureOptions<CsrfOptions>, ProductionCsrfPostConfigure>();
-        if (builder.Environment.IsProduction() && !OpenApiExportMode.IsEnabled)
+        HostEnvironmentNameGuard.ThrowIfUnknown(builder.Environment, OpenApiExportMode.IsEnabled);
+        if (!OpenApiExportMode.IsEnabled
+            && (builder.Environment.IsProduction() || builder.Environment.IsStaging()))
             ProductionRuntimeConfigurationGuard.ThrowIfUnsafe(builder.Environment, builder.Configuration);
         // CSRF double-submit tokens (cache-backed; IMemoryCache is singleton — Scoped service is fine).
         builder.Services.AddScoped<ICsrfTokenService, CsrfTokenService>();
@@ -489,6 +504,12 @@ internal static class ApplicationHost
             .Validate<IHostEnvironment>(
                 (opts, env) => env.IsDevelopment() || opts.RequireTenantMembershipForLogin,
                 "Auth:RequireTenantMembershipForLogin must be true when ASPNETCORE_ENVIRONMENT is not Development.")
+            .Validate<IHostEnvironment, IConfiguration>(
+                (opts, env, config) =>
+                    !env.IsProduction()
+                    || opts.RequireTenantHostMatch
+                    || config.GetValue<bool?>("Auth:AllowDisabledTenantHostMatch") == true,
+                "Auth:RequireTenantHostMatch=false is not allowed in Production without an explicit override. Set Auth:AllowDisabledTenantHostMatch=true to acknowledge the loss of the 403 TENANT_HOST_MISMATCH guard. This disables host↔JWT tenant verification and enables tenant spoofing via forged JWTs.")
             .ValidateOnStart();
         builder.Services.Configure<AuthCookieOptions>(builder.Configuration.GetSection(AuthCookieOptions.SectionName));
         builder.Services.AddSingleton<IAuthCookieService, AuthCookieService>();
@@ -554,7 +575,14 @@ internal static class ApplicationHost
             .AddCheck<ElmahHealthCheck>("elmah")
             .AddCheck<EfMigrationsHealthCheck>(
                 EfMigrationsHealthCheck.Name,
-                tags: new[] { EfMigrationsHealthCheck.MigrationsTag });
+                tags: new[] { EfMigrationsHealthCheck.MigrationsTag })
+            .AddCheck<FiskalyTenantCredentialHealthCheck>(
+                FiskalyTenantCredentialHealthCheck.Name,
+                tags: new[] { DatabaseHealthCheck.ReadyTag });
+        builder.Services.AddHealthChecks()
+            .AddCheck<LicenseHealthCheck>(
+                LicenseHealthCheck.Name,
+                tags: new[] { DatabaseHealthCheck.ReadyTag });
         builder.Services.AddScoped<IElmahErrorQueryService, ElmahErrorQueryService>();
         builder.Services.AddScoped<ILogExportService, LogExportService>();
 
@@ -1300,7 +1328,7 @@ internal static class ApplicationHost
         });
 
         // RKSV SignaturePipeline (Checklist 1-5)
-        // Use hardware TSE (fiskaly) in production; software TSE for dev/test.
+        // Production: Fiskaly keys. Staging: software unless Tse:UseFiskalyKeyProviderInStaging. Development: software.
         builder.Services.AddHttpClient<IFiskalyConnectionProbe, FiskalyConnectionProbe>((sp, client) =>
         {
             var options = sp.GetRequiredService<IOptions<FiskalyOptions>>().Value;
@@ -1317,7 +1345,7 @@ internal static class ApplicationHost
             client.Timeout = TimeSpan.FromSeconds(30);
         });
         builder.Services.AddScoped<IFiskalyTseService, FiskalyTseService>();
-        if (builder.Environment.IsProduction())
+        if (ShouldUseFiskalyKeyProvider(builder.Environment, builder.Configuration))
         {
             builder.Services.AddSingleton<ITseKeyProvider, FiskalyTseKeyProvider>();
         }
