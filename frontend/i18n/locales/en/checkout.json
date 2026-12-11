@@ -42,7 +42,14 @@
       "a11yClearAll": "Clear all tables",
       "rangeLabel": "{{start}}–{{end}} / {{total}}",
       "rangeA11y": "Tables {{start}} to {{end}} of {{total}}",
-      "loadFailed": "Tables could not be loaded. You can still choose a table."
+      "loadFailed": "Tables could not be loaded. You can still choose a table.",
+      "editLayout": "Edit layout",
+      "saveLayout": "Save",
+      "resetLayout": "Reset",
+      "cancelLayout": "Cancel",
+      "layoutSaved": "Layout saved.",
+      "layoutReset": "Layout reset.",
+      "layoutSaveError": "The layout could not be saved."
     },
     "summaryStrip": "Table {{table}} · {{itemCount}} items · TOTAL {{total}}",
     "personal": {
