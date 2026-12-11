@@ -3,7 +3,11 @@
     "backToList": "Listeye dön",
     "notFoundTitle": "Kullanıcı bulunamadı",
     "notFoundDescription": "Kullanıcı yok veya mevcut kiracı bağlamında erişiminiz yok.",
-    "errorLoadTitle": "Kullanıcı detayları yüklenemedi."
+    "errorLoadTitle": "Kullanıcı detayları yüklenemedi.",
+    "resetTableLayout": "Kişisel masa düzenini sıfırla",
+    "resetTableLayoutConfirm": "Bu kullanıcının tüm kişisel masa düzenlemeleri silinir. Kiracı varsayılan düzeni korunur. Devam edilsin mi?",
+    "resetTableLayoutSuccess": "Kişisel masa düzeni sıfırlandı.",
+    "resetTableLayoutError": "Masa düzeni sıfırlanamadı."
   },
   "sessions": {
     "pageTitle": "Aktif oturumlar",

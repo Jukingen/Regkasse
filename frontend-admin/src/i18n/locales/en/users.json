@@ -3,7 +3,11 @@
     "backToList": "Back to list",
     "notFoundTitle": "User not found",
     "notFoundDescription": "The user does not exist or you do not have access in the current tenant context.",
-    "errorLoadTitle": "Could not load user details."
+    "errorLoadTitle": "Could not load user details.",
+    "resetTableLayout": "Reset personal table layout",
+    "resetTableLayoutConfirm": "All personal table adjustments for this user will be deleted. The tenant default layout is kept. Continue?",
+    "resetTableLayoutSuccess": "Personal table layout was reset.",
+    "resetTableLayoutError": "The table layout could not be reset."
   },
   "sessions": {
     "pageTitle": "Active sessions",

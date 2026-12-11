@@ -3,7 +3,11 @@
     "backToList": "Zurück zur Liste",
     "notFoundTitle": "Benutzer nicht gefunden",
     "notFoundDescription": "Der Benutzer existiert nicht oder Sie haben in diesem Mandantenkontext keinen Zugriff.",
-    "errorLoadTitle": "Benutzerdetails konnten nicht geladen werden."
+    "errorLoadTitle": "Benutzerdetails konnten nicht geladen werden.",
+    "resetTableLayout": "Persönliches Tischlayout zurücksetzen",
+    "resetTableLayoutConfirm": "Alle persönlichen Tischanpassungen dieses Benutzers werden gelöscht. Das Mandanten-Standardlayout bleibt erhalten. Fortfahren?",
+    "resetTableLayoutSuccess": "Persönliches Tischlayout wurde zurückgesetzt.",
+    "resetTableLayoutError": "Tischlayout konnte nicht zurückgesetzt werden."
   },
   "sessions": {
     "pageTitle": "Aktive Sitzungen",
