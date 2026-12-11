@@ -62,6 +62,12 @@ export const API_PATHS = {
     /** GET - Live menu for website / customer app */
     MENU: (slug: string) => `/public/tenants/${encodeURIComponent(slug)}/menu`,
   },
+  POS_TABLES: {
+    /** GET - Effective table layout (tenant default merged with the cashier's overrides). */
+    EFFECTIVE: '/pos/tables',
+    /** PUT / DELETE - The signed-in cashier's personal layout. */
+    LAYOUT: '/pos/tables/layout',
+  },
   POS_RECEIPTS: {
     /** GET - Last receipts for the current cash register (alias) */
     LIST: '/pos/receipts',

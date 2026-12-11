@@ -42,7 +42,14 @@
       "a11yClearAll": "Alle Tische leeren",
       "rangeLabel": "{{start}}–{{end}} / {{total}}",
       "rangeA11y": "Tische {{start}} bis {{end}} von {{total}}",
-      "loadFailed": "Die Tische konnten nicht geladen werden. Die Auswahl bleibt verfügbar."
+      "loadFailed": "Die Tische konnten nicht geladen werden. Die Auswahl bleibt verfügbar.",
+      "editLayout": "Layout bearbeiten",
+      "saveLayout": "Speichern",
+      "resetLayout": "Zurücksetzen",
+      "cancelLayout": "Abbrechen",
+      "layoutSaved": "Layout gespeichert.",
+      "layoutReset": "Layout zurückgesetzt.",
+      "layoutSaveError": "Layout konnte nicht gespeichert werden."
     },
     "summaryStrip": "Tisch {{table}} · {{itemCount}} Artikel · GESAMT {{total}}",
     "personal": {

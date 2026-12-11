@@ -42,7 +42,14 @@
       "a11yClearAll": "Tüm masaları temizle",
       "rangeLabel": "{{start}}–{{end}} / {{total}}",
       "rangeA11y": "{{total}} masadan {{start}}–{{end}}",
-      "loadFailed": "Masalar yüklenemedi. Seçim kullanılabilir kalır."
+      "loadFailed": "Masalar yüklenemedi. Seçim kullanılabilir kalır.",
+      "editLayout": "Düzeni düzenle",
+      "saveLayout": "Kaydet",
+      "resetLayout": "Sıfırla",
+      "cancelLayout": "İptal",
+      "layoutSaved": "Düzen kaydedildi.",
+      "layoutReset": "Düzen sıfırlandı.",
+      "layoutSaveError": "Düzen kaydedilemedi."
     },
     "summaryStrip": "Masa {{table}} · {{itemCount}} ürün · TOPLAM {{total}}",
     "personal": {
