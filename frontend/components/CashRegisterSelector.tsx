@@ -1,8 +1,16 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
 import { usePosRegisterSelection } from '../hooks/usePosRegisterSelection';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { isValidPosCashRegisterId } from '../utils/posCashRegister';
 
@@ -28,6 +36,9 @@ export function CashRegisterSelector() {
     reloadRegisters,
     refreshReadiness,
   } = usePosRegisterSelection();
+  const theme = useSoftTheme();
+  const colorStyles = useMemo(() => createRegisterColorStyles(theme), [theme]);
+  const styles = useMemo(() => composeRegisterStyles(colorStyles), [colorStyles]);
 
   const handleSelect = useCallback(
     async (registerId: string) => {
@@ -51,7 +62,7 @@ export function CashRegisterSelector() {
     return (
       <View style={styles.container}>
         <Text style={styles.sectionTitle}>{t('settings:cashRegister.sectionTitle')}</Text>
-        <WaveLoader size={28} style={{ marginVertical: 12 }} />
+        <WaveLoader size={28} color={theme.focusRing} style={{ marginVertical: 12 }} />
       </View>
     );
   }
@@ -81,7 +92,9 @@ export function CashRegisterSelector() {
         </Pressable>
       ) : null}
 
-      {registersLoading ? <WaveLoader size={28} style={{ marginVertical: 8 }} /> : null}
+      {registersLoading ? (
+        <WaveLoader size={28} color={theme.focusRing} style={{ marginVertical: SoftSpacing.sm }} />
+      ) : null}
 
       {!registersLoading && registers.length > 0 ? (
         <View style={styles.optionList}>
@@ -148,81 +161,70 @@ export function CashRegisterSelector() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginTop: 4,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  intro: {
-    fontSize: 14,
-    color: '#666',
-    lineHeight: 20,
-    marginBottom: 10,
-  },
-  assigned: {
-    fontSize: 14,
-    color: '#1976d2',
-    marginBottom: 10,
-  },
-  assignedStrong: {
-    fontWeight: '700',
-  },
-  optionList: {
-    gap: 8,
-    marginTop: 4,
-  },
+const layoutStyles = StyleSheet.create({
+  container: { marginTop: SoftSpacing.xs },
+  sectionTitle: { ...SoftTypography.h2, marginBottom: SoftSpacing.sm },
+  intro: { ...SoftTypography.body, lineHeight: 20, marginBottom: 10 },
+  assigned: { ...SoftTypography.body, marginBottom: 10 },
+  assignedStrong: { fontWeight: '700' },
+  optionList: { gap: SoftSpacing.sm, marginTop: SoftSpacing.xs },
   optionRow: {
     borderWidth: 1,
-    borderColor: '#d0d7de',
-    borderRadius: 8,
+    borderRadius: SoftRadius.sm,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    backgroundColor: '#fff',
+    minHeight: SoftPosUi.touchTargetMin,
+    justifyContent: 'center',
   },
-  optionRowSelected: {
-    borderColor: '#007AFF',
-    backgroundColor: '#e3f2fd',
-  },
-  optionRowDisabled: {
-    opacity: 0.55,
-  },
-  optionText: {
-    fontSize: 15,
-    color: '#333',
-    fontWeight: '500',
-  },
-  optionTextSelected: {
-    color: '#007AFF',
-    fontWeight: '700',
-  },
-  optionTextMuted: {
-    fontSize: 15,
-    color: '#888',
-    fontWeight: '500',
-  },
-  optionHint: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 4,
-  },
-  empty: {
-    fontSize: 14,
-    color: '#888',
-    marginTop: 8,
-    fontStyle: 'italic',
-  },
+  optionRowDisabled: { opacity: 0.55 },
+  optionText: { ...SoftTypography.body, fontWeight: '500' },
+  optionTextSelected: { fontWeight: '700' },
+  optionTextMuted: { ...SoftTypography.body, fontWeight: '500' },
+  optionHint: { ...SoftTypography.caption, marginTop: SoftSpacing.xs },
+  empty: { ...SoftTypography.body, marginTop: SoftSpacing.sm, fontStyle: 'italic' },
   linkButton: {
     marginTop: 10,
-    paddingVertical: 4,
+    minHeight: SoftPosUi.touchTargetMin,
+    justifyContent: 'center',
   },
-  linkText: {
-    color: '#007AFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  linkText: { ...SoftTypography.label, fontWeight: '600' },
 });
+
+function createRegisterColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    sectionTitle: { color: theme.textPrimary },
+    intro: { color: theme.textSecondary },
+    assigned: { color: theme.infoText },
+    optionRow: { borderColor: theme.border, backgroundColor: theme.bgCard },
+    optionRowSelected: { borderColor: theme.infoText, backgroundColor: theme.infoBg },
+    optionText: { color: theme.textPrimary },
+    optionTextSelected: { color: theme.infoText },
+    optionTextMuted: { color: theme.textMuted },
+    optionHint: { color: theme.textSecondary },
+    empty: { color: theme.textMuted },
+    linkText: { color: theme.infoText },
+  });
+}
+
+type RegisterColorStyles = ReturnType<typeof createRegisterColorStyles>;
+
+function composeRegisterStyles(colorStyles: RegisterColorStyles) {
+  return {
+    container: layoutStyles.container,
+    sectionTitle: [layoutStyles.sectionTitle, colorStyles.sectionTitle],
+    intro: [layoutStyles.intro, colorStyles.intro],
+    assigned: [layoutStyles.assigned, colorStyles.assigned],
+    assignedStrong: layoutStyles.assignedStrong,
+    optionList: layoutStyles.optionList,
+    optionRow: [layoutStyles.optionRow, colorStyles.optionRow],
+    optionRowSelected: colorStyles.optionRowSelected,
+    optionRowDisabled: layoutStyles.optionRowDisabled,
+    optionText: [layoutStyles.optionText, colorStyles.optionText],
+    optionTextSelected: [layoutStyles.optionTextSelected, colorStyles.optionTextSelected],
+    optionTextMuted: [layoutStyles.optionTextMuted, colorStyles.optionTextMuted],
+    optionHint: [layoutStyles.optionHint, colorStyles.optionHint],
+    empty: [layoutStyles.empty, colorStyles.empty],
+    linkButton: layoutStyles.linkButton,
+    linkText: [layoutStyles.linkText, colorStyles.linkText],
+  };
+}

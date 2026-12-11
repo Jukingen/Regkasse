@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -17,6 +17,14 @@ import {
   launchApkInstaller,
   type AppUpdateCheckResult,
 } from '../services/appUpdate/appUpdateService';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 
 /**
  * Kasa-app güncelleme denetleyicisi (Settings ▸ "App-Aktualisierung" bölümü).
@@ -30,6 +38,9 @@ type Phase = 'idle' | 'checking' | 'downloading' | 'ready_to_install' | 'error';
 
 export const AppUpdateChecker: React.FC = () => {
   const { t } = useTranslation(['settings', 'common']);
+  const theme = useSoftTheme();
+  const colorStyles = useMemo(() => createUpdateColorStyles(theme), [theme]);
+  const styles = useMemo(() => composeUpdateStyles(colorStyles), [colorStyles]);
   const [phase, setPhase] = useState<Phase>('idle');
   const [result, setResult] = useState<AppUpdateCheckResult | null>(null);
   const [downloadedFileUri, setDownloadedFileUri] = useState<string | null>(null);
@@ -154,7 +165,7 @@ export const AppUpdateChecker: React.FC = () => {
 
       {phase === 'checking' || phase === 'downloading' ? (
         <View style={styles.spinnerRow}>
-          <ActivityIndicator color="#007AFF" />
+          <ActivityIndicator color={theme.focusRing} />
           <Text style={styles.spinnerText}>
             {phase === 'checking'
               ? tx('checking', 'Wird geprüft …')
@@ -205,99 +216,75 @@ export const AppUpdateChecker: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  description: {
-    fontSize: 14,
-    color: '#666',
-    lineHeight: 20,
-  },
-  statusBox: {
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: '#f5f7fa',
-    borderRadius: 8,
-  },
-  statusLine: {
-    fontSize: 13,
-    color: '#444',
-    marginTop: 2,
-  },
-  statusValue: {
-    fontWeight: '600',
-    color: '#222',
-  },
-  upToDate: {
-    fontSize: 13,
-    color: '#2e7d32',
-    marginTop: 8,
-    fontWeight: '600',
-  },
-  updateAvailable: {
-    fontSize: 13,
-    color: '#1565c0',
-    marginTop: 8,
-    fontWeight: '600',
-  },
-  mandatory: {
-    fontSize: 13,
-    color: '#ef6c00',
-    marginTop: 8,
-    fontWeight: '600',
-  },
-  blocked: {
-    fontSize: 13,
-    color: '#c62828',
-    marginTop: 8,
-    fontWeight: '700',
-  },
-  errorText: {
-    fontSize: 13,
-    color: '#c62828',
-    marginTop: 8,
-  },
-  spinnerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  spinnerText: {
-    marginLeft: 8,
-    color: '#444',
-    fontSize: 13,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 12,
-  },
+const layoutStyles = StyleSheet.create({
+  description: { ...SoftTypography.body, lineHeight: 20 },
+  statusBox: { marginTop: 12, padding: 12, borderRadius: SoftRadius.sm },
+  statusLine: { ...SoftTypography.bodySmall, marginTop: 2 },
+  statusValue: { fontWeight: '600' },
+  upToDate: { ...SoftTypography.bodySmall, marginTop: SoftSpacing.sm, fontWeight: '600' },
+  updateAvailable: { ...SoftTypography.bodySmall, marginTop: SoftSpacing.sm, fontWeight: '600' },
+  mandatory: { ...SoftTypography.bodySmall, marginTop: SoftSpacing.sm, fontWeight: '600' },
+  blocked: { ...SoftTypography.bodySmall, marginTop: SoftSpacing.sm, fontWeight: '700' },
+  errorText: { ...SoftTypography.bodySmall, marginTop: SoftSpacing.sm },
+  spinnerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
+  spinnerText: { ...SoftTypography.bodySmall, marginLeft: SoftSpacing.sm },
+  actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
   button: {
-    backgroundColor: '#e0e0e0',
     paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    paddingHorizontal: SoftSpacing.md,
+    borderRadius: SoftRadius.sm,
     alignItems: 'center',
+    justifyContent: 'center',
     flexGrow: 1,
     minWidth: 160,
+    minHeight: SoftPosUi.touchTargetMin,
   },
-  buttonPrimary: {
-    backgroundColor: '#007AFF',
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    color: '#333',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  buttonTextPrimary: {
-    color: '#fff',
-  },
-  note: {
-    fontSize: 12,
-    color: '#888',
-    marginTop: 12,
-    lineHeight: 16,
-  },
+  buttonDisabled: { opacity: 0.5 },
+  buttonText: { ...SoftTypography.body, fontWeight: '600' },
+  note: { ...SoftTypography.caption, marginTop: 12, lineHeight: 16 },
 });
+
+function createUpdateColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    description: { color: theme.textSecondary },
+    statusBox: { backgroundColor: theme.bgSecondary },
+    statusLine: { color: theme.textSecondary },
+    statusValue: { color: theme.textPrimary },
+    upToDate: { color: theme.successText },
+    updateAvailable: { color: theme.infoText },
+    mandatory: { color: theme.warningText },
+    blocked: { color: theme.errorText },
+    errorText: { color: theme.errorText },
+    spinnerText: { color: theme.textSecondary },
+    button: { backgroundColor: theme.bgSecondary },
+    buttonPrimary: { backgroundColor: theme.accentDark },
+    buttonText: { color: theme.textPrimary },
+    buttonTextPrimary: { color: theme.textInverse },
+    note: { color: theme.textMuted },
+  });
+}
+
+type UpdateColorStyles = ReturnType<typeof createUpdateColorStyles>;
+
+function composeUpdateStyles(colorStyles: UpdateColorStyles) {
+  return {
+    description: [layoutStyles.description, colorStyles.description],
+    statusBox: [layoutStyles.statusBox, colorStyles.statusBox],
+    statusLine: [layoutStyles.statusLine, colorStyles.statusLine],
+    statusValue: [layoutStyles.statusValue, colorStyles.statusValue],
+    upToDate: [layoutStyles.upToDate, colorStyles.upToDate],
+    updateAvailable: [layoutStyles.updateAvailable, colorStyles.updateAvailable],
+    mandatory: [layoutStyles.mandatory, colorStyles.mandatory],
+    blocked: [layoutStyles.blocked, colorStyles.blocked],
+    errorText: [layoutStyles.errorText, colorStyles.errorText],
+    spinnerRow: layoutStyles.spinnerRow,
+    spinnerText: [layoutStyles.spinnerText, colorStyles.spinnerText],
+    actionsRow: layoutStyles.actionsRow,
+    button: [layoutStyles.button, colorStyles.button],
+    buttonPrimary: colorStyles.buttonPrimary,
+    buttonDisabled: layoutStyles.buttonDisabled,
+    buttonText: [layoutStyles.buttonText, colorStyles.buttonText],
+    buttonTextPrimary: colorStyles.buttonTextPrimary,
+    note: [layoutStyles.note, colorStyles.note],
+  };
+}

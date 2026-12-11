@@ -10,7 +10,15 @@ import {
 } from 'react-native';
 
 import { API_BASE_URL } from '../config';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
 import { useLicenseStatus } from '../hooks/useLicenseStatus';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { formatUserDateTime } from '../utils/dateFormatter';
 
 export type LicenseTransferRequestInfoDto = {
@@ -59,6 +67,9 @@ export function LicenseTransferHelpSection() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
   const machineHash = status?.machineHash?.trim() ?? '';
+  const theme = useSoftTheme();
+  const colorStyles = useMemo(() => createTransferColorStyles(theme), [theme]);
+  const styles = useMemo(() => composeTransferStyles(colorStyles), [colorStyles]);
 
   const onCheck = useCallback(async () => {
     setErrorKey(null);
@@ -102,7 +113,7 @@ export function LicenseTransferHelpSection() {
         <Text style={styles.detailServer}>{info.message}</Text>
       </View>
     );
-  }, [info, t]);
+  }, [info, styles, t]);
 
   return (
     <View style={styles.wrap}>
@@ -112,13 +123,13 @@ export function LicenseTransferHelpSection() {
         value={inputKey}
         onChangeText={setInputKey}
         placeholder={t('transferKeyPlaceholder')}
-        placeholderTextColor="#999"
+        placeholderTextColor={theme.textMuted}
         autoCapitalize="characters"
         autoCorrect={false}
       />
       <TouchableOpacity style={styles.button} onPress={() => void onCheck()} disabled={loading}>
         {loading ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={theme.textInverse} />
         ) : (
           <Text style={styles.buttonText}>{t('transferCheckCta')}</Text>
         )}
@@ -144,36 +155,79 @@ export function LicenseTransferHelpSection() {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { marginTop: 4 },
-  intro: { fontSize: 14, color: '#555', marginBottom: 10, lineHeight: 20 },
+const layoutStyles = StyleSheet.create({
+  wrap: { marginTop: SoftSpacing.xs },
+  intro: { ...SoftTypography.body, marginBottom: 10, lineHeight: 20 },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
+    borderRadius: SoftRadius.sm,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
-    backgroundColor: '#fff',
+    ...SoftTypography.body,
     marginBottom: 10,
+    minHeight: SoftPosUi.touchTargetMin,
   },
   button: {
-    backgroundColor: '#007AFF',
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: SoftRadius.sm,
     alignItems: 'center',
-    marginBottom: 16,
+    justifyContent: 'center',
+    marginBottom: SoftSpacing.md,
+    minHeight: SoftPosUi.touchTargetMin,
   },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  machineLabel: { fontSize: 13, fontWeight: '600', color: '#333', marginBottom: 4 },
-  machineValue: { fontSize: 12, color: '#222', fontFamily: 'monospace', marginBottom: 8 },
-  errorText: { color: '#c00', fontSize: 13, marginBottom: 8 },
-  resultBox: { borderRadius: 8, padding: 12, borderWidth: 1 },
-  resultOk: { backgroundColor: '#f0fff4', borderColor: '#9d9' },
-  resultWarn: { backgroundColor: '#fff8f0', borderColor: '#ec9' },
-  resultTitle: { fontSize: 15, fontWeight: '700', marginBottom: 8, color: '#222' },
-  detailBlock: { gap: 4 },
-  detailMuted: { fontSize: 13, color: '#444' },
-  detailServer: { fontSize: 12, color: '#666', marginTop: 6, fontStyle: 'italic' },
-  nextSteps: { fontSize: 14, color: '#1a5f1a', marginTop: 10, lineHeight: 20 },
+  buttonText: { ...SoftTypography.h3 },
+  machineLabel: { ...SoftTypography.label, fontWeight: '600', marginBottom: SoftSpacing.xs },
+  machineValue: {
+    ...SoftTypography.caption,
+    fontFamily: 'monospace',
+    marginBottom: SoftSpacing.sm,
+  },
+  errorText: { ...SoftTypography.bodySmall, marginBottom: SoftSpacing.sm },
+  resultBox: { borderRadius: SoftRadius.sm, padding: 12, borderWidth: 1 },
+  resultTitle: { ...SoftTypography.body, fontWeight: '700', marginBottom: SoftSpacing.sm },
+  detailBlock: { gap: SoftSpacing.xs },
+  detailMuted: { ...SoftTypography.bodySmall },
+  detailServer: { ...SoftTypography.caption, marginTop: 6, fontStyle: 'italic' },
+  nextSteps: { ...SoftTypography.body, marginTop: 10, lineHeight: 20 },
 });
+
+function createTransferColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    intro: { color: theme.textSecondary },
+    input: { borderColor: theme.border, backgroundColor: theme.bgCard, color: theme.textPrimary },
+    button: { backgroundColor: theme.accentDark },
+    buttonText: { color: theme.textInverse },
+    machineLabel: { color: theme.textPrimary },
+    machineValue: { color: theme.textPrimary },
+    errorText: { color: theme.errorText },
+    resultOk: { backgroundColor: theme.successBg, borderColor: theme.successText },
+    resultWarn: { backgroundColor: theme.warningBg, borderColor: theme.warningText },
+    resultTitle: { color: theme.textPrimary },
+    detailMuted: { color: theme.textSecondary },
+    detailServer: { color: theme.textMuted },
+    nextSteps: { color: theme.successText },
+  });
+}
+
+type TransferColorStyles = ReturnType<typeof createTransferColorStyles>;
+
+function composeTransferStyles(colorStyles: TransferColorStyles) {
+  return {
+    wrap: layoutStyles.wrap,
+    intro: [layoutStyles.intro, colorStyles.intro],
+    input: [layoutStyles.input, colorStyles.input],
+    button: [layoutStyles.button, colorStyles.button],
+    buttonText: [layoutStyles.buttonText, colorStyles.buttonText],
+    machineLabel: [layoutStyles.machineLabel, colorStyles.machineLabel],
+    machineValue: [layoutStyles.machineValue, colorStyles.machineValue],
+    errorText: [layoutStyles.errorText, colorStyles.errorText],
+    resultBox: layoutStyles.resultBox,
+    resultOk: colorStyles.resultOk,
+    resultWarn: colorStyles.resultWarn,
+    resultTitle: [layoutStyles.resultTitle, colorStyles.resultTitle],
+    detailBlock: layoutStyles.detailBlock,
+    detailMuted: [layoutStyles.detailMuted, colorStyles.detailMuted],
+    detailServer: [layoutStyles.detailServer, colorStyles.detailServer],
+    nextSteps: [layoutStyles.nextSteps, colorStyles.nextSteps],
+  };
+}
