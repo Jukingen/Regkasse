@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeftOutlined, EditOutlined } from '@ant-design/icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Card, Descriptions, Space, Tag, Typography } from 'antd';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -14,15 +14,17 @@ import { AdminPageShell } from '@/components/admin-layout/AdminPageShell';
 import { isSuperAdmin } from '@/features/auth/constants/roles';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAdminUserSessionActions } from '@/features/sessions/hooks/useAdminSessions';
-import { adminUsersQueryKeys, getAdminUserById } from '@/features/users/api/users';
+import { adminUsersQueryKeys, getAdminUserById, resetUserTableLayout } from '@/features/users/api/users';
 import { EditUsernameModal } from '@/features/users/components/EditUsernameModal';
 import { UserActivityTimeline } from '@/features/users/components/UserActivityTimeline';
 import { UserTenantSummary } from '@/features/users/components/UserTenantSummary';
 import { useAdminUserTenants } from '@/features/users/hooks/useAdminUserTenants';
 import { useNotify } from '@/hooks/useNotify';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useI18n } from '@/i18n';
 import { formatDateTime } from '@/i18n/formatting';
 import { adminOverviewCrumb } from '@/shared/adminShellLabels';
+import { PERMISSIONS } from '@/shared/auth/permissions';
 import { useUsersPolicy } from '@/shared/auth/usersPolicy';
 
 function isNotFoundError(error: unknown): boolean {
@@ -44,6 +46,7 @@ function displayName(
 export function AdminUserDetailPage() {
   const { t, formatLocale } = useI18n();
   const notify = useNotify();
+  const { hasPermission } = usePermissions();
   const params = useParams();
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
@@ -54,12 +57,27 @@ export function AdminUserDetailPage() {
   const [sessionConfirm, setSessionConfirm] = useState<'terminateAll' | 'forceLogout' | null>(
     null
   );
+  const [layoutConfirm, setLayoutConfirm] = useState(false);
+  const canResetTableLayout = hasPermission(PERMISSIONS.POS_UI_MANAGE);
 
   const canAccess = policy.canView && isSuperAdmin(currentUser?.role);
   const { terminateAll: terminateUserSessions, forceLogout } = useAdminUserSessionActions(
     userId,
     canAccess && !!userId
   );
+  const resetTableLayout = useMutation({
+    mutationFn: () => resetUserTableLayout(userId),
+    onSuccess: () => {
+      notify.successKey('users.detail.resetTableLayoutSuccess');
+      setLayoutConfirm(false);
+    },
+    onError: (error: unknown) => {
+      notify.apiError(error, {
+        fallbackKey: 'users.detail.resetTableLayoutError',
+        logContext: 'AdminUserDetail.resetTableLayout',
+      });
+    },
+  });
 
   const userQuery = useQuery({
     queryKey: adminUsersQueryKeys.detail(userId),
@@ -210,6 +228,14 @@ export function AdminUserDetailPage() {
             </Space>
           </Card>
 
+          {canResetTableLayout ? (
+            <Card>
+              <Button danger onClick={() => setLayoutConfirm(true)}>
+                {t('users.detail.resetTableLayout')}
+              </Button>
+            </Card>
+          ) : null}
+
           <Card
             title={t('users.activity.tabLabel')}
             extra={
@@ -281,6 +307,18 @@ export function AdminUserDetailPage() {
             .catch(() => notify.errorKey('users.sessions.forceLogoutFailed'));
         }}
         onCancel={() => setSessionConfirm(null)}
+      />
+      <ConfirmDialog
+        open={layoutConfirm}
+        title={t('users.detail.resetTableLayout')}
+        message={t('users.detail.resetTableLayoutConfirm')}
+        type="danger"
+        confirmText={t('users.detail.resetTableLayout')}
+        loading={resetTableLayout.isPending}
+        onConfirm={() => {
+          resetTableLayout.mutate();
+        }}
+        onCancel={() => setLayoutConfirm(false)}
       />
     </AdminPageShell>
   );

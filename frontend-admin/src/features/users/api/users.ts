@@ -263,6 +263,14 @@ export async function removeUserFromTenant(tenantId: string, userId: string): Pr
   });
 }
 
+/** Deletes the user's personal table layout. Tenant default tiles stay. */
+export async function resetUserTableLayout(userId: string): Promise<void> {
+  await customInstance<void>({
+    url: `/api/admin/users/${encodeURIComponent(userId)}/table-layout`,
+    method: 'DELETE',
+  });
+}
+
 export type UpdateUserRoleRequest = {
   role: string;
 };
