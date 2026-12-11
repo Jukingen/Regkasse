@@ -20,6 +20,33 @@ jest.mock('../components/TableSelectorTile', () => {
   };
 });
 
+jest.mock('react-native-gesture-handler', () => {
+  const chain = () => {
+    const gesture = {
+      runOnJS: () => gesture,
+      enabled: () => gesture,
+      onEnd: () => gesture,
+    };
+    return gesture;
+  };
+  return {
+    GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+    Gesture: { Pan: chain },
+  };
+});
+
+jest.mock('../contexts/AuthContext', () => ({
+  useAuth: () => ({ user: null }),
+}));
+
+jest.mock('../services/api/posTables', () => ({
+  getEffectiveTables: jest.fn(async () => []),
+  saveUserLayout: jest.fn(),
+  resetUserLayout: jest.fn(),
+  toUserLayoutSaveItems: (rows: readonly { id: string }[]) => rows,
+  layoutWriteErrorMessage: () => undefined,
+}));
+
 const mockTableProfile = {
   profileId: 'gastronomy-tables',
   posLayout: 'tables',

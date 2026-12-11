@@ -1,6 +1,6 @@
 // Soft minimal table selector component
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -13,9 +13,11 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableSelectorTile, webTablePressableOutlineOff } from './TableSelectorTile';
+import { Breakpoints } from '../constants/breakpoints';
 import {
   SoftColors,
   SoftShadows,
@@ -24,7 +26,17 @@ import {
   SoftState,
   SoftTypography,
 } from '../constants/SoftTheme';
+import { useAuth } from '../contexts/AuthContext';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
+import {
+  getEffectiveTables,
+  layoutWriteErrorMessage,
+  resetUserLayout,
+  saveUserLayout,
+  toUserLayoutSaveItems,
+  type EffectiveTableDto,
+} from '../services/api/posTables';
+import { applyTableDrag, applyTableResize } from '../utils/tableLayoutGeometry';
 import {
   canScrollTablesFurther,
   TABLE_STRIP_MAX_HEIGHT,
@@ -35,6 +47,100 @@ import {
   visibleStripTableRange,
 } from '../utils/posTableStrip';
 import { tableLabel, tableNumbers } from '../utils/posUiChrome';
+import { hasPermission } from '../utils/posPermissions';
+import { usePosWindowWidth } from '../utils/posWindowWidth';
+
+function tableDisplayName(table: EffectiveTableDto): string {
+  const name = table.name.trim();
+  return name || `Tisch ${table.number}`;
+}
+
+function CanvasTableTile({
+  table,
+  editing,
+  itemCount,
+  isSelected,
+  isLoading,
+  onSelect,
+  onDragEnd,
+  onResizeEnd,
+}: {
+  table: EffectiveTableDto;
+  editing: boolean;
+  itemCount: number;
+  isSelected: boolean;
+  isLoading: boolean;
+  onSelect: (tableNumber: number) => void;
+  onDragEnd: (id: string, translationX: number, translationY: number) => void;
+  onResizeEnd: (id: string, translationX: number, translationY: number) => void;
+}) {
+  const move = useMemo(
+    () =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .enabled(editing)
+        .onEnd((event) => {
+          onDragEnd(table.id, event.translationX, event.translationY);
+        }),
+    [editing, onDragEnd, table.id]
+  );
+  const resize = useMemo(
+    () =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .enabled(editing)
+        .onEnd((event) => {
+          onResizeEnd(table.id, event.translationX, event.translationY);
+        }),
+    [editing, onResizeEnd, table.id]
+  );
+
+  const frameStyle = [
+    styles.canvasTile,
+    itemCount > 0 && !isSelected && styles.canvasTileOccupied,
+    isSelected && styles.canvasTileSelected,
+    isLoading && styles.canvasTileLoading,
+    { left: table.x, top: table.y, width: table.width, height: table.height },
+  ];
+
+  const body = (
+    <>
+      <Text style={styles.canvasNumber}>{table.number}</Text>
+      <Text style={styles.canvasName} numberOfLines={2}>
+        {tableDisplayName(table)}
+      </Text>
+    </>
+  );
+
+  if (!editing) {
+    return (
+      <Pressable
+        testID={`pos-table-canvas-tile-${table.number}`}
+        style={frameStyle}
+        onPress={() => {
+          onSelect(table.number);
+        }}
+        accessibilityRole="button">
+        {body}
+      </Pressable>
+    );
+  }
+
+  return (
+    <GestureDetector gesture={move}>
+      <View testID={`pos-table-canvas-tile-${table.number}`} style={frameStyle}>
+        {body}
+        <GestureDetector gesture={resize}>
+          <View
+            testID={`pos-table-resize-${table.number}`}
+            style={styles.resizeHandle}
+            accessibilityRole="adjustable"
+          />
+        </GestureDetector>
+      </View>
+    </GestureDetector>
+  );
+}
 
 interface TableSelectorProps {
   selectedTable: number;
@@ -57,9 +163,31 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   layout = 'scroll',
 }) => {
   const { t } = useTranslation(['checkout']);
+  const { user } = useAuth();
+  const windowWidth = usePosWindowWidth();
   const { posFeatures, profileId, posLayout, posChrome } = useVerticalFeatures();
   const insets = useSafeAreaInsets();
-  const numbers = tableNumbers(posChrome.tableCount);
+  const [effective, setEffective] = useState<EffectiveTableDto[] | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<EffectiveTableDto[]>([]);
+  const [layoutStatus, setLayoutStatus] = useState<string | null>(null);
+  const [layoutReload, setLayoutReload] = useState(0);
+  const chromeNumbers = tableNumbers(posChrome.tableCount);
+  const isTablet = windowWidth >= Breakpoints.lg;
+  const apiTables = effective ?? [];
+  const useCanvas = apiTables.length > 0 && isTablet;
+  const usePhoneApiGrid = apiTables.length > 0 && !isTablet;
+  const numbers = usePhoneApiGrid
+    ? [...apiTables].sort((left, right) => left.number - right.number).map((table) => table.number)
+    : chromeNumbers;
+  const apiByNumber = useMemo(() => {
+    const map = new Map<number, EffectiveTableDto>();
+    for (const table of effective ?? []) map.set(table.number, table);
+    return map;
+  }, [effective]);
+  const canManageLayout = hasPermission(user, 'table.manage');
+  const showLayoutActions = useCanvas && canManageLayout;
+  const canvasTables = editing ? draft : apiTables;
   const useWrap = layout === 'wrap' && numbers.length <= TABLE_WRAP_LIMIT;
   const useStrip = layout === 'wrap' && numbers.length > TABLE_WRAP_LIMIT;
   const showRange = useStrip || (layout === 'scroll' && numbers.length > TABLE_WRAP_LIMIT);
@@ -115,6 +243,85 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
 
   const showScrollCue = showPhoneScrollCue && canScrollTablesFurther(scrollX, viewportWidth, contentWidth);
 
+  useEffect(() => {
+    if (!tablesEnabled) return undefined;
+    let cancelled = false;
+    void getEffectiveTables()
+      .then((rows) => {
+        if (cancelled) return;
+        setEffective(rows.length > 0 ? rows : null);
+        setDraft(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setEffective(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [layoutReload, tablesEnabled]);
+
+  const onDragEnd = useCallback((id: string, translationX: number, translationY: number) => {
+    setDraft((prev) =>
+      prev.map((row) =>
+        row.id === id ? { ...row, ...applyTableDrag(row.x, row.y, translationX, translationY) } : row
+      )
+    );
+  }, []);
+
+  const onResizeEnd = useCallback((id: string, translationX: number, translationY: number) => {
+    setDraft((prev) =>
+      prev.map((row) =>
+        row.id === id
+          ? { ...row, ...applyTableResize(row.width, row.height, translationX, translationY) }
+          : row
+      )
+    );
+  }, []);
+
+  const beginEdit = () => {
+    setDraft(apiTables.map((row) => ({ ...row })));
+    setLayoutStatus(null);
+    setEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setEditing(false);
+    setDraft(apiTables.map((row) => ({ ...row })));
+    setLayoutStatus(null);
+  };
+
+  const saveEdit = () => {
+    void saveUserLayout(toUserLayoutSaveItems(draft))
+      .then(async (saved) => {
+        const next = saved.length > 0 ? saved : await getEffectiveTables();
+        setEffective(next.length > 0 ? next : null);
+        setDraft(next);
+        setEditing(false);
+        setLayoutStatus(t('checkout:posFlow.tableSelector.layoutSaved'));
+      })
+      .catch((error: unknown) => {
+        setLayoutStatus(
+          layoutWriteErrorMessage(error) ?? t('checkout:posFlow.tableSelector.layoutSaveError')
+        );
+      });
+  };
+
+  const resetEdit = () => {
+    void resetUserLayout()
+      .then(() => getEffectiveTables())
+      .then((next) => {
+        setEffective(next.length > 0 ? next : null);
+        setDraft(next);
+        setEditing(false);
+        setLayoutStatus(t('checkout:posFlow.tableSelector.layoutReset'));
+      })
+      .catch((error: unknown) => {
+        setLayoutStatus(
+          layoutWriteErrorMessage(error) ?? t('checkout:posFlow.tableSelector.layoutSaveError')
+        );
+      });
+  };
+
   if (!tablesEnabled) return null;
 
   const stripContentWidth =
@@ -127,7 +334,7 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
         const itemCount = getTableItemCount(tableNumber);
         const isSelected = selectedTable === tableNumber;
         const isLoading = tableSelectionLoading === tableNumber;
-        const label = tableLabel(tableNumber, posChrome.tableNames);
+        const label = apiByNumber.get(tableNumber)?.name ?? tableLabel(tableNumber, posChrome.tableNames);
 
         return (
           <TableSelectorTile
@@ -178,7 +385,7 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
         <Text style={styles.sectionTitle} accessibilityRole="header">
           {t('checkout:posFlow.section.table')}
         </Text>
-        {showRange && range.start > 0 ? (
+        {showRange && !useCanvas && !usePhoneApiGrid && range.start > 0 ? (
           <Text
             style={styles.rangeLabel}
             testID="pos-table-range"
@@ -195,7 +402,84 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
           </Text>
         ) : null}
       </View>
-      {useWrap ? (
+      {showLayoutActions ? (
+        <View style={styles.layoutActions}>
+          {editing ? (
+            <>
+              <Pressable
+                testID="pos-table-layout-save"
+                style={styles.layoutButton}
+                onPress={saveEdit}
+                accessibilityRole="button">
+                <Text style={styles.layoutButtonText}>{t('checkout:posFlow.tableSelector.saveLayout')}</Text>
+              </Pressable>
+              <Pressable
+                testID="pos-table-layout-reset"
+                style={styles.layoutButton}
+                onPress={resetEdit}
+                accessibilityRole="button">
+                <Text style={styles.layoutButtonText}>{t('checkout:posFlow.tableSelector.resetLayout')}</Text>
+              </Pressable>
+              <Pressable
+                testID="pos-table-layout-cancel"
+                style={styles.layoutButton}
+                onPress={cancelEdit}
+                accessibilityRole="button">
+                <Text style={styles.layoutButtonText}>{t('checkout:posFlow.tableSelector.cancelLayout')}</Text>
+              </Pressable>
+            </>
+          ) : (
+            <Pressable
+              testID="pos-table-layout-edit"
+              style={styles.layoutButton}
+              onPress={beginEdit}
+              accessibilityRole="button">
+              <Text style={styles.layoutButtonText}>{t('checkout:posFlow.tableSelector.editLayout')}</Text>
+            </Pressable>
+          )}
+          <Pressable
+            style={styles.layoutButton}
+            onPress={onClearAllTables}
+            accessibilityRole="button"
+            accessibilityLabel={t('checkout:posFlow.tableSelector.a11yClearAll')}>
+            <Text style={styles.layoutButtonText}>{t('checkout:posFlow.tableSelector.clearAll')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {layoutStatus ? (
+        <Text testID="pos-table-layout-status" style={styles.layoutStatus}>
+          {layoutStatus}
+        </Text>
+      ) : null}
+      {useCanvas ? (
+        <ScrollView testID="pos-table-canvas" nestedScrollEnabled style={styles.canvasScroll}>
+          <ScrollView horizontal nestedScrollEnabled>
+            <View
+              style={{
+                width: Math.max(320, ...canvasTables.map((table) => table.x + table.width)) + SoftSpacing.md,
+                height: Math.max(160, ...canvasTables.map((table) => table.y + table.height)) + SoftSpacing.md,
+              }}>
+              {canvasTables.map((table) => (
+                <CanvasTableTile
+                  key={table.id}
+                  table={table}
+                  editing={editing}
+                  itemCount={getTableItemCount(table.number)}
+                  isSelected={selectedTable === table.number}
+                  isLoading={tableSelectionLoading === table.number}
+                  onSelect={handleTablePress}
+                  onDragEnd={onDragEnd}
+                  onResizeEnd={onResizeEnd}
+                />
+              ))}
+            </View>
+          </ScrollView>
+        </ScrollView>
+      ) : usePhoneApiGrid ? (
+        <View style={styles.tableWrap} testID="pos-table-phone-grid">
+          {tableTiles(true, false)}
+        </View>
+      ) : useWrap ? (
         <View style={styles.tableWrap} testID="pos-table-wrap">
           {tableTiles(true, false)}
         </View>
@@ -372,5 +656,77 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: SoftColors.error,
     textAlign: 'center',
+  },
+  layoutActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SoftSpacing.xs,
+    marginBottom: SoftSpacing.sm,
+  },
+  layoutButton: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.md,
+    borderWidth: 1,
+    borderColor: SoftColors.border,
+    backgroundColor: SoftColors.bgPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  layoutButtonText: {
+    ...SoftTypography.caption,
+    fontWeight: '600',
+    color: SoftColors.textPrimary,
+  },
+  layoutStatus: {
+    ...SoftTypography.caption,
+    color: SoftColors.textSecondary,
+    marginBottom: SoftSpacing.sm,
+  },
+  canvasScroll: {
+    maxHeight: 480,
+  },
+  canvasTile: {
+    position: 'absolute',
+    borderRadius: SoftRadius.lg,
+    borderWidth: 1,
+    borderColor: SoftColors.border,
+    backgroundColor: SoftColors.bgCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SoftSpacing.xs,
+    ...SoftShadows.sm,
+  },
+  canvasTileOccupied: {
+    backgroundColor: SoftColors.successBg,
+    borderColor: SoftColors.success,
+  },
+  canvasTileSelected: {
+    backgroundColor: SoftColors.accentLight,
+    borderWidth: 3,
+    borderColor: SoftColors.accentDark,
+  },
+  canvasTileLoading: {
+    opacity: 0.82,
+  },
+  canvasNumber: {
+    ...SoftTypography.h2,
+    color: SoftColors.textPrimary,
+  },
+  canvasName: {
+    ...SoftTypography.caption,
+    color: SoftColors.textSecondary,
+    textAlign: 'center',
+  },
+  resizeHandle: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 28,
+    height: 28,
+    borderTopLeftRadius: SoftRadius.sm,
+    backgroundColor: SoftColors.accentDark,
   },
 });
