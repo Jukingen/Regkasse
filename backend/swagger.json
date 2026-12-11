@@ -36714,6 +36714,38 @@
         }
       }
     },
+    "/api/admin/users/{userId}/table-layout": {
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/vertical-profiles": {
       "get": {
         "tags": [
@@ -51051,6 +51083,133 @@
         }
       }
     },
+    "/api/pos/tables": {
+      "get": {
+        "tags": [
+          "POS"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffectiveTableLayoutResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pos/tables/layout": {
+      "put": {
+        "tags": [
+          "POS"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserTableLayoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffectiveTableLayoutResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableLayoutErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "POS"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pos/ticket-events": {
       "get": {
         "tags": [
@@ -61538,7 +61697,8 @@
           151,
           152,
           153,
-          154
+          154,
+          155
         ],
         "type": "integer",
         "description": "Standardized audit event types. Every event includes: actor, target, timestamp, actionType.\r\nUSER_UPDATED must include structured changes; USER_ROLE_CHANGED must include role diff in changes.\r\nBacking values preserved for existing logs (safe migration).",
@@ -61696,7 +61856,8 @@
           "RestoreDrillPdfDownloaded",
           "TenantDemoSeeded",
           "TenantDemoSeedPartial",
-          "MonatsbelegReissued"
+          "MonatsbelegReissued",
+          "TseBreakGlassActivated"
         ],
         "x-enumNames": [
           "UserCreated",
@@ -61851,7 +62012,8 @@
           "RestoreDrillPdfDownloaded",
           "TenantDemoSeeded",
           "TenantDemoSeedPartial",
-          "MonatsbelegReissued"
+          "MonatsbelegReissued",
+          "TseBreakGlassActivated"
         ]
       },
       "AuditExportJobStatus": {
@@ -76221,6 +76383,61 @@
           "QR_RECHNUNG",
           "EN_16931"
         ]
+      },
+      "EffectiveTableDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "x": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameFrom": {
+            "type": "string",
+            "nullable": true
+          },
+          "geometryFrom": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "EffectiveTableLayoutResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EffectiveTableDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "EffectiveVerticalProfileDto": {
         "type": "object",
@@ -102837,6 +103054,20 @@
         },
         "additionalProperties": false
       },
+      "TableLayoutErrorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "TagesabschlussCanCloseResponse": {
         "required": [
           "canClose",
@@ -116570,6 +116801,19 @@
         },
         "additionalProperties": false
       },
+      "UpdateUserTableLayoutRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserTableLayoutItemRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateUsernameRequest": {
         "required": [
           "newUsername"
@@ -117853,6 +118097,40 @@
           },
           "user": {
             "$ref": "#/components/schemas/ApplicationUser"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserTableLayoutItemRequest": {
+        "type": "object",
+        "properties": {
+          "posTableId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "x": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -119602,6 +119880,10 @@
       "description": "Admin user management API – permission-first (user.manage), audit on every mutation, no hard delete.\r\nBase route: /api/admin/users"
     },
     {
+      "name": "AdminUserTableLayout",
+      "description": "Clears one user's personal table layout. Tenant tiles stay."
+    },
+    {
       "name": "AdminVerticalProfiles",
       "description": "System-critical catalog of POS vertical profiles, including database overrides."
     },
@@ -119884,6 +120166,10 @@
     {
       "name": "PosStorno",
       "description": "POS full receipt storno (RKSV reversal). Delegates fiscal work to M:KasseAPI_Final.Services.IPaymentService.CancelPaymentAsync(System.Guid,System.String,System.String,System.String,KasseAPI_Final.Models.DTOs.CancellationReasonCode,System.String);\r\noriginal sale row is never mutated in place."
+    },
+    {
+      "name": "PosTables",
+      "description": "Effective POS table layout for the signed-in cashier. Tenant default stays on pos_tables."
     },
     {
       "name": "PosTicketEvents"

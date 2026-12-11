@@ -60,6 +60,7 @@ using KasseAPI_Final.Services.Rksv;
 using KasseAPI_Final.Services.Security;
 using KasseAPI_Final.Services.Tenancy;
 using KasseAPI_Final.Services.Tse;
+using KasseAPI_Final.Services.PosTables;
 using KasseAPI_Final.Services.VerticalProfiles;
 using KasseAPI_Final.Services.Vouchers;
 using KasseAPI_Final.Services.Website;
@@ -407,6 +408,7 @@ internal static class ApplicationHost
         builder.Services.AddScoped<KasseAPI_Final.Services.TenantSettings.ITenantSettingsNotificationService, KasseAPI_Final.Services.TenantSettings.TenantSettingsNotificationService>();
         builder.Services.AddScoped<IVerticalProfileRegistry, VerticalProfileRegistry>();
         builder.Services.AddScoped<IVerticalProfileService, VerticalProfileService>();
+        builder.Services.AddScoped<IEffectiveTableLayoutService, EffectiveTableLayoutService>();
         builder.Services.AddScoped<IVerticalProfileGuard, VerticalProfileGuard>();
         builder.Services.AddScoped<IVerticalProfileCatalogService, VerticalProfileCatalogService>();
         builder.Services.AddScoped<KasseAPI_Final.Services.Appointments.IAppointmentService, KasseAPI_Final.Services.Appointments.AppointmentService>();

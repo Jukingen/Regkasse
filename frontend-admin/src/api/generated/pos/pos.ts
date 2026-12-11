@@ -59,6 +59,7 @@ import type {
   CurrentShiftResponse,
   Customer,
   CustomerQrLookupRequest,
+  EffectiveTableLayoutResponse,
   EffectiveVerticalProfileDto,
   EndShiftRequest,
   EndShiftResponse,
@@ -148,6 +149,7 @@ import type {
   StartSplitRequest,
   StornoRequest,
   StornoResponse,
+  TableLayoutErrorDto,
   TicketErrorDto,
   TicketEventDto,
   TicketSeatDto,
@@ -161,6 +163,7 @@ import type {
   UpdatePreorderStatusRequest,
   UpdateRoomStatusRequest,
   UpdateStockRequest,
+  UpdateUserTableLayoutRequest,
   ValidateVoucherRequest,
   VerifySignatureRequest,
   VerifySignatureResponse,
@@ -12716,6 +12719,261 @@ export const usePostApiPosStorno = <TError = StornoResponse, TContext = unknown>
   TContext
 > => {
   return useMutation(getPostApiPosStornoMutationOptions(options), queryClient);
+};
+export const getApiPosTables = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<EffectiveTableLayoutResponse>(
+    { url: `/api/pos/tables`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiPosTablesQueryKey = () => {
+  return [`/api/pos/tables`] as const;
+};
+
+export const getGetApiPosTablesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiPosTables>>,
+  TError = ProblemDetails,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosTables>>, TError, TData>>;
+  request?: SecondParameter<typeof customInstance>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiPosTablesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPosTables>>> = ({ signal }) =>
+    getApiPosTables(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiPosTables>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiPosTablesQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPosTables>>>;
+export type GetApiPosTablesQueryError = ProblemDetails;
+
+export function useGetApiPosTables<
+  TData = Awaited<ReturnType<typeof getApiPosTables>>,
+  TError = ProblemDetails,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosTables>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosTables>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosTables>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiPosTables<
+  TData = Awaited<ReturnType<typeof getApiPosTables>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosTables>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosTables>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosTables>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiPosTables<
+  TData = Awaited<ReturnType<typeof getApiPosTables>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosTables>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiPosTables<
+  TData = Awaited<ReturnType<typeof getApiPosTables>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosTables>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiPosTablesQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const putApiPosTablesLayout = (
+  updateUserTableLayoutRequest?: UpdateUserTableLayoutRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<EffectiveTableLayoutResponse>(
+    {
+      url: `/api/pos/tables/layout`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateUserTableLayoutRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPutApiPosTablesLayoutMutationKey = () => ['putApiPosTablesLayout'] as const;
+
+export const getPutApiPosTablesLayoutMutationOptions = <
+  TError = TableLayoutErrorDto | ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putApiPosTablesLayout>>,
+    TError,
+    PutApiPosTablesLayoutMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putApiPosTablesLayout>>,
+  TError,
+  PutApiPosTablesLayoutMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutApiPosTablesLayoutMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putApiPosTablesLayout>>,
+    PutApiPosTablesLayoutMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return putApiPosTablesLayout(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PutApiPosTablesLayoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putApiPosTablesLayout>>
+>;
+export type PutApiPosTablesLayoutMutationBody = UpdateUserTableLayoutRequest | undefined;
+export type PutApiPosTablesLayoutMutationError = TableLayoutErrorDto | ProblemDetails;
+export type PutApiPosTablesLayoutMutationVariables = { data?: UpdateUserTableLayoutRequest };
+
+export const usePutApiPosTablesLayout = <
+  TError = TableLayoutErrorDto | ProblemDetails,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putApiPosTablesLayout>>,
+      TError,
+      PutApiPosTablesLayoutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof putApiPosTablesLayout>>,
+  TError,
+  PutApiPosTablesLayoutMutationVariables,
+  TContext
+> => {
+  return useMutation(getPutApiPosTablesLayoutMutationOptions(options), queryClient);
+};
+export const deleteApiPosTablesLayout = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<void>({ url: `/api/pos/tables/layout`, method: 'DELETE', signal }, options);
+};
+
+export const getDeleteApiPosTablesLayoutMutationKey = () => ['deleteApiPosTablesLayout'] as const;
+
+export const getDeleteApiPosTablesLayoutMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteApiPosTablesLayout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteApiPosTablesLayout>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getDeleteApiPosTablesLayoutMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteApiPosTablesLayout>>,
+    void
+  > = () => {
+    return deleteApiPosTablesLayout(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteApiPosTablesLayoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteApiPosTablesLayout>>
+>;
+
+export type DeleteApiPosTablesLayoutMutationError = ProblemDetails;
+
+export const useDeleteApiPosTablesLayout = <TError = ProblemDetails, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteApiPosTablesLayout>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteApiPosTablesLayout>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getDeleteApiPosTablesLayoutMutationOptions(options), queryClient);
 };
 export const getApiPosTicketEvents = (
   options?: SecondParameter<typeof customInstance>,
