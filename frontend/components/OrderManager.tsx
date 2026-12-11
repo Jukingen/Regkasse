@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -13,7 +13,14 @@ import {
   Modal,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { Product } from '../services/api/productService';
 import { formatUserTime } from '../utils/dateFormatter';
 
@@ -61,6 +68,8 @@ const OrderManager: React.FC<OrderManagerProps> = ({
   currentUserRole,
 }) => {
   const { t } = useTranslation(['orders', 'common', 'products']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composeOrderManagerStyles(theme), [theme]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [showNewOrderModal, setShowNewOrderModal] = useState(false);
@@ -75,17 +84,17 @@ const OrderManager: React.FC<OrderManagerProps> = ({
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending':
-        return Colors.light.warning;
+        return theme.warningText;
       case 'preparing':
-        return Colors.light.info;
+        return theme.infoText;
       case 'ready':
-        return Colors.light.success;
+        return theme.successText;
       case 'served':
-        return Colors.light.primary;
+        return theme.accentDark;
       case 'cancelled':
-        return Colors.light.error;
+        return theme.errorText;
       default:
-        return Colors.light.textSecondary;
+        return theme.textMuted;
     }
   };
 
@@ -268,7 +277,7 @@ const OrderManager: React.FC<OrderManagerProps> = ({
       <View style={styles.orderHeader}>
         <Text style={styles.orderNumber}>{order.orderNumber}</Text>
         <View style={[styles.statusBadge, { backgroundColor: getStatusColor(order.status) }]}>
-          <Ionicons name={getStatusIcon(order.status)} size={16} color="white" />
+          <Ionicons name={getStatusIcon(order.status)} size={16} color={theme.textInverse} />
           <Text style={styles.statusText}>{t(`orders:status.${order.status}`)}</Text>
         </View>
       </View>
@@ -307,7 +316,7 @@ const OrderManager: React.FC<OrderManagerProps> = ({
               onPress={() => {
                 completeOrder(order);
               }}>
-              <Ionicons name="checkmark" size={16} color="white" />
+              <Ionicons name="checkmark" size={16} color={theme.textInverse} />
             </TouchableOpacity>
           )}
           {order.status !== 'cancelled' && order.status !== 'served' && (
@@ -316,7 +325,7 @@ const OrderManager: React.FC<OrderManagerProps> = ({
               onPress={() => {
                 cancelOrder(order.id);
               }}>
-              <Ionicons name="close" size={16} color="white" />
+              <Ionicons name="close" size={16} color={theme.textInverse} />
             </TouchableOpacity>
           )}
         </View>
@@ -340,11 +349,11 @@ const OrderManager: React.FC<OrderManagerProps> = ({
               onPress={() => {
                 setShowNewOrderModal(true);
               }}>
-              <Ionicons name="add" size={20} color="white" />
+              <Ionicons name="add" size={20} color={theme.textInverse} />
               <Text style={styles.newOrderButtonText}>{t('orders:new')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Ionicons name="close" size={24} color={Colors.light.text} />
+              <Ionicons name="close" size={24} color={theme.textPrimary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -365,7 +374,7 @@ const OrderManager: React.FC<OrderManagerProps> = ({
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.emptyState}>
-              <Ionicons name="restaurant-outline" size={48} color={Colors.light.textSecondary} />
+              <Ionicons name="restaurant-outline" size={48} color={theme.textSecondary} />
               <Text style={styles.emptyStateText}>
                 {currentUserRole === 'admin' ? t('orders:no_orders') : t('orders:no_my_orders')}
               </Text>
@@ -382,7 +391,7 @@ const OrderManager: React.FC<OrderManagerProps> = ({
                 onPress={() => {
                   setShowNewOrderModal(false);
                 }}>
-                <Ionicons name="close" size={24} color={Colors.light.text} />
+                <Ionicons name="close" size={24} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -441,7 +450,7 @@ const OrderManager: React.FC<OrderManagerProps> = ({
                           onPress={() => {
                             updateItemQuantity(item.product.id, item.quantity - 1);
                           }}>
-                          <Ionicons name="remove" size={16} color={Colors.light.text} />
+                          <Ionicons name="remove" size={16} color={theme.textPrimary} />
                         </TouchableOpacity>
                         <Text style={styles.quantityText}>{item.quantity}</Text>
                         <TouchableOpacity
@@ -449,7 +458,7 @@ const OrderManager: React.FC<OrderManagerProps> = ({
                           onPress={() => {
                             updateItemQuantity(item.product.id, item.quantity + 1);
                           }}>
-                          <Ionicons name="add" size={16} color={Colors.light.text} />
+                          <Ionicons name="add" size={16} color={theme.textPrimary} />
                         </TouchableOpacity>
                       </View>
                       <TextInput
@@ -488,7 +497,7 @@ const OrderManager: React.FC<OrderManagerProps> = ({
                 ]}
                 onPress={createNewOrder}
                 disabled={newOrderItems.length === 0}>
-                <Ionicons name="checkmark" size={20} color="white" />
+                <Ionicons name="checkmark" size={20} color={theme.textInverse} />
                 <Text style={styles.createOrderButtonText}>{t('orders:create')}</Text>
               </TouchableOpacity>
             </View>
@@ -499,298 +508,208 @@ const OrderManager: React.FC<OrderManagerProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
+const orderManagerLayout = StyleSheet.create({
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.md,
+    padding: SoftSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
   },
-  title: {
-    ...Typography.h2,
-    color: Colors.light.text,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
+  title: { ...SoftTypography.h2 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: SoftSpacing.sm },
   newOrderButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.light.primary,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.xs,
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    borderRadius: SoftRadius.md,
+    gap: SoftSpacing.xs,
   },
-  newOrderButtonText: {
-    ...Typography.button,
-    color: 'white',
-  },
+  newOrderButtonText: { ...SoftTypography.label },
   closeButton: {
-    padding: Spacing.xs,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  orderList: {
-    flex: 1,
-    padding: Spacing.md,
-  },
+  orderList: { flex: 1, padding: SoftSpacing.md },
   orderCard: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
+    borderRadius: SoftRadius.lg,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
   },
   orderHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
+    marginBottom: SoftSpacing.sm,
   },
-  orderNumber: {
-    ...Typography.h3,
-    color: Colors.light.text,
-  },
+  orderNumber: { ...SoftTypography.h3 },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
-    gap: Spacing.xs,
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
+    gap: SoftSpacing.xs,
   },
-  statusText: {
-    ...Typography.caption,
-    color: 'white',
-    fontWeight: 'bold',
-  },
-  orderInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginBottom: Spacing.sm,
-  },
-  orderTime: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
-  },
-  customerName: {
-    ...Typography.bodySmall,
-    color: Colors.light.text,
-    fontWeight: '600',
-  },
-  tableNumber: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
-  },
-  orderItems: {
-    marginBottom: Spacing.sm,
-  },
-  orderItemText: {
-    ...Typography.bodySmall,
-    color: Colors.light.text,
-  },
-  moreItemsText: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    fontStyle: 'italic',
-  },
-  orderFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  orderTotal: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    fontWeight: 'bold',
-  },
-  orderActions: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-  },
+  statusText: { ...SoftTypography.caption, fontWeight: 'bold' },
+  orderInfo: { flexDirection: 'row', alignItems: 'center', gap: SoftSpacing.md, marginBottom: SoftSpacing.sm },
+  orderTime: { ...SoftTypography.bodySmall },
+  customerName: { ...SoftTypography.bodySmall, fontWeight: '600' },
+  tableNumber: { ...SoftTypography.bodySmall },
+  orderItems: { marginBottom: SoftSpacing.sm },
+  orderItemText: { ...SoftTypography.bodySmall },
+  moreItemsText: { ...SoftTypography.caption, fontStyle: 'italic' },
+  orderFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  orderTotal: { ...SoftTypography.h3, fontWeight: 'bold' },
+  orderActions: { flexDirection: 'row', gap: SoftSpacing.xs },
   actionButton: {
-    width: 32,
-    height: 32,
-    borderRadius: BorderRadius.sm,
+    width: SoftPosUi.touchTargetMin,
+    height: SoftPosUi.touchTargetMin,
+    borderRadius: SoftRadius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  completeButton: {
-    backgroundColor: Colors.light.success,
-  },
-  cancelButton: {
-    backgroundColor: Colors.light.error,
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.xxl,
-  },
-  emptyStateText: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.md,
-  },
-  newOrderContainer: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
+  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: SoftSpacing.xxl },
+  emptyStateText: { ...SoftTypography.body, marginTop: SoftSpacing.md },
+  newOrderContainer: { flex: 1 },
   newOrderHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.md,
+    padding: SoftSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
   },
-  newOrderTitle: {
-    ...Typography.h2,
-    color: Colors.light.text,
-  },
-  newOrderContent: {
-    flex: 1,
-    padding: Spacing.md,
-  },
-  newOrderFooter: {
-    padding: Spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
-  },
-  customerSection: {
-    marginBottom: Spacing.lg,
-  },
-  productsSection: {
-    marginBottom: Spacing.lg,
-  },
-  selectedItemsSection: {
-    marginBottom: Spacing.lg,
-  },
-  notesSection: {
-    marginBottom: Spacing.lg,
-  },
-  sectionTitle: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    marginBottom: Spacing.sm,
-  },
+  newOrderTitle: { ...SoftTypography.h2 },
+  newOrderContent: { flex: 1, padding: SoftSpacing.md },
+  newOrderFooter: { padding: SoftSpacing.md, borderTopWidth: 1 },
+  customerSection: { marginBottom: SoftSpacing.lg },
+  productsSection: { marginBottom: SoftSpacing.lg },
+  selectedItemsSection: { marginBottom: SoftSpacing.lg },
+  notesSection: { marginBottom: SoftSpacing.lg },
+  sectionTitle: { ...SoftTypography.h3, marginBottom: SoftSpacing.sm },
   input: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    fontSize: 16,
-    color: Colors.light.text,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    ...SoftTypography.h3,
   },
-  notesTextArea: {
-    height: 80,
-    textAlignVertical: 'top',
-  },
-  productsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-  },
+  notesTextArea: { height: 80, textAlignVertical: 'top' },
+  productsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.sm },
   productButton: {
     flex: 1,
     minWidth: '45%',
-    padding: Spacing.md,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
+    borderRadius: SoftRadius.md,
     alignItems: 'center',
   },
-  productButtonText: {
-    ...Typography.body,
-    color: Colors.light.text,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  productButtonPrice: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.xs,
-  },
+  productButtonText: { ...SoftTypography.body, fontWeight: '600', textAlign: 'center' },
+  productButtonPrice: { ...SoftTypography.bodySmall, marginTop: SoftSpacing.xs },
   selectedItem: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.sm,
   },
   selectedItemInfo: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
+    marginBottom: SoftSpacing.sm,
   },
-  selectedItemName: {
-    ...Typography.body,
-    color: Colors.light.text,
-    fontWeight: '600',
-  },
-  selectedItemPrice: {
-    ...Typography.body,
-    color: Colors.light.text,
-    fontWeight: 'bold',
-  },
-  selectedItemActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    marginBottom: Spacing.sm,
-  },
+  selectedItemName: { ...SoftTypography.body, fontWeight: '600' },
+  selectedItemPrice: { ...SoftTypography.body, fontWeight: 'bold' },
+  selectedItemActions: { flexDirection: 'row', alignItems: 'center', gap: SoftSpacing.sm, marginBottom: SoftSpacing.sm },
   quantityButton: {
-    width: 32,
-    height: 32,
+    width: SoftPosUi.touchTargetMin,
+    height: SoftPosUi.touchTargetMin,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.sm,
+    borderRadius: SoftRadius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quantityText: {
-    ...Typography.body,
-    color: Colors.light.text,
-    fontWeight: 'bold',
-    minWidth: 30,
-    textAlign: 'center',
-  },
+  quantityText: { ...SoftTypography.body, fontWeight: 'bold', minWidth: 30, textAlign: 'center' },
   notesInput: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.sm,
-    fontSize: 14,
-    color: Colors.light.text,
+    borderRadius: SoftRadius.sm,
+    padding: SoftSpacing.sm,
+    ...SoftTypography.priceSmall,
   },
   createOrderButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.light.primary,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    gap: SoftSpacing.sm,
   },
-  createOrderButtonDisabled: {
-    backgroundColor: '#CCCCCC',
-  },
-  createOrderButtonText: {
-    ...Typography.button,
-    color: 'white',
-    fontWeight: 'bold',
-  },
+  createOrderButtonText: { ...SoftTypography.label, fontWeight: 'bold' },
 });
+
+function createOrderManagerColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: { backgroundColor: theme.bgPrimary },
+    header: { borderBottomColor: theme.border },
+    title: { color: theme.textPrimary },
+    newOrderButton: { backgroundColor: theme.accentDark },
+    newOrderButtonText: { color: theme.textInverse },
+    orderCard: { backgroundColor: theme.bgCard, borderColor: theme.border },
+    orderNumber: { color: theme.textPrimary },
+    statusText: { color: theme.textInverse },
+    orderTime: { color: theme.textSecondary },
+    customerName: { color: theme.textPrimary },
+    tableNumber: { color: theme.textSecondary },
+    orderItemText: { color: theme.textPrimary },
+    moreItemsText: { color: theme.textSecondary },
+    orderTotal: { color: theme.textPrimary },
+    completeButton: { backgroundColor: theme.successText },
+    cancelButton: { backgroundColor: theme.errorText },
+    emptyStateText: { color: theme.textSecondary },
+    newOrderContainer: { backgroundColor: theme.bgPrimary },
+    newOrderHeader: { borderBottomColor: theme.border },
+    newOrderTitle: { color: theme.textPrimary },
+    newOrderFooter: { borderTopColor: theme.border },
+    sectionTitle: { color: theme.textPrimary },
+    input: { borderColor: theme.border, color: theme.textPrimary },
+    productButton: { borderColor: theme.border },
+    productButtonText: { color: theme.textPrimary },
+    productButtonPrice: { color: theme.textSecondary },
+    selectedItem: { borderColor: theme.border },
+    selectedItemName: { color: theme.textPrimary },
+    selectedItemPrice: { color: theme.textPrimary },
+    quantityButton: { borderColor: theme.border },
+    quantityText: { color: theme.textPrimary },
+    notesInput: { borderColor: theme.border, color: theme.textPrimary },
+    createOrderButton: { backgroundColor: theme.accentDark },
+    createOrderButtonDisabled: { backgroundColor: theme.border },
+    createOrderButtonText: { color: theme.textInverse },
+  });
+}
+
+type OrderManagerColorStyles = ReturnType<typeof createOrderManagerColorStyles>;
+
+function composeOrderManagerStyles(theme: SoftPalette) {
+  const colorStyles = createOrderManagerColorStyles(theme);
+  const merged: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(orderManagerLayout), ...Object.keys(colorStyles)]);
+  for (const key of keys) {
+    const layout = (orderManagerLayout as Record<string, object>)[key];
+    const color = (colorStyles as OrderManagerColorStyles & Record<string, object>)[key];
+    merged[key] = layout && color ? [layout, color] : (layout ?? color);
+  }
+  return merged as typeof orderManagerLayout & OrderManagerColorStyles;
+}
 
 export default OrderManager;
