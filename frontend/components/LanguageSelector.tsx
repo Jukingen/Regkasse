@@ -3,6 +3,14 @@ import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { changeLanguage } from '../i18n';
 import { normalizeTextLocale, toUserSettingsLanguage, type TextLocale } from '../i18n/localeUtils';
 import { updateUserLanguage } from '../services/api/userSettingsService';
@@ -20,6 +28,9 @@ const LanguageSelector = () => {
     () => normalizeTextLocale(i18n.resolvedLanguage ?? i18n.language),
     [i18n.language, i18n.resolvedLanguage]
   );
+  const theme = useSoftTheme();
+  const colorStyles = useMemo(() => createLanguageColorStyles(theme), [theme]);
+  const styles = useMemo(() => composeLanguageStyles(colorStyles), [colorStyles]);
 
   const handleSelect = useCallback(
     async (code: TextLocale) => {
@@ -60,7 +71,7 @@ const LanguageSelector = () => {
           </Text>
         </TouchableOpacity>
       )),
-    [currentLang, handleSelect, t]
+    [currentLang, handleSelect, styles, t]
   );
 
   return (
@@ -70,7 +81,7 @@ const LanguageSelector = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const layoutStyles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -78,28 +89,40 @@ const styles = StyleSheet.create({
   },
   button: {
     minWidth: 64,
-    minHeight: 32,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
     marginHorizontal: 6,
-    borderRadius: 8,
-    backgroundColor: '#e0e0e0',
+    borderRadius: SoftRadius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#1976d2',
-  },
-  selected: {
-    backgroundColor: '#1976d2',
+    borderWidth: SoftPosUi.focusRingWidth,
   },
   text: {
-    color: '#222',
+    ...SoftTypography.body,
     fontWeight: 'bold',
-    fontSize: 15,
-  },
-  selectedText: {
-    color: '#fff',
   },
 });
+
+function createLanguageColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    button: { backgroundColor: theme.bgSecondary, borderColor: theme.infoText },
+    selected: { backgroundColor: theme.accentDark, borderColor: theme.accentDark },
+    text: { color: theme.textPrimary },
+    selectedText: { color: theme.textInverse },
+  });
+}
+
+type LanguageColorStyles = ReturnType<typeof createLanguageColorStyles>;
+
+function composeLanguageStyles(colorStyles: LanguageColorStyles) {
+  return {
+    row: layoutStyles.row,
+    button: [layoutStyles.button, colorStyles.button],
+    selected: colorStyles.selected,
+    text: [layoutStyles.text, colorStyles.text],
+    selectedText: colorStyles.selectedText,
+  };
+}
 
 export default LanguageSelector;

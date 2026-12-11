@@ -19,7 +19,16 @@ import LanguageSelector from '../../components/LanguageSelector';
 import { LicenseStatusIndicator } from '../../components/LicenseStatusIndicator';
 import { LicenseTransferHelpSection } from '../../components/LicenseTransferHelpSection';
 import { ShiftManager } from '../../components/ShiftManager';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../../constants/SoftTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 /** Settings sync uses OfflineOrderManager only (legacy offlineOrderQueue removed). */
 import { useOfflineOrderManager } from '../../hooks/useOfflineOrderManager';
 import { usePosRegisterSelection } from '../../hooks/usePosRegisterSelection';
@@ -42,6 +51,9 @@ export default function SettingsScreen() {
   const { canCreateSonderbeleg } = usePosPermissions();
   const { status: offlineStatus, syncNow } = useOfflineOrderManager();
   const [isSyncing, setIsSyncing] = useState(false);
+  const theme = useSoftTheme();
+  const colorStyles = useMemo(() => createSettingsColorStyles(theme), [theme]);
+  const styles = useMemo(() => composeSettingsStyles(colorStyles), [colorStyles]);
 
   const pendingCount = offlineStatus?.pendingCount ?? 0;
   const syncBusy = isSyncing || Boolean(offlineStatus?.isSyncing);
@@ -226,7 +238,7 @@ export default function SettingsScreen() {
           <Text style={styles.descriptionMuted}>{translations.ntpOffset}</Text>
         ) : null}
         {loading ? (
-          <ActivityIndicator style={{ marginTop: 8 }} color="#007AFF" />
+          <ActivityIndicator style={{ marginTop: SoftSpacing.sm }} color={theme.focusRing} />
         ) : error ? (
           <Text style={styles.syncError}>{translations.ntpLoadError}</Text>
         ) : null}
@@ -313,95 +325,107 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
+const layoutStyles = StyleSheet.create({
+  container: { flex: 1 },
   header: {
-    padding: 20,
-    backgroundColor: '#fff',
+    padding: SoftSpacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#333',
-  },
+  title: { ...SoftTypography.h1 },
   section: {
-    marginTop: 20,
-    backgroundColor: '#fff',
-    marginHorizontal: 20,
-    borderRadius: 10,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+    marginTop: SoftSpacing.lg,
+    marginHorizontal: SoftSpacing.lg,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.lg,
+    ...SoftShadows.sm,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
+    ...SoftTypography.h2,
     marginBottom: 10,
   },
   description: {
-    fontSize: 14,
-    color: '#666',
+    ...SoftTypography.body,
     lineHeight: 20,
   },
   descriptionMuted: {
-    fontSize: 13,
-    color: '#888',
+    ...SoftTypography.bodySmall,
     marginTop: 6,
     lineHeight: 18,
   },
   syncError: {
-    fontSize: 14,
-    color: '#c62828',
-    marginTop: 8,
+    ...SoftTypography.body,
+    marginTop: SoftSpacing.sm,
   },
   queueLinkButton: {
-    backgroundColor: '#007AFF',
     paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    paddingHorizontal: SoftSpacing.md,
+    borderRadius: SoftRadius.sm,
     marginTop: 12,
     alignItems: 'center',
+    minHeight: SoftPosUi.touchTargetMin,
+    justifyContent: 'center',
   },
-  queueLinkButtonDisabled: {
-    backgroundColor: '#94a3b8',
-  },
-  queueLinkText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
+  queueLinkButtonDisabled: { opacity: 0.5 },
+  queueLinkText: { ...SoftTypography.h3 },
   licenseActivateLink: {
     marginTop: 12,
     paddingVertical: 10,
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: SoftPosUi.touchTargetMin,
   },
-  licenseActivateLinkText: {
-    color: '#007AFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
+  licenseActivateLinkText: { ...SoftTypography.h3 },
   logoutButton: {
-    backgroundColor: '#e74c3c',
-    padding: 16,
-    borderRadius: 10,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    borderWidth: 1,
     alignItems: 'center',
-    marginTop: 20,
+    justifyContent: 'center',
+    marginTop: SoftSpacing.lg,
+    minHeight: SoftPosUi.touchTargetComfortable,
   },
-  logoutButtonText: {
-    color: '#fff',
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
+  logoutButtonText: { ...SoftTypography.h2 },
 });
+
+function createSettingsColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: { backgroundColor: theme.bgPrimary },
+    header: { backgroundColor: theme.bgCard, borderBottomColor: theme.border },
+    title: { color: theme.textPrimary },
+    section: { backgroundColor: theme.bgCard },
+    sectionTitle: { color: theme.textPrimary },
+    description: { color: theme.textSecondary },
+    descriptionMuted: { color: theme.textMuted },
+    syncError: { color: theme.errorText },
+    queueLinkButton: { backgroundColor: theme.accentDark },
+    queueLinkText: { color: theme.textInverse },
+    licenseActivateLinkText: { color: theme.infoText },
+    logoutButton: { backgroundColor: theme.errorBg, borderColor: theme.errorText },
+    logoutButtonText: { color: theme.errorText },
+  });
+}
+
+type SettingsColorStyles = ReturnType<typeof createSettingsColorStyles>;
+
+function composeSettingsStyles(colorStyles: SettingsColorStyles) {
+  return {
+    container: [layoutStyles.container, colorStyles.container],
+    header: [layoutStyles.header, colorStyles.header],
+    title: [layoutStyles.title, colorStyles.title],
+    section: [layoutStyles.section, colorStyles.section],
+    sectionTitle: [layoutStyles.sectionTitle, colorStyles.sectionTitle],
+    description: [layoutStyles.description, colorStyles.description],
+    descriptionMuted: [layoutStyles.descriptionMuted, colorStyles.descriptionMuted],
+    syncError: [layoutStyles.syncError, colorStyles.syncError],
+    queueLinkButton: [layoutStyles.queueLinkButton, colorStyles.queueLinkButton],
+    queueLinkButtonDisabled: layoutStyles.queueLinkButtonDisabled,
+    queueLinkText: [layoutStyles.queueLinkText, colorStyles.queueLinkText],
+    licenseActivateLink: layoutStyles.licenseActivateLink,
+    licenseActivateLinkText: [
+      layoutStyles.licenseActivateLinkText,
+      colorStyles.licenseActivateLinkText,
+    ],
+    logoutButton: [layoutStyles.logoutButton, colorStyles.logoutButton],
+    logoutButtonText: [layoutStyles.logoutButtonText, colorStyles.logoutButtonText],
+  };
+}

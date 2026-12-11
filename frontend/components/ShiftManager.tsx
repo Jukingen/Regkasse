@@ -1,10 +1,18 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { safeLog } from '../utils/loggingUtils';
 
 import { DailyClosingModal } from './DailyClosingModal';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
 import { useShift } from '../hooks/useShift';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { getFormattingLocaleForTextLocale } from '../i18n/localeUtils';
 import { downloadDailyClosingReportPdf } from '../services/api/shiftService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
@@ -29,6 +37,9 @@ function parseMoneyInput(value: string): number | null {
 
 export function ShiftManager() {
   const { t, i18n } = useTranslation(['settings', 'common']);
+  const theme = useSoftTheme();
+  const colorStyles = useMemo(() => createShiftColorStyles(theme), [theme]);
+  const styles = useMemo(() => composeShiftStyles(colorStyles), [colorStyles]);
   const {
     activeShift,
     cashRegisterId,
@@ -187,7 +198,7 @@ export function ShiftManager() {
     return (
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{t('settings:shift.title')}</Text>
-        <WaveLoader size={28} style={{ marginVertical: 12 }} />
+        <WaveLoader size={28} color={theme.focusRing} style={{ marginVertical: 12 }} />
       </View>
     );
   }
@@ -260,84 +271,77 @@ export function ShiftManager() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: {
-    marginTop: 8,
-    paddingVertical: 8,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 8,
-    color: '#333',
-  },
-  muted: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 12,
-    lineHeight: 20,
-  },
-  warnText: {
-    fontSize: 14,
-    color: '#b45309',
-    marginBottom: 10,
-    lineHeight: 20,
-  },
-  errorBox: {
-    backgroundColor: '#ffebee',
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 10,
-  },
-  errorText: {
-    color: '#c62828',
-    fontSize: 13,
-  },
-  retryBtn: { marginTop: 6 },
-  retryText: { color: '#1976d2', fontWeight: '600' },
+const layoutStyles = StyleSheet.create({
+  section: { marginTop: SoftSpacing.sm, paddingVertical: SoftSpacing.sm },
+  sectionTitle: { ...SoftTypography.h3, marginBottom: SoftSpacing.sm },
+  muted: { ...SoftTypography.body, marginBottom: 12, lineHeight: 20 },
+  warnText: { ...SoftTypography.body, marginBottom: 10, lineHeight: 20 },
+  errorBox: { borderRadius: SoftRadius.sm, padding: 10, marginBottom: 10 },
+  errorText: { ...SoftTypography.bodySmall },
+  retryBtn: { marginTop: 6, minHeight: SoftPosUi.touchTargetMin, justifyContent: 'center' },
+  retryText: { ...SoftTypography.label, fontWeight: '600' },
   shiftStatus: {
     marginBottom: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: '#f1f5f9',
+    borderRadius: SoftRadius.sm,
   },
-  statusText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  dailyClosingBlock: {
-    gap: 8,
-  },
+  statusText: { ...SoftTypography.body, fontWeight: '600' },
+  dailyClosingBlock: { gap: SoftSpacing.sm },
   primaryBtn: {
-    backgroundColor: '#1976d2',
     paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    paddingHorizontal: SoftSpacing.md,
+    borderRadius: SoftRadius.sm,
     alignItems: 'center',
-    marginTop: 4,
+    justifyContent: 'center',
+    marginTop: SoftSpacing.xs,
+    minHeight: SoftPosUi.touchTargetMin,
+    borderWidth: 2,
   },
-  closingBtn: {
-    backgroundColor: '#5e35b1',
-  },
-  statusHint: {
-    fontSize: 13,
-    marginTop: 4,
-    lineHeight: 18,
-  },
-  statusHintReady: {
-    color: '#2e7d32',
-  },
-  statusHintBlocked: {
-    color: '#6d4c41',
-  },
-  btnDisabled: {
-    opacity: 0.5,
-  },
-  primaryBtnText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 15,
-  },
+  statusHint: { ...SoftTypography.bodySmall, marginTop: SoftSpacing.xs, lineHeight: 18 },
+  btnDisabled: { opacity: 0.5 },
+  primaryBtnText: { ...SoftTypography.body, fontWeight: '600' },
 });
+
+function createShiftColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    sectionTitle: { color: theme.textPrimary },
+    muted: { color: theme.textSecondary },
+    warnText: { color: theme.warningText },
+    errorBox: { backgroundColor: theme.errorBg },
+    errorText: { color: theme.errorText },
+    retryText: { color: theme.infoText },
+    shiftStatus: { backgroundColor: theme.bgSecondary },
+    statusText: { color: theme.textPrimary },
+    primaryBtn: { backgroundColor: theme.accentDark, borderColor: theme.accentDark },
+    closingBtn: { borderColor: theme.accent },
+    statusHintReady: { color: theme.successText },
+    statusHintBlocked: { color: theme.warningText },
+    primaryBtnText: { color: theme.textInverse },
+  });
+}
+
+type ShiftColorStyles = ReturnType<typeof createShiftColorStyles>;
+
+function composeShiftStyles(colorStyles: ShiftColorStyles) {
+  return {
+    section: layoutStyles.section,
+    sectionTitle: [layoutStyles.sectionTitle, colorStyles.sectionTitle],
+    muted: [layoutStyles.muted, colorStyles.muted],
+    warnText: [layoutStyles.warnText, colorStyles.warnText],
+    errorBox: [layoutStyles.errorBox, colorStyles.errorBox],
+    errorText: [layoutStyles.errorText, colorStyles.errorText],
+    retryBtn: layoutStyles.retryBtn,
+    retryText: [layoutStyles.retryText, colorStyles.retryText],
+    shiftStatus: [layoutStyles.shiftStatus, colorStyles.shiftStatus],
+    statusText: [layoutStyles.statusText, colorStyles.statusText],
+    dailyClosingBlock: layoutStyles.dailyClosingBlock,
+    primaryBtn: [layoutStyles.primaryBtn, colorStyles.primaryBtn],
+    closingBtn: colorStyles.closingBtn,
+    statusHint: layoutStyles.statusHint,
+    statusHintReady: colorStyles.statusHintReady,
+    statusHintBlocked: colorStyles.statusHintBlocked,
+    btnDisabled: layoutStyles.btnDisabled,
+    primaryBtnText: [layoutStyles.primaryBtnText, colorStyles.primaryBtnText],
+  };
+}

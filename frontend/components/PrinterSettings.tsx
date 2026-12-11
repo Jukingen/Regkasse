@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Modal,
@@ -13,7 +13,14 @@ import {
   ScrollView,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 
 interface PrinterSettingsProps {
   visible: boolean;
@@ -39,6 +46,9 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
   currentSettings,
 }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const colorStyles = useMemo(() => createPrinterColorStyles(theme), [theme]);
+  const styles = useMemo(() => composePrinterStyles(colorStyles), [colorStyles]);
   const [settings, setSettings] = useState<PrinterConfig>(currentSettings);
   const [isConnecting, setIsConnecting] = useState(false);
 
@@ -91,7 +101,7 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
         <View style={styles.header}>
           <Text style={styles.title}>{t('printer.title', 'Printer Settings')}</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color={Colors.light.text} />
+            <Ionicons name="close" size={24} color={theme.textPrimary} />
           </TouchableOpacity>
         </View>
 
@@ -106,7 +116,7 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
                 <Ionicons
                   name={settings.enabled ? 'checkmark-circle' : 'close-circle'}
                   size={24}
-                  color={settings.enabled ? Colors.light.success : Colors.light.error}
+                  color={settings.enabled ? theme.successText : theme.errorText}
                 />
                 <Text style={styles.statusText}>
                   {settings.enabled
@@ -145,7 +155,7 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
               <Text style={styles.settingLabel}>{t('printer.model', 'Printer Model')}</Text>
               <View style={styles.dropdown}>
                 <Text style={styles.dropdownText}>{settings.model}</Text>
-                <Ionicons name="chevron-down" size={20} color={Colors.light.textSecondary} />
+                <Ionicons name="chevron-down" size={20} color={theme.textSecondary} />
               </View>
             </View>
 
@@ -153,7 +163,7 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
               <Text style={styles.settingLabel}>{t('printer.paperSize', 'Paper Size')}</Text>
               <View style={styles.dropdown}>
                 <Text style={styles.dropdownText}>{settings.paperSize}</Text>
-                <Ionicons name="chevron-down" size={20} color={Colors.light.textSecondary} />
+                <Ionicons name="chevron-down" size={20} color={theme.textSecondary} />
               </View>
             </View>
 
@@ -214,7 +224,7 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
           {/* Test Print */}
           <View style={styles.section}>
             <TouchableOpacity style={styles.testButton} onPress={handleTestPrint}>
-              <Ionicons name="print-outline" size={20} color="white" />
+              <Ionicons name="print-outline" size={20} color={theme.infoText} />
               <Text style={styles.testButtonText}>{t('printer.testPrint', 'Test Print')}</Text>
             </TouchableOpacity>
           </View>
@@ -223,7 +233,7 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
         {/* Save Button */}
         <View style={styles.footer}>
           <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-            <Ionicons name="checkmark" size={20} color="white" />
+            <Ionicons name="checkmark" size={20} color={theme.successText} />
             <Text style={styles.saveButtonText}>{t('printer.saveSettings', 'Save Settings')}</Text>
           </TouchableOpacity>
         </View>
@@ -232,139 +242,148 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
+const layoutStyles = StyleSheet.create({
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.md,
+    padding: SoftSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
   },
-  title: {
-    ...Typography.h2,
-    color: Colors.light.text,
-  },
+  title: { ...SoftTypography.h1 },
   closeButton: {
-    padding: Spacing.xs,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  content: {
-    flex: 1,
-    padding: Spacing.md,
-  },
-  section: {
-    marginBottom: Spacing.lg,
-  },
-  sectionTitle: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    marginBottom: Spacing.sm,
-  },
+  content: { flex: 1, padding: SoftSpacing.md },
+  section: { marginBottom: SoftSpacing.lg },
+  sectionTitle: { ...SoftTypography.h2, marginBottom: SoftSpacing.sm },
   statusCard: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.sm,
   },
-  statusInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statusText: {
-    ...Typography.body,
-    color: Colors.light.text,
-    marginLeft: Spacing.sm,
-  },
+  statusInfo: { flexDirection: 'row', alignItems: 'center' },
+  statusText: { ...SoftTypography.body, marginLeft: SoftSpacing.sm },
   connectButton: {
-    backgroundColor: Colors.light.primary,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.sm,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    borderRadius: SoftRadius.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    justifyContent: 'center',
   },
-  connectButtonDisabled: {
-    backgroundColor: Colors.light.textSecondary,
-  },
-  connectButtonText: {
-    ...Typography.bodySmall,
-    color: 'white',
-    fontWeight: '600',
-  },
+  connectButtonDisabled: { opacity: 0.5 },
+  connectButtonText: { ...SoftTypography.bodySmall, fontWeight: '600' },
   settingItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: Spacing.sm,
+    paddingVertical: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
+    minHeight: SoftPosUi.touchTargetMin,
   },
-  settingLabel: {
-    ...Typography.body,
-    color: Colors.light.text,
-    flex: 1,
-  },
+  settingLabel: { ...SoftTypography.body, flex: 1 },
   dropdown: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.sm,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
     minWidth: 120,
+    minHeight: SoftPosUi.touchTargetMin,
   },
-  dropdownText: {
-    ...Typography.bodySmall,
-    color: Colors.light.text,
-    marginRight: Spacing.xs,
-  },
+  dropdownText: { ...SoftTypography.bodySmall, marginRight: SoftSpacing.xs },
   textInput: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.sm,
+    borderRadius: SoftRadius.sm,
+    padding: SoftSpacing.sm,
     minHeight: 60,
     textAlignVertical: 'top',
-    ...Typography.bodySmall,
-    color: Colors.light.text,
+    ...SoftTypography.bodySmall,
   },
   testButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.light.info,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.sm,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.sm,
+    gap: SoftSpacing.sm,
+    minHeight: SoftPosUi.touchTargetMin,
   },
-  testButtonText: {
-    ...Typography.button,
-    color: 'white',
-    fontWeight: '600',
-  },
-  footer: {
-    padding: Spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
-  },
+  testButtonText: { ...SoftTypography.h3 },
+  footer: { padding: SoftSpacing.md, borderTopWidth: 1 },
   saveButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.light.success,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.sm,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.sm,
+    gap: SoftSpacing.sm,
+    minHeight: SoftPosUi.touchTargetMin,
   },
-  saveButtonText: {
-    ...Typography.button,
-    color: 'white',
-    fontWeight: '600',
-  },
+  saveButtonText: { ...SoftTypography.h3 },
 });
+
+function createPrinterColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: { backgroundColor: theme.bgPrimary },
+    header: { borderBottomColor: theme.border },
+    title: { color: theme.textPrimary },
+    sectionTitle: { color: theme.textPrimary },
+    statusCard: { backgroundColor: theme.bgCard },
+    statusText: { color: theme.textPrimary },
+    connectButton: { backgroundColor: theme.accentDark },
+    connectButtonText: { color: theme.textInverse },
+    settingItem: { borderBottomColor: theme.border },
+    settingLabel: { color: theme.textPrimary },
+    dropdown: { backgroundColor: theme.bgSecondary },
+    dropdownText: { color: theme.textPrimary },
+    textInput: {
+      borderColor: theme.border,
+      color: theme.textPrimary,
+      backgroundColor: theme.bgCard,
+    },
+    testButton: { backgroundColor: theme.infoBg },
+    testButtonText: { color: theme.infoText },
+    footer: { borderTopColor: theme.border },
+    saveButton: { backgroundColor: theme.successBg },
+    saveButtonText: { color: theme.successText },
+  });
+}
+
+type PrinterColorStyles = ReturnType<typeof createPrinterColorStyles>;
+
+function composePrinterStyles(colorStyles: PrinterColorStyles) {
+  return {
+    container: [layoutStyles.container, colorStyles.container],
+    header: [layoutStyles.header, colorStyles.header],
+    title: [layoutStyles.title, colorStyles.title],
+    closeButton: layoutStyles.closeButton,
+    content: layoutStyles.content,
+    section: layoutStyles.section,
+    sectionTitle: [layoutStyles.sectionTitle, colorStyles.sectionTitle],
+    statusCard: [layoutStyles.statusCard, colorStyles.statusCard],
+    statusInfo: layoutStyles.statusInfo,
+    statusText: [layoutStyles.statusText, colorStyles.statusText],
+    connectButton: [layoutStyles.connectButton, colorStyles.connectButton],
+    connectButtonDisabled: layoutStyles.connectButtonDisabled,
+    connectButtonText: [layoutStyles.connectButtonText, colorStyles.connectButtonText],
+    settingItem: [layoutStyles.settingItem, colorStyles.settingItem],
+    settingLabel: [layoutStyles.settingLabel, colorStyles.settingLabel],
+    dropdown: [layoutStyles.dropdown, colorStyles.dropdown],
+    dropdownText: [layoutStyles.dropdownText, colorStyles.dropdownText],
+    textInput: [layoutStyles.textInput, colorStyles.textInput],
+    testButton: [layoutStyles.testButton, colorStyles.testButton],
+    testButtonText: [layoutStyles.testButtonText, colorStyles.testButtonText],
+    footer: [layoutStyles.footer, colorStyles.footer],
+    saveButton: [layoutStyles.saveButton, colorStyles.saveButton],
+    saveButtonText: [layoutStyles.saveButtonText, colorStyles.saveButtonText],
+  };
+}
 
 export default PrinterSettings;
