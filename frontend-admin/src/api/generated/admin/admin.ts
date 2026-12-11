@@ -98185,6 +98185,85 @@ export function useGetApiAdminUsersIdPermissions<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const deleteApiAdminUsersUserIdTableLayout = (
+  userId: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<void>(
+    { url: `/api/admin/users/${userId}/table-layout`, method: 'DELETE', signal },
+    options
+  );
+};
+
+export const getDeleteApiAdminUsersUserIdTableLayoutMutationKey = () =>
+  ['deleteApiAdminUsersUserIdTableLayout'] as const;
+
+export const getDeleteApiAdminUsersUserIdTableLayoutMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteApiAdminUsersUserIdTableLayout>>,
+    TError,
+    DeleteApiAdminUsersUserIdTableLayoutMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteApiAdminUsersUserIdTableLayout>>,
+  TError,
+  DeleteApiAdminUsersUserIdTableLayoutMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteApiAdminUsersUserIdTableLayoutMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteApiAdminUsersUserIdTableLayout>>,
+    DeleteApiAdminUsersUserIdTableLayoutMutationVariables
+  > = (props) => {
+    const { userId } = props ?? {};
+
+    return deleteApiAdminUsersUserIdTableLayout(userId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteApiAdminUsersUserIdTableLayoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteApiAdminUsersUserIdTableLayout>>
+>;
+
+export type DeleteApiAdminUsersUserIdTableLayoutMutationError = ProblemDetails;
+export type DeleteApiAdminUsersUserIdTableLayoutMutationVariables = { userId: string };
+
+export const useDeleteApiAdminUsersUserIdTableLayout = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteApiAdminUsersUserIdTableLayout>>,
+      TError,
+      DeleteApiAdminUsersUserIdTableLayoutMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteApiAdminUsersUserIdTableLayout>>,
+  TError,
+  DeleteApiAdminUsersUserIdTableLayoutMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteApiAdminUsersUserIdTableLayoutMutationOptions(options), queryClient);
+};
 export const getApiAdminVerticalProfiles = (
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal
