@@ -140,6 +140,8 @@ namespace KasseAPI_Final.Data
         public DbSet<TenantVerticalOverride> TenantVerticalOverrides { get; set; }
         public DbSet<Appointment> Appointments { get; set; }
         public DbSet<Room> Rooms { get; set; }
+        public DbSet<PosTable> PosTables { get; set; }
+        public DbSet<UserTableLayout> UserTableLayouts { get; set; }
         public DbSet<GuestFolio> GuestFolios { get; set; }
         public DbSet<GuestFolioItem> GuestFolioItems { get; set; }
         public DbSet<RoomMinibarItem> RoomMinibarItems { get; set; }
@@ -3789,6 +3791,108 @@ namespace KasseAPI_Final.Data
                     .WithMany()
                     .HasForeignKey(e => e.TenantId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<PosTable>(entity =>
+            {
+                entity.ToTable("pos_tables");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("gen_random_uuid()");
+                entity.Property(e => e.TenantId)
+                    .HasColumnName("tenant_id")
+                    .IsRequired();
+                entity.Property(e => e.Number)
+                    .HasColumnName("number")
+                    .IsRequired();
+                entity.Property(e => e.Name)
+                    .HasColumnName("name")
+                    .HasMaxLength(64);
+                entity.Property(e => e.X)
+                    .HasColumnName("x")
+                    .HasDefaultValue(0);
+                entity.Property(e => e.Y)
+                    .HasColumnName("y")
+                    .HasDefaultValue(0);
+                entity.Property(e => e.Width)
+                    .HasColumnName("width")
+                    .HasDefaultValue(120);
+                entity.Property(e => e.Height)
+                    .HasColumnName("height")
+                    .HasDefaultValue(80);
+                entity.Property(e => e.IsActive)
+                    .HasColumnName("is_active")
+                    .HasDefaultValue(true);
+                entity.Property(e => e.CreatedAt)
+                    .HasColumnName("created_at")
+                    .HasDefaultValueSql("now()");
+                entity.Property(e => e.UpdatedAt)
+                    .HasColumnName("updated_at")
+                    .HasDefaultValueSql("now()");
+                entity.HasIndex(e => e.TenantId)
+                    .HasDatabaseName("ix_pos_tables_tenant_id");
+                entity.HasIndex(e => new { e.TenantId, e.Number })
+                    .IsUnique()
+                    .HasDatabaseName("ux_pos_tables_tenant_number");
+                entity.HasOne(e => e.Tenant)
+                    .WithMany()
+                    .HasForeignKey(e => e.TenantId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<UserTableLayout>(entity =>
+            {
+                entity.ToTable("user_table_layouts", t =>
+                {
+                    t.HasCheckConstraint(
+                        "CK_user_table_layouts_geometry",
+                        "(x IS NULL AND y IS NULL AND width IS NULL AND height IS NULL) OR (x IS NOT NULL AND y IS NOT NULL AND width IS NOT NULL AND height IS NOT NULL AND width >= 44 AND width <= 400 AND height >= 44 AND height <= 400)");
+                });
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("gen_random_uuid()");
+                entity.Property(e => e.TenantId)
+                    .HasColumnName("tenant_id")
+                    .IsRequired();
+                entity.Property(e => e.UserId)
+                    .HasColumnName("user_id")
+                    .HasMaxLength(450)
+                    .IsRequired();
+                entity.Property(e => e.PosTableId)
+                    .HasColumnName("pos_table_id")
+                    .IsRequired();
+                entity.Property(e => e.Name)
+                    .HasColumnName("name")
+                    .HasMaxLength(64);
+                entity.Property(e => e.X).HasColumnName("x");
+                entity.Property(e => e.Y).HasColumnName("y");
+                entity.Property(e => e.Width).HasColumnName("width");
+                entity.Property(e => e.Height).HasColumnName("height");
+                entity.Property(e => e.CreatedAt)
+                    .HasColumnName("created_at")
+                    .HasDefaultValueSql("now()");
+                entity.Property(e => e.UpdatedAt)
+                    .HasColumnName("updated_at")
+                    .HasDefaultValueSql("now()");
+                entity.HasIndex(e => new { e.TenantId, e.UserId })
+                    .HasDatabaseName("ix_user_table_layouts_tenant_user");
+                entity.HasIndex(e => new { e.TenantId, e.UserId, e.PosTableId })
+                    .IsUnique()
+                    .HasDatabaseName("ux_user_table_layouts_tenant_user_table");
+                entity.HasOne(e => e.Tenant)
+                    .WithMany()
+                    .HasForeignKey(e => e.TenantId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.PosTable)
+                    .WithMany()
+                    .HasForeignKey(e => e.PosTableId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<ApplicationUser>()
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             builder.Entity<HairSalonCampaign>(entity =>
