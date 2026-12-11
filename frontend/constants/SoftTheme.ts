@@ -5,6 +5,14 @@ import { TextStyle, ViewStyle } from 'react-native';
 
 import { createShadowStyle } from '../utils/shadowUtils';
 
+/**
+ * Focus ring. Non-text UI contrast (WCAG 1.4.11) needs >= 3:1.
+ * Light `#0A7EA4` on `#FAF8F5` is 4.37:1. Dark `#7EB6D4` on `#1A1815` is 8.04:1
+ * and on `#2D2823` is 6.62:1.
+ */
+const FOCUS_RING_LIGHT = '#0A7EA4';
+const FOCUS_RING_DARK = '#7EB6D4';
+
 // -------------------------
 // MOTION (duration for animations – ease-out feel, no excessive animation)
 // -------------------------
@@ -42,51 +50,167 @@ export const SoftState = {
   /** Selected – use component semantic (e.g. accent bg) */
   selected: {} as ViewStyle,
   /** Focus-visible: keyboard/screen reader focus ring (WCAG 2.4.7) */
-  focusVisible: { borderWidth: 2, borderColor: '#0A7EA4' } as ViewStyle,
+  focusVisible: { borderWidth: 2, borderColor: FOCUS_RING_LIGHT } as ViewStyle,
+};
+
+export type SoftPalette = {
+  bgPrimary: string;
+  bgSecondary: string;
+  bgCard: string;
+  bgAccent: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  textInverse: string;
+  textInverseMuted: string;
+  accent: string;
+  accentLight: string;
+  accentDark: string;
+  success: string;
+  successBg: string;
+  successText: string;
+  error: string;
+  errorBg: string;
+  errorText: string;
+  warning: string;
+  warningBg: string;
+  warningText: string;
+  info: string;
+  infoBg: string;
+  infoText: string;
+  focusRing: string;
+  border: string;
+  borderLight: string;
+  divider: string;
+  overlay: string;
+  /** Header wash. Stops stay dark enough for `textInverse` (>= 4.5:1). */
+  gradientStart: string;
+  gradientMid: string;
+  gradientEnd: string;
 };
 
 // -------------------------
 // COLOR PALETTE
 // -------------------------
-export const SoftColors = {
-  // Backgrounds
-  bgPrimary: '#FAF8F5', // Warm cream
-  bgSecondary: '#F5F0EB', // Soft beige
-  bgCard: '#FFFFFF', // Pure white
-  bgAccent: '#FFF9F5', // Very light peach
+/**
+ * Light palette. Fill colors (`accent`, `success`, `error`, `warning`, `info`) stay
+ * as they are so existing sales screens do not reskin. Those fills fail 4.5:1 as
+ * text on `bgPrimary` (accent 2.12, error 2.68, success 2.20, warning 1.71, info 2.41).
+ * Use `*Text` / `accentDark` for text and icons. Measured pairs:
+ * textPrimary/bgPrimary 11.75, textSecondary/bgCard 7.52, textMuted/bgPrimary 5.63,
+ * accentDark/bgPrimary 5.42, errorText/bgPrimary 6.86, successText/bgPrimary 6.03.
+ */
+export const SoftColorsLight = {
+  bgPrimary: '#FAF8F5',
+  bgSecondary: '#F5F0EB',
+  bgCard: '#FFFFFF',
+  bgAccent: '#FFF9F5',
 
-  // Text (WCAG AA–friendly contrast on bgCard/bgPrimary)
-  textPrimary: '#3D3229', // Dark brown
-  textSecondary: '#5C534A', // Medium brown – improved contrast
-  textMuted: '#6B625A', // Brown – AA on bgSecondary and cards
-  textInverse: '#FFFFFF', // White
+  textPrimary: '#3D3229',
+  textSecondary: '#5C534A',
+  textMuted: '#6B625A',
+  textInverse: '#FFFFFF',
+  textInverseMuted: 'rgba(255, 255, 255, 0.92)',
 
-  // Accents
-  accent: '#C8A87C', // Warm gold/caramel
-  accentLight: '#E8D5B5', // Light caramel
-  accentDark: '#7A6244', // Dark mocha – white text meets AA
+  accent: '#C8A87C',
+  accentLight: '#E8D5B5',
+  accentDark: '#7A6244',
 
-  // Semantic
-  success: '#7DB87D', // Soft green
+  success: '#7DB87D',
   successBg: '#F0F7F0',
-  error: '#D4847C', // Muted coral
+  successText: '#2F6B3A',
+  error: '#D4847C',
   errorBg: '#FDF5F4',
-  warning: '#E5B97D', // Soft amber
+  errorText: '#8F3D36',
+  warning: '#E5B97D',
   warningBg: '#FFF8EE',
-  info: '#8BA4C4', // Muted blue
+  warningText: '#7A5420',
+  info: '#8BA4C4',
   infoBg: '#F5F8FB',
+  infoText: '#2C4A6E',
 
-  // Focus (visible focus ring for keyboard/screen reader)
-  focusRing: '#0A7EA4',
+  focusRing: FOCUS_RING_LIGHT,
 
-  // Border & Divider
-  border: '#E8E2DB', // Warm gray
+  border: '#E8E2DB',
   borderLight: '#F2EDE7',
   divider: 'rgba(61, 50, 41, 0.06)',
 
-  // Overlay
   overlay: 'rgba(61, 50, 41, 0.4)',
-};
+
+  // White on these stops: 5.74 / 7.12 / 5.74. `accent` (#C8A87C) is 2.25 with white.
+  gradientStart: '#7A6244',
+  gradientMid: '#6B5438',
+  gradientEnd: '#7A6244',
+} as const satisfies SoftPalette;
+
+/**
+ * Dark palette. Same keys. Text and status colors are tuned for WCAG AA on
+ * `bgPrimary` `#1A1815` and `bgCard` `#2D2823`:
+ * textPrimary/bgPrimary 15.65, textSecondary/bgCard 6.75, textMuted/bgCard 5.18
+ * (`#8A8078` was 3.78 on the card, so muted is `#A39890`),
+ * accent/bgPrimary 9.30, error/bgPrimary 8.88, success/bgPrimary 12.07.
+ * `accentDark` stays mocha so white header text stays 5.74:1.
+ */
+export const SoftColorsDark = {
+  bgPrimary: '#1A1815',
+  bgSecondary: '#24201C',
+  bgCard: '#2D2823',
+  bgAccent: '#24201C',
+
+  textPrimary: '#F5F0EB',
+  textSecondary: '#B8AFA5',
+  textMuted: '#A39890',
+  textInverse: '#FFFFFF',
+  textInverseMuted: 'rgba(255, 255, 255, 0.92)',
+
+  accent: '#D4B88A',
+  accentLight: '#3D3428',
+  accentDark: '#7A6244',
+
+  success: '#B7E0B0',
+  successBg: '#1E2A1E',
+  successText: '#B7E0B0',
+  error: '#E7A8A2',
+  errorBg: '#2A1E1C',
+  errorText: '#E7A8A2',
+  warning: '#E7C98A',
+  warningBg: '#2A2418',
+  warningText: '#E7C98A',
+  info: '#A9C4DE',
+  infoBg: '#1C242C',
+  infoText: '#A9C4DE',
+
+  focusRing: FOCUS_RING_DARK,
+
+  border: '#7A7168',
+  borderLight: '#5C534A',
+  divider: 'rgba(245, 240, 235, 0.12)',
+
+  overlay: 'rgba(0, 0, 0, 0.62)',
+
+  gradientStart: '#7A6244',
+  gradientMid: '#6B5438',
+  gradientEnd: '#7A6244',
+} as const satisfies SoftPalette;
+
+/** Light palette. Existing call sites keep `SoftColors.*`. */
+export const SoftColors = SoftColorsLight;
+
+/**
+ * POS device tokens shared by light and dark.
+ * Receipt face is OCR-A/B. Runtime loading and the web Courier stack live in
+ * `constants/fonts.ts` (`RECEIPT_FONT_FAMILY`); this token does not import that
+ * module, so the font file is not pulled into every screen.
+ */
+export const SoftPosUi = {
+  touchTargetMin: 44,
+  touchTargetComfortable: 48,
+  receiptFontFamily: 'OCRA-B',
+  receiptFontFallback: 'Courier',
+  statusIndicatorSize: 12,
+  focusRingWidth: 2,
+  focusRingColor: FOCUS_RING_LIGHT,
+} as const;
 
 // -------------------------
 // SPACING (8px base – use multiples for consistency)
