@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -21,7 +21,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../../constants/SoftTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { WaveLoader } from '../../src/components/common/WaveLoader';
 import { storage } from '../../utils/storage';
 import { validateUsername, validatePassword } from '../../utils/validation';
@@ -58,6 +66,9 @@ function firstParam(value: string | string[] | undefined): string | null {
 }
 
 export default function LoginScreen() {
+  const theme = useSoftTheme();
+  const colorStyles = useMemo(() => createLoginColorStyles(theme), [theme]);
+  const styles = useMemo(() => composeLoginStyles(colorStyles), [colorStyles]);
   const { t } = useTranslation('auth');
   const { t: tProfiles } = useTranslation('verticalProfiles');
   const router = useRouter();
@@ -279,7 +290,7 @@ export default function LoginScreen() {
     return (
       <View style={[styles.container, styles.bootstrapGate]}>
         <StatusBar style="light" />
-        <WaveLoader size={28} color="#9B59B6" />
+        <WaveLoader size={28} color={theme.focusRing} />
       </View>
     );
   }
@@ -293,7 +304,7 @@ export default function LoginScreen() {
           style={styles.container}>
           {/* Branded gradient header */}
           <LinearGradient
-            colors={['#FF8C42', '#F54EA2', '#9B59B6']}
+            colors={[theme.gradientStart, theme.gradientMid, theme.gradientEnd]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.gradientHeader}>
@@ -347,7 +358,7 @@ export default function LoginScreen() {
                 ref={usernameInputRef}
                 style={styles.input}
                 placeholder={t('loginIdentifierPlaceholder')}
-                placeholderTextColor="#595959"
+                placeholderTextColor={theme.textSecondary}
                 value={loginIdentifier}
                 onChangeText={(text) => {
                   setLoginIdentifier(text);
@@ -397,7 +408,7 @@ export default function LoginScreen() {
                   ref={passwordInputRef}
                   style={[styles.input, styles.passwordInput]}
                   placeholder={t('passwordPlaceholder')}
-                  placeholderTextColor="#595959"
+                  placeholderTextColor={theme.textSecondary}
                   value={password}
                   onChangeText={(text) => {
                     setPassword(text);
@@ -466,7 +477,7 @@ export default function LoginScreen() {
               {({ pressed }) =>
                 isLoading ? (
                   <View style={styles.loadingContainer}>
-                    <WaveLoader size={18} color="#666" />
+                    <WaveLoader size={18} color={theme.focusRing} />
                     <Text style={[styles.loginButtonText, styles.loginButtonLoadingText]}>
                       {t('loginButtonLoading')}
                     </Text>
@@ -488,15 +499,10 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeRoot: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
+/** Layout only. Colors are applied in `createLoginColorStyles`. */
+const layoutStyles = StyleSheet.create({
+  safeRoot: { flex: 1 },
+  container: { flex: 1 },
   bootstrapGate: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -505,82 +511,65 @@ const styles = StyleSheet.create({
     height: height * 0.35,
     justifyContent: 'center',
     alignItems: 'center',
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
+    borderBottomLeftRadius: SoftRadius.xxl,
+    borderBottomRightRadius: SoftRadius.xxl,
   },
   headerContent: {
     alignItems: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: SoftSpacing.lg,
   },
   logoImage: {
     width: 60,
     height: 60,
-    marginBottom: 8,
-    borderRadius: 14,
+    marginBottom: SoftSpacing.sm,
+    borderRadius: SoftRadius.lg,
   },
   brandText: {
-    fontSize: 30,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    letterSpacing: -0.5,
+    ...SoftTypography.h1,
   },
   headerSubtitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.9)',
+    ...SoftTypography.label,
     marginTop: 6,
-    letterSpacing: 0.4,
   },
   headerTenant: {
-    fontSize: 13,
+    ...SoftTypography.label,
     fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.95)',
-    marginTop: 8,
+    marginTop: SoftSpacing.sm,
   },
   headerDivider: {
     width: 56,
     height: 3,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     borderRadius: 2,
     marginTop: 14,
   },
   devBadge: {
-    backgroundColor: '#FEF3C7',
     paddingHorizontal: 10,
     paddingVertical: 3,
-    borderRadius: 4,
-    marginTop: 8,
+    borderRadius: SoftRadius.sm,
+    marginTop: SoftSpacing.sm,
   },
   devBadgeText: {
-    fontSize: 11,
-    color: '#92400E',
+    ...SoftTypography.caption,
     fontWeight: '600',
   },
-  formSection: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
+  formSection: { flex: 1 },
   formContainer: {
     flexGrow: 1,
-    paddingHorizontal: 40,
-    paddingTop: 40,
-    paddingBottom: 32,
+    paddingHorizontal: SoftSpacing.xxl,
+    paddingTop: SoftSpacing.xxl,
+    paddingBottom: SoftSpacing.xl,
     alignItems: 'center',
   },
   loginTitle: {
-    fontSize: 28,
-    fontWeight: '600',
-    color: '#333',
-    letterSpacing: 2,
-    marginBottom: 40,
+    ...SoftTypography.h1,
+    marginBottom: SoftSpacing.xxl,
   },
   inputContainer: {
     width: '100%',
-    marginBottom: 24,
+    marginBottom: SoftSpacing.lg,
   },
   input: {
-    fontSize: 14,
-    color: '#333',
+    ...SoftTypography.body,
     paddingVertical: 12,
     letterSpacing: 1,
   },
@@ -591,154 +580,122 @@ const styles = StyleSheet.create({
   },
   passwordInput: {
     flex: 1,
-    paddingRight: 8,
+    paddingRight: SoftSpacing.sm,
   },
   eyeButton: {
-    padding: 4,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
     justifyContent: 'center',
     alignItems: 'center',
   },
   eyeButtonPressed: {
     opacity: 0.6,
   },
-  inputLine: {
-    height: 1,
-    backgroundColor: '#DDD',
-  },
+  inputLine: { height: 1 },
   capsLockWarning: {
-    marginTop: 8,
-    paddingVertical: 8,
+    marginTop: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.sm,
     paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: '#FFFBEB',
+    borderRadius: SoftRadius.sm,
     borderWidth: 1,
-    borderColor: '#F59E0B',
   },
   capsLockText: {
-    fontSize: 12,
-    color: '#B45309',
-    lineHeight: 16,
+    ...SoftTypography.caption,
   },
   errorContainer: {
     width: '100%',
-    backgroundColor: '#FDF2F2',
     borderWidth: 1,
-    borderColor: '#E74C3C',
-    borderRadius: 8,
+    borderRadius: SoftRadius.sm,
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: SoftSpacing.md,
     marginTop: 12,
   },
   errorBannerText: {
-    fontSize: 13,
-    color: '#C0392B',
+    ...SoftTypography.bodySmall,
     textAlign: 'center',
-    lineHeight: 18,
   },
   errorText: {
-    fontSize: 12,
-    color: '#E74C3C',
+    ...SoftTypography.caption,
     marginTop: 6,
   },
   hintContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 6,
+    borderRadius: SoftRadius.sm,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: SoftSpacing.sm,
     marginTop: 10,
     marginBottom: 10,
   },
   hintMark: {
     width: 18,
-    marginRight: 8,
+    marginRight: SoftSpacing.sm,
     textAlign: 'center',
-    fontSize: 14,
+    ...SoftTypography.priceSmall,
     fontWeight: '700',
-    color: '#475569',
   },
   eyeMark: {
     width: 22,
     textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#666',
+    ...SoftTypography.h3,
   },
   hintText: {
     flex: 1,
-    fontSize: 13,
-    color: '#475569',
-    lineHeight: 18,
+    ...SoftTypography.bodySmall,
   },
   exampleContainer: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 8,
+    borderRadius: SoftRadius.sm,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
     borderStyle: 'dashed',
   },
   exampleLabel: {
-    fontSize: 12,
-    color: '#64748B',
+    ...SoftTypography.caption,
     marginBottom: 6,
   },
   exampleValues: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: SoftSpacing.sm,
   },
   exampleTag: {
-    backgroundColor: '#E2E8F0',
-    borderRadius: 4,
+    borderRadius: SoftRadius.sm,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: SoftSpacing.xs,
   },
   exampleTagText: {
-    fontSize: 12,
-    color: '#1E293B',
+    ...SoftTypography.caption,
     fontFamily: 'monospace',
   },
   exampleNote: {
-    fontSize: 12,
-    color: '#166534',
-    marginTop: 8,
-    lineHeight: 16,
+    ...SoftTypography.caption,
+    marginTop: SoftSpacing.sm,
   },
   loginButton: {
     minWidth: 180,
+    minHeight: SoftPosUi.touchTargetComfortable,
     height: 50,
-    paddingHorizontal: 24,
-    borderRadius: 25,
+    paddingHorizontal: SoftSpacing.lg,
+    borderRadius: SoftRadius.full,
     borderWidth: 1.5,
-    borderColor: '#333',
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 20,
     backgroundColor: 'transparent',
   },
   loginButtonPressed: {
-    backgroundColor: '#333',
     opacity: 0.92,
     transform: [{ scale: 0.98 }],
   },
   loginButtonDisabled: {
-    borderColor: '#CCC',
-    backgroundColor: '#F5F5F5',
     opacity: 0.85,
   },
   loginButtonText: {
-    fontSize: 16,
+    ...SoftTypography.h3,
     fontWeight: '500',
-    color: '#333',
     letterSpacing: 1,
   },
-  loginButtonTextPressed: {
-    color: '#FFFFFF',
-  },
   loginButtonLoadingText: {
-    color: '#666',
     letterSpacing: 0.5,
   },
   loadingContainer: {
@@ -747,9 +704,114 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   footerText: {
-    fontSize: 13,
-    color: '#595959',
-    marginTop: 16,
+    ...SoftTypography.bodySmall,
+    marginTop: SoftSpacing.md,
     letterSpacing: 0.5,
   },
 });
+
+function createLoginColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    safeRoot: { backgroundColor: theme.bgCard },
+    container: { backgroundColor: theme.bgCard },
+    bootstrapGate: { backgroundColor: theme.bgPrimary },
+    brandText: { color: theme.textInverse },
+    headerSubtitle: { color: theme.textInverseMuted },
+    headerTenant: { color: theme.textInverseMuted },
+    headerDivider: { backgroundColor: theme.textInverseMuted },
+    devBadge: { backgroundColor: theme.warningBg },
+    devBadgeText: { color: theme.warningText },
+    formSection: { backgroundColor: theme.bgCard },
+    loginTitle: { color: theme.textPrimary },
+    input: { color: theme.textPrimary },
+    inputLine: { backgroundColor: theme.border },
+    capsLockWarning: {
+      backgroundColor: theme.warningBg,
+      borderColor: theme.warningText,
+    },
+    capsLockText: { color: theme.warningText },
+    errorContainer: {
+      backgroundColor: theme.errorBg,
+      borderColor: theme.errorText,
+    },
+    errorBannerText: { color: theme.errorText },
+    errorText: { color: theme.errorText },
+    hintContainer: { backgroundColor: theme.bgSecondary },
+    hintMark: { color: theme.textSecondary },
+    eyeMark: { color: theme.textSecondary },
+    hintText: { color: theme.textSecondary },
+    exampleContainer: {
+      backgroundColor: theme.bgSecondary,
+      borderColor: theme.border,
+    },
+    exampleLabel: { color: theme.textMuted },
+    exampleTag: { backgroundColor: theme.borderLight },
+    exampleTagText: { color: theme.textPrimary },
+    exampleNote: { color: theme.successText },
+    loginButton: { borderColor: theme.textPrimary },
+    loginButtonPressed: { backgroundColor: theme.textPrimary },
+    loginButtonDisabled: {
+      borderColor: theme.border,
+      backgroundColor: theme.bgSecondary,
+    },
+    loginButtonText: { color: theme.textPrimary },
+    loginButtonTextPressed: { color: theme.textInverse },
+    loginButtonLoadingText: { color: theme.textMuted },
+    footerText: { color: theme.textMuted },
+  });
+}
+
+type LoginColorStyles = ReturnType<typeof createLoginColorStyles>;
+
+function composeLoginStyles(colorStyles: LoginColorStyles) {
+  return {
+    safeRoot: [layoutStyles.safeRoot, colorStyles.safeRoot],
+    container: [layoutStyles.container, colorStyles.container],
+    bootstrapGate: [layoutStyles.bootstrapGate, colorStyles.bootstrapGate],
+    gradientHeader: layoutStyles.gradientHeader,
+    headerContent: layoutStyles.headerContent,
+    logoImage: layoutStyles.logoImage,
+    brandText: [layoutStyles.brandText, colorStyles.brandText],
+    headerSubtitle: [layoutStyles.headerSubtitle, colorStyles.headerSubtitle],
+    headerTenant: [layoutStyles.headerTenant, colorStyles.headerTenant],
+    headerDivider: [layoutStyles.headerDivider, colorStyles.headerDivider],
+    devBadge: [layoutStyles.devBadge, colorStyles.devBadge],
+    devBadgeText: [layoutStyles.devBadgeText, colorStyles.devBadgeText],
+    formSection: [layoutStyles.formSection, colorStyles.formSection],
+    formContainer: layoutStyles.formContainer,
+    loginTitle: [layoutStyles.loginTitle, colorStyles.loginTitle],
+    inputContainer: layoutStyles.inputContainer,
+    input: [layoutStyles.input, colorStyles.input],
+    passwordRow: layoutStyles.passwordRow,
+    passwordInput: layoutStyles.passwordInput,
+    eyeButton: layoutStyles.eyeButton,
+    eyeButtonPressed: layoutStyles.eyeButtonPressed,
+    inputLine: [layoutStyles.inputLine, colorStyles.inputLine],
+    capsLockWarning: [layoutStyles.capsLockWarning, colorStyles.capsLockWarning],
+    capsLockText: [layoutStyles.capsLockText, colorStyles.capsLockText],
+    errorContainer: [layoutStyles.errorContainer, colorStyles.errorContainer],
+    errorBannerText: [layoutStyles.errorBannerText, colorStyles.errorBannerText],
+    errorText: [layoutStyles.errorText, colorStyles.errorText],
+    hintContainer: [layoutStyles.hintContainer, colorStyles.hintContainer],
+    hintMark: [layoutStyles.hintMark, colorStyles.hintMark],
+    eyeMark: [layoutStyles.eyeMark, colorStyles.eyeMark],
+    hintText: [layoutStyles.hintText, colorStyles.hintText],
+    exampleContainer: [layoutStyles.exampleContainer, colorStyles.exampleContainer],
+    exampleLabel: [layoutStyles.exampleLabel, colorStyles.exampleLabel],
+    exampleValues: layoutStyles.exampleValues,
+    exampleTag: [layoutStyles.exampleTag, colorStyles.exampleTag],
+    exampleTagText: [layoutStyles.exampleTagText, colorStyles.exampleTagText],
+    exampleNote: [layoutStyles.exampleNote, colorStyles.exampleNote],
+    loginButton: [layoutStyles.loginButton, colorStyles.loginButton],
+    loginButtonPressed: [layoutStyles.loginButtonPressed, colorStyles.loginButtonPressed],
+    loginButtonDisabled: [layoutStyles.loginButtonDisabled, colorStyles.loginButtonDisabled],
+    loginButtonText: [layoutStyles.loginButtonText, colorStyles.loginButtonText],
+    loginButtonTextPressed: colorStyles.loginButtonTextPressed,
+    loginButtonLoadingText: [
+      layoutStyles.loginButtonLoadingText,
+      colorStyles.loginButtonLoadingText,
+    ],
+    loadingContainer: layoutStyles.loadingContainer,
+    footerText: [layoutStyles.footerText, colorStyles.footerText],
+  };
+}

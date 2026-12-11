@@ -1,8 +1,9 @@
 import { Slot, Redirect, useSegments } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../../contexts/AuthContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { useVerticalProfileContext } from '../../contexts/VerticalProfileContext';
 import {
   hasSeenPosOnboarding,
@@ -16,6 +17,11 @@ import {
 import { isPosAllowedRole } from '../../utils/posRoleGuard';
 
 export default function AuthLayout() {
+  const theme = useSoftTheme();
+  const gateStyle = useMemo(
+    () => [gateLayout.gate, { backgroundColor: theme.bgPrimary }],
+    [theme]
+  );
   const segments = useSegments();
   const { isAuthenticated, isLoading, user, logout } = useAuth();
   const {
@@ -58,8 +64,8 @@ export default function AuthLayout() {
 
   if (isLoading && !isOnLoginScreen && !isOnChangePasswordScreen && !isOnLicenseExpiredScreen) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <WaveLoader size={32} color="#007AFF" />
+      <View style={gateStyle}>
+        <WaveLoader size={32} color={theme.focusRing} />
       </View>
     );
   }
@@ -84,8 +90,8 @@ export default function AuthLayout() {
   if (isAuthenticated && user) {
     if (onboardingSeen === null || (!onboardingSeen && !profileSettled && profileLoading)) {
       return (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <WaveLoader size={32} color="#007AFF" />
+        <View style={gateStyle}>
+          <WaveLoader size={32} color={theme.focusRing} />
         </View>
       );
     }
@@ -106,3 +112,11 @@ export default function AuthLayout() {
 
   return <Slot />;
 }
+
+const gateLayout = StyleSheet.create({
+  gate: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});
