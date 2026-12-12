@@ -23,13 +23,13 @@ import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 
 import {
+  type FiskalyErrorQuery,
+  type FiskalyErrorReviewStatus,
   exportFiskalyErrors,
   getFiskalyErrorById,
   getFiskalyErrorStats,
   getFiskalyErrors,
   setFiskalyErrorReview,
-  type FiskalyErrorQuery,
-  type FiskalyErrorReviewStatus,
 } from '@/features/fiskaly/api/fiskalyErrors';
 import { FiskalyErrorDetailView } from '@/features/fiskaly/errors/FiskalyErrorDetail';
 import { FiskalyErrorList } from '@/features/fiskaly/errors/FiskalyErrorList';
@@ -39,6 +39,7 @@ import { useI18n } from '@/i18n';
 import { formatDateTime } from '@/i18n/formatting';
 import { DAYJS_DATE_FORMAT } from '@/lib/dateFormatter';
 import { triggerBlobDownload } from '@/lib/download/exportDownload';
+import { DynamicChartCompactLoading } from '@/lib/nextDynamicLoad';
 import { PERMISSIONS } from '@/shared/auth/permissions';
 import { usePermissions } from '@/shared/auth/usePermissions';
 
@@ -46,6 +47,11 @@ const FiskalyErrorCharts = dynamic(
   () => import('@/features/fiskaly/components/FiskalyErrorCharts'),
   { ssr: false, loading: () => <Skeleton active paragraph={{ rows: 8 }} /> }
 );
+
+const GaugeCard = dynamic(() => import('@/components/charts/GaugeCard'), {
+  ssr: false,
+  loading: DynamicChartCompactLoading,
+});
 
 const OPERATION_TYPES = [
   'normal',
@@ -332,21 +338,28 @@ export function FiskalyErrorDashboard() {
             </Card>
           </Col>
           <Col xs={24} sm={12} lg={isSuperAdmin ? 6 : 8}>
-            <Card size="small">
-              <Statistic
-                title={t('tseFiskaly.errors.kpiRate')}
-                value={kpis.errorRatePercent}
-                suffix="%"
-                precision={2}
-              />
-            </Card>
+            <GaugeCard
+              title={t('tseFiskaly.errors.kpiRate')}
+              value={kpis.errorRatePercent}
+              precision={2}
+              higherIsBetter={false}
+              goodAt={1}
+              warnAt={5}
+              empty={kpis.totalOperations === 0}
+              caption={t('tseFiskaly.errors.captionErrorOfTotal', {
+                errors: kpis.totalErrors,
+                total: kpis.totalOperations,
+              })}
+            />
           </Col>
           <Col xs={24} sm={12} lg={isSuperAdmin ? 6 : 8}>
             <Card size="small">
               <Statistic
                 title={t('tseFiskaly.errors.kpiMostCommon')}
                 value={kpis.mostCommonErrorCode || '—'}
-                suffix={kpis.mostCommonErrorCount > 0 ? `(${kpis.mostCommonErrorCount})` : undefined}
+                suffix={
+                  kpis.mostCommonErrorCount > 0 ? `(${kpis.mostCommonErrorCount})` : undefined
+                }
               />
             </Card>
           </Col>
@@ -357,7 +370,9 @@ export function FiskalyErrorDashboard() {
                   title={t('tseFiskaly.errors.kpiTenant')}
                   value={kpis.tenantWithMostErrorsName || kpis.tenantWithMostErrorsId || '—'}
                   suffix={
-                    kpis.tenantWithMostErrorsCount > 0 ? `(${kpis.tenantWithMostErrorsCount})` : undefined
+                    kpis.tenantWithMostErrorsCount > 0
+                      ? `(${kpis.tenantWithMostErrorsCount})`
+                      : undefined
                   }
                 />
               </Card>

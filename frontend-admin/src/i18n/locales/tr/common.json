@@ -76,6 +76,9 @@
   "empty": {
     "batchDetailsForCorrelation": "Bu korelasyon kimligi icin toplu detay yok."
   },
+  "gauge": {
+    "target": "Hedef: {{target}}%"
+  },
   "incident": {
     "aggregateNotFoundTitle": "Olay ozeti yok",
     "aggregateNotFoundDescription": "API bu korelasyon kimligi icin ozet sonuc dondurmuyor — bunu „kasada veri yok“ olarak yorumlamayin."
