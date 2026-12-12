@@ -1,15 +1,27 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 
 import { expectAuthenticatedShell, loginAsAdmin, preparePage } from './helpers/auth';
 
-async function finishDeferredCreateAndExpectPassword(page: Page) {
-  const assignment = page.getByRole('dialog').filter({ hasText: 'Mandanten-Zuordnung' });
-  await expect(assignment).toBeVisible({ timeout: 15_000 });
-  await assignment.getByRole('button', { name: 'Schließen', exact: true }).click();
+/** Super Admin create requires an explicit mandant before submit is enabled. */
+async function selectRequiredMandant(dialog: Locator, page: Page) {
+  const tenant = dialog.getByRole('combobox', { name: /Mandant/i });
+  await expect(tenant).toBeVisible();
+  await tenant.click();
+  const option = page
+    .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
+    .getByText(/Dev Tenant/i)
+    .first();
+  await expect(option).toBeVisible({ timeout: 10_000 });
+  await option.click();
+  await expect(tenant).toContainText(/Dev Tenant/i);
+}
 
-  const passwordDialog = page.getByRole('dialog', { name: 'Benutzer erfolgreich erstellt' });
-  await expect(passwordDialog).toBeVisible({ timeout: 15_000 });
-  await expect(passwordDialog.getByText(/Passwort|password/i).first()).toBeVisible();
+async function expectGeneratedCredentials(page: Page) {
+  const success = page.getByRole('dialog').filter({
+    hasText: /Benutzer erfolgreich erstellt|Benutzer wurde generiert/,
+  });
+  await expect(success).toBeVisible({ timeout: 15_000 });
+  await expect(success.getByText(/Passwort/i).first()).toBeVisible();
 }
 
 test.describe('User creation', () => {
@@ -27,12 +39,14 @@ test.describe('User creation', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Neuen Benutzer anlegen')).toBeVisible();
 
+    await selectRequiredMandant(dialog, page);
     await dialog.getByLabel('E-Mail').fill(`manual-${Date.now()}@example.com`);
     await dialog.getByLabel('Vorname').fill('E2E');
     await dialog.getByLabel('Nachname').fill('User');
 
+    await expect(dialog.getByRole('button', { name: 'Benutzer erstellen' })).toBeEnabled();
     await dialog.getByRole('button', { name: 'Benutzer erstellen' }).click();
-    await finishDeferredCreateAndExpectPassword(page);
+    await expectGeneratedCredentials(page);
   });
 
   test('quick create: switches tab and generates user', async ({ page }) => {
@@ -41,8 +55,10 @@ test.describe('User creation', () => {
     await expect(dialog).toBeVisible();
 
     await dialog.getByRole('tab', { name: /Schnell anlegen|Quick/i }).click();
+    await selectRequiredMandant(dialog, page);
+    await expect(dialog.getByRole('button', { name: /generieren|Generate/i })).toBeEnabled();
     await dialog.getByRole('button', { name: /generieren|Generate/i }).click();
 
-    await finishDeferredCreateAndExpectPassword(page);
+    await expectGeneratedCredentials(page);
   });
 });
