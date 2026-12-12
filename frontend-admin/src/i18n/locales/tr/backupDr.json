@@ -1618,6 +1618,10 @@
       "percent": "%"
     },
     "durationSeconds": "{{s}} s",
+    "outcomeTitle": "Başarı ve hata (30 gün)",
+    "seriesSuccess": "Başarılı ({{count}})",
+    "seriesFailed": "Başarısız ({{count}})",
+    "outcomeEmpty": "Bu dönemde tamamlanan çalıştırma yok.",
     "historyTitle": "Yedek geçmişi (30 gün)",
     "historyEmpty": "Bu dönemde geçmiş yok.",
     "columns": {
@@ -1779,7 +1783,7 @@
     "saveTag": "%{{percent}} tasarruf",
     "stats": {
       "totalStorage": "Toplam depolama",
-      "budget": "Bütçe {{budget}} GB",
+      "usageOfBudget": "{{used}} / {{budget}} GB",
       "monthlyCost": "Aylık maliyet",
       "costPerGb": "GB başına",
       "backupCount": "Yedek sayısı",
@@ -1828,8 +1832,9 @@
       }
     },
     "insights": {
-      "trendTitle": "Depolama maliyet eğilimi (90 gün)",
-      "trendHint": "Başarılı dump boyutu çarpı güncel €/GB. Fatura değildir.",
+      "trendTitle": "Yedek boyutu (90 gün)",
+      "trendHint": "Her gün oluşturulan başarılı dökümler, GB. Depolanan kapasite veya fatura değildir.",
+      "sizeSeries": "GB",
       "retentionTitle": "Saklama politikası etkisi",
       "retentionActual": "Güncel tahmin",
       "retentionAllHot": "Tümü Hot fiyatı",

@@ -33,7 +33,9 @@ function drillResult(status: RestoreVerificationRunDto['status']): DrillResult {
   return 'Pending';
 }
 
-function isScheduledTrigger(source: RestoreVerificationRunDto['triggerSource'] | undefined): boolean {
+function isScheduledTrigger(
+  source: RestoreVerificationRunDto['triggerSource'] | undefined
+): boolean {
   return source === 'Scheduled' || source === 1;
 }
 
@@ -59,7 +61,11 @@ export function lastScheduledDrillCompletedAt(
 }
 
 function durationMs(run: RestoreVerificationRunDto): number | null {
-  if (typeof run.durationMs === 'number' && Number.isFinite(run.durationMs) && run.durationMs >= 0) {
+  if (
+    typeof run.durationMs === 'number' &&
+    Number.isFinite(run.durationMs) &&
+    run.durationMs >= 0
+  ) {
     return run.durationMs;
   }
   if (!run.startedAt || !run.completedAt) return null;
@@ -111,7 +117,10 @@ export function lastSuccessfulDrill(
   const hit = items.find((item) => item.result === 'Succeeded');
   if (!hit) return { at: null, daysSince: null };
   const age = now.getTime() - new Date(hit.at).getTime();
-  return { at: hit.at, daysSince: Number.isFinite(age) ? Math.max(0, Math.floor(age / DAY_MS)) : null };
+  return {
+    at: hit.at,
+    daysSince: Number.isFinite(age) ? Math.max(0, Math.floor(age / DAY_MS)) : null,
+  };
 }
 
 export function drillSchedulePreview(
@@ -125,7 +134,7 @@ export function drillSchedulePreview(
   return { nextAt: next.toISOString(), overdue: next.getTime() < now.getTime() };
 }
 
-export type CostTrendPoint = { date: string; costEur: number };
+export type CostTrendPoint = { date: string; costEur: number; sizeGb: number };
 
 function isSucceededBackup(status: unknown): boolean {
   return status === 'Succeeded' || status === 3;
@@ -133,30 +142,37 @@ function isSucceededBackup(status: unknown): boolean {
 
 /** Indicative € of succeeded dumps created per day. Not a storage invoice. */
 export function buildDumpCreationCostTrend(
-  runs: readonly { requestedAt?: string | null; status?: unknown; totalSizeBytes?: number | null }[],
+  runs: readonly {
+    requestedAt?: string | null;
+    status?: unknown;
+    totalSizeBytes?: number | null;
+  }[],
   costPerGbEur: number,
   now = new Date()
 ): CostTrendPoint[] {
   const rate = Number.isFinite(costPerGbEur) && costPerGbEur > 0 ? costPerGbEur : 0;
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   start.setUTCDate(start.getUTCDate() - 89);
-  const buckets = new Map<string, number>();
+  const buckets = new Map<string, { costEur: number; sizeGb: number }>();
   for (let i = 0; i < 90; i += 1) {
     const day = new Date(start);
     day.setUTCDate(start.getUTCDate() + i);
-    buckets.set(day.toISOString().slice(0, 10), 0);
+    buckets.set(day.toISOString().slice(0, 10), { costEur: 0, sizeGb: 0 });
   }
   for (const run of runs) {
     if (!isSucceededBackup(run.status) || !run.requestedAt) continue;
     const day = run.requestedAt.slice(0, 10);
-    if (!buckets.has(day)) continue;
+    const current = buckets.get(day);
+    if (!current) continue;
     const bytes = typeof run.totalSizeBytes === 'number' ? run.totalSizeBytes : 0;
     const gb = bytes / (1024 * 1024 * 1024);
-    buckets.set(day, (buckets.get(day) ?? 0) + gb * rate);
+    current.sizeGb += gb;
+    current.costEur += gb * rate;
   }
-  return [...buckets.entries()].map(([date, costEur]) => ({
+  return [...buckets.entries()].map(([date, point]) => ({
     date,
-    costEur: Math.round(costEur * 10000) / 10000,
+    costEur: Math.round(point.costEur * 10000) / 10000,
+    sizeGb: Math.round(point.sizeGb * 1000) / 1000,
   }));
 }
 
@@ -187,7 +203,10 @@ export function costSharePercents(values: readonly number[]): number[] {
 
 export function retentionImpact(monthlyCostEur: number, retentionSavingsPercent: number) {
   const actual = Number.isFinite(monthlyCostEur) ? monthlyCostEur : 0;
-  const saved = Math.min(99.9, Math.max(0, Number.isFinite(retentionSavingsPercent) ? retentionSavingsPercent : 0));
+  const saved = Math.min(
+    99.9,
+    Math.max(0, Number.isFinite(retentionSavingsPercent) ? retentionSavingsPercent : 0)
+  );
   const allHot = saved <= 0 ? actual : actual / (1 - saved / 100);
   return {
     actual,
@@ -196,7 +215,11 @@ export function retentionImpact(monthlyCostEur: number, retentionSavingsPercent:
   };
 }
 
-export function systemBackupGate(at: string | null, simulated: boolean, now = new Date()): GateColor {
+export function systemBackupGate(
+  at: string | null,
+  simulated: boolean,
+  now = new Date()
+): GateColor {
   if (!at) return 'red';
   const age = now.getTime() - new Date(at).getTime();
   if (!Number.isFinite(age) || age > 7 * DAY_MS) return 'red';
@@ -238,7 +261,9 @@ export function downgradeGateForAcceptance(color: GateColor, acceptedOpenGap: bo
 }
 
 /** Card attribute for a catalog gap. Amber is the accepted-open state. */
-export function knownGapRowStatus(displayColor: string | null | undefined): 'amber' | 'red' | 'green' {
+export function knownGapRowStatus(
+  displayColor: string | null | undefined
+): 'amber' | 'red' | 'green' {
   if (displayColor === 'amber' || displayColor === 'yellow') return 'amber';
   if (displayColor === 'green') return 'green';
   return 'red';

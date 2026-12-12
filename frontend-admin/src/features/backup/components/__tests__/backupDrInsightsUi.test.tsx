@@ -54,11 +54,17 @@ describe('backup DR UI', () => {
     );
 
     expect(screen.getByTestId('backup-drill-drill-1')).toHaveTextContent('2026-10-01T08:00:00Z');
-    expect(screen.getByTestId('backup-drill-drill-1')).toHaveTextContent('backupDr.drills.result.succeeded');
+    expect(screen.getByTestId('backup-drill-drill-1')).toHaveTextContent(
+      'backupDr.drills.result.succeeded'
+    );
     expect(screen.getByTestId('backup-drill-drill-1')).toHaveTextContent('1m 30s');
     expect(screen.getByTestId('backup-drill-drill-1')).toHaveTextContent('checksum-ok');
-    expect(screen.getByTestId('backup-drill-drill-2')).toHaveTextContent('backupDr.drills.result.failed');
-    expect(screen.getByTestId('backup-drill-drill-2')).toHaveTextContent('backupDr.drills.reasonHidden');
+    expect(screen.getByTestId('backup-drill-drill-2')).toHaveTextContent(
+      'backupDr.drills.result.failed'
+    );
+    expect(screen.getByTestId('backup-drill-drill-2')).toHaveTextContent(
+      'backupDr.drills.reasonHidden'
+    );
     expect(screen.getByTestId('backup-drill-drill-2').textContent).not.toContain('C:\\backup');
   });
 
@@ -104,7 +110,7 @@ describe('backup DR UI', () => {
   it('renders the cost charts from mock data', () => {
     renderWithApp(
       <BackupCostCharts
-        trend={[{ date: '2026-10-01', costEur: 12.5 }]}
+        trend={[{ date: '2026-10-01', costEur: 12.5, sizeGb: 1.25 }]}
         tiers={[
           { name: 'Hot', sizeGb: 1.2, costEur: 1.2 },
           { name: 'Warm', sizeGb: 0.4, costEur: 0.4 },
@@ -115,7 +121,8 @@ describe('backup DR UI', () => {
       />
     );
 
-    expect(screen.getByTestId('backup-cost-trend')).toHaveTextContent('2026-10-01: 12.50');
+    expect(screen.getByTestId('backup-cost-trend')).toBeInTheDocument();
+    expect(screen.getByTestId('backup-cost-trend')).not.toHaveTextContent('12.50');
     expect(screen.getByTestId('backup-cost-tiers')).toBeInTheDocument();
     expect(screen.getByText('Hot: 1.200 GB')).toBeInTheDocument();
     expect(screen.getByText('Warm: 0.400 GB')).toBeInTheDocument();

@@ -9,6 +9,8 @@ import React, { useMemo } from 'react';
 
 import { BackupRunStatus } from '@/api/generated/model/backupRunStatus';
 import { PageSkeleton } from '@/components/Skeleton';
+import GaugeCard from '@/components/charts/GaugeCard';
+import { BackupPerformanceOutcomeChart } from '@/features/backup/components/BackupPerformanceOutcomeChart';
 import { BackupStatusBadge } from '@/features/backup/components/BackupStatusBadge';
 import { useBackupPerformance } from '@/features/backup/hooks/useBackupPerformance';
 import type { BackupPerformanceHistoryRow } from '@/features/backup/logic/backupPerformancePresentation';
@@ -142,22 +144,24 @@ export function BackupPerformanceDashboard() {
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card size="small">
-            <Statistic
-              title={t('backupDr.performance.metrics.storageUsed')}
-              value={stats.storageUsedPercent ?? '—'}
-              suffix={
-                stats.storageUsedPercent != null
-                  ? t('backupDr.performance.suffix.percent')
-                  : undefined
-              }
-            />
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {t('backupDr.performance.storageHint')}
-            </Typography.Text>
-          </Card>
+          <GaugeCard
+            title={t('backupDr.performance.metrics.storageUsed')}
+            value={stats.storageUsedPercent}
+            precision={1}
+            higherIsBetter={false}
+            goodAt={70}
+            warnAt={80}
+            empty={stats.storageUsedPercent == null}
+            caption={t('backupDr.performance.storageHint')}
+          />
         </Col>
       </Row>
+
+      <BackupPerformanceOutcomeChart
+        days={stats.dailyOutcomes}
+        succeededTotal={stats.succeededRuns30Days}
+        failedTotal={stats.failedRuns30Days}
+      />
 
       <Card size="small" title={t('backupDr.performance.historyTitle')}>
         <Table<BackupPerformanceHistoryRow>

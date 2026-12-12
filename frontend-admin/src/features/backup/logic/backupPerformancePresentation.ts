@@ -15,6 +15,12 @@ export type BackupPerformanceHistoryRow = {
   runId: string;
 };
 
+export type BackupPerformanceDailyOutcome = {
+  date: string;
+  success: number;
+  failed: number;
+};
+
 export type BackupPerformanceViewModel = {
   avgDurationSeconds: number | null;
   avgSizeMb: number | null;
@@ -23,8 +29,28 @@ export type BackupPerformanceViewModel = {
   storageUsedPercent: number | null;
   stagingDiskAlert: boolean;
   history: BackupPerformanceHistoryRow[];
+  dailyOutcomes: BackupPerformanceDailyOutcome[];
+  succeededRuns30Days: number;
+  failedRuns30Days: number;
   sampleCount: number;
 };
+
+export function groupHistoryOutcomesByDay(
+  points: readonly { completedAtUtc: string; success: number; failed: number }[] | null | undefined
+): BackupPerformanceDailyOutcome[] {
+  const buckets = new Map<string, { success: number; failed: number }>();
+  for (const point of points ?? []) {
+    const date = point.completedAtUtc.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const current = buckets.get(date) ?? { success: 0, failed: 0 };
+    current.success += Number.isFinite(point.success) ? point.success : 0;
+    current.failed += Number.isFinite(point.failed) ? point.failed : 0;
+    buckets.set(date, current);
+  }
+  return [...buckets.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([date, counts]) => ({ date, success: counts.success, failed: counts.failed }));
+}
 
 function bytesToMb(bytes: number | null | undefined): number | null {
   if (bytes == null || bytes < 0) return null;
@@ -76,6 +102,9 @@ export function mapDashboardStatsToPerformance(
         : null,
     stagingDiskAlert: Boolean(stats.stagingDiskAlert),
     history,
+    dailyOutcomes: groupHistoryOutcomesByDay(stats.history30Days),
+    succeededRuns30Days: stats.succeededRuns30Days ?? 0,
+    failedRuns30Days: stats.failedRuns30Days ?? 0,
     sampleCount: stats.averageSucceededBackupDurationSampleCount ?? 0,
   };
 }
