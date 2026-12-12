@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Colors } from '../constants/Colors';
-import { SoftColors } from '../constants/SoftTheme';
+import { SoftPosUi, SoftRadius, SoftSpacing, SoftTypography, type SoftPalette } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import {
   ticketEventService,
   type SoldSeatTicket,
@@ -19,17 +19,18 @@ type SeatCell =
   | { kind: 'seat'; seat: TicketSeat }
   | { kind: 'aisle'; key: string };
 
-/** Category fill from the existing POS palette. Role only changes the border. Price stays a label. */
-const seatCategoryColors = {
-  standard: SoftColors.bgSecondary,
-  vip: SoftColors.warning,
-  student: SoftColors.info,
-} as const;
+function seatCategoryColor(theme: SoftPalette, seat: TicketSeat): string {
+  const code = (seat.categoryCode ?? '').trim().toLowerCase();
+  if (code === 'vip') return theme.warning;
+  if (code === 'student') return theme.info;
+  return theme.bgSecondary;
+}
 
-const seatRoleBorder = {
-  Accessible: SoftColors.focusRing,
-  Companion: Colors.accent,
-} as const;
+function seatRoleBorderColor(theme: SoftPalette, role: string | null | undefined): string | undefined {
+  if (role === 'Accessible') return theme.focusRing;
+  if (role === 'Companion') return theme.accent;
+  return undefined;
+}
 
 export function layoutSeatRows(seats: TicketSeat[]): { row: string; cells: SeatCell[] }[] {
   const order: string[] = [];
@@ -73,15 +74,10 @@ function layoutRow(seats: TicketSeat[]): SeatCell[] {
   ];
 }
 
-function seatCategoryColor(seat: TicketSeat): string {
-  const code = (seat.categoryCode ?? '').trim().toLowerCase();
-  if (code === 'vip') return seatCategoryColors.vip;
-  if (code === 'student') return seatCategoryColors.student;
-  return seatCategoryColors.standard;
-}
-
 export function TicketSeatBoard({ onError }: Props) {
   const { t, i18n } = useTranslation('verticalProfiles');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composeTicketStyles(theme), [theme]);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const [events, setEvents] = useState<TicketEventSummary[]>([]);
@@ -303,11 +299,11 @@ function SeatChip({
   companionOfText: string | null;
   onPress: () => void;
 }) {
-  const backgroundColor = seatCategoryColor(seat);
-  const roleBorder =
-    seat.seatRole === 'Accessible' || seat.seatRole === 'Companion'
-      ? { borderWidth: 2, borderColor: seatRoleBorder[seat.seatRole] }
-      : null;
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composeTicketStyles(theme), [theme]);
+  const backgroundColor = seatCategoryColor(theme, seat);
+  const roleColor = seatRoleBorderColor(theme, seat.seatRole);
+  const roleBorder = roleColor ? { borderWidth: 2, borderColor: roleColor } : null;
   return (
     <Pressable
       testID={`ticket-seat-${seat.row}-${seat.number}`}
@@ -337,33 +333,85 @@ function SeatChip({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: 8, marginBottom: 12 },
-  label: { fontWeight: '600' },
-  events: { gap: 8 },
-  eventChip: { padding: 8, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, marginRight: 8 },
-  eventChipActive: { borderColor: '#1677ff', backgroundColor: '#e6f4ff' },
-  eventName: { fontWeight: '600' },
-  eventVenue: { fontSize: 12, color: '#666' },
-  grid: { gap: 8 },
-  stage: { alignSelf: 'center', fontWeight: '700', letterSpacing: 1 },
-  row: { flexDirection: 'row', gap: 8 },
+const ticketLayout = StyleSheet.create({
+  wrap: { gap: SoftSpacing.sm, marginBottom: SoftSpacing.sm },
+  label: { ...SoftTypography.label },
+  events: { gap: SoftSpacing.sm },
+  eventChip: {
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
+    borderWidth: 1,
+    borderRadius: SoftRadius.sm,
+    marginRight: SoftSpacing.sm,
+    justifyContent: 'center',
+  },
+  eventName: { ...SoftTypography.label },
+  eventVenue: { ...SoftTypography.caption },
+  grid: { gap: SoftSpacing.sm },
+  stage: { ...SoftTypography.label, alignSelf: 'center', letterSpacing: 1 },
+  row: { flexDirection: 'row', gap: SoftSpacing.sm },
   aisle: { width: 64, height: 64 },
   seat: {
     width: 64,
     minHeight: 64,
-    borderRadius: 6,
+    borderRadius: SoftRadius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 4,
+    padding: SoftSpacing.xs,
   },
   seatSold: { opacity: 0.45 },
-  seatSelected: { borderWidth: 2, borderColor: '#1677ff' },
-  pay: { alignSelf: 'flex-start', backgroundColor: '#1677ff', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
-  payText: { color: '#fff', fontWeight: '700' },
-  seatText: { fontSize: 12, fontWeight: '600' },
-  price: { fontSize: 10 },
-  role: { fontSize: 9, fontWeight: '700' },
-  print: { padding: 12, borderWidth: 1, borderColor: '#222', borderRadius: 8 },
-  printTitle: { fontWeight: '700', marginBottom: 4 },
+  seatSelected: { borderWidth: SoftPosUi.focusRingWidth },
+  pay: {
+    alignSelf: 'flex-start',
+    minHeight: SoftPosUi.touchTargetMin,
+    borderRadius: SoftRadius.sm,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.sm,
+    justifyContent: 'center',
+  },
+  payText: { ...SoftTypography.label },
+  seatText: { ...SoftTypography.caption, fontWeight: '600' },
+  price: { ...SoftTypography.caption },
+  role: { ...SoftTypography.caption, fontWeight: '700' },
+  print: {
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
+    borderWidth: 1,
+    borderRadius: SoftRadius.sm,
+  },
+  printTitle: { ...SoftTypography.label, marginBottom: SoftSpacing.xs },
 });
+
+function createTicketColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    label: { color: theme.textPrimary },
+    eventChip: { borderColor: theme.border, backgroundColor: theme.bgCard },
+    eventChipActive: { borderColor: theme.accentDark, backgroundColor: theme.accentLight },
+    eventName: { color: theme.textPrimary },
+    eventVenue: { color: theme.textSecondary },
+    stage: { color: theme.textPrimary },
+    seatText: { color: theme.textPrimary },
+    price: { color: theme.textSecondary },
+    role: { color: theme.textPrimary },
+    seatSelected: { borderColor: theme.accentDark },
+    seatSold: { backgroundColor: theme.bgSecondary },
+    pay: { backgroundColor: theme.accentDark },
+    payText: { color: theme.textInverse },
+    print: { borderColor: theme.textPrimary, backgroundColor: theme.bgCard },
+    printTitle: { color: theme.textPrimary },
+  });
+}
+
+type TicketColorStyles = ReturnType<typeof createTicketColorStyles>;
+
+function composeTicketStyles(theme: SoftPalette) {
+  const colorStyles = createTicketColorStyles(theme);
+  const merged: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(ticketLayout), ...Object.keys(colorStyles)]);
+  for (const key of keys) {
+    const layout = (ticketLayout as Record<string, object>)[key];
+    const color = (colorStyles as TicketColorStyles & Record<string, object>)[key];
+    merged[key] = layout && color ? [layout, color] : (layout ?? color);
+  }
+  return merged as typeof ticketLayout & TicketColorStyles;
+}

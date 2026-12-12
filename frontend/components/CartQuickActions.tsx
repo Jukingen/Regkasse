@@ -1,6 +1,6 @@
 // Türkçe Açıklama: Bu component, sepet için hızlı aksiyonları ve özet bilgileri gösterir. Tüm hesaplamalar backend tarafından yapılır ve burada sadece gösterilir. CartItem ve Product tipleri backend ile uyumlu.
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -12,7 +12,14 @@ import {
   Vibration,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { CartItem } from '../types/cart';
 
 interface CartQuickActionsProps {
@@ -37,6 +44,8 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
   onPrintReceipt,
 }) => {
   const { t } = useTranslation(['cart', 'common']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composeCartQuickActionStyles(theme), [theme]);
   const [showDiscountOptions, setShowDiscountOptions] = useState(false);
 
   const handleClearCart = () => {
@@ -154,7 +163,7 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
       id: 'clear',
       icon: 'trash-outline',
       label: t('cart:clear', 'Clear'),
-      color: Colors.light.error,
+      color: theme.errorText,
       onPress: handleClearCart,
       disabled: (cart?.length ?? 0) === 0,
     },
@@ -162,7 +171,7 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
       id: 'save',
       icon: 'save-outline',
       label: t('cart:save', 'Save'),
-      color: Colors.light.primary,
+      color: theme.accentDark,
       onPress: onSaveCart,
       disabled: (cart?.length ?? 0) === 0,
     },
@@ -170,14 +179,14 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
       id: 'load',
       icon: 'folder-open-outline',
       label: t('cart:load', 'Load'),
-      color: Colors.light.primary,
+      color: theme.accentDark,
       onPress: onLoadCart,
     },
     {
       id: 'discount',
       icon: 'pricetag-outline',
       label: t('cart:discount', 'Discount'),
-      color: Colors.light.warning,
+      color: theme.warningText,
       onPress: () => {
         setShowDiscountOptions(true);
       },
@@ -187,7 +196,7 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
       id: 'split',
       icon: 'git-branch-outline',
       label: t('cart:split', 'Split'),
-      color: Colors.light.info,
+      color: theme.infoText,
       onPress: handleSplitBill,
       disabled: (cart?.length ?? 0) === 0,
     },
@@ -195,7 +204,7 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
       id: 'hold',
       icon: 'pause-outline',
       label: t('cart:hold', 'Hold'),
-      color: Colors.light.secondary,
+      color: theme.textSecondary,
       onPress: handleHoldOrder,
       disabled: (cart?.length ?? 0) === 0,
     },
@@ -203,7 +212,7 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
       id: 'print',
       icon: 'print-outline',
       label: t('cart:print', 'Print'),
-      color: Colors.light.success,
+      color: theme.successText,
       onPress: onPrintReceipt,
       disabled: (cart?.length ?? 0) === 0,
     },
@@ -261,7 +270,7 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
                 onPress={() => {
                   setShowDiscountOptions(false);
                 }}>
-                <Ionicons name="close" size={24} color={Colors.light.text} />
+                <Ionicons name="close" size={24} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -271,7 +280,7 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
                 onPress={() => {
                   handleDiscount('percentage');
                 }}>
-                <Ionicons name="pricetag-outline" size={24} color={Colors.light.primary} />
+                <Ionicons name="pricetag-outline" size={24} color={theme.accentDark} />
                 <Text style={styles.discountOptionText}>
                   {t('cart:percentage', 'Percentage (%)')}
                 </Text>
@@ -282,7 +291,7 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
                 onPress={() => {
                   handleDiscount('amount');
                 }}>
-                <Ionicons name="cash" size={24} color={Colors.light.primary} />
+                <Ionicons name="cash" size={24} color={theme.accentDark} />
                 <Text style={styles.discountOptionText}>
                   {t('cart:fixedAmount', 'Fixed Amount (€)')}
                 </Text>
@@ -293,7 +302,7 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
                 onPress={() => {
                   handleDiscount('buyOneGetOne');
                 }}>
-                <Ionicons name="gift" size={24} color={Colors.light.primary} />
+                <Ionicons name="gift" size={24} color={theme.accentDark} />
                 <Text style={styles.discountOptionText}>
                   {t('cart:buyOneGetOne', 'Buy 1 Get 1')}
                 </Text>
@@ -306,68 +315,47 @@ const CartQuickActions: React.FC<CartQuickActionsProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const cartQuickLayout = StyleSheet.create({
   container: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.md,
   },
   summaryContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: Spacing.md,
-    paddingBottom: Spacing.md,
+    marginBottom: SoftSpacing.md,
+    paddingBottom: SoftSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
   },
-  summaryItem: {
-    alignItems: 'center',
-  },
-  summaryLabel: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.xs,
-  },
-  summaryValue: {
-    ...Typography.h4,
-    color: Colors.light.text,
-    fontWeight: '600',
-  },
-  actionsContainer: {
-    gap: Spacing.sm,
-  },
+  summaryItem: { alignItems: 'center' },
+  summaryLabel: { ...SoftTypography.bodySmall, marginBottom: SoftSpacing.xs },
+  summaryValue: { ...SoftTypography.h3, fontWeight: '600' },
+  actionsContainer: { gap: SoftSpacing.sm },
   actionButton: {
     alignItems: 'center',
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
+    justifyContent: 'center',
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
     minWidth: 80,
-    gap: Spacing.xs,
+    minHeight: SoftPosUi.touchTargetMin,
+    gap: SoftSpacing.xs,
   },
-  actionButtonDisabled: {
-    opacity: 0.5,
-  },
-  actionLabel: {
-    ...Typography.bodySmall,
-    color: 'white',
-    fontWeight: '500',
-    textAlign: 'center',
-  },
+  actionButtonDisabled: { opacity: 0.5 },
+  actionLabel: { ...SoftTypography.bodySmall, fontWeight: '500', textAlign: 'center' },
   discountOverlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 1000,
   },
   discountModal: {
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
+    borderRadius: SoftRadius.lg,
+    padding: SoftSpacing.lg,
     width: '80%',
     maxWidth: 400,
   },
@@ -375,27 +363,48 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
-  discountTitle: {
-    ...Typography.h4,
-    color: Colors.light.text,
-  },
-  discountOptions: {
-    gap: Spacing.md,
-  },
+  discountTitle: { ...SoftTypography.h3 },
+  discountOptions: { gap: SoftSpacing.md },
   discountOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.md,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    gap: SoftSpacing.md,
   },
-  discountOptionText: {
-    ...Typography.body,
-    color: Colors.light.text,
-  },
+  discountOptionText: { ...SoftTypography.body },
 });
+
+function createCartQuickColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: { backgroundColor: theme.bgCard },
+    summaryContainer: { borderBottomColor: theme.border },
+    summaryLabel: { color: theme.textSecondary },
+    summaryValue: { color: theme.textPrimary },
+    actionLabel: { color: theme.textInverse },
+    discountOverlay: { backgroundColor: theme.overlay },
+    discountModal: { backgroundColor: theme.bgPrimary },
+    discountTitle: { color: theme.textPrimary },
+    discountOption: { backgroundColor: theme.bgCard },
+    discountOptionText: { color: theme.textPrimary },
+  });
+}
+
+type CartQuickColorStyles = ReturnType<typeof createCartQuickColorStyles>;
+
+function composeCartQuickActionStyles(theme: SoftPalette) {
+  const colorStyles = createCartQuickColorStyles(theme);
+  const merged: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(cartQuickLayout), ...Object.keys(colorStyles)]);
+  for (const key of keys) {
+    const layout = (cartQuickLayout as Record<string, object>)[key];
+    const color = (colorStyles as CartQuickColorStyles & Record<string, object>)[key];
+    merged[key] = layout && color ? [layout, color] : (layout ?? color);
+  }
+  return merged as typeof cartQuickLayout & CartQuickColorStyles;
+}
 
 export default CartQuickActions;

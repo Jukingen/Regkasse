@@ -7,7 +7,6 @@ import { Text } from 'react-native';
 
 import { TicketSeatBoard } from '../components/TicketSeatBoard';
 import { ticketSeatToastMessage } from '../components/ticketSeatNotice';
-import { Colors } from '../constants/Colors';
 import { SoftColors } from '../constants/SoftTheme';
 import i18n, { changeLanguage } from '../i18n';
 
@@ -15,6 +14,10 @@ const mockList = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockSeats = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockReserve = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockSell = jest.fn<(...args: unknown[]) => Promise<unknown>>();
+
+jest.mock('../hooks/useSoftTheme', () => ({
+  useSoftTheme: () => require('../constants/SoftTheme').SoftColorsLight,
+}));
 
 jest.mock('../services/api/ticketEventService', () => ({
   ticketEventService: {
@@ -190,7 +193,7 @@ describe('TicketSeatBoard', () => {
     });
     expect(screen.getByTestId('ticket-seat-B-2')).toHaveStyle({
       backgroundColor: SoftColors.bgSecondary,
-      borderColor: Colors.accent,
+      borderColor: SoftColors.accent,
     });
     expect(screen.getByTestId('ticket-seat-B-3')).toHaveStyle({ backgroundColor: SoftColors.info });
   });
