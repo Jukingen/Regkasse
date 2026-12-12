@@ -20,9 +20,9 @@ import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 
 import {
+  type FiskalyStatisticsQuery,
   exportFiskalyStatistics,
   getFiskalyStatistics,
-  type FiskalyStatisticsQuery,
 } from '@/features/fiskaly/api/fiskalyStatistics';
 import { useTenantList } from '@/features/tenancy/hooks/useTenantList';
 import { useNotify } from '@/hooks/useNotify';
@@ -30,6 +30,7 @@ import { useI18n } from '@/i18n';
 import { formatNumber } from '@/i18n/formatting';
 import { DAYJS_DATE_FORMAT } from '@/lib/dateFormatter';
 import { triggerBlobDownload } from '@/lib/download/exportDownload';
+import { DynamicChartCompactLoading } from '@/lib/nextDynamicLoad';
 import { PERMISSIONS } from '@/shared/auth/permissions';
 import { usePermissions } from '@/shared/auth/usePermissions';
 
@@ -37,6 +38,11 @@ const FiskalyStatisticsCharts = dynamic(
   () => import('@/features/fiskaly/components/FiskalyStatisticsCharts'),
   { ssr: false, loading: () => <Skeleton active paragraph={{ rows: 8 }} /> }
 );
+
+const GaugeCard = dynamic(() => import('@/components/charts/GaugeCard'), {
+  ssr: false,
+  loading: DynamicChartCompactLoading,
+});
 
 const OPERATION_TYPES = [
   'normal',
@@ -199,21 +205,35 @@ export function FiskalyStatisticsDashboard() {
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12} lg={8} xl={4}>
             <Card size="small">
-              <Statistic
-                title={t('tseFiskaly.statistics.kpiTotal')}
-                value={kpis.totalOperations}
-              />
+              <Statistic title={t('tseFiskaly.statistics.kpiTotal')} value={kpis.totalOperations} />
             </Card>
           </Col>
           <Col xs={24} sm={12} lg={8} xl={4}>
-            <Card size="small">
-              <Statistic
-                title={t('tseFiskaly.statistics.kpiSuccessRate')}
-                value={kpis.successRatePercent}
-                suffix="%"
-                precision={2}
-              />
-            </Card>
+            <GaugeCard
+              title={t('tseFiskaly.statistics.kpiSuccessRate')}
+              value={kpis.successRatePercent}
+              precision={2}
+              higherIsBetter
+              goodAt={99}
+              warnAt={95}
+              empty={kpis.totalOperations === 0}
+              caption={
+                <>
+                  {t('tseFiskaly.statistics.captionSuccessOfTotal', {
+                    success: kpis.successCount,
+                    total: kpis.totalOperations,
+                  })}
+                  <br />
+                  {t('tseFiskaly.statistics.captionFailed', { count: kpis.failedCount })}
+                  {kpis.inFlightCount > 0 ? (
+                    <>
+                      <br />
+                      {t('tseFiskaly.statistics.captionInFlight', { count: kpis.inFlightCount })}
+                    </>
+                  ) : null}
+                </>
+              }
+            />
           </Col>
           <Col xs={24} sm={12} lg={8} xl={5}>
             <Card size="small">

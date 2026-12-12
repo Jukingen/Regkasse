@@ -76,6 +76,9 @@
   "empty": {
     "batchDetailsForCorrelation": "No batch details for this correlation ID."
   },
+  "gauge": {
+    "target": "Target: {{target}}%"
+  },
   "incident": {
     "aggregateNotFoundTitle": "No incident aggregate",
     "aggregateNotFoundDescription": "The API returns no summarized result for this correlation ID — do not read this as “no data in the register”."

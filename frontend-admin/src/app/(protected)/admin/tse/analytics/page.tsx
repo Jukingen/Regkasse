@@ -1,18 +1,7 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  Row,
-  Skeleton,
-  Space,
-  Statistic,
-  Tabs,
-  Typography,
-} from 'antd';
+import { Alert, Button, Card, Col, Row, Skeleton, Space, Statistic, Tabs, Typography } from 'antd';
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
 
@@ -29,6 +18,7 @@ import {
 import { useTsePageTenant } from '@/features/tse-shared/hooks/useTsePageTenant';
 import { useNotify } from '@/hooks/useNotify';
 import { useI18n } from '@/i18n/I18nProvider';
+import { DynamicChartCompactLoading } from '@/lib/nextDynamicLoad';
 import { buildPlatformAdminBreadcrumbs } from '@/shared/adminPlatformBreadcrumbs';
 import { PERMISSIONS } from '@/shared/auth/permissions';
 import { usePermissions } from '@/shared/auth/usePermissions';
@@ -37,6 +27,11 @@ const TseAnalyticsCharts = dynamic(
   () => import('@/features/tse-analytics/components/TseAnalyticsCharts'),
   { ssr: false, loading: () => <Skeleton active paragraph={{ rows: 6 }} /> }
 );
+
+const GaugeCard = dynamic(() => import('@/components/charts/GaugeCard'), {
+  ssr: false,
+  loading: DynamicChartCompactLoading,
+});
 
 const KEY = ['admin', 'tse-analytics'] as const;
 const PIE_COLORS = ['#1677ff', '#52c41a', '#fa8c16', '#722ed1', '#13c2c2', '#eb2f96', '#cf1322'];
@@ -118,7 +113,9 @@ export default function TseAnalyticsPage() {
     <>
       <AdminPageHeader
         title={t('tseAnalytics.title')}
-        breadcrumbs={buildPlatformAdminBreadcrumbs(t, 'securityTse', { title: t('tseAnalytics.title') })}
+        breadcrumbs={buildPlatformAdminBreadcrumbs(t, 'securityTse', {
+          title: t('tseAnalytics.title'),
+        })}
         extra={<TseActiveTenantTag />}
       >
         <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
@@ -161,10 +158,14 @@ export default function TseAnalyticsPage() {
                         />
                       </Col>
                       <Col xs={24} sm={12} md={6}>
-                        <Statistic
+                        <GaugeCard
                           title={t('tseAnalytics.healthScore')}
                           value={dashboard?.overallHealthScore ?? 0}
-                          suffix="%"
+                          precision={1}
+                          higherIsBetter
+                          goodAt={99}
+                          warnAt={95}
+                          empty={(dashboard?.activeDevices ?? 0) === 0}
                         />
                       </Col>
                       <Col xs={24} sm={12} md={6}>
@@ -172,8 +173,7 @@ export default function TseAnalyticsPage() {
                           title={t('tseAnalytics.alerts')}
                           value={alertTotal}
                           valueStyle={{
-                            color:
-                              (dashboard?.criticalAlerts ?? 0) > 0 ? '#cf1322' : '#52c41a',
+                            color: (dashboard?.criticalAlerts ?? 0) > 0 ? '#cf1322' : '#52c41a',
                           }}
                         />
                       </Col>
