@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -13,7 +13,14 @@ import {
   ScrollView,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 
 interface PaymentMethod {
   id: string;
@@ -37,7 +44,7 @@ const PAYMENT_METHODS: PaymentMethod[] = [
     id: 'cash',
     name: 'Bar',
     icon: 'cash-outline',
-    color: '#4CAF50',
+    color: '',
     requiresAmount: true,
     supportsChange: true,
     description: 'Barzahlung',
@@ -46,7 +53,7 @@ const PAYMENT_METHODS: PaymentMethod[] = [
     id: 'card',
     name: 'Karte',
     icon: 'card-outline',
-    color: '#2196F3',
+    color: '',
     requiresAmount: false,
     supportsChange: false,
     description: 'Kartenzahlung',
@@ -55,7 +62,7 @@ const PAYMENT_METHODS: PaymentMethod[] = [
     id: 'voucher',
     name: 'Gutschein',
     icon: 'ticket-outline',
-    color: '#9C27B0',
+    color: '',
     requiresAmount: true,
     supportsChange: false,
     description: 'Gutschein einlösen',
@@ -69,6 +76,21 @@ const AdvancedPaymentOptions: React.FC<AdvancedPaymentOptionsProps> = ({
   totalAmount,
 }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composePaymentOptionStyles(theme), [theme]);
+  const paymentMethods = useMemo(
+    () =>
+      PAYMENT_METHODS.map((method) => ({
+        ...method,
+        color:
+          method.id === 'cash'
+            ? theme.successText
+            : method.id === 'card'
+              ? theme.infoText
+              : theme.accentDark,
+      })),
+    [theme]
+  );
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
   const [paymentAmount, setPaymentAmount] = useState('');
   const [showAmountInput, setShowAmountInput] = useState(false);
@@ -146,13 +168,13 @@ const AdvancedPaymentOptions: React.FC<AdvancedPaymentOptionsProps> = ({
       }}>
       <View style={styles.paymentMethodHeader}>
         <View style={[styles.paymentMethodIcon, { backgroundColor: method.color }]}>
-          <Ionicons name={method.icon as any} size={24} color="white" />
+          <Ionicons name={method.icon as any} size={24} color={theme.textInverse} />
         </View>
         <View style={styles.paymentMethodInfo}>
           <Text style={styles.paymentMethodName}>{method.name}</Text>
           <Text style={styles.paymentMethodDescription}>{method.description}</Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color={Colors.light.textSecondary} />
+        <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
       </View>
     </TouchableOpacity>
   );
@@ -174,7 +196,7 @@ const AdvancedPaymentOptions: React.FC<AdvancedPaymentOptionsProps> = ({
 
         {/* Payment Methods */}
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={styles.paymentMethods}>{PAYMENT_METHODS.map(renderPaymentMethod)}</View>
+          <View style={styles.paymentMethods}>{paymentMethods.map(renderPaymentMethod)}</View>
 
           {/* Amount Input */}
           {showAmountInput && selectedMethod && (
@@ -259,183 +281,128 @@ const AdvancedPaymentOptions: React.FC<AdvancedPaymentOptionsProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
+const paymentOptionLayout = StyleSheet.create({
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
-    paddingTop: Spacing.xl,
-    backgroundColor: Colors.light.primary,
+    padding: SoftSpacing.lg,
+    paddingTop: SoftSpacing.xl,
   },
   closeButton: {
-    padding: Spacing.sm,
-  },
-  headerTitle: {
-    ...Typography.h3,
-    color: 'white',
-    fontWeight: '600',
-  },
-  totalContainer: {
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  totalLabel: {
-    color: 'white',
-    fontSize: 12,
-    opacity: 0.8,
-  },
-  totalAmount: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  content: {
-    flex: 1,
-    padding: Spacing.lg,
-  },
-  paymentMethods: {
-    gap: Spacing.md,
-  },
-  paymentMethodButton: {
-    borderWidth: 2,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
-  },
-  paymentMethodHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  headerTitle: { ...SoftTypography.h3, fontWeight: '600' },
+  totalContainer: { alignItems: 'center' },
+  totalLabel: { ...SoftTypography.caption, opacity: 0.8 },
+  totalAmount: { ...SoftTypography.h2, fontWeight: 'bold' },
+  content: { flex: 1, padding: SoftSpacing.lg },
+  paymentMethods: { gap: SoftSpacing.md },
+  paymentMethodButton: { borderWidth: 2, borderRadius: SoftRadius.md, padding: SoftSpacing.md },
+  paymentMethodHeader: { flexDirection: 'row', alignItems: 'center' },
   paymentMethodIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: SoftPosUi.touchTargetComfortable,
+    height: SoftPosUi.touchTargetComfortable,
+    borderRadius: SoftRadius.full,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: Spacing.md,
+    marginRight: SoftSpacing.md,
   },
-  paymentMethodInfo: {
-    flex: 1,
-  },
-  paymentMethodName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.light.text,
-    marginBottom: Spacing.xs,
-  },
-  paymentMethodDescription: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
-  },
-  amountSection: {
-    marginTop: Spacing.xl,
-    padding: Spacing.lg,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.lg,
-  },
-  amountTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.light.text,
-    marginBottom: Spacing.md,
-    textAlign: 'center',
-  },
+  paymentMethodInfo: { flex: 1 },
+  paymentMethodName: { ...SoftTypography.h3, marginBottom: SoftSpacing.xs },
+  paymentMethodDescription: { ...SoftTypography.bodySmall },
+  amountSection: { marginTop: SoftSpacing.xl, padding: SoftSpacing.lg, borderRadius: SoftRadius.lg },
+  amountTitle: { ...SoftTypography.h3, marginBottom: SoftSpacing.md, textAlign: 'center' },
   amountInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.md,
-    paddingHorizontal: Spacing.md,
-    marginBottom: Spacing.lg,
+    borderRadius: SoftRadius.md,
+    paddingHorizontal: SoftSpacing.md,
+    marginBottom: SoftSpacing.lg,
   },
-  currencySymbol: {
-    fontSize: 24,
-    color: Colors.light.text,
-    marginRight: Spacing.sm,
-  },
-  amountInput: {
-    flex: 1,
-    fontSize: 24,
-    color: Colors.light.text,
-    paddingVertical: Spacing.md,
-  },
-  quickAmounts: {
-    marginBottom: Spacing.lg,
-  },
-  quickAmountsTitle: {
-    ...Typography.body,
-    color: Colors.light.text,
-    marginBottom: Spacing.sm,
-  },
-  quickAmountButtons: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-  },
+  currencySymbol: { ...SoftTypography.h1, marginRight: SoftSpacing.sm },
+  amountInput: { flex: 1, ...SoftTypography.h1, paddingVertical: SoftSpacing.md },
+  quickAmounts: { marginBottom: SoftSpacing.lg },
+  quickAmountsTitle: { ...SoftTypography.body, marginBottom: SoftSpacing.sm },
+  quickAmountButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.sm },
   quickAmountButton: {
-    backgroundColor: Colors.light.primary,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.md,
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    borderRadius: SoftRadius.md,
+    justifyContent: 'center',
   },
-  quickAmountText: {
-    color: 'white',
-    fontSize: 14,
-    fontWeight: '500',
-  },
+  quickAmountText: { ...SoftTypography.priceSmall, fontWeight: '500' },
   changeContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: Colors.light.success + '20',
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.lg,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.lg,
   },
-  changeLabel: {
-    ...Typography.body,
-    color: Colors.light.text,
-  },
-  changeAmount: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: Colors.light.success,
-  },
+  changeLabel: { ...SoftTypography.body },
+  changeAmount: { ...SoftTypography.h3, fontWeight: 'bold' },
   confirmButton: {
-    backgroundColor: Colors.light.primary,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  confirmButtonDisabled: {
-    backgroundColor: Colors.light.border,
-  },
-  confirmButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  tipsContainer: {
-    padding: Spacing.lg,
-    backgroundColor: Colors.light.surface,
-    borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
-  },
-  tipsTitle: {
-    ...Typography.body,
-    color: Colors.light.text,
-    fontWeight: '600',
-    marginBottom: Spacing.sm,
-  },
-  tipsText: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
-    lineHeight: 18,
-  },
+  confirmButtonText: { ...SoftTypography.h3, fontWeight: '600' },
+  tipsContainer: { padding: SoftSpacing.lg, borderTopWidth: 1 },
+  tipsTitle: { ...SoftTypography.body, fontWeight: '600', marginBottom: SoftSpacing.sm },
+  tipsText: { ...SoftTypography.bodySmall },
 });
+
+function createPaymentOptionColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: { backgroundColor: theme.bgPrimary },
+    header: { backgroundColor: theme.accentDark },
+    headerTitle: { color: theme.textInverse },
+    totalLabel: { color: theme.textInverse },
+    totalAmount: { color: theme.textInverse },
+    paymentMethodButton: { backgroundColor: theme.bgCard },
+    paymentMethodName: { color: theme.textPrimary },
+    paymentMethodDescription: { color: theme.textSecondary },
+    amountSection: { backgroundColor: theme.bgCard },
+    amountTitle: { color: theme.textPrimary },
+    amountInputContainer: { backgroundColor: theme.bgPrimary },
+    currencySymbol: { color: theme.textPrimary },
+    amountInput: { color: theme.textPrimary },
+    quickAmountsTitle: { color: theme.textPrimary },
+    quickAmountButton: { backgroundColor: theme.accentDark },
+    quickAmountText: { color: theme.textInverse },
+    changeContainer: { backgroundColor: theme.successBg },
+    changeLabel: { color: theme.textPrimary },
+    changeAmount: { color: theme.successText },
+    confirmButton: { backgroundColor: theme.accentDark },
+    confirmButtonDisabled: { backgroundColor: theme.border },
+    confirmButtonText: { color: theme.textInverse },
+    tipsContainer: { backgroundColor: theme.bgCard, borderTopColor: theme.border },
+    tipsTitle: { color: theme.textPrimary },
+    tipsText: { color: theme.textSecondary },
+  });
+}
+
+type PaymentOptionColorStyles = ReturnType<typeof createPaymentOptionColorStyles>;
+
+function composePaymentOptionStyles(theme: SoftPalette) {
+  const colorStyles = createPaymentOptionColorStyles(theme);
+  const merged: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(paymentOptionLayout), ...Object.keys(colorStyles)]);
+  for (const key of keys) {
+    const layout = (paymentOptionLayout as Record<string, object>)[key];
+    const color = (colorStyles as PaymentOptionColorStyles & Record<string, object>)[key];
+    merged[key] = layout && color ? [layout, color] : (layout ?? color);
+  }
+  return merged as typeof paymentOptionLayout & PaymentOptionColorStyles;
+}
 
 export default AdvancedPaymentOptions;
