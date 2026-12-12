@@ -37,6 +37,7 @@ Core fiscal and replay metrics are served in Prometheus format from the `/metric
 | `payload_hash_mismatch_total` | Counter | Detected and aligned payload_hash mismatch count (replay lazy repair + maintenance repair). |
 | `finanzonline_submit_total` | Counter | FinanzOnline submit attempt count. |
 | `finanzonline_submit_failed_total` | Counter | FinanzOnline submit error count. Label: `failure_kind` = `transient` \| `permanent` \| `unknown`. |
+| `tenant_isolation_404_total` | Counter | Payment lookups returned as HTTP 404 because the row belongs to another tenant. No labels. |
 
 ## Prometheus scrape example
 
