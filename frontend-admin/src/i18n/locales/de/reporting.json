@@ -564,6 +564,11 @@
     "totalVat": "MwSt gesamt",
     "totalsRow": "Gesamt",
     "empty": "Keine Umsätze im gewählten Zeitraum.",
+    "chartTitleDay": "Brutto nach Tag",
+    "chartTitleCategory": "Brutto nach Kategorie",
+    "chartTitleProduct": "Brutto nach Produkt",
+    "chartSeriesGross": "Brutto",
+    "chartTopHint": "Die zehn höchsten Beträge. Die vollständige Liste steht in der Tabelle.",
     "loadFailed": "Der Umsatzbericht konnte nicht geladen werden.",
     "columns": {
       "name": "Name",

@@ -564,6 +564,11 @@
     "totalVat": "Toplam KDV",
     "totalsRow": "Toplam",
     "empty": "Seçilen dönemde satış yok.",
+    "chartTitleDay": "Güne göre brüt",
+    "chartTitleCategory": "Kategoriye göre brüt",
+    "chartTitleProduct": "Ürüne göre brüt",
+    "chartSeriesGross": "Brüt",
+    "chartTopHint": "En yüksek on tutar. Tam liste tabloda.",
     "loadFailed": "Satış raporu yüklenemedi.",
     "columns": {
       "name": "Ad",

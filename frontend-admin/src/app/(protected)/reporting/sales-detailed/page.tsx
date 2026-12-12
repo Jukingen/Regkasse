@@ -18,6 +18,8 @@ import {
   type SalesDetailedRow,
   type SalesGroupBy,
 } from '@/features/reporting/api/salesDetailed';
+import { ReportAmountBars, ReportGrossLine } from '@/features/reporting/components/ReportAmountCharts';
+import { salesDetailedChart } from '@/features/reporting/reportChartPoints';
 import {
   defaultSalesRange,
   formatVatRate,
@@ -57,6 +59,16 @@ export default function SalesDetailedPage() {
   const rows = reportQuery.data?.rows ?? [];
   const totals = reportQuery.data?.totals;
   const money = (value: number) => formatCurrency(value, formatLocale, { currency: 'EUR' });
+  const chart = useMemo(
+    () => salesDetailedChart(reportQuery.data?.rows ?? [], groupBy),
+    [reportQuery.data, groupBy]
+  );
+  const chartTitle =
+    groupBy === 'day'
+      ? t('reporting.salesDetailed.chartTitleDay')
+      : groupBy === 'category'
+        ? t('reporting.salesDetailed.chartTitleCategory')
+        : t('reporting.salesDetailed.chartTitleProduct');
 
   const columns: ColumnsType<SalesDetailedRow> = useMemo(() => {
     const formatMoney = (value: number) => formatCurrency(value, formatLocale, { currency: 'EUR' });
@@ -258,6 +270,28 @@ export default function SalesDetailedPage() {
             />
           </Col>
         </Row>
+
+        {chart.points.length > 0 ? (
+          <div style={{ marginBottom: 16 }}>
+            <Typography.Title level={5}>{chartTitle}</Typography.Title>
+            {chart.kind === 'line' ? (
+              <ReportGrossLine
+                points={chart.points}
+                seriesLabel={t('reporting.salesDetailed.chartSeriesGross')}
+                formatValue={money}
+              />
+            ) : (
+              <ReportAmountBars
+                points={chart.points}
+                seriesLabel={t('reporting.salesDetailed.chartSeriesGross')}
+                formatValue={money}
+              />
+            )}
+            {chart.truncated ? (
+              <Typography.Text type="secondary">{t('reporting.salesDetailed.chartTopHint')}</Typography.Text>
+            ) : null}
+          </div>
+        ) : null}
 
         <Table<SalesDetailedRow>
           rowKey={(row) => `${row.name}-${row.date ?? ''}`}
