@@ -1,14 +1,14 @@
 'use client';
 
-import { Card, Col, Empty, Row, Typography } from 'antd';
+import { Card, Col, Empty, Row, Typography, theme } from 'antd';
 import React from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -17,7 +17,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import { costSharePercents, type CostTrendPoint } from '@/features/backup/logic/backupDrInsights';
+import { type CostTrendPoint, costSharePercents } from '@/features/backup/logic/backupDrInsights';
 import { useI18n } from '@/i18n';
 
 const TIER_COLORS = ['#1677ff', '#faad14', '#8c8c8c', '#52c41a'];
@@ -48,6 +48,7 @@ export function BackupCostCharts({
   monthlyEstimate,
 }: BackupCostChartsProps) {
   const { t } = useI18n();
+  const { token } = theme.useToken();
   const shares = costSharePercents(tierWeights(tiers));
   const pieData = tiers
     .map((tier, index) => ({ name: tier.name, share: shares[index] ?? 0 }))
@@ -64,35 +65,26 @@ export function BackupCostCharts({
           <Typography.Paragraph type="secondary">
             {t('backupDr.costs.insights.trendHint')}
           </Typography.Paragraph>
-          {trend.every((point) => point.costEur === 0) ? (
+          {trend.every((point) => point.sizeGb === 0) ? (
             <Empty description={t('backupDr.costs.insights.emptyTrend')} />
           ) : (
             <div data-testid="backup-cost-trend" style={{ width: '100%', height: 240 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trend}>
+                <AreaChart data={trend}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" hide />
-                  <YAxis />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} minTickGap={24} />
+                  <YAxis tick={{ fontSize: 11 }} width={48} />
                   <Tooltip />
-                  <Line
+                  <Area
                     type="monotone"
-                    dataKey="costEur"
-                    stroke="#1677ff"
-                    dot={false}
+                    dataKey="sizeGb"
+                    name={t('backupDr.costs.insights.sizeSeries')}
+                    stroke={token.colorPrimary}
+                    fill={`${token.colorPrimary}33`}
                     isAnimationActive={false}
                   />
-                </LineChart>
+                </AreaChart>
               </ResponsiveContainer>
-              <ul>
-                {trend
-                  .filter((point) => point.costEur > 0)
-                  .slice(0, 8)
-                  .map((point) => (
-                    <li key={point.date}>
-                      {point.date}: {point.costEur.toFixed(2)}
-                    </li>
-                  ))}
-              </ul>
             </div>
           )}
         </Card>
@@ -111,8 +103,13 @@ export function BackupCostCharts({
                   label={({ name, value }) => `${name ?? ''} ${Number(value)}%`}
                 >
                   {pieData.map((tier) => {
-                    const colorIndex = Math.max(0, tiers.findIndex((item) => item.name === tier.name));
-                    return <Cell key={tier.name} fill={TIER_COLORS[colorIndex % TIER_COLORS.length]} />;
+                    const colorIndex = Math.max(
+                      0,
+                      tiers.findIndex((item) => item.name === tier.name)
+                    );
+                    return (
+                      <Cell key={tier.name} fill={TIER_COLORS[colorIndex % TIER_COLORS.length]} />
+                    );
                   })}
                 </Pie>
                 <Tooltip />

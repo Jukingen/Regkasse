@@ -1618,6 +1618,10 @@
       "percent": "%"
     },
     "durationSeconds": "{{s}} s",
+    "outcomeTitle": "Success and failure (30 days)",
+    "seriesSuccess": "Succeeded ({{count}})",
+    "seriesFailed": "Failed ({{count}})",
+    "outcomeEmpty": "No terminal runs in this period.",
     "historyTitle": "Backup history (30 days)",
     "historyEmpty": "No history in this period.",
     "columns": {
@@ -1779,7 +1783,7 @@
     "saveTag": "Save {{percent}}%",
     "stats": {
       "totalStorage": "Total storage",
-      "budget": "Budget {{budget}} GB",
+      "usageOfBudget": "{{used}} / {{budget}} GB",
       "monthlyCost": "Monthly cost",
       "costPerGb": "Per GB",
       "backupCount": "Backup count",
@@ -1828,8 +1832,9 @@
       }
     },
     "insights": {
-      "trendTitle": "Storage cost trend (90 days)",
-      "trendHint": "Estimate from succeeded dump size times the current €/GB rate. Not an invoice.",
+      "trendTitle": "Backup size (90 days)",
+      "trendHint": "Succeeded dumps created each day, in GB. Not stored capacity and not an invoice.",
+      "sizeSeries": "GB",
       "retentionTitle": "Retention policy impact",
       "retentionActual": "Current estimate",
       "retentionAllHot": "All priced as Hot",

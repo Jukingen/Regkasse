@@ -11,6 +11,8 @@ describe('backupPerformancePresentation', () => {
       averageSucceededBackupDurationSampleCount: 5,
       backupSizeBytes: 10 * 1024 * 1024,
       successRate30DaysPercent: 92.5,
+      succeededRuns30Days: 4,
+      failedRuns30Days: 1,
       stagingDiskUsedPercent: 41.2,
       stagingDiskAlert: false,
       history30Days: [
@@ -36,5 +38,8 @@ describe('backupPerformancePresentation', () => {
     expect(vm!.storageUsedPercent).toBe(41.2);
     expect(vm!.history).toHaveLength(1);
     expect(vm!.history[0].statusUiKey).toBe('succeeded');
+    expect(vm!.succeededRuns30Days).toBe(4);
+    expect(vm!.failedRuns30Days).toBe(1);
+    expect(vm!.dailyOutcomes).toEqual([{ date: '2026-07-17', success: 1, failed: 0 }]);
   });
 });

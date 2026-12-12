@@ -19,6 +19,15 @@ vi.mock('@/features/backup/hooks/useBackupRuns', () => ({
   useBackupRuns: () => ({ data: { items: [] }, isLoading: false }),
 }));
 
+vi.mock('@/components/charts/GaugeCard', () => ({
+  default: ({ title, caption }: { title: string; caption?: string }) => (
+    <div data-testid="storage-usage-gauge">
+      {title}
+      {caption}
+    </div>
+  ),
+}));
+
 vi.mock('@/i18n', () => ({
   useI18n: () => ({
     t: (key: string) => key,

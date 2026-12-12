@@ -4,15 +4,19 @@
  * Indicative backup storage cost dashboard (ops estimate — not a cloud invoice).
  */
 import { CheckCircleOutlined } from '@ant-design/icons';
-import { Alert, Card, Col, List, Progress, Row, Statistic, Table, Tag, Typography } from 'antd';
+import { Alert, Card, Col, List, Row, Statistic, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import React, { useMemo } from 'react';
 
 import { PageSkeleton } from '@/components/Skeleton';
+import GaugeCard from '@/components/charts/GaugeCard';
 import { BackupCostCharts } from '@/features/backup/components/BackupCostCharts';
 import { useBackupRuns } from '@/features/backup/hooks/useBackupRuns';
 import { useStorageCosts } from '@/features/backup/hooks/useStorageCosts';
-import { buildDumpCreationCostTrend, retentionImpact } from '@/features/backup/logic/backupDrInsights';
+import {
+  buildDumpCreationCostTrend,
+  retentionImpact,
+} from '@/features/backup/logic/backupDrInsights';
 import type {
   BackupStorageCostRecommendationDto,
   BackupStorageTierCostRowDto,
@@ -163,22 +167,18 @@ export function BackupStorageCostsDashboard() {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title={t('backupDr.costs.stats.totalStorage')}
-              value={costs.totalStorageGb}
-              precision={3}
-              suffix="GB"
-            />
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {t('backupDr.costs.stats.budget', { budget: costs.budgetGb })}
-            </Typography.Text>
-            <Progress
-              percent={Math.min(100, costs.usagePercentage)}
-              status={usageHigh ? 'exception' : 'active'}
-              style={{ marginTop: 8 }}
-            />
-          </Card>
+          <GaugeCard
+            title={t('backupDr.costs.stats.totalStorage')}
+            value={costs.usagePercentage}
+            precision={1}
+            higherIsBetter={false}
+            goodAt={70}
+            warnAt={80}
+            caption={t('backupDr.costs.stats.usageOfBudget', {
+              used: costs.totalStorageGb.toFixed(3),
+              budget: costs.budgetGb,
+            })}
+          />
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>

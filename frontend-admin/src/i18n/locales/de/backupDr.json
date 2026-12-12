@@ -1618,6 +1618,10 @@
       "percent": "%"
     },
     "durationSeconds": "{{s}} s",
+    "outcomeTitle": "Erfolg und Fehler (30 Tage)",
+    "seriesSuccess": "Erfolgreich ({{count}})",
+    "seriesFailed": "Fehlgeschlagen ({{count}})",
+    "outcomeEmpty": "Keine abgeschlossenen Läufe in diesem Zeitraum.",
     "historyTitle": "Backup-Historie (30 Tage)",
     "historyEmpty": "Keine Historie in diesem Zeitraum.",
     "columns": {
@@ -1779,7 +1783,7 @@
     "saveTag": "{{percent}} % sparen",
     "stats": {
       "totalStorage": "Gesamtspeicher",
-      "budget": "Budget {{budget}} GB",
+      "usageOfBudget": "{{used}} / {{budget}} GB",
       "monthlyCost": "Monatliche Kosten",
       "costPerGb": "Pro GB",
       "backupCount": "Backup-Anzahl",
@@ -1828,8 +1832,9 @@
       }
     },
     "insights": {
-      "trendTitle": "Speicherkostentrend (90 Tage)",
-      "trendHint": "Schätzung aus der Größe erfolgreicher Dumps mal aktuellem €/GB. Keine Rechnung.",
+      "trendTitle": "Backup-Größe (90 Tage)",
+      "trendHint": "Erfolgreiche Dumps je Tag in GB. Kein gespeicherter Bestand und keine Rechnung.",
+      "sizeSeries": "GB",
       "retentionTitle": "Auswirkung der Aufbewahrung",
       "retentionActual": "Aktuelle Schätzung",
       "retentionAllHot": "Alles als Hot",
