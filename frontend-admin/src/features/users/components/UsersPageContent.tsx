@@ -9,6 +9,7 @@ import {
   Descriptions,
   Flex,
   Modal,
+  Result,
   Space,
   Tag,
   Tooltip,
@@ -624,7 +625,14 @@ export default function UsersPage() {
           onManagePermissions={policy.canManagePermissions ? setPermissionsUser : undefined}
           onCreatePlatformUser={() => {}}
         />
-      ) : null}
+      ) : (
+        <Result
+          status="warning"
+          title={t('users.list.noTenantContextTitle')}
+          subTitle={t('users.list.noTenantContextDescription')}
+          data-testid="users-no-tenant-context"
+        />
+      )}
 
       {createOpen ? (
         <UserFormDrawer

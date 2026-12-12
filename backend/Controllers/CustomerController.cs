@@ -145,6 +145,8 @@ namespace KasseAPI_Final.Controllers
 
         /// <summary>
         /// List customers. System customers are hidden from non–Super Admin users.
+        /// Super Admin may pass optional query <c>tenantId</c> to filter one mandant;
+        /// tenant name/slug are loaded only for Super Admin list rows.
         /// </summary>
         [HttpGet]
         public override async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20)
@@ -152,22 +154,38 @@ namespace KasseAPI_Final.Controllers
             try
             {
                 var (validPageNumber, validPageSize) = ValidatePagination(pageNumber, pageSize);
-                var query = _context.Customers.AsQueryable();
+                var isSuperAdmin = IsCurrentUserSuperAdmin();
+                Guid? tenantId = null;
+                if (isSuperAdmin
+                    && Guid.TryParse(HttpContext.Request.Query["tenantId"], out var parsedTenantId)
+                    && parsedTenantId != Guid.Empty)
+                {
+                    tenantId = parsedTenantId;
+                }
 
-                if (IsCurrentUserSuperAdmin())
+                var query = _context.Customers.AsNoTracking().AsQueryable();
+
+                if (isSuperAdmin)
+                {
                     // Super Admin operates cross-tenant: bypass the tenant query filter for deployment-wide visibility.
                     query = query.IgnoreQueryFilters();
+                    if (tenantId is Guid filterTenantId)
+                        query = query.Where(c => c.TenantId == filterTenantId);
+                }
                 else
+                {
                     query = query.Where(c => !c.IsSystem && c.Id != WalkInCustomerConstants.GuestCustomerId);
+                }
 
                 query = query.Where(c => c.IsActive);
 
                 var totalCount = await query.CountAsync();
-                var items = await query
+                var entities = await query
                     .OrderByDescending(c => c.CreatedAt)
                     .Skip((validPageNumber - 1) * validPageSize)
                     .Take(validPageSize)
                     .ToListAsync();
+                var items = await MapCustomerListItemsAsync(entities, isSuperAdmin).ConfigureAwait(false);
 
                 var response = new
                 {
@@ -521,19 +539,30 @@ namespace KasseAPI_Final.Controllers
 
         /// <summary>
         /// Search customers by name, email, or phone.
+        /// Super Admin may pass optional <paramref name="tenantId"/>; tenant name/slug loaded only for Super Admin.
         /// </summary>
         [HttpGet("search")]
-        public async Task<IActionResult> Search([FromQuery] string? name, [FromQuery] string? email, [FromQuery] string? phone)
+        public async Task<IActionResult> Search(
+            [FromQuery] string? name,
+            [FromQuery] string? email,
+            [FromQuery] string? phone,
+            [FromQuery] Guid? tenantId = null)
         {
             try
             {
-                var query = _context.Customers.AsQueryable();
+                var isSuperAdmin = IsCurrentUserSuperAdmin();
+                var query = _context.Customers.AsNoTracking().AsQueryable();
 
-                if (IsCurrentUserSuperAdmin())
-                    // Super Admin operates cross-tenant: bypass the tenant query filter for deployment-wide visibility.
+                if (isSuperAdmin)
+                {
                     query = query.IgnoreQueryFilters();
+                    if (tenantId is Guid filterTenantId && filterTenantId != Guid.Empty)
+                        query = query.Where(c => c.TenantId == filterTenantId);
+                }
                 else
+                {
                     query = query.Where(c => !c.IsSystem && c.Id != WalkInCustomerConstants.GuestCustomerId);
+                }
 
                 query = query.Where(c => c.IsActive);
 
@@ -555,13 +584,52 @@ namespace KasseAPI_Final.Controllers
                 var customers = await query
                     .OrderBy(c => c.Name)
                     .ToListAsync();
+                var items = await MapCustomerListItemsAsync(customers, isSuperAdmin).ConfigureAwait(false);
 
-                return SuccessResponse(customers, $"Found {customers.Count} customers matching search criteria");
+                return SuccessResponse(items, $"Found {items.Count} customers matching search criteria");
             }
             catch (Exception ex)
             {
                 return HandleException(ex, "Search Customers");
             }
+        }
+
+        /// <summary>
+        /// Maps customers to list DTOs. Loads tenant name/slug only for Super Admin (avoids Include overhead for Managers).
+        /// </summary>
+        private async Task<List<CustomerListItemDto>> MapCustomerListItemsAsync(
+            List<Customer> entities,
+            bool isSuperAdmin)
+        {
+            if (entities.Count == 0)
+                return new List<CustomerListItemDto>();
+
+            IReadOnlyDictionary<Guid, (string Name, string Slug)>? tenantsById = null;
+            if (isSuperAdmin)
+            {
+                var tenantIds = entities.Select(c => c.TenantId).Distinct().ToList();
+                tenantsById = await _context.Tenants
+                    .AsNoTracking()
+                    .IgnoreQueryFilters()
+                    .Where(t => tenantIds.Contains(t.Id))
+                    .ToDictionaryAsync(
+                        t => t.Id,
+                        t => (t.Name, t.Slug))
+                    .ConfigureAwait(false);
+            }
+
+            return entities.Select(c =>
+            {
+                string? tenantName = null;
+                string? tenantSlug = null;
+                if (tenantsById != null && tenantsById.TryGetValue(c.TenantId, out var tenant))
+                {
+                    tenantName = tenant.Name;
+                    tenantSlug = tenant.Slug;
+                }
+
+                return CustomerListItemDto.FromEntity(c, tenantName, tenantSlug);
+            }).ToList();
         }
 
         /// <summary>Current loyalty point balance for a customer.</summary>

@@ -43,6 +43,10 @@
   },
   "list": {
     "columnName": "Name",
+    "columnTenant": "Mandant",
+    "tenantFallback": "—",
+    "tenantFilterPlaceholder": "Mandant filtern …",
+    "tenantFilterAll": "Alle Mandanten",
     "columnContact": "Kontakt",
     "columnAddress": "Adresse",
     "columnPoints": "Punkte",

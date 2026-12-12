@@ -5,6 +5,7 @@ using Roles = KasseAPI_Final.Authorization.Roles;
 using KasseAPI_Final.Controllers;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Data.Repositories;
+using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.Loyalty;
@@ -70,6 +71,34 @@ public sealed class CustomerTenantIsolationTests
     {
         // Seed with an unscoped accessor and explicit TenantIds so StampTenantIdsOnInsert leaves them intact.
         await using var seedDb = CreateContext(dbName, TenantTestDoubles.TenantAccessorReturning(null));
+        seedDb.Tenants.AddRange(
+            new Tenant
+            {
+                Id = TenantAId,
+                Name = "Tenant Alpha",
+                Slug = "alpha",
+                IsActive = true,
+                Status = TenantStatuses.Active,
+                CreatedAt = DateTime.UtcNow,
+            },
+            new Tenant
+            {
+                Id = TenantBId,
+                Name = "Tenant Beta",
+                Slug = "beta",
+                IsActive = true,
+                Status = TenantStatuses.Active,
+                CreatedAt = DateTime.UtcNow,
+            },
+            new Tenant
+            {
+                Id = SystemTenantIds.Platform,
+                Name = "Platform",
+                Slug = "platform",
+                IsActive = true,
+                Status = TenantStatuses.Active,
+                CreatedAt = DateTime.UtcNow,
+            });
         seedDb.Customers.AddRange(
             Guest(),
             Regular(TenantAId, "Alice A", "A-001", "alice@a.example"),
@@ -173,10 +202,11 @@ public sealed class CustomerTenantIsolationTests
 
         var ok = Assert.IsType<OkObjectResult>(result);
         dynamic payload = ok.Value!;
-        var items = ((IEnumerable<Customer>)payload.data.items).ToList();
+        var items = ((IEnumerable<CustomerListItemDto>)payload.data.items).ToList();
 
         Assert.Single(items);
         Assert.Equal("Alice A", items[0].Name);
+        Assert.Null(items[0].TenantName);
     }
 
     [Fact]
@@ -192,10 +222,76 @@ public sealed class CustomerTenantIsolationTests
 
         var ok = Assert.IsType<OkObjectResult>(result);
         dynamic payload = ok.Value!;
-        var items = ((IEnumerable<Customer>)payload.data.items).ToList();
+        var items = ((IEnumerable<CustomerListItemDto>)payload.data.items).ToList();
 
         Assert.Contains(items, c => c.Name == "Alice A" && c.TenantId == TenantAId);
         Assert.Contains(items, c => c.Name == "Bob B" && c.TenantId == TenantBId);
+    }
+
+    [Fact]
+    public async Task GetAll_SuperAdmin_IncludesTenantName()
+    {
+        var dbName = $"CustomerIso_{Guid.NewGuid():N}";
+        await SeedTwoTenantsAsync(dbName);
+
+        await using var db = CreateContext(dbName, TenantTestDoubles.TenantAccessorReturning(TenantAId));
+        var controller = CreateController(db, Roles.SuperAdmin);
+        var result = await controller.GetAll();
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        dynamic payload = ok.Value!;
+        var items = ((IEnumerable<CustomerListItemDto>)payload.data.items).ToList();
+
+        var alice = Assert.Single(items, c => c.Name == "Alice A");
+        Assert.Equal("Tenant Alpha", alice.TenantName);
+        Assert.Equal("alpha", alice.TenantSlug);
+
+        var bob = Assert.Single(items, c => c.Name == "Bob B");
+        Assert.Equal("Tenant Beta", bob.TenantName);
+        Assert.Equal("beta", bob.TenantSlug);
+    }
+
+    [Fact]
+    public async Task GetAll_SuperAdmin_FiltersByTenantIdQuery()
+    {
+        var dbName = $"CustomerIso_{Guid.NewGuid():N}";
+        await SeedTwoTenantsAsync(dbName);
+
+        await using var db = CreateContext(dbName, TenantTestDoubles.TenantAccessorReturning(TenantAId));
+        var controller = CreateController(db, Roles.SuperAdmin);
+        controller.ControllerContext.HttpContext.Request.QueryString = new QueryString($"?tenantId={TenantBId:D}");
+
+        var result = await controller.GetAll();
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        dynamic payload = ok.Value!;
+        var items = ((IEnumerable<CustomerListItemDto>)payload.data.items).ToList();
+
+        Assert.Single(items);
+        Assert.Equal("Bob B", items[0].Name);
+        Assert.Equal(TenantBId, items[0].TenantId);
+        Assert.Equal("Tenant Beta", items[0].TenantName);
+    }
+
+    [Fact]
+    public async Task GetAll_Manager_IgnoresClientTenantIdQuery()
+    {
+        var dbName = $"CustomerIso_{Guid.NewGuid():N}";
+        await SeedTwoTenantsAsync(dbName);
+
+        await using var db = CreateContext(dbName, TenantTestDoubles.TenantAccessorReturning(TenantAId));
+        var controller = CreateController(db, Roles.Manager);
+        controller.ControllerContext.HttpContext.Request.QueryString = new QueryString($"?tenantId={TenantBId:D}");
+
+        var result = await controller.GetAll();
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        dynamic payload = ok.Value!;
+        var items = ((IEnumerable<CustomerListItemDto>)payload.data.items).ToList();
+
+        Assert.Single(items);
+        Assert.Equal("Alice A", items[0].Name);
+        Assert.Equal(TenantAId, items[0].TenantId);
     }
 
     [Fact]

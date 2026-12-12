@@ -20,6 +20,7 @@ const { mockMessageSuccess, mockMessageError } = vi.hoisted(() => ({
 const testPageContext = vi.hoisted(() => ({
   authRole: 'SuperAdmin' as 'SuperAdmin' | 'Manager',
   pathname: '/users',
+  tenantId: 'tenant-1' as string | null,
 }));
 
 const listHookState = vi.hoisted(() => ({
@@ -184,10 +185,11 @@ vi.mock('@/features/tenancy/hooks/useCurrentTenant', () => ({
   useCurrentTenant: () => ({
     hasAuthToken: true,
     isSuperAdminPlatformMode: testPageContext.authRole === 'SuperAdmin',
-    isRealTenantSlug: testPageContext.authRole !== 'SuperAdmin',
-    tenantName: 'Test Cafe',
-    tenantSlug: 'dev',
-    tenantId: 'tenant-1',
+    isRealTenantSlug:
+      testPageContext.authRole !== 'SuperAdmin' && Boolean(testPageContext.tenantId),
+    tenantName: testPageContext.tenantId ? 'Test Cafe' : null,
+    tenantSlug: testPageContext.tenantId ? 'dev' : null,
+    tenantId: testPageContext.tenantId,
     isTenantSuspended: false,
     licenseValidUntilUtc: null,
     licenseKey: null,
@@ -391,11 +393,13 @@ function renderPage() {
 function useSuperAdminContext() {
   testPageContext.authRole = 'SuperAdmin';
   testPageContext.pathname = '/users';
+  testPageContext.tenantId = 'tenant-1';
 }
 
 function useManagerContext() {
   testPageContext.authRole = 'Manager';
   testPageContext.pathname = '/admin/users';
+  testPageContext.tenantId = 'tenant-1';
 }
 
 describe('Users page', () => {
@@ -585,6 +589,16 @@ describe('Users page', () => {
       expect(
         screen.queryByRole('button', { name: /Plattform-Admin anlegen/ })
       ).not.toBeInTheDocument();
+    });
+
+    it('shows empty tenant-context Result when Manager has no ambient tenant', async () => {
+      testPageContext.tenantId = null;
+      renderPage();
+      await waitFor(() => {
+        expect(screen.getByTestId('users-no-tenant-context')).toBeInTheDocument();
+      });
+      expect(screen.getByText('Kein Mandanten-Kontext')).toBeInTheDocument();
+      expect(screen.queryByTestId('unified-admin-users-view')).not.toBeInTheDocument();
     });
   });
 });

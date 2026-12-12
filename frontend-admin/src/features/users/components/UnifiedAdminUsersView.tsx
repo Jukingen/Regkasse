@@ -59,7 +59,6 @@ import {
   listTenantUsers,
   removeUserFromTenant,
   tenantRowToTenantUser,
-  updateUserTenants,
 } from '@/features/users/api/users';
 import type { UserInfo } from '@/features/users/api/usersGateway';
 import { BulkImportModal } from '@/features/users/components/BulkImportModal';
@@ -106,16 +105,6 @@ const TABLE_SCROLL_Y = 'calc(100vh - 250px)';
 const SEARCH_DEBOUNCE_MS = 300;
 const TEMP_PASSWORD_MASK = '***';
 const PLATFORM_GROUP_KEY = '__platform__';
-
-function generateQuickPlatformEmail(role: string): string {
-  const normalizedRole =
-    role
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '') || 'user';
-  const random = Math.random().toString(36).slice(2, 8);
-  return `${normalizedRole}_${random}@platform.regkasse.at`;
-}
 
 function platformDisplayName(user: UserInfo): string {
   const first = user.firstName ?? '';
@@ -185,6 +174,13 @@ function rowFromAdminDto(dto: AdminUserDto): UnifiedAdminUserRow {
   const tenantName = dto.tenantName ?? '';
   const tenantSlug = dto.tenantSlug ?? '';
   const userId = dto.id ?? '';
+  const otherTenants = (dto.otherTenants ?? [])
+    .map((t) => ({
+      tenantId: String(t.tenantId ?? ''),
+      tenantName: t.tenantName ?? '',
+      tenantSlug: t.tenantSlug ?? '',
+    }))
+    .filter((t) => t.tenantId);
   const base: UnifiedAdminUserRow = {
     key: tenantId ? `tenant:${tenantId}:${userId}` : `platform:${userId}`,
     kind,
@@ -199,6 +195,7 @@ function rowFromAdminDto(dto: AdminUserDto): UnifiedAdminUserRow {
     tenantId,
     tenantSlug,
     tenantName,
+    otherTenants,
     user,
   };
   if (kind === 'tenant' && tenantId) {
@@ -272,7 +269,8 @@ export function UnifiedAdminUsersView({
   const [roleOptions, setRoleOptions] = useState<string[]>(() => [
     ...roleFilterValuesForActor(isSuperAdminActor),
   ]);
-  const [statusFilter, setStatusFilter] = useState<boolean | undefined>(true);
+  /** Default: all statuses (active, inactive, orphan). */
+  const [statusFilter, setStatusFilter] = useState<boolean | undefined>(undefined);
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, SEARCH_DEBOUNCE_MS);
   const searchParam = debouncedSearch.trim() || undefined;
@@ -330,7 +328,7 @@ export function UnifiedAdminUsersView({
   const handleResetFilters = () => {
     setSearchInput('');
     setRoleFilter(undefined);
-    setStatusFilter(true);
+    setStatusFilter(undefined);
     if (!isTenantScoped) {
       handleTenantFilterChange(tenantFilterToUiValue(FILTER_ALL));
     }
@@ -408,6 +406,7 @@ export function UnifiedAdminUsersView({
 
   const statusFilterOptions = useMemo(
     () => [
+      { value: 'all', label: t('users.unified.filters.statusAll') },
       { value: 'active', label: t('users.unified.badges.active') },
       { value: 'inactive', label: t('users.unified.badges.inactive') },
     ],
@@ -464,7 +463,7 @@ export function UnifiedAdminUsersView({
   const hasCustomFilters =
     (!isTenantScoped && tenantFilter !== FILTER_ALL) ||
     Boolean(roleFilter) ||
-    statusFilter !== true ||
+    statusFilter !== undefined ||
     searchInput.trim().length > 0;
 
   const groupedRows = useMemo(() => {
@@ -545,17 +544,6 @@ export function UnifiedAdminUsersView({
       toastLimitExceededOrFallback(message, t, err, t('tenants.users.create.messages.failed'));
     },
   });
-  const assignTenantsMutation = useMutation({
-    mutationFn: ({ userId, tenantIds }: { userId: string; tenantIds: string[] }) =>
-      updateUserTenants(userId, tenantIds),
-    onSuccess: () => {
-      invalidateUserLists();
-    },
-    onError: () => {
-      message.error(t('users.tenants.manageFailed'));
-    },
-  });
-
   const quickMutation = useMutation({
     mutationFn: (values: CreateUserQuickFormValues) => {
       const tenantId = tenantScopeId ?? values.tenantId ?? createFixedTenantId;
@@ -573,19 +561,6 @@ export function UnifiedAdminUsersView({
         return;
       }
       toastLimitExceededOrFallback(message, t, err, t('tenants.users.quick.messages.failed'));
-    },
-  });
-  const quickPlatformMutation = useMutation({
-    mutationFn: (values: CreateUserQuickFormValues) =>
-      createPlatformUser({
-        email: generateQuickPlatformEmail(values.role),
-        role: values.role,
-      }),
-    onSuccess: () => {
-      invalidateUserLists();
-    },
-    onError: () => {
-      message.error(t('tenants.users.quick.messages.failed'));
     },
   });
 
@@ -626,11 +601,29 @@ export function UnifiedAdminUsersView({
     if (!tenantLabel) {
       return <Tag color="default">—</Tag>;
     }
+    const otherTenants = row.otherTenants ?? [];
+    const extraCount = otherTenants.length;
+    const extraTooltip = otherTenants
+      .map((t) => t.tenantName?.trim() || t.tenantSlug?.trim() || t.tenantId)
+      .filter(Boolean)
+      .join(', ');
     return (
       <Space size={[4, 4]} wrap>
         <Tag icon={<ShopOutlined />} color="blue">
           {tenantLabel}
         </Tag>
+        {extraCount > 0 ? (
+          <Tooltip
+            title={t('users.unified.otherTenantsTooltip', {
+              count: extraCount,
+              list: extraTooltip,
+            })}
+          >
+            <span data-testid="user-other-tenants-badge">
+              <Badge count={`+${extraCount}`} color="blue" style={{ backgroundColor: '#1677ff' }} />
+            </span>
+          </Tooltip>
+        ) : null}
         {row.isOwner ? <Tag color="gold">{t('users.tabs.tenant.ownerBadge')}</Tag> : null}
       </Space>
     );
@@ -1193,9 +1186,17 @@ export function UnifiedAdminUsersView({
             <Select
               placeholder={t('users.unified.filters.statusFilter')}
               allowClear
-              style={{ width: 130 }}
-              value={statusFilter === undefined ? undefined : statusFilter ? 'active' : 'inactive'}
-              onChange={(v) => setStatusFilter(v === undefined ? undefined : v === 'active')}
+              style={{ width: 140 }}
+              value={
+                statusFilter === undefined ? 'all' : statusFilter ? 'active' : 'inactive'
+              }
+              onChange={(v) => {
+                if (v === undefined || v === 'all') {
+                  setStatusFilter(undefined);
+                  return;
+                }
+                setStatusFilter(v === 'active');
+              }}
               options={statusFilterOptions}
             />
             <Button
@@ -1285,15 +1286,9 @@ export function UnifiedAdminUsersView({
             tenantId={createFixedTenantId}
             tenantRows={createTenants}
             tenantsLoading={createTenantsLoading}
-            confirmLoading={createMutation.isPending || quickPlatformMutation.isPending}
+            confirmLoading={createMutation.isPending}
             onClose={() => setCreateOpen(false)}
             onComplete={() => setCreateOpen(false)}
-            allowDeferredTenantAssignment={isSuperAdminActor}
-            onAssignTenants={
-              isSuperAdminActor
-                ? (userId, tenantIds) => assignTenantsMutation.mutateAsync({ userId, tenantIds })
-                : undefined
-            }
             onSubmit={(values) =>
               createMutation.mutateAsync({
                 email: values.email,
@@ -1308,12 +1303,6 @@ export function UnifiedAdminUsersView({
               tenantFilter !== FILTER_PLATFORM
                 ? {
                     onSubmit: (values) => quickMutation.mutateAsync(values),
-                    ...(isSuperAdminActor
-                      ? {
-                          onSubmitWithoutTenant: (values) =>
-                            quickPlatformMutation.mutateAsync(values),
-                        }
-                      : {}),
                   }
                 : undefined
             }

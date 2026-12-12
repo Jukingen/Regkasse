@@ -1,5 +1,13 @@
 namespace KasseAPI_Final.Models.DTOs;
 
+/// <summary>Brief tenant membership for multi-tenant users on the global admin list.</summary>
+public class AdminUserTenantBriefDto
+{
+    public string TenantId { get; set; } = string.Empty;
+    public string TenantName { get; set; } = string.Empty;
+    public string TenantSlug { get; set; } = string.Empty;
+}
+
 /// <summary>Safe user projection for GET /api/admin/users.</summary>
 public class AdminUserDto
 {
@@ -24,4 +32,9 @@ public class AdminUserDto
     public string? TenantSlug { get; set; }
     /// <summary><c>Platform</c> or <c>Tenant</c>.</summary>
     public string? UserType { get; set; }
+    /// <summary>
+    /// Active business-tenant memberships other than the primary (<see cref="TenantId"/>).
+    /// Empty for platform operators and single-tenant users.
+    /// </summary>
+    public List<AdminUserTenantBriefDto> OtherTenants { get; set; } = new();
 }

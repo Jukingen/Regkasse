@@ -19,8 +19,16 @@ import { customInstance } from '@/lib/axios';
  * Extends OpenAPI {@link GeneratedAdminUserDto} (`userName`, `tenantName`, …).
  * `twoFactorEnabled` is not yet in the OpenAPI schema.
  */
+export type AdminUserTenantBrief = {
+  tenantId: string;
+  tenantName: string;
+  tenantSlug: string;
+};
+
 export type AdminUserDto = GeneratedAdminUserDto & {
   twoFactorEnabled?: boolean;
+  /** Active memberships other than the primary tenant (global SuperAdmin list). */
+  otherTenants?: AdminUserTenantBrief[];
 };
 
 export type { GeneratedAdminUserDto };

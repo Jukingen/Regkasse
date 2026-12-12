@@ -874,7 +874,9 @@
     "paginationRange": "{{from}}–{{to}} of {{total}}",
     "emptyList": "No users in this view.",
     "emptyListWithFilters": "No users match the current filters. Clear filters or adjust search/role/status.",
-    "emptyListDefaultHint": "Note: By default only active accounts are listed (status = active)."
+    "emptyListDefaultHint": "Note: By default all statuses (active, inactive) are listed.",
+    "noTenantContextTitle": "No tenant context",
+    "noTenantContextDescription": "No tenant context found. Please ensure you are logged into a specific tenant."
   },
   "tenants": {
     "loading": "Loading tenants…",
@@ -927,9 +929,11 @@
       "tenantFilter": "Filter tenant",
       "roleFilter": "Filter role",
       "statusFilter": "Filter status",
+      "statusAll": "All statuses",
       "platform": "Platform",
       "allTenants": "All tenants"
     },
+    "otherTenantsTooltip": "{{count}} more tenants: {{list}}",
     "badges": {
       "active": "Active",
       "inactive": "Deactivated",
@@ -1005,6 +1009,7 @@
       "quick": "Quick create"
     },
     "tenantRequired": "Please select a tenant.",
+    "tenantRequiredHint": "Please select a tenant before creating a tenant-scoped user.",
     "roleRequired": "Please select a role.",
     "tenantPlaceholder": "Select tenant …",
     "tenantOption": "{{name}} ({{slug}})",

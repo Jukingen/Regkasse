@@ -277,7 +277,8 @@ public partial class AdminUsersController : ControllerBase
                 !u.IsActive || OperationalTenantMembershipPolicy.IsOrphanedTenantUser(u));
         }
 
-        return users.Where(u => !OperationalTenantMembershipPolicy.IsOrphanedTenantUser(u));
+        // Status "all": include active, inactive, and orphaned tenant users.
+        return users;
     }
 
     /// <summary>Case-insensitive match on login name, email, display name, and employee number.</summary>
@@ -675,7 +676,39 @@ public partial class AdminUsersController : ControllerBase
         dto.TenantId = primary.TenantId.ToString();
         dto.TenantName = primary.Tenant.Name;
         dto.TenantSlug = primary.Tenant.Slug;
+        dto.OtherTenants = ListOtherTenantMemberships(u, primary.TenantId, businessTenantIds);
         return dto;
+    }
+
+    /// <summary>Active business memberships excluding the primary tenant (for multi-tenant +N UI).</summary>
+    private static List<AdminUserTenantBriefDto> ListOtherTenantMemberships(
+        ApplicationUser user,
+        Guid primaryTenantId,
+        IReadOnlySet<Guid>? businessTenantIds)
+    {
+        var active = user.UserTenantMemberships
+            .Where(m => m.IsActive
+                && m.Tenant != null
+                && m.Tenant.IsActive
+                && !TenantStatuses.IsRemoved(m.Tenant.Status)
+                && m.TenantId != primaryTenantId)
+            .ToList();
+
+        var business = businessTenantIds is { Count: > 0 }
+            ? active.Where(m => businessTenantIds.Contains(m.TenantId)).ToList()
+            : active;
+
+        return business
+            .OrderByDescending(m => m.IsOwner)
+            .ThenBy(m => m.CreatedAtUtc)
+            .ThenBy(m => m.Id)
+            .Select(m => new AdminUserTenantBriefDto
+            {
+                TenantId = m.TenantId.ToString(),
+                TenantName = m.Tenant!.Name,
+                TenantSlug = m.Tenant.Slug,
+            })
+            .ToList();
     }
 
     private async Task<Guid?> ResolvePrimaryTenantIdForUserAsync(string userId, CancellationToken cancellationToken)
@@ -1016,7 +1049,7 @@ public partial class AdminUsersController : ControllerBase
                 {
                     ["tenantId"] = new[]
                     {
-                        "Tenant ID is required for mandant users. Set tenantId in the request body or use POST /api/admin/tenants/{tenantId}/users.",
+                        "TenantId is required when creating a tenant-scoped user from the global endpoint",
                     },
                 }));
         }
@@ -1024,13 +1057,15 @@ public partial class AdminUsersController : ControllerBase
         return await CreatePlatformUserAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Explicit <see cref="AdminCreateUserRequest.TenantId"/> wins; else HTTP tenant context.</summary>
+    /// <summary>
+    /// Explicit body <see cref="AdminCreateUserRequest.TenantId"/> only.
+    /// Do not fall back to ambient tenant — prevents silent wrong-mandant create from the global endpoint.
+    /// Prefer <c>POST /api/admin/tenants/{tenantId}/users</c> when the tenant is known from the route.
+    /// </summary>
     private Guid? ResolveCreateTenantId(AdminCreateUserRequest request)
     {
         if (request.TenantId is Guid explicitTenantId && explicitTenantId != Guid.Empty)
             return explicitTenantId;
-        if (_tenantAccessor.TenantId is Guid ambientTenantId)
-            return ambientTenantId;
         return null;
     }
 

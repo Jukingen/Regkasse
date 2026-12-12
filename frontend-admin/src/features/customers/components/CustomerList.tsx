@@ -17,12 +17,15 @@ type CustomerAddressData = {
   city?: string | null;
 };
 
+/** List/search row: backend CustomerListItemDto may include tenant labels for Super Admin. */
 type CustomerListRow = Customer & {
   addressData?: CustomerAddressData | null;
+  tenantName?: string | null;
+  tenantSlug?: string | null;
 };
 
 interface CustomerListProps {
-  data: Customer[];
+  data: CustomerListRow[];
   loading: boolean;
   onEdit: (customer: Customer) => void;
   onDelete: (id: string) => void;
@@ -69,6 +72,22 @@ export default function CustomerList({
       key: 'name',
       render: (text: string) => <span style={{ fontWeight: 500 }}>{text}</span>,
     },
+    ...(superAdmin
+      ? [
+          {
+            title: t('customers.list.columnTenant'),
+            key: 'tenant',
+            render: (_: unknown, record: CustomerListRow) => {
+              const label =
+                record.tenantName?.trim() ||
+                record.tenantSlug?.trim() ||
+                record.tenant?.name?.trim() ||
+                t('customers.list.tenantFallback');
+              return <span>{label}</span>;
+            },
+          },
+        ]
+      : []),
     {
       title: t('customers.list.columnContact'),
       key: 'contact',

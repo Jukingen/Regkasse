@@ -23,8 +23,6 @@ import { QuickUserSuccessModal } from '@/features/super-admin/components/QuickUs
 import { getQuickUsernamePattern } from '@/features/super-admin/lib/quickUserPreview';
 import { type CreateUserResult, fetchUsernameSuggestion } from '@/features/users/api/users';
 import { TenantSelector } from '@/features/users/components/TenantSelector';
-import { UserTenantAssignmentModal } from '@/features/users/components/UserTenantAssignmentModal';
-import { useTenantAssignmentModal } from '@/features/users/hooks/useTenantAssignmentModal';
 import { useI18n } from '@/i18n';
 
 export type CreateUserFormValues = {
@@ -57,10 +55,19 @@ export type CreateUserModalProps = {
   showOwnerToggle?: boolean;
   variant?: 'tenantDetail' | 'usersPage';
   initialValues?: Partial<CreateUserFormValues>;
+  /**
+   * @deprecated Deferred tenant assignment is no longer supported for tenant-scoped roles.
+   * Kept optional for call-site compatibility; ignored.
+   */
   allowDeferredTenantAssignment?: boolean;
+  /**
+   * @deprecated Deferred tenant assignment is no longer supported for tenant-scoped roles.
+   * Kept optional for call-site compatibility; ignored.
+   */
   onAssignTenants?: (userId: string, tenantIds: string[]) => Promise<void>;
   quickMode?: {
     onSubmit: (values: CreateUserQuickFormValues) => Promise<CreateQuickUserResult>;
+    /** @deprecated Ignored — tenant-scoped quick create requires a tenant. */
     onSubmitWithoutTenant?: (values: CreateUserQuickFormValues) => Promise<CreateUserResult>;
   };
 };
@@ -93,8 +100,6 @@ function CreateUserModalContent({
   showOwnerToggle = false,
   variant = 'usersPage',
   initialValues,
-  allowDeferredTenantAssignment = false,
-  onAssignTenants,
   quickMode,
 }: CreateUserModalProps) {
   const { t } = useI18n();
@@ -102,27 +107,12 @@ function CreateUserModalContent({
   const [quickForm] = Form.useForm<CreateUserQuickFormValues>();
   const [passwordResult, setPasswordResult] = useState<CreateUserResult | null>(null);
   const [password, setPassword] = useState('');
-  const [tenantAssignmentResult, setTenantAssignmentResult] = useState<CreateUserResult | null>(
-    null
-  );
   const [submitting, setSubmitting] = useState(false);
-  const [assignmentSubmitting, setAssignmentSubmitting] = useState(false);
   const [quickResult, setQuickResult] = useState<CreateQuickUserResult | null>(null);
   const [quickSubmitting, setQuickSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState<'normal' | 'quick'>('normal');
-  const tenantAssignmentModal = useTenantAssignmentModal();
-  const { visible: tenantAssignmentVisible, closeModal: closeTenantAssignmentModal } =
-    tenantAssignmentModal;
 
   const showTenantPicker = isSuperAdmin && !fixedTenantId;
-  const canDeferTenantAssignment =
-    showTenantPicker && !fixedTenantId && allowDeferredTenantAssignment && !!onAssignTenants;
-  const canDeferQuickTenantAssignment =
-    showTenantPicker &&
-    !fixedTenantId &&
-    allowDeferredTenantAssignment &&
-    !!onAssignTenants &&
-    !!quickMode?.onSubmitWithoutTenant;
 
   const roleOptions = useMemo(
     () =>
@@ -149,11 +139,7 @@ function CreateUserModalContent({
     <Form.Item
       name="tenantId"
       label={t('users.create.tenant')}
-      rules={
-        canDeferTenantAssignment
-          ? []
-          : [{ required: true, message: t('users.create.tenantRequired') }]
-      }
+      rules={[{ required: true, message: t('users.create.tenantRequired') }]}
     >
       <TenantSelector tenants={tenantRows} loading={tenantsLoading} />
     </Form.Item>
@@ -176,8 +162,6 @@ function CreateUserModalContent({
       form.resetFields();
       quickForm.resetFields();
       setPasswordResult(null);
-      setTenantAssignmentResult(null);
-      closeTenantAssignmentModal();
       setQuickResult(null);
       setActiveTab('normal');
       setPassword('');
@@ -194,7 +178,7 @@ function CreateUserModalContent({
       ...(fixedTenantId ? { tenantId: fixedTenantId } : {}),
     });
     setActiveTab('normal');
-  }, [open, form, quickForm, fixedTenantId, initialValues, closeTenantAssignmentModal]);
+  }, [open, form, quickForm, fixedTenantId, initialValues]);
 
   useEffect(() => {
     if (passwordResult?.generatedPassword) {
@@ -205,15 +189,16 @@ function CreateUserModalContent({
     setPassword('');
   }, [passwordResult]);
 
-  const createFormModalOpen = open && !passwordResult && !quickResult && !tenantAssignmentVisible;
-  const quickFormConnected = createFormModalOpen && Boolean(quickMode) ? quickForm : undefined;
-  const watchedQuickRole = Form.useWatch('role', quickFormConnected) ?? 'Manager';
-  const watchedQuickTenantId = Form.useWatch('tenantId', quickFormConnected) ?? fixedTenantId;
+  const createFormModalOpen = open && !passwordResult && !quickResult;
+  const watchedTenantId = Form.useWatch('tenantId', form) ?? fixedTenantId;
+  const watchedQuickRole = Form.useWatch('role', quickForm) ?? 'Manager';
+  const watchedQuickTenantId = Form.useWatch('tenantId', quickForm) ?? fixedTenantId;
+  const activeTenantId = activeTab === 'quick' ? watchedQuickTenantId : watchedTenantId;
+  const tenantMissingForSubmit = showTenantPicker && !activeTenantId;
   const quickPreviewTenant = watchedQuickTenantId
     ? tenantById.get(watchedQuickTenantId)
     : undefined;
-  const quickPreviewSlug =
-    quickPreviewTenant?.slug ?? (canDeferQuickTenantAssignment ? 'platform' : 'tenant');
+  const quickPreviewSlug = quickPreviewTenant?.slug ?? 'tenant';
   const quickPreviewName = quickPreviewTenant?.name ?? fixedTenantId ?? '';
   const quickUsernamePattern = getQuickUsernamePattern(watchedQuickRole);
   const { data: usernameSuggestion } = useQuery({
@@ -237,8 +222,6 @@ function CreateUserModalContent({
     form.resetFields();
     quickForm.resetFields();
     setPasswordResult(null);
-    setTenantAssignmentResult(null);
-    tenantAssignmentModal.closeModal();
     setQuickResult(null);
     setActiveTab('normal');
     setPassword('');
@@ -247,46 +230,22 @@ function CreateUserModalContent({
 
   const handleFinish = async (values: CreateUserFormValues) => {
     const tenantId = fixedTenantId ?? values.tenantId;
-    if (!tenantId && !canDeferTenantAssignment) {
+    if (!tenantId) {
       form.setFields([{ name: 'tenantId', errors: [t('users.create.tenantRequired')] }]);
       return;
     }
     setSubmitting(true);
-    const usedDeferredCreate = canDeferTenantAssignment && !tenantId;
     const submitPayload: CreateUserFormValues = {
       email: values.email.trim(),
       firstName: values.firstName?.trim() || undefined,
       lastName: values.lastName?.trim() || undefined,
       role: values.role,
       isOwner: showOwnerToggle ? Boolean(values.isOwner) : false,
-      ...(usedDeferredCreate ? {} : tenantId ? { tenantId } : {}),
+      tenantId,
     };
     try {
       const result = await onSubmit(submitPayload);
       if (result?.success && result.generatedPassword) {
-        if (usedDeferredCreate && onAssignTenants) {
-          if (tenantId) {
-            try {
-              await onAssignTenants(result.userId, [tenantId]);
-              setPasswordResult(result);
-            } catch {
-              setTenantAssignmentResult(result);
-              tenantAssignmentModal.openModal({
-                userId: result.userId,
-                userEmail: values.email.trim(),
-                initialSelectedTenantIds: [tenantId],
-              });
-            }
-            return;
-          }
-          setTenantAssignmentResult(result);
-          tenantAssignmentModal.openModal({
-            userId: result.userId,
-            userEmail: values.email.trim(),
-            initialSelectedTenantIds: [],
-          });
-          return;
-        }
         setPasswordResult(result);
       }
     } catch {
@@ -296,52 +255,21 @@ function CreateUserModalContent({
     }
   };
 
-  const handleTenantAssignmentSave = async (selectedTenantIds: string[]) => {
-    if (!tenantAssignmentModal.userId || !tenantAssignmentResult || !onAssignTenants) return;
-    setAssignmentSubmitting(true);
-    try {
-      await onAssignTenants(tenantAssignmentModal.userId, selectedTenantIds);
-      setPasswordResult(tenantAssignmentResult);
-      setTenantAssignmentResult(null);
-      tenantAssignmentModal.closeModal();
-    } catch {
-      /* parent shows error toast */
-    } finally {
-      setAssignmentSubmitting(false);
-    }
-  };
-
   const handleQuickFinish = async (values: CreateUserQuickFormValues) => {
     if (!quickMode) return;
     const tenantId = fixedTenantId ?? values.tenantId;
-    if (!tenantId && !canDeferQuickTenantAssignment) {
+    if (!tenantId) {
       quickForm.setFields([{ name: 'tenantId', errors: [t('users.create.tenantRequired')] }]);
       return;
     }
     setQuickSubmitting(true);
     try {
-      if (tenantId) {
-        const result = await quickMode.onSubmit({
-          role: values.role,
-          tenantId,
-        });
-        if (result?.success) {
-          setQuickResult(result);
-        }
-        return;
-      }
-      if (quickMode.onSubmitWithoutTenant) {
-        const result = await quickMode.onSubmitWithoutTenant({
-          role: values.role,
-        });
-        if (result?.success && result.generatedPassword) {
-          setTenantAssignmentResult(result);
-          tenantAssignmentModal.openModal({
-            userId: result.userId,
-            userEmail: result.email,
-            initialSelectedTenantIds: [],
-          });
-        }
+      const result = await quickMode.onSubmit({
+        role: values.role,
+        tenantId,
+      });
+      if (result?.success) {
+        setQuickResult(result);
       }
     } catch {
       /* parent shows error toast */
@@ -352,8 +280,6 @@ function CreateUserModalContent({
 
   const closePasswordModal = () => {
     setPasswordResult(null);
-    setTenantAssignmentResult(null);
-    tenantAssignmentModal.closeModal();
     onComplete?.();
     onClose();
   };
@@ -373,8 +299,7 @@ function CreateUserModalContent({
     });
   };
 
-  const loading =
-    activeTab === 'quick' ? quickSubmitting : confirmLoading || submitting || assignmentSubmitting;
+  const loading = activeTab === 'quick' ? quickSubmitting : confirmLoading || submitting;
 
   const hiddenFormAnchors =
     open && !createFormModalOpen ? (
@@ -382,6 +307,16 @@ function CreateUserModalContent({
         <Form form={form} style={{ display: 'none' }} preserve />
         {quickMode ? <Form form={quickForm} style={{ display: 'none' }} preserve /> : null}
       </>
+    ) : null;
+
+  const tenantRequiredHint =
+    showTenantPicker && !activeTenantId ? (
+      <Alert
+        type="warning"
+        showIcon
+        title={t('users.create.tenantRequiredHint')}
+        style={{ marginBottom: 16 }}
+      />
     ) : null;
 
   const normalForm = (
@@ -429,20 +364,12 @@ function CreateUserModalContent({
         <Form.Item
           name="tenantId"
           label={t('users.create.tenant')}
-          rules={
-            canDeferQuickTenantAssignment
-              ? []
-              : [{ required: true, message: t('users.create.tenantRequired') }]
-          }
+          rules={[{ required: true, message: t('users.create.tenantRequired') }]}
         >
           <TenantSelector
             tenants={tenantRows}
             loading={tenantsLoading}
-            placeholder={
-              canDeferQuickTenantAssignment
-                ? t('tenants.users.quick.tenantPlaceholderOptional')
-                : t('users.create.tenantPlaceholder')
-            }
+            placeholder={t('users.create.tenantPlaceholder')}
           />
         </Form.Item>
       ) : null}
@@ -492,14 +419,6 @@ function CreateUserModalContent({
         title={t('tenants.users.quick.autoTitle')}
         description={t('tenants.users.quick.autoForceChange')}
       />
-      {showTenantPicker && canDeferQuickTenantAssignment && !watchedQuickTenantId ? (
-        <Alert
-          type="warning"
-          showIcon
-          title={t('tenants.users.quick.assignmentRequiredAfterCreate')}
-          style={{ marginTop: 16 }}
-        />
-      ) : null}
     </Form>
   ) : null;
 
@@ -522,6 +441,7 @@ function CreateUserModalContent({
             key="submit"
             type="primary"
             loading={loading}
+            disabled={tenantMissingForSubmit}
             onClick={() => {
               if (activeTab === 'quick' && quickMode) {
                 quickForm.submit();
@@ -536,6 +456,7 @@ function CreateUserModalContent({
           </Button>,
         ]}
       >
+        {tenantRequiredHint}
         {quickMode ? (
           <Tabs
             activeKey={activeTab}
@@ -558,24 +479,6 @@ function CreateUserModalContent({
           normalForm
         )}
       </Modal>
-
-      {open && tenantAssignmentVisible && tenantAssignmentResult ? (
-        <UserTenantAssignmentModal
-          open
-          userEmail={tenantAssignmentModal.userEmail}
-          currentTenants={tenantAssignmentModal.userTenants}
-          allTenants={tenantRows}
-          confirmLoading={assignmentSubmitting}
-          cancelText={t('common.buttons.close')}
-          onClose={() => {
-            setPasswordResult(tenantAssignmentResult);
-            setTenantAssignmentResult(null);
-            tenantAssignmentModal.closeModal();
-          }}
-          onSave={handleTenantAssignmentSave}
-          initialSelectedTenantIds={tenantAssignmentModal.initialSelectedTenantIds}
-        />
-      ) : null}
 
       <Modal
         title={t('users.create.success')}

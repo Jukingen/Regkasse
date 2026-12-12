@@ -874,7 +874,9 @@
     "paginationRange": "{{from}}–{{to}} von {{total}}",
     "emptyList": "Keine Benutzer in dieser Ansicht.",
     "emptyListWithFilters": "Keine Benutzer für die aktuellen Filter. Filter zurücksetzen oder Suche/Rolle/Status anpassen.",
-    "emptyListDefaultHint": "Hinweis: Standardmäßig werden nur aktive Konten gelistet (Status = aktiv)."
+    "emptyListDefaultHint": "Hinweis: Standardmäßig werden alle Status (aktiv, inaktiv) gelistet.",
+    "noTenantContextTitle": "Kein Mandanten-Kontext",
+    "noTenantContextDescription": "Es wurde kein Mandanten-Kontext gefunden. Bitte stellen Sie sicher, dass Sie bei einem konkreten Mandanten angemeldet sind."
   },
   "tenants": {
     "loading": "Mandanten werden geladen…",
@@ -927,9 +929,11 @@
       "tenantFilter": "Mandant filtern",
       "roleFilter": "Rolle filtern",
       "statusFilter": "Status filtern",
+      "statusAll": "Alle Status",
       "platform": "Plattform",
       "allTenants": "Alle Mandanten"
     },
+    "otherTenantsTooltip": "{{count}} weitere Mandanten: {{list}}",
     "badges": {
       "active": "Aktiv",
       "inactive": "Deaktiviert",
@@ -1005,6 +1009,7 @@
       "quick": "Schnell anlegen"
     },
     "tenantRequired": "Bitte einen Mandanten wählen.",
+    "tenantRequiredHint": "Bitte wählen Sie einen Mandanten, bevor Sie einen mandantenbezogenen Benutzer anlegen.",
     "roleRequired": "Bitte eine Rolle wählen.",
     "tenantPlaceholder": "Mandant wählen …",
     "tenantOption": "{{name}} ({{slug}})",
