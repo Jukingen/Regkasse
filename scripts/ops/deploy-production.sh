@@ -24,6 +24,12 @@
 #   SYSTEMD_UNIT=regkasse-api
 #   API_BASE=https://api.regkasse.at
 #   DOTNET_CONFIGURATION=Release
+#   EF_MIGRATION_LOCK_TIMEOUT=5s
+#     Appended only to the EF --connection value (Options=-c lock_timeout=…).
+#     CONNECTION_STRING and the API EnvironmentFile are left unchanged.
+#
+# Migrate target (this window): 20261207043306_AddManualSaleReentry.
+# 20261211014554_AddPosTables and later migrations are not applied.
 #
 # Secrets:
 #   Do NOT commit appsettings.Production.json. Copy from a secure store after publish,
@@ -36,6 +42,24 @@
 # Docs: docs/PRODUCTION_DEPLOYMENT_RUNBOOK.md · DEPLOYMENT.md · docs/DEPLOYMENT_SMOKE_TEST.md
 
 set -euo pipefail
+
+# Npgsql passes Options to the server at connect. A second Options key would
+# replace an existing one, so append -c to the existing value when present.
+# Caller must not export the returned string over the API connection.
+apply_migration_lock_timeout() {
+  local cs="$1"
+  local timeout="$2"
+  if [[ "${cs}" == *lock_timeout* ]]; then
+    printf '%s' "${cs}"
+    return 0
+  fi
+  cs="${cs%;}"
+  if [[ "${cs}" == "Options="* || "${cs}" == *";Options="* ]]; then
+    printf '%s -c lock_timeout=%s' "${cs}" "${timeout}"
+    return 0
+  fi
+  printf '%s;Options=-c lock_timeout=%s' "${cs}" "${timeout}"
+}
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -145,6 +169,12 @@ if [[ "${SKIP_MIGRATE}" != "1" ]]; then
     die "Set CONNECTION_STRING or ConnectionStrings__DefaultConnection for migrations"
   fi
   CS="${CONNECTION_STRING:-${ConnectionStrings__DefaultConnection}}"
+  # This cutover window. Do not widen without a new approved checklist.
+  MIGRATION_TARGET="20261207043306_AddManualSaleReentry"
+  LOCK_TIMEOUT="${EF_MIGRATION_LOCK_TIMEOUT:-5s}"
+  MIGRATE_CONN="$(apply_migration_lock_timeout "${CS}" "${LOCK_TIMEOUT}")"
+  echo "TARGET=${MIGRATION_TARGET}"
+  echo "LOCK_TIMEOUT=${LOCK_TIMEOUT} (EF session only; API connection string unchanged)"
   # Prefer dotnet ef from the checkout tooling if available
   if dotnet tool run dotnet-ef --version >/dev/null 2>&1; then
     EF=(dotnet tool run dotnet-ef)
@@ -153,9 +183,9 @@ if [[ "${SKIP_MIGRATE}" != "1" ]]; then
   else
     EF=(dotnet ef)
   fi
-  "${EF[@]}" database update \
+  "${EF[@]}" database update "${MIGRATION_TARGET}" \
     --project "${SOURCE_REPO}/backend/KasseAPI_Final.csproj" \
-    --connection "${CS}"
+    --connection "${MIGRATE_CONN}"
   echo
 fi
 
