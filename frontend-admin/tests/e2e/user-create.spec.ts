@@ -2,10 +2,15 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
 
 import { expectAuthenticatedShell, loginAsAdmin, preparePage } from './helpers/auth';
 
-/** Super Admin create requires an explicit mandant before submit is enabled. */
+/**
+ * Select mandant when the picker is shown (Super Admin, unscoped).
+ * Skip when tenant is fixed (Manager ambient tenant / scoped tenant filter).
+ */
 async function selectRequiredMandant(dialog: Locator, page: Page) {
   const tenant = dialog.getByRole('combobox', { name: /Mandant/i });
-  await expect(tenant).toBeVisible();
+  if (!(await tenant.isVisible().catch(() => false))) {
+    return;
+  }
   await tenant.click();
   const option = page
     .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
