@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -12,7 +12,15 @@ import {
   Alert,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius } from '../constants/Colors';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { customerService, Customer } from '../services/api/customerService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 
@@ -30,6 +38,8 @@ export default function CustomerModal({
   selectedCustomer,
 }: CustomerModalProps) {
   const { t } = useTranslation(['customers', 'common']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composeCustomerModalStyles(theme), [theme]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [filteredCustomers, setFilteredCustomers] = useState<Customer[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -104,11 +114,11 @@ export default function CustomerModal({
   const getCategoryColor = (category: string) => {
     switch (category) {
       case 'VIP':
-        return Colors.light.warning;
+        return theme.warningText;
       case 'Premium':
-        return Colors.light.primary;
+        return theme.accentDark;
       default:
-        return Colors.light.success;
+        return theme.successText;
     }
   };
 
@@ -122,11 +132,11 @@ export default function CustomerModal({
         <View style={styles.container}>
           <View style={styles.header}>
             <Text style={styles.title}>
-              <Ionicons name="people" size={24} color={Colors.light.primary} />{' '}
+              <Ionicons name="people" size={24} color={theme.accentDark} />{' '}
               {t('customers:selectionTitle')}
             </Text>
             <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-              <Ionicons name="close" size={24} color={Colors.light.textSecondary} />
+              <Ionicons name="close" size={24} color={theme.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -181,7 +191,7 @@ export default function CustomerModal({
 
           <ScrollView style={styles.customersList}>
             {loading ? (
-              <WaveLoader size={32} color={Colors.light.primary} />
+              <WaveLoader size={32} color={theme.accentDark} />
             ) : filteredCustomers.length === 0 ? (
               <Text style={styles.noCustomersText}>
                 {searchQuery.trim() ? t('customers:noSearchResults') : t('customers:noResults')}
@@ -218,10 +228,10 @@ export default function CustomerModal({
                           <View
                             style={[
                               styles.categoryBadge,
-                              { backgroundColor: Colors.light.success + '20' },
+                              { backgroundColor: theme.successBg },
                             ]}>
                             <Text
-                              style={[styles.categoryBadgeText, { color: Colors.light.success }]}>
+                              style={[styles.categoryBadgeText, { color: theme.successText }]}>
                               %{customer.discountPercentage} {t('customers:discount')}
                             </Text>
                           </View>
@@ -233,19 +243,19 @@ export default function CustomerModal({
                   <View style={styles.customerDetails}>
                     {customer.email && (
                       <Text style={styles.customerDetail}>
-                        <Ionicons name="mail" size={14} color={Colors.light.textSecondary} />{' '}
+                        <Ionicons name="mail" size={14} color={theme.textSecondary} />{' '}
                         {customer.email}
                       </Text>
                     )}
                     {customer.phone && (
                       <Text style={styles.customerDetail}>
-                        <Ionicons name="call" size={14} color={Colors.light.textSecondary} />{' '}
+                        <Ionicons name="call" size={14} color={theme.textSecondary} />{' '}
                         {customer.phone}
                       </Text>
                     )}
                     {customer.address && (
                       <Text style={styles.customerDetail}>
-                        <Ionicons name="location" size={14} color={Colors.light.textSecondary} />{' '}
+                        <Ionicons name="location" size={14} color={theme.textSecondary} />{' '}
                         {customer.address}
                       </Text>
                     )}
@@ -260,152 +270,112 @@ export default function CustomerModal({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+const customerModalLayout = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   container: {
     width: '90%',
     maxWidth: 500,
     maxHeight: '80%',
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.lg,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+    borderRadius: SoftRadius.lg,
+    ...SoftShadows.md,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: Colors.light.text,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  title: { ...SoftTypography.h2, flexDirection: 'row', alignItems: 'center' },
   closeButton: {
-    padding: Spacing.xs,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  searchSection: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
+  searchSection: { padding: SoftSpacing.lg, paddingBottom: SoftSpacing.md },
   searchInput: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    fontSize: 16,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
+    minHeight: SoftPosUi.touchTargetMin,
+    ...SoftTypography.h3,
   },
-  categoryFilter: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
+  categoryFilter: { paddingHorizontal: SoftSpacing.lg, paddingBottom: SoftSpacing.md },
   categoryChip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: 20,
-    backgroundColor: Colors.light.surface,
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    borderRadius: SoftRadius.xl,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    marginRight: Spacing.sm,
+    marginRight: SoftSpacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  categoryChipActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
-  },
-  categoryChipText: {
-    fontSize: 14,
-    color: Colors.light.textSecondary,
-  },
-  categoryChipTextActive: {
-    color: 'white',
-    fontWeight: '500',
-  },
-  customersList: {
-    flex: 1,
-    paddingHorizontal: Spacing.lg,
-  },
-  noCustomersText: {
-    textAlign: 'center',
-    color: Colors.light.textSecondary,
-    fontSize: 16,
-    paddingVertical: Spacing.xl,
-  },
+  categoryChipText: { ...SoftTypography.priceSmall },
+  categoryChipTextActive: { fontWeight: '500' },
+  customersList: { flex: 1, paddingHorizontal: SoftSpacing.lg },
+  noCustomersText: { textAlign: 'center', ...SoftTypography.h3, paddingVertical: SoftSpacing.xl },
   customerItem: {
-    backgroundColor: Colors.light.surface,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    borderRadius: BorderRadius.md,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.sm,
+    borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-  },
-  customerItemSelected: {
-    borderColor: Colors.light.primary,
-    backgroundColor: Colors.light.primary + '10',
   },
   customerHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: Spacing.sm,
+    marginBottom: SoftSpacing.sm,
   },
-  customerInfo: {
-    flex: 1,
-  },
-  customerName: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.light.text,
-    marginBottom: Spacing.xs,
-  },
-  customerBadges: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-  },
+  customerInfo: { flex: 1 },
+  customerName: { ...SoftTypography.h2, marginBottom: SoftSpacing.xs },
+  customerBadges: { flexDirection: 'row', gap: SoftSpacing.xs },
   categoryBadge: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
   },
-  categoryBadgeText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  customerStats: {
-    alignItems: 'flex-end',
-  },
-  loyaltyPoints: {
-    fontSize: 14,
-    color: Colors.light.primary,
-    fontWeight: '500',
-  },
-  totalSpent: {
-    fontSize: 14,
-    color: Colors.light.success,
-    fontWeight: '500',
-  },
-  customerDetails: {
-    gap: Spacing.xs,
-  },
-  customerDetail: {
-    fontSize: 14,
-    color: Colors.light.textSecondary,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  categoryBadgeText: { ...SoftTypography.caption, fontWeight: '500' },
+  customerStats: { alignItems: 'flex-end' },
+  loyaltyPoints: { ...SoftTypography.priceSmall, fontWeight: '500' },
+  totalSpent: { ...SoftTypography.priceSmall, fontWeight: '500' },
+  customerDetails: { gap: SoftSpacing.xs },
+  customerDetail: { ...SoftTypography.priceSmall, flexDirection: 'row', alignItems: 'center' },
 });
+
+function createCustomerModalColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    overlay: { backgroundColor: theme.overlay },
+    container: { backgroundColor: theme.bgPrimary },
+    header: { borderBottomColor: theme.border },
+    title: { color: theme.textPrimary },
+    searchInput: { borderColor: theme.border, color: theme.textPrimary },
+    categoryChip: { backgroundColor: theme.bgCard, borderColor: theme.border },
+    categoryChipActive: { backgroundColor: theme.accentDark, borderColor: theme.accentDark },
+    categoryChipText: { color: theme.textSecondary },
+    categoryChipTextActive: { color: theme.textInverse },
+    noCustomersText: { color: theme.textSecondary },
+    customerItem: { backgroundColor: theme.bgCard, borderColor: theme.border },
+    customerItemSelected: { borderColor: theme.accentDark, backgroundColor: theme.bgAccent },
+    customerName: { color: theme.textPrimary },
+    loyaltyPoints: { color: theme.accentDark },
+    totalSpent: { color: theme.successText },
+    customerDetail: { color: theme.textSecondary },
+  });
+}
+
+type CustomerModalColorStyles = ReturnType<typeof createCustomerModalColorStyles>;
+
+function composeCustomerModalStyles(theme: SoftPalette) {
+  const colorStyles = createCustomerModalColorStyles(theme);
+  const merged: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(customerModalLayout), ...Object.keys(colorStyles)]);
+  for (const key of keys) {
+    const layout = (customerModalLayout as Record<string, object>)[key];
+    const color = (colorStyles as CustomerModalColorStyles & Record<string, object>)[key];
+    merged[key] = layout && color ? [layout, color] : (layout ?? color);
+  }
+  return merged as typeof customerModalLayout & CustomerModalColorStyles;
+}

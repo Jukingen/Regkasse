@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -12,7 +12,15 @@ import {
   ScrollView,
 } from 'react-native';
 
-import { Colors } from '../constants/Colors';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import {
   getActiveProductsForHomePage, // ✅ YENİ: getAllActiveProducts yerine
   getProductsByCategory,
@@ -46,6 +54,8 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState('1');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composeProductSelectorStyles(theme), [theme]);
 
   // Kategoriler
   const categories = [
@@ -157,7 +167,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color={Colors.text} />
+            <Ionicons name="close" size={24} color={theme.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Ürün Seç</Text>
           <View style={styles.placeholder} />
@@ -166,13 +176,13 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
         {/* Arama */}
         <View style={styles.searchContainer}>
           <View style={styles.searchInputContainer}>
-            <Ionicons name="search" size={20} color={Colors.textSecondary} />
+            <Ionicons name="search" size={20} color={theme.textSecondary} />
             <TextInput
               style={styles.searchInput}
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Ürün ara..."
-              placeholderTextColor={Colors.textTertiary}
+              placeholderTextColor={theme.textMuted}
             />
           </View>
         </View>
@@ -206,7 +216,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
         {/* Ürün Listesi */}
         {loading ? (
           <View style={styles.loadingContainer}>
-            <WaveLoader size={32} color={Colors.primary} />
+            <WaveLoader size={32} color={theme.accentDark} />
             <Text style={styles.loadingText}>Ürünler yükleniyor...</Text>
           </View>
         ) : (
@@ -238,7 +248,7 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
                     Stok: {item.stockQuantity} {item.unit}
                   </Text> */}
                   <View
-                    style={[styles.taxBadge, { backgroundColor: getTaxTypeColor(item.taxType) }]}>
+                    style={[styles.taxBadge, { backgroundColor: taxTypeFill(theme, item.taxType) }]}>
                     <Text style={styles.taxBadgeText}>{item.taxType}</Text>
                   </View>
                 </View>
@@ -264,12 +274,12 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
                 onChangeText={setQuantity}
                 keyboardType="numeric"
                 placeholder="1"
-                placeholderTextColor={Colors.textTertiary}
+                placeholderTextColor={theme.textMuted}
               />
               <Text style={styles.quantityUnit}>{selectedProduct.unit}</Text>
             </View>
             <TouchableOpacity style={styles.addButton} onPress={handleAddProduct}>
-              <Ionicons name="add" size={20} color={Colors.white} />
+              <Ionicons name="add" size={20} color={theme.textInverse} />
               <Text style={styles.addButtonText}>Sepete Ekle</Text>
             </TouchableOpacity>
           </View>
@@ -280,222 +290,163 @@ export const ProductSelector: React.FC<ProductSelectorProps> = ({
 };
 
 // Vergi tipi rengi
-const getTaxTypeColor = (taxType: string) => {
+function taxTypeFill(theme: SoftPalette, taxType: string): string {
   switch (taxType) {
     case 'Standard':
-      return Colors.primary;
+      return theme.accentDark;
     case 'Reduced':
-      return Colors.secondary;
+      return theme.successText;
     case 'Special':
-      return Colors.accent;
+      return theme.warningText;
     default:
-      return Colors.text;
+      return theme.textMuted;
   }
-};
+}
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+const productSelectorLayout = StyleSheet.create({
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
+    padding: SoftSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    backgroundColor: Colors.surface,
   },
   closeButton: {
-    padding: 8,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.text,
-  },
-  placeholder: {
-    width: 40,
-  },
-  searchContainer: {
-    padding: 16,
-    backgroundColor: Colors.surface,
-  },
+  headerTitle: { ...SoftTypography.h2 },
+  placeholder: { width: SoftPosUi.touchTargetMin },
+  searchContainer: { padding: SoftSpacing.md },
   searchInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.background,
-    borderRadius: 8,
+    borderRadius: SoftRadius.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
+    paddingHorizontal: SoftSpacing.sm,
   },
   searchInput: {
     flex: 1,
-    height: 48,
-    fontSize: 16,
-    color: Colors.text,
-    marginLeft: 8,
+    height: SoftPosUi.touchTargetComfortable,
+    ...SoftTypography.h3,
+    marginLeft: SoftSpacing.sm,
   },
-  categoryContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: Colors.surface,
-  },
+  categoryContainer: { paddingHorizontal: SoftSpacing.md, paddingVertical: SoftSpacing.sm },
   categoryButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    marginRight: 8,
-    borderRadius: 20,
-    backgroundColor: Colors.surfaceVariant,
-  },
-  categoryButtonActive: {
-    backgroundColor: Colors.primary,
-  },
-  categoryButtonText: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-  },
-  categoryButtonTextActive: {
-    color: Colors.white,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    marginRight: SoftSpacing.sm,
+    borderRadius: SoftRadius.xl,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  loadingText: {
-    marginTop: 16,
-    fontSize: 16,
-    color: Colors.textSecondary,
-  },
-  productList: {
-    padding: 16,
-  },
+  categoryButtonText: { ...SoftTypography.priceSmall },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  loadingText: { ...SoftTypography.h3, marginTop: SoftSpacing.md },
+  productList: { padding: SoftSpacing.md },
   productItem: {
-    backgroundColor: Colors.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.sm,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    ...SoftShadows.sm,
   },
-  productItemSelected: {
-    borderWidth: 2,
-    borderColor: Colors.primary,
-  },
-  productInfo: {
-    flex: 1,
-    marginRight: 16,
-  },
-  productName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 4,
-  },
-  productCategory: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginBottom: 4,
-  },
-  productDescription: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    lineHeight: 18,
-  },
-  productMeta: {
-    alignItems: 'flex-end',
-  },
-  productPrice: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.primary,
-    marginBottom: 4,
-  },
-  productStock: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginBottom: 8,
-  },
+  productItemSelected: { borderWidth: SoftPosUi.focusRingWidth },
+  productInfo: { flex: 1, marginRight: SoftSpacing.md },
+  productName: { ...SoftTypography.h3, marginBottom: SoftSpacing.xs },
+  productCategory: { ...SoftTypography.caption, marginBottom: SoftSpacing.xs },
+  productDescription: { ...SoftTypography.bodySmall },
+  productMeta: { alignItems: 'flex-end' },
+  productPrice: { ...SoftTypography.h2, marginBottom: SoftSpacing.xs },
+  productStock: { ...SoftTypography.caption, marginBottom: SoftSpacing.sm },
   taxBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.md,
   },
-  taxBadgeText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: Colors.white,
-  },
-  selectedProductContainer: {
-    backgroundColor: Colors.surface,
-    padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
+  taxBadgeText: { ...SoftTypography.caption, fontWeight: '600' },
+  selectedProductContainer: { padding: SoftSpacing.md, borderTopWidth: 1 },
   selectedProductInfo: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: SoftSpacing.md,
   },
-  selectedProductName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.text,
-    flex: 1,
-  },
-  selectedProductPrice: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  quantityContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  quantityLabel: {
-    fontSize: 16,
-    color: Colors.text,
-    marginRight: 12,
-  },
+  selectedProductName: { ...SoftTypography.h3, flex: 1 },
+  selectedProductPrice: { ...SoftTypography.h2 },
+  quantityContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: SoftSpacing.md },
+  quantityLabel: { ...SoftTypography.h3, marginRight: SoftSpacing.sm },
   quantityInput: {
     borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: SoftRadius.sm,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.sm,
     width: 80,
+    minHeight: SoftPosUi.touchTargetMin,
     textAlign: 'center',
-    fontSize: 16,
-    color: Colors.text,
-    backgroundColor: Colors.background,
+    ...SoftTypography.h3,
   },
-  quantityUnit: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-    marginLeft: 8,
-  },
+  quantityUnit: { ...SoftTypography.h3, marginLeft: SoftSpacing.sm },
   addButton: {
-    backgroundColor: Colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 8,
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingVertical: SoftSpacing.sm,
+    borderRadius: SoftRadius.sm,
   },
-  addButtonText: {
-    color: Colors.white,
-    fontSize: 16,
-    fontWeight: '600',
-    marginLeft: 8,
-  },
+  addButtonText: { ...SoftTypography.h3, marginLeft: SoftSpacing.sm },
 });
+
+function createProductSelectorColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: { backgroundColor: theme.bgPrimary },
+    header: { borderBottomColor: theme.border, backgroundColor: theme.bgCard },
+    headerTitle: { color: theme.textPrimary },
+    searchContainer: { backgroundColor: theme.bgCard },
+    searchInputContainer: { backgroundColor: theme.bgPrimary, borderColor: theme.border },
+    searchInput: { color: theme.textPrimary },
+    categoryContainer: { backgroundColor: theme.bgCard },
+    categoryButton: { backgroundColor: theme.bgSecondary },
+    categoryButtonActive: { backgroundColor: theme.accentDark },
+    categoryButtonText: { color: theme.textSecondary },
+    categoryButtonTextActive: { color: theme.textInverse },
+    loadingText: { color: theme.textSecondary },
+    productItem: { backgroundColor: theme.bgCard },
+    productItemSelected: { borderColor: theme.accentDark },
+    productName: { color: theme.textPrimary },
+    productCategory: { color: theme.textSecondary },
+    productDescription: { color: theme.textSecondary },
+    productPrice: { color: theme.accentDark },
+    productStock: { color: theme.textSecondary },
+    taxBadgeText: { color: theme.textInverse },
+    selectedProductContainer: { backgroundColor: theme.bgCard, borderTopColor: theme.border },
+    selectedProductName: { color: theme.textPrimary },
+    selectedProductPrice: { color: theme.accentDark },
+    quantityLabel: { color: theme.textPrimary },
+    quantityInput: { borderColor: theme.border, color: theme.textPrimary, backgroundColor: theme.bgPrimary },
+    quantityUnit: { color: theme.textSecondary },
+    addButton: { backgroundColor: theme.accentDark },
+    addButtonText: { color: theme.textInverse },
+  });
+}
+
+type ProductSelectorColorStyles = ReturnType<typeof createProductSelectorColorStyles>;
+
+function composeProductSelectorStyles(theme: SoftPalette) {
+  const colorStyles = createProductSelectorColorStyles(theme);
+  const merged: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(productSelectorLayout), ...Object.keys(colorStyles)]);
+  for (const key of keys) {
+    const layout = (productSelectorLayout as Record<string, object>)[key];
+    const color = (colorStyles as ProductSelectorColorStyles & Record<string, object>)[key];
+    merged[key] = layout && color ? [layout, color] : (layout ?? color);
+  }
+  return merged as typeof productSelectorLayout & ProductSelectorColorStyles;
+}

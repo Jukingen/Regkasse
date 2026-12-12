@@ -1,9 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, Animated } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { CartItem } from '../types/cart';
 
 interface PaymentSectionProps {
@@ -40,6 +47,8 @@ const PaymentSection: React.FC<PaymentSectionProps> = ({
   setChangeAmount,
 }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composePaymentStyles(theme), [theme]);
 
   const handleCalculateChange = () => {
     const totalWithTax = calculateTotal() + calculateTax();
@@ -209,14 +218,21 @@ const PaymentSection: React.FC<PaymentSectionProps> = ({
       {paymentAmount && parseFloat(paymentAmount) > 0 && selectedPaymentMethod === 'cash' && (
         <View style={styles.changePreviewContainer}>
           <Text style={styles.changePreviewLabel}>Para Üstü:</Text>
-          <Text
-            style={[
-              styles.changePreviewAmount,
-              parseFloat(paymentAmount) < calculateTotal() + calculateTax() &&
-                styles.changePreviewAmountNegative,
-            ]}>
-            €{(parseFloat(paymentAmount) - (calculateTotal() + calculateTax())).toFixed(2)}
-          </Text>
+          <View style={styles.changePreviewValue}>
+            {parseFloat(paymentAmount) < calculateTotal() + calculateTax() ? (
+              <Ionicons name="alert-circle-outline" size={16} color={theme.errorText} />
+            ) : (
+              <Ionicons name="checkmark-circle-outline" size={16} color={theme.successText} />
+            )}
+            <Text
+              style={[
+                styles.changePreviewAmount,
+                parseFloat(paymentAmount) < calculateTotal() + calculateTax() &&
+                  styles.changePreviewAmountNegative,
+              ]}>
+              €{(parseFloat(paymentAmount) - (calculateTotal() + calculateTax())).toFixed(2)}
+            </Text>
+          </View>
         </View>
       )}
 
@@ -235,8 +251,8 @@ const PaymentSection: React.FC<PaymentSectionProps> = ({
             size={16}
             color={
               parseFloat(paymentAmount) < calculateTotal() + calculateTax()
-                ? Colors.light.textSecondary
-                : 'white'
+                ? theme.textSecondary
+                : theme.textInverse
             }
           />
           <Text
@@ -267,7 +283,7 @@ const PaymentSection: React.FC<PaymentSectionProps> = ({
               opacity: changeAnimation,
             },
           ]}>
-          <Ionicons name="checkmark-circle" size={32} color={Colors.light.success} />
+          <Ionicons name="checkmark-circle" size={32} color={theme.successText} />
           <Text style={styles.changeResultTitle}>{t('cashRegister.change')}</Text>
           <Text style={styles.changeResultAmount}>€{changeAmount.toFixed(2)}</Text>
         </Animated.View>
@@ -280,12 +296,12 @@ const PaymentSection: React.FC<PaymentSectionProps> = ({
         disabled={isProcessingPayment}>
         {isProcessingPayment ? (
           <>
-            <Ionicons name="hourglass-outline" size={24} color="white" />
+            <Ionicons name="hourglass-outline" size={24} color={theme.textInverse} />
             <Text style={styles.payButtonText}>Verarbeitung...</Text>
           </>
         ) : (
           <>
-            <Ionicons name="card-outline" size={24} color="white" />
+            <Ionicons name="card-outline" size={24} color={theme.textInverse} />
             <Text style={styles.payButtonText}>{t('cashRegister.processPayment')}</Text>
           </>
         )}
@@ -294,180 +310,139 @@ const PaymentSection: React.FC<PaymentSectionProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const paymentLayout = StyleSheet.create({
   paymentSection: {
-    backgroundColor: Colors.light.surface,
-    padding: Spacing.sm,
-    borderRadius: BorderRadius.md,
-    marginTop: Spacing.sm,
+    padding: SoftSpacing.sm,
+    borderRadius: SoftRadius.md,
+    marginTop: SoftSpacing.sm,
   },
-  paymentTitle: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    marginBottom: Spacing.sm,
-    fontWeight: '600',
-    fontSize: 12,
-  },
-  paymentMethodContainer: {
-    marginBottom: Spacing.sm,
-  },
-  paymentLabel: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    marginBottom: Spacing.xs,
-    fontSize: 11,
-  },
-  paymentMethodButtons: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-  },
+  paymentTitle: { ...SoftTypography.caption, marginBottom: SoftSpacing.sm, fontWeight: '600' },
+  paymentMethodContainer: { marginBottom: SoftSpacing.sm },
+  paymentLabel: { ...SoftTypography.caption, marginBottom: SoftSpacing.xs },
+  paymentMethodButtons: { flexDirection: 'row', gap: SoftSpacing.xs },
   paymentMethodButton: {
     flex: 1,
-    padding: Spacing.xs,
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
     alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: Colors.light.border,
   },
-  paymentMethodButtonActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
-  },
-  paymentMethodText: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    fontSize: 10,
-  },
-  paymentMethodTextActive: {
-    color: 'white',
-  },
-  paymentAmountContainer: {
-    marginBottom: Spacing.sm,
-  },
+  paymentMethodText: { ...SoftTypography.caption },
+  paymentAmountContainer: { marginBottom: SoftSpacing.sm },
   paymentAmountInput: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.sm,
-    ...Typography.h3,
-    color: Colors.light.text,
+    borderRadius: SoftRadius.sm,
+    padding: SoftSpacing.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    ...SoftTypography.h2,
     textAlign: 'center',
-    marginBottom: Spacing.xs,
-    fontSize: 18,
+    marginBottom: SoftSpacing.xs,
   },
   quickAmountButtons: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    marginTop: Spacing.xs,
-    gap: Spacing.xs,
+    marginTop: SoftSpacing.xs,
+    gap: SoftSpacing.xs,
   },
   quickAmountButton: {
     flex: 1,
-    padding: Spacing.xs,
-    backgroundColor: Colors.light.info,
-    borderRadius: BorderRadius.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  quickAmountButtonActive: {
-    backgroundColor: Colors.light.primary,
-  },
-  quickAmountButtonText: {
-    ...Typography.caption,
-    color: 'white',
-    fontWeight: '600',
-    fontSize: 10,
-  },
-  quickAmountButtonTextActive: {
-    color: 'white',
-    fontWeight: 'bold',
-  },
+  quickAmountButtonText: { ...SoftTypography.caption, fontWeight: '600' },
+  quickAmountButtonTextActive: { fontWeight: 'bold' },
   changePreviewContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: Colors.light.surface,
-    padding: Spacing.xs,
-    borderRadius: BorderRadius.sm,
-    marginTop: Spacing.xs,
+    padding: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
+    marginTop: SoftSpacing.xs,
     borderWidth: 1,
-    borderColor: Colors.light.border,
   },
-  changePreviewLabel: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    fontWeight: '600',
-    fontSize: 10,
-  },
-  changePreviewAmount: {
-    ...Typography.caption,
-    color: Colors.light.success,
-    fontWeight: 'bold',
-    fontSize: 11,
-  },
-  changePreviewAmountNegative: {
-    color: Colors.light.error,
-  },
+  changePreviewLabel: { ...SoftTypography.caption, fontWeight: '600' },
+  changePreviewAmount: { ...SoftTypography.caption, fontWeight: 'bold' },
+  changePreviewValue: { flexDirection: 'row', alignItems: 'center', gap: SoftSpacing.xs },
   changeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.light.info,
-    padding: Spacing.xs,
-    borderRadius: BorderRadius.sm,
-    marginBottom: Spacing.xs,
-    gap: Spacing.xs,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
+    marginBottom: SoftSpacing.xs,
+    gap: SoftSpacing.xs,
   },
-  changeButtonDisabled: {
-    backgroundColor: Colors.light.textSecondary,
-    opacity: 0.6,
-  },
-  changeButtonText: {
-    ...Typography.caption,
-    color: 'white',
-    fontWeight: '600',
-    fontSize: 10,
-  },
-  changeButtonTextDisabled: {
-    color: Colors.light.textSecondary,
-  },
+  changeButtonDisabled: { opacity: 0.6 },
+  changeButtonText: { ...SoftTypography.caption, fontWeight: '600' },
   changeResultContainer: {
     alignItems: 'center',
-    backgroundColor: Colors.light.success + '20',
-    padding: Spacing.sm,
-    borderRadius: BorderRadius.sm,
-    marginBottom: Spacing.sm,
+    padding: SoftSpacing.sm,
+    borderRadius: SoftRadius.sm,
+    marginBottom: SoftSpacing.sm,
   },
-  changeResultTitle: {
-    ...Typography.caption,
-    color: Colors.light.success,
-    marginTop: Spacing.xs,
-    fontSize: 11,
-  },
-  changeResultAmount: {
-    ...Typography.caption,
-    color: Colors.light.success,
-    fontWeight: 'bold',
-    fontSize: 14,
-  },
+  changeResultTitle: { ...SoftTypography.caption, marginTop: SoftSpacing.xs },
+  changeResultAmount: { ...SoftTypography.priceSmall, fontWeight: 'bold' },
   payButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.light.primary,
-    padding: Spacing.sm,
-    borderRadius: BorderRadius.sm,
-    gap: Spacing.xs,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
+    borderRadius: SoftRadius.sm,
+    gap: SoftSpacing.xs,
   },
-  payButtonProcessing: {
-    backgroundColor: Colors.light.warning,
-  },
-  payButtonText: {
-    ...Typography.caption,
-    color: 'white',
-    fontWeight: '600',
-    fontSize: 12,
-  },
+  payButtonText: { ...SoftTypography.caption, fontWeight: '600' },
 });
+
+function createPaymentColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    paymentSection: { backgroundColor: theme.bgCard },
+    paymentTitle: { color: theme.textPrimary },
+    paymentLabel: { color: theme.textPrimary },
+    paymentMethodButton: { backgroundColor: theme.bgPrimary, borderColor: theme.border },
+    paymentMethodButtonActive: { backgroundColor: theme.accentDark, borderColor: theme.accentDark },
+    paymentMethodText: { color: theme.textPrimary },
+    paymentMethodTextActive: { color: theme.textInverse },
+    paymentAmountInput: { borderColor: theme.border, color: theme.textPrimary },
+    quickAmountButton: { backgroundColor: theme.infoText },
+    quickAmountButtonActive: { backgroundColor: theme.accentDark },
+    quickAmountButtonText: { color: theme.textInverse },
+    quickAmountButtonTextActive: { color: theme.textInverse },
+    changePreviewContainer: { backgroundColor: theme.bgCard, borderColor: theme.border },
+    changePreviewLabel: { color: theme.textPrimary },
+    changePreviewAmount: { color: theme.successText },
+    changePreviewAmountNegative: { color: theme.errorText },
+    changeButton: { backgroundColor: theme.infoText },
+    changeButtonDisabled: { backgroundColor: theme.textMuted },
+    changeButtonText: { color: theme.textInverse },
+    changeButtonTextDisabled: { color: theme.textSecondary },
+    changeResultContainer: { backgroundColor: theme.successBg },
+    changeResultTitle: { color: theme.successText },
+    changeResultAmount: { color: theme.successText },
+    payButton: { backgroundColor: theme.accentDark },
+    payButtonProcessing: { backgroundColor: theme.warningText },
+    payButtonText: { color: theme.textInverse },
+  });
+}
+
+type PaymentColorStyles = ReturnType<typeof createPaymentColorStyles>;
+
+function composePaymentStyles(theme: SoftPalette) {
+  const colorStyles = createPaymentColorStyles(theme);
+  const merged: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(paymentLayout), ...Object.keys(colorStyles)]);
+  for (const key of keys) {
+    const layout = (paymentLayout as Record<string, object>)[key];
+    const color = (colorStyles as PaymentColorStyles & Record<string, object>)[key];
+    merged[key] = layout && color ? [layout, color] : (layout ?? color);
+  }
+  return merged as typeof paymentLayout & PaymentColorStyles;
+}
 
 export default PaymentSection;

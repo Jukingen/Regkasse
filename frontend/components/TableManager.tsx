@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -14,7 +14,15 @@ import {
 } from 'react-native';
 import { safeLog } from '../utils/loggingUtils';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTableOrdersRecoveryOptimized } from '../hooks/useTableOrdersRecoveryOptimized';
 import { formatUserTime } from '../utils/dateFormatter';
 
@@ -64,6 +72,8 @@ const TableManager: React.FC<TableManagerProps> = ({
   tableOrders = {},
 }) => {
   const { t: _t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composeTableManagerStyles(theme), [theme]);
   const { isRecoveryCompleted, recoveryData, getOrderForTable, hasActiveOrders } =
     useTableOrdersRecoveryOptimized();
   const [tables, setTables] = useState<Table[]>([]);
@@ -205,15 +215,15 @@ const TableManager: React.FC<TableManagerProps> = ({
   const getTableStatusColor = (status: string) => {
     switch (status) {
       case 'empty':
-        return Colors.light.success;
+        return theme.successText;
       case 'occupied':
-        return Colors.light.warning;
+        return theme.warningText;
       case 'reserved':
-        return Colors.light.info;
+        return theme.infoText;
       case 'cleaning':
-        return Colors.light.textSecondary;
+        return theme.textMuted;
       default:
-        return Colors.light.textSecondary;
+        return theme.textMuted;
     }
   };
 
@@ -235,15 +245,15 @@ const TableManager: React.FC<TableManagerProps> = ({
   const getOrderStatusColor = (status: string) => {
     switch (status) {
       case 'pending':
-        return Colors.light.warning;
+        return theme.warningText;
       case 'preparing':
-        return Colors.light.info;
+        return theme.infoText;
       case 'ready':
-        return Colors.light.success;
+        return theme.successText;
       case 'served':
-        return Colors.light.textSecondary;
+        return theme.textMuted;
       default:
-        return Colors.light.textSecondary;
+        return theme.textMuted;
     }
   };
 
@@ -481,7 +491,7 @@ const TableManager: React.FC<TableManagerProps> = ({
         <View style={styles.header}>
           <Text style={styles.title}>Tisch Verwaltung</Text>
           <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Ionicons name="close" size={24} color={Colors.light.text} />
+            <Ionicons name="close" size={24} color={theme.textPrimary} />
           </TouchableOpacity>
         </View>
 
@@ -565,7 +575,7 @@ const TableManager: React.FC<TableManagerProps> = ({
                       onPress={() => {
                         handleQuickAction('clear', table.number);
                       }}>
-                      <Ionicons name="trash-outline" size={16} color="white" />
+                      <Ionicons name="trash-outline" size={16} color={theme.textInverse} />
                     </TouchableOpacity>
                   )}
 
@@ -576,7 +586,7 @@ const TableManager: React.FC<TableManagerProps> = ({
                       onPress={() => {
                         handleQuickAction('reserve', table.number);
                       }}>
-                      <Ionicons name="calendar-outline" size={16} color="white" />
+                      <Ionicons name="calendar-outline" size={16} color={theme.textInverse} />
                     </TouchableOpacity>
                   )}
 
@@ -587,7 +597,7 @@ const TableManager: React.FC<TableManagerProps> = ({
                       onPress={() => {
                         handleQuickAction('customer', table.number);
                       }}>
-                      <Ionicons name="person-outline" size={16} color="white" />
+                      <Ionicons name="person-outline" size={16} color={theme.textInverse} />
                     </TouchableOpacity>
                   )}
 
@@ -598,7 +608,7 @@ const TableManager: React.FC<TableManagerProps> = ({
                       onPress={() => {
                         handleQuickAction('status', table.number);
                       }}>
-                      <Ionicons name="time-outline" size={16} color="white" />
+                      <Ionicons name="time-outline" size={16} color={theme.textInverse} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -652,320 +662,223 @@ const TableManager: React.FC<TableManagerProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
+const tableManagerLayout = StyleSheet.create({
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
-    backgroundColor: Colors.light.surface,
   },
-  title: {
-    ...Typography.h2,
-    color: Colors.light.text,
-  },
+  title: { ...SoftTypography.h2 },
   closeButton: {
-    padding: Spacing.xs,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  content: {
-    flex: 1,
-    padding: Spacing.md,
-  },
+  content: { flex: 1, padding: SoftSpacing.md },
   tableGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    gap: Spacing.md,
+    gap: SoftSpacing.md,
   },
   tableCard: {
     width: '48%',
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
     borderWidth: 2,
     minHeight: 140,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 3,
+    ...SoftShadows.sm,
   },
   tableHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
+    marginBottom: SoftSpacing.sm,
   },
-  tableNumber: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    fontWeight: '600',
-  },
+  tableNumber: { ...SoftTypography.h3, fontWeight: '600' },
   statusIndicator: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: SoftPosUi.statusIndicatorSize,
+    height: SoftPosUi.statusIndicatorSize,
+    borderRadius: SoftPosUi.statusIndicatorSize / 2,
   },
-  tableStatus: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.xs,
-  },
-  customerName: {
-    ...Typography.bodySmall,
-    color: Colors.light.text,
-    fontWeight: '500',
-    marginBottom: Spacing.xs,
-  },
-  startTime: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.sm,
-  },
-  tableOrderInfo: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  tableOrderTotal: {
-    ...Typography.bodySmall,
-    color: Colors.light.primary,
-    fontWeight: '600',
-  },
+  tableStatus: { ...SoftTypography.caption, marginBottom: SoftSpacing.xs },
+  customerName: { ...SoftTypography.bodySmall, fontWeight: '500', marginBottom: SoftSpacing.xs },
+  startTime: { ...SoftTypography.caption, marginBottom: SoftSpacing.sm },
+  tableOrderInfo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tableOrderTotal: { ...SoftTypography.bodySmall, fontWeight: '600' },
   orderStatus: {
-    paddingHorizontal: Spacing.xs,
+    paddingHorizontal: SoftSpacing.xs,
     paddingVertical: 2,
-    borderRadius: BorderRadius.sm,
+    borderRadius: SoftRadius.sm,
   },
-  orderStatusText: {
-    ...Typography.caption,
-    color: 'white',
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  orderDetailsContainer: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
+  orderStatusText: { ...SoftTypography.caption, fontWeight: '600' },
+  orderDetailsContainer: { flex: 1 },
   orderDetailsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
-    backgroundColor: Colors.light.surface,
   },
-  orderDetailsTitle: {
-    ...Typography.h2,
-    color: Colors.light.text,
-  },
-  orderDetailsContent: {
-    flex: 1,
-    padding: Spacing.lg,
-  },
-  orderInfo: {
-    backgroundColor: Colors.light.surface,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.lg,
-  },
-  orderInfoText: {
-    ...Typography.body,
-    color: Colors.light.text,
-    marginBottom: Spacing.xs,
-  },
-  orderInfoLabel: {
-    fontWeight: '600',
-    color: Colors.light.textSecondary,
-  },
-  orderItems: {
-    backgroundColor: Colors.light.surface,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.lg,
-  },
-  orderItemsTitle: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    marginBottom: Spacing.md,
-  },
+  orderDetailsTitle: { ...SoftTypography.h2 },
+  orderDetailsContent: { flex: 1, padding: SoftSpacing.lg },
+  orderInfo: { padding: SoftSpacing.md, borderRadius: SoftRadius.md, marginBottom: SoftSpacing.lg },
+  orderInfoText: { ...SoftTypography.body, marginBottom: SoftSpacing.xs },
+  orderInfoLabel: { fontWeight: '600' },
+  orderItems: { padding: SoftSpacing.md, borderRadius: SoftRadius.md, marginBottom: SoftSpacing.lg },
+  orderItemsTitle: { ...SoftTypography.h3, marginBottom: SoftSpacing.md },
   orderItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: Spacing.xs,
+    paddingVertical: SoftSpacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
   },
-  orderItemInfo: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  orderItemName: {
-    ...Typography.body,
-    color: Colors.light.text,
-    flex: 1,
-  },
-  orderItemQuantity: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
-    marginLeft: Spacing.sm,
-  },
-  orderItemPrice: {
-    ...Typography.body,
-    color: Colors.light.primary,
-    fontWeight: '600',
-  },
+  orderItemInfo: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  orderItemName: { ...SoftTypography.body, flex: 1 },
+  orderItemQuantity: { ...SoftTypography.bodySmall, marginLeft: SoftSpacing.sm },
+  orderItemPrice: { ...SoftTypography.body, fontWeight: '600' },
   orderDetailsTotal: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: Colors.light.primary + '20',
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.lg,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.lg,
   },
-  orderTotalLabel: {
-    ...Typography.h3,
-    color: Colors.light.text,
-  },
-  orderTotalAmount: {
-    ...Typography.h2,
-    color: Colors.light.primary,
-    fontWeight: 'bold',
-  },
+  orderTotalLabel: { ...SoftTypography.h3 },
+  orderTotalAmount: { ...SoftTypography.h2, fontWeight: 'bold' },
   completeOrderButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.light.success,
-    padding: Spacing.lg,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.lg,
+    borderRadius: SoftRadius.md,
+    gap: SoftSpacing.sm,
   },
-  completeOrderButtonText: {
-    ...Typography.button,
-    color: 'white',
-    fontWeight: '600',
-  },
-  selectedTableCard: {
-    borderWidth: 3,
-    backgroundColor: Colors.light.primary + '10',
-    shadowOpacity: 0.3,
-    elevation: 8,
-  },
-  tableContent: {
-    flex: 1,
-  },
+  completeOrderButtonText: { ...SoftTypography.label, fontWeight: '600' },
+  selectedTableCard: { borderWidth: 3 },
+  tableContent: { flex: 1 },
   quickActions: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingTop: Spacing.sm,
+    paddingTop: SoftSpacing.sm,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
-    marginTop: Spacing.sm,
+    marginTop: SoftSpacing.sm,
   },
   quickActionButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: SoftPosUi.touchTargetMin,
+    height: SoftPosUi.touchTargetMin,
+    borderRadius: SoftRadius.full,
     justifyContent: 'center',
     alignItems: 'center',
     marginHorizontal: 2,
   },
-  clearButton: {
-    backgroundColor: Colors.light.error,
-  },
-  reserveButton: {
-    backgroundColor: Colors.light.info,
-  },
-  customerButton: {
-    backgroundColor: Colors.light.primary,
-  },
-  statusButton: {
-    backgroundColor: Colors.light.warning,
-  },
-  customerInputOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  customerInputOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   customerInputContainer: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
+    borderRadius: SoftRadius.lg,
+    padding: SoftSpacing.lg,
     width: '80%',
     maxWidth: 400,
   },
   customerInputTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: Colors.light.text,
-    marginBottom: Spacing.md,
+    ...SoftTypography.priceTotal,
+    marginBottom: SoftSpacing.md,
     textAlign: 'center',
   },
   customerInputField: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    fontSize: 16,
-    color: Colors.light.text,
-    backgroundColor: Colors.light.background,
-    marginBottom: Spacing.lg,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
+    minHeight: SoftPosUi.touchTargetMin,
+    ...SoftTypography.h3,
+    marginBottom: SoftSpacing.lg,
   },
-  customerInputActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: Spacing.md,
-  },
+  customerInputActions: { flexDirection: 'row', justifyContent: 'space-between', gap: SoftSpacing.md },
   customerInputButton: {
     flex: 1,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  cancelButton: {
-    backgroundColor: Colors.light.error,
-  },
-  saveButton: {
-    backgroundColor: Colors.light.primary,
-  },
-  cancelButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  saveButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  lastOrderTime: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    fontSize: 10,
-    marginTop: Spacing.xs,
-  },
-  totalPaid: {
-    ...Typography.caption,
-    color: Colors.light.success,
-    fontSize: 10,
-    fontWeight: '600',
-    marginTop: Spacing.xs,
-  },
+  cancelButtonText: { ...SoftTypography.h3, fontWeight: '600' },
+  saveButtonText: { ...SoftTypography.h3, fontWeight: '600' },
+  lastOrderTime: { ...SoftTypography.caption, marginTop: SoftSpacing.xs },
+  totalPaid: { ...SoftTypography.caption, fontWeight: '600', marginTop: SoftSpacing.xs },
 });
+
+function createTableManagerColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: { backgroundColor: theme.bgPrimary },
+    header: { borderBottomColor: theme.border, backgroundColor: theme.bgCard },
+    title: { color: theme.textPrimary },
+    tableCard: { backgroundColor: theme.bgCard },
+    tableNumber: { color: theme.textPrimary },
+    tableStatus: { color: theme.textSecondary },
+    customerName: { color: theme.textPrimary },
+    startTime: { color: theme.textSecondary },
+    tableOrderTotal: { color: theme.accentDark },
+    orderStatusText: { color: theme.textInverse },
+    orderDetailsContainer: { backgroundColor: theme.bgPrimary },
+    orderDetailsHeader: { borderBottomColor: theme.border, backgroundColor: theme.bgCard },
+    orderDetailsTitle: { color: theme.textPrimary },
+    orderInfo: { backgroundColor: theme.bgCard },
+    orderInfoText: { color: theme.textPrimary },
+    orderInfoLabel: { color: theme.textSecondary },
+    orderItems: { backgroundColor: theme.bgCard },
+    orderItemsTitle: { color: theme.textPrimary },
+    orderItem: { borderBottomColor: theme.border },
+    orderItemName: { color: theme.textPrimary },
+    orderItemQuantity: { color: theme.textSecondary },
+    orderItemPrice: { color: theme.accentDark },
+    orderDetailsTotal: { backgroundColor: theme.accentLight },
+    orderTotalLabel: { color: theme.textPrimary },
+    orderTotalAmount: { color: theme.accentDark },
+    completeOrderButton: { backgroundColor: theme.successText },
+    completeOrderButtonText: { color: theme.textInverse },
+    selectedTableCard: { backgroundColor: theme.bgAccent },
+    quickActions: { borderTopColor: theme.border },
+    clearButton: { backgroundColor: theme.errorText },
+    reserveButton: { backgroundColor: theme.infoText },
+    customerButton: { backgroundColor: theme.accentDark },
+    statusButton: { backgroundColor: theme.warningText },
+    customerInputOverlay: { backgroundColor: theme.overlay },
+    customerInputContainer: { backgroundColor: theme.bgCard },
+    customerInputTitle: { color: theme.textPrimary },
+    customerInputField: {
+      borderColor: theme.border,
+      color: theme.textPrimary,
+      backgroundColor: theme.bgPrimary,
+    },
+    cancelButton: { backgroundColor: theme.errorText },
+    saveButton: { backgroundColor: theme.accentDark },
+    cancelButtonText: { color: theme.textInverse },
+    saveButtonText: { color: theme.textInverse },
+    lastOrderTime: { color: theme.textSecondary },
+    totalPaid: { color: theme.successText },
+  });
+}
+
+type TableManagerColorStyles = ReturnType<typeof createTableManagerColorStyles>;
+
+function composeTableManagerStyles(theme: SoftPalette) {
+  const colorStyles = createTableManagerColorStyles(theme);
+  const merged: Record<string, unknown> = {};
+  const keys = new Set([...Object.keys(tableManagerLayout), ...Object.keys(colorStyles)]);
+  for (const key of keys) {
+    const layout = (tableManagerLayout as Record<string, object>)[key];
+    const color = (colorStyles as TableManagerColorStyles & Record<string, object>)[key];
+    merged[key] = layout && color ? [layout, color] : (layout ?? color);
+  }
+  return merged as typeof tableManagerLayout & TableManagerColorStyles;
+}
 
 export default TableManager;

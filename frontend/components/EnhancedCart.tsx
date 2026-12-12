@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -10,13 +10,20 @@ import {
   TextInput,
   Alert,
   Animated,
-  Dimensions,
   Vibration,
 } from 'react-native';
 import { safeLog } from '../utils/loggingUtils';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
 import { usePrevious } from '../hooks/usePrevious';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { CartItem } from '../services/api/cartService';
 
 // Türkçe Açıklama: Bu component, sepet (cart) özetini ve ürünlerini gösterir. Tüm hesaplamalar backend tarafından yapılır ve burada sadece gösterilir. CartItem ve Product tipleri backend ile uyumlu.
@@ -32,8 +39,6 @@ interface EnhancedCartProps {
   onBulkAction?: (action: 'increase' | 'decrease' | 'remove', productIds: string[]) => void;
 }
 
-const { width: screenWidth } = Dimensions.get('window');
-
 const EnhancedCart: React.FC<EnhancedCartProps> = ({
   cart,
   onUpdateQuantity,
@@ -46,6 +51,8 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
   onBulkAction,
 }) => {
   const { t } = useTranslation(['cart', 'common']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => composeEnhancedCartStyles(theme), [theme]);
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const [showDiscountInput, setShowDiscountInput] = useState<string | null>(null);
   const [discountValue, setDiscountValue] = useState('');
@@ -258,13 +265,13 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
     return (
       <View style={styles.emptyCart}>
         <Animated.View style={{ transform: [{ scale: scaleAnimation }] }}>
-          <Ionicons name="cart-outline" size={64} color={Colors.light.textSecondary} />
+          <Ionicons name="cart-outline" size={64} color={theme.textSecondary} />
         </Animated.View>
         <Text style={styles.emptyCartTitle}>{t('cart:emptyCart')}</Text>
         <Text style={styles.emptyCartSubtitle}>{t('cart:addItemsToStart')}</Text>
         <View style={styles.emptyCartActions}>
           <TouchableOpacity style={styles.loadCartButton} onPress={onLoadCart}>
-            <Ionicons name="folder-open-outline" size={20} color={Colors.light.primary} />
+            <Ionicons name="folder-open-outline" size={20} color={theme.accentDark} />
             <Text style={styles.loadCartText}>{t('cart:loadSavedCart')}</Text>
           </TouchableOpacity>
         </View>
@@ -281,7 +288,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
       ? {
           backgroundColor: highlightAnim.interpolate({
             inputRange: [0, 1],
-            outputRange: [Colors.light.surface, Colors.light.success],
+            outputRange: [theme.bgCard, theme.success],
           }),
         }
       : {};
@@ -370,7 +377,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
                   onUpdateQuantity(item.productId, item.quantity - 1);
                   triggerHighlight(item.productId);
                 }}>
-                <Ionicons name="remove" size={16} color={Colors.light.text} />
+                <Ionicons name="remove" size={16} color={theme.textPrimary} />
               </TouchableOpacity>
               <Text style={styles.quantityText}>{item.quantity}</Text>
               <TouchableOpacity
@@ -379,7 +386,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
                   onUpdateQuantity(item.productId, item.quantity + 1);
                   triggerHighlight(item.productId);
                 }}>
-                <Ionicons name="add" size={16} color={Colors.light.text} />
+                <Ionicons name="add" size={16} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -391,7 +398,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
               <Ionicons
                 name={isExpanded ? 'chevron-up' : 'chevron-down'}
                 size={20}
-                color={Colors.light.textSecondary}
+                color={theme.textSecondary}
               />
             </TouchableOpacity>
           </View>
@@ -438,7 +445,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
                   onPress={() => {
                     setShowDiscountInput(isDiscountInputVisible ? null : item.productId);
                   }}>
-                  <Ionicons name="pricetag-outline" size={16} color={Colors.light.primary} />
+                  <Ionicons name="pricetag-outline" size={16} color={theme.accentDark} />
                   <Text style={styles.discountButtonText}>
                     {t('cart:addDiscount')}
                   </Text>
@@ -502,7 +509,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
                   },
                 ]);
               }}>
-              <Ionicons name="trash-outline" size={16} color={Colors.light.error} />
+              <Ionicons name="trash-outline" size={16} color={theme.errorText} />
               <Text style={styles.removeButtonText}>{t('cart:removeItem')}</Text>
             </TouchableOpacity>
           </Animated.View>
@@ -552,7 +559,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
               onPress={() => {
                 handleBulkAction('increase');
               }}>
-              <Ionicons name="add" size={16} color={Colors.light.primary} />
+              <Ionicons name="add" size={16} color={theme.accentDark} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -560,7 +567,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
               onPress={() => {
                 handleBulkAction('decrease');
               }}>
-              <Ionicons name="remove" size={16} color={Colors.light.warning} />
+              <Ionicons name="remove" size={16} color={theme.warningText} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -568,11 +575,11 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
               onPress={() => {
                 handleBulkAction('remove');
               }}>
-              <Ionicons name="trash-outline" size={16} color={Colors.light.error} />
+              <Ionicons name="trash-outline" size={16} color={theme.errorText} />
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.bulkActionButton} onPress={clearSelection}>
-              <Ionicons name="close" size={16} color={Colors.light.textSecondary} />
+              <Ionicons name="close" size={16} color={theme.textSecondary} />
             </TouchableOpacity>
           </View>
         </Animated.View>
@@ -581,7 +588,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
       {/* Sepet Başlığı - Kompakt */}
       <View style={styles.cartHeader}>
         <View style={styles.cartTitleContainer}>
-          <Ionicons name="cart" size={20} color={Colors.light.primary} />
+          <Ionicons name="cart" size={20} color={theme.accentDark} />
           <Text style={styles.cartTitle}>{t('cart:cart')}</Text>
           <Text style={styles.itemCount}>({cart?.items.length})</Text>
         </View>
@@ -632,365 +639,250 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.surface,
-  },
+const enhancedCartLayout = StyleSheet.create({
+  container: { flex: 1 },
   selectionToolbar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: Colors.light.primary + '20',
-    padding: Spacing.xs,
+    padding: SoftSpacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
   },
-  selectionInfo: {
-    flex: 1,
-  },
-  selectionText: {
-    ...Typography.caption,
-    color: Colors.light.primary,
-    fontWeight: '600',
-  },
-  selectionActions: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-  },
+  selectionInfo: { flex: 1 },
+  selectionText: { ...SoftTypography.caption, fontWeight: '600' },
+  selectionActions: { flexDirection: 'row', gap: SoftSpacing.xs },
   bulkActionButton: {
-    padding: Spacing.xs,
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.sm,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cartHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.xs,
-    backgroundColor: Colors.light.background,
+    padding: SoftSpacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
   },
-  cartTitleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-  },
-  cartTitle: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    fontWeight: '600',
-  },
+  cartTitleContainer: { flexDirection: 'row', alignItems: 'center', gap: SoftSpacing.xs },
+  cartTitle: { ...SoftTypography.caption, fontWeight: '600' },
   itemCount: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    backgroundColor: Colors.light.primary + '20',
-    paddingHorizontal: Spacing.xs,
+    ...SoftTypography.caption,
+    paddingHorizontal: SoftSpacing.xs,
     paddingVertical: 1,
-    borderRadius: BorderRadius.sm,
-    fontSize: 10,
+    borderRadius: SoftRadius.sm,
   },
-  cartItems: {
-    flex: 1,
-  },
-  cartItemsContent: {
-    paddingBottom: Spacing.lg,
-  },
+  cartItems: { flex: 1 },
+  cartItemsContent: { paddingBottom: SoftSpacing.lg },
   cartItem: {
-    backgroundColor: Colors.light.background,
-    marginHorizontal: Spacing.xs,
-    marginVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.xs,
+    marginHorizontal: SoftSpacing.xs,
+    marginVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
+    padding: SoftSpacing.xs,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  cartItemSelected: {
-    borderColor: Colors.light.primary,
-    backgroundColor: Colors.light.primary + '10',
-  },
-  checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: BorderRadius.sm,
-    borderWidth: 2,
-    borderColor: Colors.light.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: Spacing.sm,
-  },
-  checkboxSelected: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
+    ...SoftShadows.sm,
   },
   cartItemHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
-  productInfo: {
-    flex: 1,
-    marginRight: Spacing.xs,
-  },
-  productName: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    fontWeight: '600',
-    marginBottom: Spacing.xs,
-    fontSize: 12,
-  },
-  productPrice: {
-    ...Typography.caption,
-    color: Colors.light.primary,
-    fontWeight: '600',
-    fontSize: 11,
-  },
-  discountText: {
-    ...Typography.caption,
-    color: Colors.light.success,
-    fontWeight: '600',
-    fontSize: 10,
-  },
+  productInfo: { flex: 1, marginRight: SoftSpacing.xs },
+  productName: { ...SoftTypography.caption, fontWeight: '600', marginBottom: SoftSpacing.xs },
+  productPrice: { ...SoftTypography.priceSmall, fontWeight: '600' },
+  discountText: { ...SoftTypography.caption, fontWeight: '600' },
   quantityControls: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: Spacing.xs,
+    marginTop: SoftSpacing.xs,
   },
   quickQuantityContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.xs,
-    marginBottom: Spacing.xs,
+    gap: SoftSpacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   quickQuantityButton: {
-    paddingHorizontal: Spacing.xs,
-    paddingVertical: Spacing.xs,
-    backgroundColor: Colors.light.primary + '20',
-    borderRadius: BorderRadius.sm,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.xs,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
     borderWidth: 1,
-    borderColor: Colors.light.primary,
-  },
-  quickQuantityButtonActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
-  },
-  quickQuantityText: {
-    ...Typography.caption,
-    color: Colors.light.primary,
-    fontWeight: '600',
-    fontSize: 10,
-  },
-  quickQuantityTextActive: {
-    color: 'white',
-  },
-  quantityRow: {
-    flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    justifyContent: 'center',
   },
+  quickQuantityText: { ...SoftTypography.caption, fontWeight: '600' },
+  quantityRow: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   quantityButton: {
-    width: 24,
-    height: 24,
-    borderRadius: BorderRadius.sm,
-    backgroundColor: Colors.light.background,
+    width: SoftPosUi.touchTargetMin,
+    height: SoftPosUi.touchTargetMin,
+    borderRadius: SoftRadius.sm,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: Colors.light.border,
   },
   quantityText: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    marginHorizontal: Spacing.sm,
+    ...SoftTypography.caption,
+    marginHorizontal: SoftSpacing.sm,
     minWidth: 16,
     textAlign: 'center',
-    fontSize: 11,
   },
   expandButton: {
-    padding: Spacing.xs,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkbox: {
+    width: SoftPosUi.touchTargetMin,
+    height: SoftPosUi.touchTargetMin,
+    borderRadius: SoftRadius.sm,
+    borderWidth: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: SoftSpacing.sm,
   },
   expandedDetails: {
-    padding: Spacing.xs,
+    padding: SoftSpacing.xs,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
-    marginTop: Spacing.xs,
+    marginTop: SoftSpacing.xs,
   },
-  detailSection: {
-    marginBottom: Spacing.xs,
-  },
-  detailLabel: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.xs,
-    fontSize: 10,
-  },
+  detailSection: { marginBottom: SoftSpacing.xs },
+  detailLabel: { ...SoftTypography.caption, marginBottom: SoftSpacing.xs },
   notesInput: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.xs,
-    ...Typography.caption,
-    color: Colors.light.text,
-    minHeight: 40,
-    fontSize: 11,
+    borderRadius: SoftRadius.sm,
+    padding: SoftSpacing.xs,
+    ...SoftTypography.caption,
+    minHeight: SoftPosUi.touchTargetMin,
   },
-  discountRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+  discountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   discountButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.xs,
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
     borderWidth: 1,
-    borderColor: Colors.light.border,
   },
-  discountButtonText: {
-    ...Typography.caption,
-    color: Colors.light.primary,
-    marginLeft: Spacing.xs,
-    fontSize: 10,
-  },
-  discountInputContainer: {
-    flexDirection: 'row',
-    marginTop: Spacing.xs,
-  },
+  discountButtonText: { ...SoftTypography.caption, marginLeft: SoftSpacing.xs },
+  discountInputContainer: { flexDirection: 'row', marginTop: SoftSpacing.xs },
   discountInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.xs,
-    marginRight: Spacing.xs,
-    ...Typography.caption,
-    color: Colors.light.text,
-    fontSize: 11,
+    borderRadius: SoftRadius.sm,
+    padding: SoftSpacing.xs,
+    marginRight: SoftSpacing.xs,
+    ...SoftTypography.caption,
   },
   applyDiscountButton: {
-    backgroundColor: Colors.light.primary,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
     justifyContent: 'center',
   },
-  applyDiscountText: {
-    ...Typography.caption,
-    color: 'white',
-    fontWeight: '600',
-    fontSize: 10,
-  },
-  productDetails: {
-    marginBottom: Spacing.xs,
-  },
-  detailText: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.xs,
-    fontSize: 10,
-  },
+  applyDiscountText: { ...SoftTypography.caption, fontWeight: '600' },
+  productDetails: { marginBottom: SoftSpacing.xs },
+  detailText: { ...SoftTypography.caption, marginBottom: SoftSpacing.xs },
   removeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: Spacing.xs,
-    backgroundColor: Colors.light.error + '10',
-    borderRadius: BorderRadius.sm,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
   },
-  removeButtonText: {
-    ...Typography.caption,
-    color: Colors.light.error,
-    marginLeft: Spacing.xs,
-    fontSize: 10,
-  },
-  cartSummary: {
-    padding: Spacing.sm,
-    backgroundColor: Colors.light.background,
-    borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xs,
-  },
-  summaryLabel: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    fontSize: 11,
-  },
-  summaryValue: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    fontSize: 11,
-  },
-  summaryTotal: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    fontWeight: '600',
-    fontSize: 12,
-  },
-  summaryDiscount: {
-    ...Typography.caption,
-    color: Colors.light.success,
-    fontWeight: '600',
-    fontSize: 11,
-  },
-  summaryDivider: {
-    height: 1,
-    backgroundColor: Colors.light.border,
-    marginVertical: Spacing.xs,
-  },
-  emptyCart: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.lg,
-  },
-  emptyCartTitle: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    marginTop: Spacing.md,
-    fontSize: 16,
-  },
-  emptyCartSubtitle: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    textAlign: 'center',
-    marginTop: Spacing.sm,
-    fontSize: 12,
-  },
-  emptyCartActions: {
-    marginTop: Spacing.lg,
-  },
+  removeButtonText: { ...SoftTypography.caption, marginLeft: SoftSpacing.xs },
+  cartSummary: { padding: SoftSpacing.sm, borderTopWidth: 1 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: SoftSpacing.xs },
+  summaryLabel: { ...SoftTypography.caption },
+  summaryValue: { ...SoftTypography.caption },
+  summaryTotal: { ...SoftTypography.price, fontWeight: '600' },
+  summaryDiscount: { ...SoftTypography.caption, fontWeight: '600' },
+  summaryDivider: { height: 1, marginVertical: SoftSpacing.xs },
+  emptyCart: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: SoftSpacing.lg },
+  emptyCartTitle: { ...SoftTypography.h3, marginTop: SoftSpacing.md },
+  emptyCartSubtitle: { ...SoftTypography.caption, textAlign: 'center', marginTop: SoftSpacing.sm },
+  emptyCartActions: { marginTop: SoftSpacing.lg },
   loadCartButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.sm,
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.md,
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
+    borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
   },
-  loadCartText: {
-    ...Typography.caption,
-    color: Colors.light.primary,
-    marginLeft: Spacing.sm,
-    fontSize: 12,
-  },
+  loadCartText: { ...SoftTypography.caption, marginLeft: SoftSpacing.sm },
 });
+
+function createEnhancedCartColorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: { backgroundColor: theme.bgCard },
+    selectionToolbar: { backgroundColor: theme.accentLight, borderBottomColor: theme.border },
+    selectionText: { color: theme.accentDark },
+    bulkActionButton: { backgroundColor: theme.bgPrimary },
+    cartHeader: { backgroundColor: theme.bgPrimary, borderBottomColor: theme.border },
+    cartTitle: { color: theme.textPrimary },
+    itemCount: { color: theme.textSecondary, backgroundColor: theme.accentLight },
+    cartItem: { backgroundColor: theme.bgPrimary, borderColor: theme.border },
+    cartItemSelected: { borderColor: theme.accentDark, backgroundColor: theme.bgAccent },
+    checkbox: { borderColor: theme.border },
+    checkboxSelected: { backgroundColor: theme.accentDark, borderColor: theme.accentDark },
+    productName: { color: theme.textPrimary },
+    productPrice: { color: theme.accentDark },
+    discountText: { color: theme.successText },
+    quickQuantityButton: { backgroundColor: theme.accentLight, borderColor: theme.accentDark },
+    quickQuantityButtonActive: { backgroundColor: theme.accentDark, borderColor: theme.accentDark },
+    quickQuantityText: { color: theme.accentDark },
+    quickQuantityTextActive: { color: theme.textInverse },
+    quantityButton: { backgroundColor: theme.bgPrimary, borderColor: theme.border },
+    quantityText: { color: theme.textPrimary },
+    expandedDetails: { borderTopColor: theme.border },
+    detailLabel: { color: theme.textSecondary },
+    notesInput: { borderColor: theme.border, color: theme.textPrimary },
+    discountButton: { backgroundColor: theme.bgPrimary, borderColor: theme.border },
+    discountButtonText: { color: theme.accentDark },
+    discountInput: { borderColor: theme.border, color: theme.textPrimary },
+    applyDiscountButton: { backgroundColor: theme.accentDark },
+    applyDiscountText: { color: theme.textInverse },
+    detailText: { color: theme.textSecondary },
+    removeButton: { backgroundColor: theme.errorBg },
+    removeButtonText: { color: theme.errorText },
+    cartSummary: { backgroundColor: theme.bgPrimary, borderTopColor: theme.border },
+    summaryLabel: { color: theme.textPrimary },
+    summaryValue: { color: theme.textPrimary },
+    summaryTotal: { color: theme.textPrimary },
+    summaryDiscount: { color: theme.successText },
+    summaryDivider: { backgroundColor: theme.border },
+    emptyCartTitle: { color: theme.textPrimary },
+    emptyCartSubtitle: { color: theme.textSecondary },
+    loadCartButton: { backgroundColor: theme.bgPrimary, borderColor: theme.border },
+    loadCartText: { color: theme.accentDark },
+  });
+}
+
+type EnhancedCartColorStyles = ReturnType<typeof createEnhancedCartColorStyles>;
+
+function composeEnhancedCartStyles(theme: SoftPalette) {
+  const colorStyles = createEnhancedCartColorStyles(theme);
+  const merged: Record<string, unknown> = {};
+  const keys = new Set([
+    ...Object.keys(enhancedCartLayout),
+    ...Object.keys(colorStyles),
+  ]);
+  for (const key of keys) {
+    const layout = (enhancedCartLayout as Record<string, object>)[key];
+    const color = (colorStyles as EnhancedCartColorStyles & Record<string, object>)[key];
+    merged[key] = layout && color ? [layout, color] : (layout ?? color);
+  }
+  return merged as typeof enhancedCartLayout & EnhancedCartColorStyles;
+}
 
 export default EnhancedCart;
