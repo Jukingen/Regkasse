@@ -1,9 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
 import { Product } from '../services/api/productService';
 
 interface FavoritesSectionProps {
@@ -13,6 +21,9 @@ interface FavoritesSectionProps {
 
 const FavoritesSection: React.FC<FavoritesSectionProps> = ({ favoriteProducts, onAddToCart }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
 
   if (favoriteProducts.length === 0) {
     return null;
@@ -38,7 +49,7 @@ const FavoritesSection: React.FC<FavoritesSectionProps> = ({ favoriteProducts, o
               </Text>
               <Text style={styles.favoriteProductPrice}>€{product.price.toFixed(2)}</Text>
               <View style={styles.addIconContainer}>
-                <Ionicons name="add" size={14} color="white" />
+                <Ionicons name="add" size={14} color={theme.textInverse} />
               </View>
             </View>
           </TouchableOpacity>
@@ -48,28 +59,29 @@ const FavoritesSection: React.FC<FavoritesSectionProps> = ({ favoriteProducts, o
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   favoritesSection: {
-    marginBottom: Spacing.sm,
+    marginBottom: SoftSpacing.sm,
   },
   sectionTitleSmall: {
-    ...Typography.caption,
-    color: Colors.light.text,
-    marginBottom: Spacing.xs,
-    paddingHorizontal: Spacing.sm,
+    ...SoftTypography.caption,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.xs,
+    paddingHorizontal: SoftSpacing.sm,
     fontWeight: '600',
     fontSize: 12,
   },
   favoritesContainer: {
-    paddingHorizontal: Spacing.sm,
+    paddingHorizontal: SoftSpacing.sm,
   },
   favoriteProductCard: {
     width: 120,
-    backgroundColor: Colors.light.background,
-    marginRight: Spacing.xs,
-    borderRadius: BorderRadius.sm,
+    backgroundColor: theme.bgPrimary,
+    marginRight: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -80,32 +92,33 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   favoriteProductContent: {
-    padding: Spacing.xs,
+    padding: SoftSpacing.xs,
     alignItems: 'center',
   },
   favoriteProductName: {
-    ...Typography.caption,
-    color: Colors.light.text,
+    ...SoftTypography.caption,
+    color: theme.textPrimary,
     fontWeight: '600',
     textAlign: 'center',
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
     fontSize: 10,
   },
   favoriteProductPrice: {
-    ...Typography.caption,
-    color: Colors.light.primary,
+    ...SoftTypography.caption,
+    color: theme.accentDark,
     fontWeight: '600',
     fontSize: 11,
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   addIconContainer: {
-    backgroundColor: Colors.light.primary,
+    backgroundColor: theme.accentDark,
     width: 20,
     height: 20,
-    borderRadius: BorderRadius.sm,
+    borderRadius: SoftRadius.sm,
     justifyContent: 'center',
     alignItems: 'center',
   },
 });
+}
 
 export default FavoritesSection;

@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, {useState, useEffect, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -12,7 +21,6 @@ import {
   Modal,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
 import { Product } from '../services/api/productService';
 
 interface AdvancedProductSearchProps {
@@ -36,6 +44,9 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
   onFilterChange,
 }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<ProductFilters>({});
@@ -150,7 +161,7 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
       {/* Arama Çubuğu */}
       <View style={styles.searchContainer}>
         <View style={styles.searchInputContainer}>
-          <Ionicons name="search" size={20} color={Colors.light.textSecondary} />
+          <Ionicons name="search" size={20} color={theme.textSecondary} />
           <TextInput
             style={styles.searchInput}
             placeholder={t('search.placeholder')}
@@ -163,7 +174,7 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
               onPress={() => {
                 handleSearch('');
               }}>
-              <Ionicons name="close-circle" size={20} color={Colors.light.textSecondary} />
+              <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
@@ -173,7 +184,7 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
           onPress={() => {
             setShowFilters(true);
           }}>
-          <Ionicons name="filter" size={20} color={Colors.light.primary} />
+          <Ionicons name="filter" size={20} color={theme.accentDark} />
         </TouchableOpacity>
       </View>
 
@@ -204,7 +215,7 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Ionicons name="search-outline" size={48} color={Colors.light.textSecondary} />
+            <Ionicons name="search-outline" size={48} color={theme.textSecondary} />
             <Text style={styles.emptyStateText}>
               {searchQuery ? t('search.noResults') : t('search.startTyping')}
             </Text>
@@ -228,7 +239,7 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
                 onPress={() => {
                   setShowFilters(false);
                 }}>
-                <Ionicons name="close" size={24} color={Colors.light.text} />
+                <Ionicons name="close" size={24} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -339,110 +350,113 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.medium,
+    marginBottom: SoftSpacing.md,
   },
   searchInputContainer: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.medium,
-    paddingHorizontal: Spacing.medium,
-    marginRight: Spacing.small,
+    backgroundColor: theme.bgPrimary,
+    borderRadius: SoftRadius.md,
+    paddingHorizontal: SoftSpacing.md,
+    marginRight: SoftSpacing.sm,
   },
   searchInput: {
     flex: 1,
-    paddingVertical: Spacing.medium,
-    paddingHorizontal: Spacing.small,
-    ...Typography.body,
-    color: Colors.light.text,
+    paddingVertical: SoftSpacing.md,
+    paddingHorizontal: SoftSpacing.sm,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
   },
   filterButton: {
-    padding: Spacing.medium,
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.medium,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.bgPrimary,
+    borderRadius: SoftRadius.md,
   },
   recentSearches: {
-    marginBottom: Spacing.medium,
+    marginBottom: SoftSpacing.md,
   },
   recentTitle: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.small,
+    ...SoftTypography.caption,
+    color: theme.textSecondary,
+    marginBottom: SoftSpacing.sm,
   },
   recentSearchItem: {
-    backgroundColor: Colors.light.background,
-    paddingHorizontal: Spacing.medium,
-    paddingVertical: Spacing.small,
-    borderRadius: BorderRadius.medium,
-    marginRight: Spacing.small,
+    backgroundColor: theme.bgPrimary,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    borderRadius: SoftRadius.md,
+    marginRight: SoftSpacing.sm,
   },
   recentSearchText: {
-    ...Typography.caption,
-    color: Colors.light.text,
+    ...SoftTypography.caption,
+    color: theme.textPrimary,
   },
   productItem: {
     flexDirection: 'row',
-    backgroundColor: Colors.light.background,
-    padding: Spacing.medium,
-    borderRadius: BorderRadius.medium,
-    marginBottom: Spacing.small,
+    backgroundColor: theme.bgPrimary,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.sm,
   },
   productInfo: {
     flex: 1,
   },
   productName: {
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
     fontWeight: '600',
   },
   productDescription: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.xsmall,
+    ...SoftTypography.caption,
+    color: theme.textSecondary,
+    marginTop: SoftSpacing.xs,
   },
   productMeta: {
     flexDirection: 'row',
-    marginTop: Spacing.small,
+    marginTop: SoftSpacing.sm,
   },
   productCategory: {
-    ...Typography.caption,
-    color: Colors.light.primary,
-    marginRight: Spacing.medium,
+    ...SoftTypography.caption,
+    color: theme.accentDark,
+    marginRight: SoftSpacing.md,
   },
   productStock: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
+    ...SoftTypography.caption,
+    color: theme.textSecondary,
   },
   productPrice: {
     alignItems: 'flex-end',
   },
   priceText: {
-    ...Typography.h3,
-    color: Colors.light.text,
+    ...SoftTypography.h3,
+    color: theme.textPrimary,
     fontWeight: '600',
   },
   taxText: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.xsmall,
+    ...SoftTypography.caption,
+    color: theme.textSecondary,
+    marginTop: SoftSpacing.xs,
   },
   emptyState: {
     alignItems: 'center',
-    padding: Spacing.large,
+    padding: SoftSpacing.lg,
   },
   emptyStateText: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
+    ...SoftTypography.body,
+    color: theme.textSecondary,
     textAlign: 'center',
-    marginTop: Spacing.medium,
+    marginTop: SoftSpacing.md,
   },
   modalOverlay: {
     flex: 1,
@@ -450,88 +464,93 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: Colors.light.background,
-    borderTopLeftRadius: BorderRadius.large,
-    borderTopRightRadius: BorderRadius.large,
+    backgroundColor: theme.bgPrimary,
+    borderTopLeftRadius: SoftRadius.lg,
+    borderTopRightRadius: SoftRadius.lg,
     maxHeight: '80%',
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.medium,
+    padding: SoftSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
+    borderBottomColor: theme.border,
   },
   modalTitle: {
-    ...Typography.h3,
-    color: Colors.light.text,
+    ...SoftTypography.h3,
+    color: theme.textPrimary,
   },
   filterContent: {
-    padding: Spacing.medium,
+    padding: SoftSpacing.md,
   },
   filterSection: {
-    marginBottom: Spacing.large,
+    marginBottom: SoftSpacing.lg,
   },
   filterSectionTitle: {
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
     fontWeight: '600',
-    marginBottom: Spacing.medium,
+    marginBottom: SoftSpacing.md,
   },
   filterOptions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.small,
+    gap: SoftSpacing.sm,
   },
   filterOption: {
-    paddingHorizontal: Spacing.medium,
-    paddingVertical: Spacing.small,
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.medium,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    backgroundColor: theme.bgPrimary,
+    borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   filterOptionActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
+    backgroundColor: theme.accentDark,
+    borderColor: theme.accentDark,
   },
   filterOptionText: {
-    ...Typography.caption,
-    color: Colors.light.text,
+    ...SoftTypography.caption,
+    color: theme.textPrimary,
   },
   filterOptionTextActive: {
-    color: 'white',
+    color: theme.textInverse,
   },
   modalFooter: {
     flexDirection: 'row',
-    padding: Spacing.medium,
+    padding: SoftSpacing.md,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
+    borderTopColor: theme.border,
   },
   clearFiltersButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     flex: 1,
-    paddingVertical: Spacing.medium,
-    marginRight: Spacing.small,
+    paddingVertical: SoftSpacing.md,
+    marginRight: SoftSpacing.sm,
   },
   clearFiltersText: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
+    ...SoftTypography.body,
+    color: theme.textSecondary,
     textAlign: 'center',
   },
   applyFiltersButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     flex: 1,
-    backgroundColor: Colors.light.primary,
-    paddingVertical: Spacing.medium,
-    borderRadius: BorderRadius.medium,
-    marginLeft: Spacing.small,
+    backgroundColor: theme.accentDark,
+    paddingVertical: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    marginLeft: SoftSpacing.sm,
   },
   applyFiltersText: {
-    ...Typography.body,
-    color: 'white',
+    ...SoftTypography.body,
+    color: theme.textInverse,
     textAlign: 'center',
     fontWeight: '600',
   },
 });
+}
 
 export default AdvancedProductSearch;

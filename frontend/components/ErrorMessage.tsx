@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { View, Text, StyleSheet } from 'react-native';
 
 interface ErrorMessageProps {
@@ -13,30 +22,32 @@ export const ErrorMessage: React.FC<ErrorMessageProps> = ({
   type = 'error',
   showIcon = true,
 }) => {
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
   const getTypeStyles = () => {
     switch (type) {
       case 'warning':
         return {
-          backgroundColor: '#fff3cd',
-          borderColor: '#ffeaa7',
-          textColor: '#856404',
-          iconColor: '#f39c12',
+          backgroundColor: theme.warningBg,
+          borderColor: theme.warningText,
+          textColor: theme.warningText,
+          iconColor: theme.warningText,
           iconName: 'warning-outline' as const,
         };
       case 'info':
         return {
-          backgroundColor: '#d1ecf1',
-          borderColor: '#bee5eb',
-          textColor: '#0c5460',
-          iconColor: '#17a2b8',
+          backgroundColor: theme.infoBg,
+          borderColor: theme.infoText,
+          textColor: theme.infoText,
+          iconColor: theme.infoText,
           iconName: 'information-circle-outline' as const,
         };
       default: // error
         return {
-          backgroundColor: '#f8d7da',
-          borderColor: '#f5c6cb',
-          textColor: '#721c24',
-          iconColor: '#dc3545',
+          backgroundColor: theme.errorBg,
+          borderColor: theme.errorText,
+          textColor: theme.errorText,
+          iconColor: theme.errorText,
           iconName: 'alert-circle-outline' as const,
         };
     }
@@ -63,7 +74,8 @@ export const ErrorMessage: React.FC<ErrorMessageProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -82,3 +94,4 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+}

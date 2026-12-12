@@ -1,6 +1,15 @@
 // Sipariş onaylama modal'ı
 // Müşteri bilgileri ve sipariş detaylarını gösterir
-import React, { useState } from 'react';
+import React, {useState, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import {
   Modal,
   View,
@@ -12,7 +21,6 @@ import {
   StyleSheet,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
 import { toAddressPayload, useMobileServiceJob } from '../contexts/MobileServiceJobContext';
 import { orderService } from '../services/api/orderService';
 import { Cart } from '../services/api/cartService';
@@ -36,6 +44,8 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
   waiterName,
 }) => {
   const [customerName, setCustomerName] = useState('');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
   const [customerPhone, setCustomerPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
@@ -114,14 +124,14 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
                 placeholder="Müşteri Adı *"
                 value={customerName}
                 onChangeText={setCustomerName}
-                placeholderTextColor={Colors.light.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
               <TextInput
                 style={styles.input}
                 placeholder="Telefon (opsiyonel)"
                 value={customerPhone}
                 onChangeText={setCustomerPhone}
-                placeholderTextColor={Colors.light.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 keyboardType="phone-pad"
               />
               <TextInput
@@ -129,7 +139,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
                 placeholder="Notlar (opsiyonel)"
                 value={notes}
                 onChangeText={setNotes}
-                placeholderTextColor={Colors.light.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 multiline
                 numberOfLines={3}
               />
@@ -184,7 +194,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
               onPress={handleConfirmOrder}
               disabled={loading}>
               {loading ? (
-                <WaveLoader size={18} color="#FFFFFF" />
+                <WaveLoader size={18} color={theme.textInverse} />
               ) : (
                 <Text style={styles.confirmButtonText}>Siparişi Onayla</Text>
               )}
@@ -196,7 +206,8 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -204,8 +215,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalContainer: {
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.lg,
+    backgroundColor: theme.bgPrimary,
+    borderRadius: SoftRadius.lg,
     width: '90%',
     maxHeight: '80%',
     padding: 0,
@@ -214,126 +225,139 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
+    borderBottomColor: theme.border,
   },
   title: {
-    ...Typography.h2,
-    color: Colors.light.text,
+    ...SoftTypography.h2,
+    color: theme.textPrimary,
   },
   closeButton: {
-    padding: Spacing.sm,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
   },
   closeButtonText: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     fontSize: 20,
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
   content: {
     flex: 1,
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
   },
   section: {
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   sectionTitle: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    marginBottom: Spacing.md,
+    ...SoftTypography.h3,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.md,
   },
   input: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
+    borderColor: theme.border,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.md,
     fontSize: 16,
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   orderInfo: {
-    backgroundColor: Colors.light.cartBackground,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
+    backgroundColor: theme.bgSecondary,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
   },
   orderInfoText: {
-    ...Typography.body,
-    color: Colors.light.text,
-    marginBottom: Spacing.sm,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.sm,
   },
   itemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingVertical: Spacing.sm,
+    paddingVertical: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.borderLight,
+    borderBottomColor: theme.borderLight,
   },
   itemInfo: {
     flex: 1,
   },
   itemName: {
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
     fontWeight: '600',
   },
   itemDetails: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
+    ...SoftTypography.caption,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   itemNotes: {
-    ...Typography.caption,
-    color: Colors.light.primary,
+    ...SoftTypography.caption,
+    color: theme.accentDark,
     marginTop: 2,
     fontStyle: 'italic',
   },
   itemTotal: {
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
     fontWeight: '600',
   },
   totalSection: {
     alignItems: 'center',
-    padding: Spacing.lg,
-    backgroundColor: Colors.light.primary,
-    borderRadius: BorderRadius.md,
-    marginTop: Spacing.md,
+    padding: SoftSpacing.lg,
+    backgroundColor: theme.accentDark,
+    borderRadius: SoftRadius.md,
+    marginTop: SoftSpacing.md,
   },
   totalText: {
-    ...Typography.h2,
-    color: Colors.light.white,
+    ...SoftTypography.h2,
+    color: theme.textInverse,
     fontWeight: 'bold',
   },
   buttonContainer: {
     flexDirection: 'row',
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
-    gap: Spacing.md,
+    borderTopColor: theme.border,
+    gap: SoftSpacing.md,
   },
   button: {
     flex: 1,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelButton: {
-    backgroundColor: Colors.light.cartBackground,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.bgSecondary,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   cancelButtonText: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    ...SoftTypography.body,
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   confirmButton: {
-    backgroundColor: Colors.light.primary,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.accentDark,
   },
   confirmButtonText: {
-    ...Typography.body,
-    color: Colors.light.white,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    ...SoftTypography.body,
+    color: theme.textInverse,
     fontWeight: '600',
   },
 });
+}

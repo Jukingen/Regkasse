@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect, useRef } from 'react';
+import React, {useState, useEffect, useRef, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -15,7 +24,6 @@ import {
   ScrollView,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
 import { Product } from '../services/api/productService';
 
 interface QuickProductSearchProps {
@@ -27,6 +35,9 @@ const { width: screenWidth } = Dimensions.get('window');
 
 const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onProductSelect }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [showResults, setShowResults] = useState(false);
@@ -120,7 +131,7 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
            {item.stockQuantity > 0 ? `${item.stockQuantity} in stock` : 'Out of stock'}
          </Text> */}
       </View>
-      <Ionicons name="chevron-forward" size={20} color={Colors.light.textSecondary} />
+      <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
     </TouchableOpacity>
   );
 
@@ -146,7 +157,7 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
       {/* Arama Çubuğu */}
       <View style={styles.searchContainer}>
         <View style={styles.searchInputContainer}>
-          <Ionicons name="search" size={20} color={Colors.light.textSecondary} />
+          <Ionicons name="search" size={20} color={theme.textSecondary} />
           <TextInput
             ref={searchInputRef}
             style={styles.searchInput}
@@ -165,7 +176,7 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
               onPress={() => {
                 handleSearch('');
               }}>
-              <Ionicons name="close-circle" size={20} color={Colors.light.textSecondary} />
+              <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
@@ -197,7 +208,7 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
                       onPress={() => {
                         handleProductSelect(product);
                       }}>
-                      <Ionicons name="heart" size={16} color={Colors.light.primary} />
+                      <Ionicons name="heart" size={16} color={theme.accentDark} />
                       <Text style={styles.quickProductName}>{product.name}</Text>
                       <Text style={styles.quickProductPrice}>€{product.price.toFixed(2)}</Text>
                     </TouchableOpacity>
@@ -216,7 +227,7 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
                       onPress={() => {
                         handleSearch(search);
                       }}>
-                      <Ionicons name="time-outline" size={16} color={Colors.light.textSecondary} />
+                      <Ionicons name="time-outline" size={16} color={theme.textSecondary} />
                       <Text style={styles.recentSearchText}>{search}</Text>
                     </TouchableOpacity>
                   ))}
@@ -232,7 +243,7 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
                   onPress={() => {
                     setSelectedCategory('all');
                   }}>
-                  <Ionicons name="grid-outline" size={16} color={Colors.light.primary} />
+                  <Ionicons name="grid-outline" size={16} color={theme.accentDark} />
                   <Text style={styles.quickActionText}>Browse All Products</Text>
                 </TouchableOpacity>
               </View>
@@ -246,7 +257,7 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={
                 <View style={styles.emptyState}>
-                  <Ionicons name="search-outline" size={48} color={Colors.light.textSecondary} />
+                  <Ionicons name="search-outline" size={48} color={theme.textSecondary} />
                   <Text style={styles.emptyStateText}>No products found for "{searchQuery}"</Text>
                   <Text style={styles.emptyStateSubtext}>
                     Try a different search term or category
@@ -261,180 +272,192 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: theme.bgPrimary,
   },
   searchContainer: {
     flexDirection: 'row',
-    padding: Spacing.md,
-    gap: Spacing.sm,
+    padding: SoftSpacing.md,
+    gap: SoftSpacing.sm,
   },
   searchInputContainer: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    paddingHorizontal: Spacing.md,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
+    paddingHorizontal: SoftSpacing.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   searchInput: {
     flex: 1,
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.sm,
+    paddingVertical: SoftSpacing.md,
+    paddingHorizontal: SoftSpacing.sm,
     fontSize: 16,
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   scanButton: {
-    backgroundColor: Colors.light.primary,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.accentDark,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
     justifyContent: 'center',
     alignItems: 'center',
   },
   categoriesContainer: {
-    paddingHorizontal: Spacing.md,
-    paddingBottom: Spacing.sm,
+    paddingHorizontal: SoftSpacing.md,
+    paddingBottom: SoftSpacing.sm,
   },
   categoryButton: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    marginRight: Spacing.sm,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    marginRight: SoftSpacing.sm,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   categoryButtonActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.accentDark,
+    borderColor: theme.accentDark,
   },
   categoryButtonText: {
-    color: Colors.light.text,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    color: theme.textPrimary,
     fontSize: 14,
     fontWeight: '500',
   },
   categoryButtonTextActive: {
-    color: 'white',
+
+    minHeight: SoftPosUi.touchTargetMin,
+    color: theme.textInverse,
   },
   resultsContainer: {
     flex: 1,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: SoftSpacing.md,
   },
   section: {
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   sectionTitle: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    marginBottom: Spacing.sm,
+    ...SoftTypography.h3,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.sm,
   },
   quickProductItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.xs,
-    gap: Spacing.sm,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.xs,
+    gap: SoftSpacing.sm,
   },
   quickProductName: {
     flex: 1,
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
   },
   quickProductPrice: {
-    ...Typography.bodySmall,
-    color: Colors.light.primary,
+    ...SoftTypography.bodySmall,
+    color: theme.accentDark,
     fontWeight: '600',
   },
   recentSearchItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.xs,
-    gap: Spacing.sm,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.xs,
+    gap: SoftSpacing.sm,
   },
   recentSearchText: {
     flex: 1,
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
   },
   quickActionItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.xs,
-    gap: Spacing.sm,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.xs,
+    gap: SoftSpacing.sm,
   },
   quickActionText: {
     flex: 1,
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
   },
   productItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.xs,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.xs,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   productInfo: {
     flex: 1,
   },
   productName: {
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
     fontWeight: '600',
   },
   productCategory: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.xs,
+    ...SoftTypography.bodySmall,
+    color: theme.textSecondary,
+    marginTop: SoftSpacing.xs,
   },
 
   productPrice: {
     alignItems: 'flex-end',
-    marginRight: Spacing.sm,
+    marginRight: SoftSpacing.sm,
   },
   priceText: {
-    ...Typography.body,
-    color: Colors.light.primary,
+    ...SoftTypography.body,
+    color: theme.accentDark,
     fontWeight: '600',
   },
   stockText: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.xs,
+    ...SoftTypography.bodySmall,
+    color: theme.textSecondary,
+    marginTop: SoftSpacing.xs,
   },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: Spacing.xl,
+    paddingVertical: SoftSpacing.xl,
   },
   emptyStateText: {
-    ...Typography.h3,
-    color: Colors.light.text,
+    ...SoftTypography.h3,
+    color: theme.textPrimary,
     textAlign: 'center',
-    marginTop: Spacing.md,
+    marginTop: SoftSpacing.md,
   },
   emptyStateSubtext: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
+    ...SoftTypography.body,
+    color: theme.textSecondary,
     textAlign: 'center',
-    marginTop: Spacing.sm,
+    marginTop: SoftSpacing.sm,
   },
 });
+}
 
 export default QuickProductSearch;

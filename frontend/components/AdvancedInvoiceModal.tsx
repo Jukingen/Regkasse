@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, {useState, useEffect, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -14,7 +23,6 @@ import {
   Dimensions,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
 import { CartItem } from '../types/cart';
 import { formatUserDate } from '../utils/dateFormatter';
 
@@ -56,6 +64,9 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
   subtotal,
 }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const [activeStep, setActiveStep] = useState(1);
   const [customer, setCustomer] = useState<InvoiceCustomer>({
     name: '',
@@ -344,7 +355,7 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
             );
           }}>
           <Text style={styles.dateButtonText}>{formatDate(settings.dueDate)}</Text>
-          <Ionicons name="calendar" size={20} color={Colors.light.primary} />
+          <Ionicons name="calendar" size={20} color={theme.accentDark} />
         </TouchableOpacity>
       </View>
 
@@ -383,7 +394,7 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
             updateSettings('autoSend', !settings.autoSend);
           }}>
           <View style={[styles.checkbox, settings.autoSend && styles.checkboxChecked]}>
-            {settings.autoSend && <Ionicons name="checkmark" size={16} color="white" />}
+            {settings.autoSend && <Ionicons name="checkmark" size={16} color={theme.textInverse} />}
           </View>
           <Text style={styles.checkboxLabel}>{t('invoice.autoSend', 'Auto-send invoice')}</Text>
         </TouchableOpacity>
@@ -412,7 +423,7 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
-            <Ionicons name="close" size={24} color="white" />
+            <Ionicons name="close" size={24} color={theme.textInverse} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{t('invoice.createInvoice', 'Create Invoice')}</Text>
           <View style={styles.headerActions}>
@@ -424,7 +435,7 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
                   t('invoice.previewMsg', 'Invoice preview will be implemented')
                 );
               }}>
-              <Ionicons name="eye" size={20} color="white" />
+              <Ionicons name="eye" size={20} color={theme.textInverse} />
             </TouchableOpacity>
           </View>
         </View>
@@ -444,7 +455,7 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
           <View style={styles.footerActions}>
             {activeStep > 1 && (
               <TouchableOpacity style={styles.secondaryButton} onPress={prevStep}>
-                <Ionicons name="arrow-back" size={20} color={Colors.light.primary} />
+                <Ionicons name="arrow-back" size={20} color={theme.accentDark} />
                 <Text style={styles.secondaryButtonText}>{t('invoice.previous', 'Previous')}</Text>
               </TouchableOpacity>
             )}
@@ -452,7 +463,7 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
             {activeStep < 3 ? (
               <TouchableOpacity style={styles.primaryButton} onPress={nextStep}>
                 <Text style={styles.primaryButtonText}>{t('invoice.next', 'Next')}</Text>
-                <Ionicons name="arrow-forward" size={20} color="white" />
+                <Ionicons name="arrow-forward" size={20} color={theme.textInverse} />
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -465,7 +476,7 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
                   </Text>
                 ) : (
                   <>
-                    <Ionicons name="document-text" size={20} color="white" />
+                    <Ionicons name="document-text" size={20} color={theme.textInverse} />
                     <Text style={styles.primaryButtonText}>
                       {t('invoice.createInvoice', 'Create Invoice')}
                     </Text>
@@ -480,41 +491,46 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: theme.bgPrimary,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
-    paddingTop: Spacing.xl,
-    backgroundColor: Colors.light.primary,
+    padding: SoftSpacing.lg,
+    paddingTop: SoftSpacing.xl,
+    backgroundColor: theme.accentDark,
   },
   closeButton: {
-    padding: Spacing.sm,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: 'white',
+    color: theme.textInverse,
   },
   headerActions: {
     flexDirection: 'row',
-    gap: Spacing.sm,
+    gap: SoftSpacing.sm,
   },
   previewButton: {
-    padding: Spacing.sm,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
   },
   stepIndicator: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    padding: Spacing.lg,
-    backgroundColor: Colors.light.surface,
+    padding: SoftSpacing.lg,
+    backgroundColor: theme.bgCard,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
+    borderBottomColor: theme.border,
   },
   stepContainer: {
     alignItems: 'center',
@@ -523,33 +539,33 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: Colors.light.border,
+    backgroundColor: theme.border,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   stepCircleActive: {
-    backgroundColor: Colors.light.primary,
+    backgroundColor: theme.accentDark,
   },
   stepNumber: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
   stepNumberActive: {
-    color: 'white',
+    color: theme.textInverse,
   },
   stepLabel: {
     fontSize: 12,
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
   stepLabelActive: {
-    color: Colors.light.primary,
+    color: theme.accentDark,
     fontWeight: '500',
   },
   content: {
     flex: 1,
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
   },
   stepContent: {
     flex: 1,
@@ -557,56 +573,60 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 20,
     fontWeight: '600',
-    color: Colors.light.text,
-    marginBottom: Spacing.lg,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.lg,
   },
   inputGroup: {
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   inputLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: Colors.light.text,
-    marginBottom: Spacing.xs,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.xs,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
+    borderColor: theme.border,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
     fontSize: 16,
-    color: Colors.light.text,
-    backgroundColor: Colors.light.surface,
+    color: theme.textPrimary,
+    backgroundColor: theme.bgCard,
   },
   textArea: {
     height: 80,
     textAlignVertical: 'top',
   },
   dateButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
+    borderColor: theme.border,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.bgCard,
   },
   dateButtonText: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     fontSize: 16,
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   itemsContainer: {
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   itemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.xs,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.xs,
   },
   itemInfo: {
     flex: 1,
@@ -614,12 +634,12 @@ const styles = StyleSheet.create({
   itemName: {
     fontSize: 16,
     fontWeight: '500',
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   itemDetails: {
     fontSize: 14,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.xs,
+    color: theme.textSecondary,
+    marginTop: SoftSpacing.xs,
   },
   itemTax: {
     alignItems: 'flex-end',
@@ -627,79 +647,79 @@ const styles = StyleSheet.create({
   taxLabel: {
     fontSize: 12,
     fontWeight: '500',
-    color: Colors.light.primary,
+    color: theme.accentDark,
   },
   taxRate: {
     fontSize: 12,
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
   summaryContainer: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.lg,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.lg,
   },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
+    marginBottom: SoftSpacing.sm,
   },
   summaryLabel: {
     fontSize: 16,
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   summaryValue: {
     fontSize: 16,
     fontWeight: '500',
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   totalRow: {
     borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
-    paddingTop: Spacing.sm,
-    marginTop: Spacing.sm,
+    borderTopColor: theme.border,
+    paddingTop: SoftSpacing.sm,
+    marginTop: SoftSpacing.sm,
   },
   totalLabel: {
     fontSize: 18,
     fontWeight: '600',
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   totalValue: {
     fontSize: 18,
     fontWeight: '600',
-    color: Colors.light.primary,
+    color: theme.accentDark,
   },
   autoSendContainer: {
-    marginTop: Spacing.lg,
+    marginTop: SoftSpacing.lg,
   },
   checkboxContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.md,
+    marginBottom: SoftSpacing.md,
   },
   checkbox: {
     width: 24,
     height: 24,
     borderRadius: 4,
     borderWidth: 2,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: Spacing.sm,
+    marginRight: SoftSpacing.sm,
   },
   checkboxChecked: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
+    backgroundColor: theme.accentDark,
+    borderColor: theme.accentDark,
   },
   checkboxLabel: {
     fontSize: 16,
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   footer: {
-    padding: Spacing.lg,
-    backgroundColor: Colors.light.surface,
+    padding: SoftSpacing.lg,
+    backgroundColor: theme.bgCard,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
+    borderTopColor: theme.border,
   },
   footerActions: {
     flexDirection: 'row',
@@ -707,33 +727,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.md,
-    gap: Spacing.xs,
+    padding: SoftSpacing.md,
+    gap: SoftSpacing.xs,
   },
   secondaryButtonText: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     fontSize: 16,
-    color: Colors.light.primary,
+    color: theme.accentDark,
     fontWeight: '500',
   },
   primaryButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.light.primary,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.xs,
+    backgroundColor: theme.accentDark,
+    paddingHorizontal: SoftSpacing.lg,
+    paddingVertical: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    gap: SoftSpacing.xs,
   },
   primaryButtonDisabled: {
-    backgroundColor: Colors.light.border,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.border,
   },
   primaryButtonText: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     fontSize: 16,
-    color: 'white',
+    color: theme.textInverse,
     fontWeight: '600',
   },
 });
+}
 
 export default AdvancedInvoiceModal;

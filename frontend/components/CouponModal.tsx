@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, {useState, useEffect, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -12,7 +21,6 @@ import {
   Alert,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius } from '../constants/Colors';
 import { couponService, Coupon, CouponValidationResult } from '../services/api/couponService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { formatUserDate } from '../utils/dateFormatter';
@@ -33,6 +41,9 @@ export default function CouponModal({
   customerId,
 }: CouponModalProps) {
   const { t } = useTranslation('cart');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const [couponCode, setCouponCode] = useState('');
   const [activeCoupons, setActiveCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(false);
@@ -118,11 +129,11 @@ export default function CouponModal({
         <View style={styles.container}>
           <View style={styles.header}>
             <Text style={styles.title}>
-              <Ionicons name="pricetag" size={24} color={Colors.light.primary} />{' '}
+              <Ionicons name="pricetag" size={24} color={theme.accentDark} />{' '}
               {t('couponModalTitle')}
             </Text>
             <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-              <Ionicons name="close" size={24} color={Colors.light.textSecondary} />
+              <Ionicons name="close" size={24} color={theme.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -142,9 +153,9 @@ export default function CouponModal({
                 onPress={validateCoupon}
                 disabled={validating}>
                 {validating ? (
-                  <WaveLoader size={18} color="#FFFFFF" />
+                  <WaveLoader size={18} color={theme.textInverse} />
                 ) : (
-                  <Ionicons name="checkmark" size={20} color="white" />
+                  <Ionicons name="checkmark" size={20} color={theme.textInverse} />
                 )}
               </TouchableOpacity>
             </View>
@@ -159,7 +170,7 @@ export default function CouponModal({
               <Ionicons
                 name={validationResult.isValid ? 'checkmark-circle' : 'close-circle'}
                 size={24}
-                color={validationResult.isValid ? Colors.light.success : Colors.light.error}
+                color={validationResult.isValid ? theme.successText : theme.errorText}
               />
               <Text
                 style={[
@@ -182,7 +193,7 @@ export default function CouponModal({
 
           {validationResult?.isValid && (
             <TouchableOpacity style={styles.applyButton} onPress={applyCoupon}>
-              <Ionicons name="checkmark" size={20} color="white" />
+              <Ionicons name="checkmark" size={20} color={theme.textInverse} />
               <Text style={styles.applyButtonText}>{t('applyCoupon')}</Text>
             </TouchableOpacity>
           )}
@@ -193,7 +204,7 @@ export default function CouponModal({
 
           <ScrollView style={styles.couponsList}>
             {loading ? (
-              <WaveLoader size={32} color={Colors.light.primary} />
+              <WaveLoader size={32} color={theme.accentDark} />
             ) : activeCoupons.length === 0 ? (
               <Text style={styles.noCouponsText}>{t('noActiveCoupons')}</Text>
             ) : (
@@ -243,7 +254,8 @@ export default function CouponModal({
   );
 }
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -254,8 +266,8 @@ const styles = StyleSheet.create({
     width: '90%',
     maxWidth: 500,
     maxHeight: '80%',
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.lg,
+    backgroundColor: theme.bgPrimary,
+    borderRadius: SoftRadius.lg,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -269,164 +281,175 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
+    borderBottomColor: theme.border,
   },
   title: {
     fontSize: 20,
     fontWeight: '600',
-    color: Colors.light.text,
+    color: theme.textPrimary,
     flexDirection: 'row',
     alignItems: 'center',
   },
   closeButton: {
-    padding: Spacing.xs,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
   },
   inputSection: {
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
   },
   label: {
     fontSize: 16,
     fontWeight: '500',
-    color: Colors.light.text,
-    marginBottom: Spacing.sm,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.sm,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
+    gap: SoftSpacing.sm,
   },
   input: {
     flex: 1,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
+    borderColor: theme.border,
+    borderRadius: SoftRadius.md,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
     fontSize: 16,
-    color: Colors.light.text,
-    backgroundColor: Colors.light.surface,
+    color: theme.textPrimary,
+    backgroundColor: theme.bgCard,
   },
   validateButton: {
-    backgroundColor: Colors.light.primary,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.sm,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.accentDark,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.sm,
     justifyContent: 'center',
     alignItems: 'center',
   },
   validateButtonDisabled: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     opacity: 0.6,
   },
   validationResult: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.md,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.sm,
+    marginHorizontal: SoftSpacing.lg,
+    marginBottom: SoftSpacing.md,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    gap: SoftSpacing.sm,
     flexWrap: 'wrap',
   },
   validResult: {
-    backgroundColor: Colors.light.success + '20',
+    backgroundColor: theme.successBg,
   },
   invalidResult: {
-    backgroundColor: Colors.light.error + '20',
+    backgroundColor: theme.errorBg,
   },
   validationText: {
     flex: 1,
     fontSize: 14,
   },
   validText: {
-    color: Colors.light.success,
+    color: theme.successText,
   },
   invalidText: {
-    color: Colors.light.error,
+    color: theme.errorText,
   },
   discountAmount: {
     width: '100%',
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.light.success,
-    marginTop: Spacing.xs,
+    color: theme.successText,
+    marginTop: SoftSpacing.xs,
   },
   applyButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.light.primary,
-    marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.md,
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.sm,
+    backgroundColor: theme.accentDark,
+    marginHorizontal: SoftSpacing.lg,
+    marginBottom: SoftSpacing.md,
+    paddingVertical: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    gap: SoftSpacing.sm,
   },
   applyButtonText: {
-    color: 'white',
+
+    minHeight: SoftPosUi.touchTargetMin,
+    color: theme.textInverse,
     fontSize: 16,
     fontWeight: '600',
   },
   divider: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
+    paddingHorizontal: SoftSpacing.lg,
+    paddingVertical: SoftSpacing.sm,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
+    borderTopColor: theme.border,
   },
   dividerText: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
   couponsList: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.lg,
+    paddingHorizontal: SoftSpacing.lg,
+    paddingBottom: SoftSpacing.lg,
   },
   noCouponsText: {
     textAlign: 'center',
-    color: Colors.light.textSecondary,
-    paddingVertical: Spacing.lg,
+    color: theme.textSecondary,
+    paddingVertical: SoftSpacing.lg,
   },
   couponItem: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    backgroundColor: Colors.light.surface,
+    borderColor: theme.border,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.sm,
+    backgroundColor: theme.bgCard,
   },
   couponHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   couponCode: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.light.primary,
+    color: theme.accentDark,
   },
   couponDiscount: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.light.success,
+    color: theme.successText,
   },
   couponName: {
     fontSize: 14,
     fontWeight: '500',
-    color: Colors.light.text,
-    marginBottom: Spacing.xs,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.xs,
   },
   couponDescription: {
     fontSize: 12,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.sm,
+    color: theme.textSecondary,
+    marginBottom: SoftSpacing.sm,
   },
   couponDetails: {
     gap: 2,
   },
   couponDetail: {
     fontSize: 12,
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
 });
+}

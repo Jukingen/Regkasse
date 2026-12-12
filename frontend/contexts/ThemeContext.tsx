@@ -1,13 +1,22 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { lightTheme, darkTheme, Theme } from '../constants/Colors';
+import { SoftColorsDark, SoftColorsLight } from '../constants/SoftTheme';
 import { storage } from '../utils/storage';
 
 type ThemeMode = 'light' | 'dark' | 'system';
 
 interface ThemeContextType {
-  theme: Theme;
+  /** Chrome colors for existing readers. Values come from SoftColorsLight / SoftColorsDark. */
+  theme: {
+    background: string;
+    text: string;
+    primary: string;
+    success: string;
+    error: string;
+    warning: string;
+    info: string;
+  };
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
   isDark: boolean;
@@ -45,8 +54,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const isDark = themeMode === 'system' ? systemColorScheme === 'dark' : themeMode === 'dark';
-
-  const theme = isDark ? darkTheme : lightTheme;
+  const palette = isDark ? SoftColorsDark : SoftColorsLight;
+  const theme = {
+    background: palette.bgPrimary,
+    text: palette.textPrimary,
+    primary: palette.accentDark,
+    success: palette.success,
+    error: palette.error,
+    warning: palette.warning,
+    info: palette.info,
+  };
 
   return (
     <ThemeContext.Provider

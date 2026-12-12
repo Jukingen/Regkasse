@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, {useState, useEffect, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -11,7 +20,6 @@ import {
   ScrollView,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
 
 interface ChangeCalculatorProps {
   total: number;
@@ -31,6 +39,9 @@ const ChangeCalculator: React.FC<ChangeCalculatorProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const [amount, setAmount] = useState('');
   const [change, setChange] = useState(0);
   const [quickAmounts, setQuickAmounts] = useState<number[]>([]);
@@ -106,7 +117,7 @@ const ChangeCalculator: React.FC<ChangeCalculatorProps> = ({
       <View style={styles.header}>
         <Text style={styles.title}>{t('change.calculator', 'Para Üstü Hesaplama')}</Text>
         <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-          <Ionicons name="close" size={24} color={Colors.light.text} />
+          <Ionicons name="close" size={24} color={theme.textPrimary} />
         </TouchableOpacity>
       </View>
 
@@ -128,7 +139,7 @@ const ChangeCalculator: React.FC<ChangeCalculatorProps> = ({
             onChangeText={setAmount}
             keyboardType="numeric"
             placeholder="0.00"
-            placeholderTextColor={Colors.light.textSecondary}
+            placeholderTextColor={theme.textSecondary}
           />
         </View>
 
@@ -189,7 +200,7 @@ const ChangeCalculator: React.FC<ChangeCalculatorProps> = ({
         {/* Uyarı */}
         {change < 0 && (
           <View style={styles.warningSection}>
-            <Ionicons name="warning" size={20} color={Colors.light.error} />
+            <Ionicons name="warning" size={20} color={theme.errorText} />
             <Text style={styles.warningText}>
               {t('change.insufficient_amount', 'Yetersiz Tutar')}
             </Text>
@@ -203,7 +214,7 @@ const ChangeCalculator: React.FC<ChangeCalculatorProps> = ({
           style={[styles.confirmButton, (change < 0 || !amount) && styles.confirmButtonDisabled]}
           onPress={onConfirm}
           disabled={change < 0 || !amount}>
-          <Ionicons name="checkmark" size={20} color="white" />
+          <Ionicons name="checkmark" size={20} color={theme.textInverse} />
           <Text style={styles.confirmButtonText}>{t('change.confirm', 'Onayla')}</Text>
         </TouchableOpacity>
       </View>
@@ -211,170 +222,184 @@ const ChangeCalculator: React.FC<ChangeCalculatorProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: theme.bgPrimary,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.md,
+    padding: SoftSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
+    borderBottomColor: theme.border,
   },
   title: {
-    ...Typography.h2,
-    color: Colors.light.text,
+    ...SoftTypography.h2,
+    color: theme.textPrimary,
   },
   closeButton: {
-    padding: Spacing.xs,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
   },
   content: {
     flex: 1,
-    padding: Spacing.md,
+    padding: SoftSpacing.md,
   },
   totalSection: {
     alignItems: 'center',
-    padding: Spacing.lg,
-    backgroundColor: Colors.light.primary,
-    borderRadius: BorderRadius.lg,
-    marginBottom: Spacing.md,
+    padding: SoftSpacing.lg,
+    backgroundColor: theme.accentDark,
+    borderRadius: SoftRadius.lg,
+    marginBottom: SoftSpacing.md,
   },
   totalLabel: {
-    ...Typography.body,
-    color: 'white',
-    marginBottom: Spacing.xs,
+    ...SoftTypography.body,
+    color: theme.textInverse,
+    marginBottom: SoftSpacing.xs,
   },
   totalAmount: {
-    ...Typography.h1,
-    color: 'white',
+    ...SoftTypography.h1,
+    color: theme.textInverse,
     fontWeight: 'bold',
   },
   amountSection: {
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   sectionTitle: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    marginBottom: Spacing.sm,
+    ...SoftTypography.h3,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.sm,
   },
   amountInput: {
     borderWidth: 2,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
+    borderColor: theme.border,
+    borderRadius: SoftRadius.md,
+    padding: SoftSpacing.md,
     fontSize: 24,
     textAlign: 'center',
     fontWeight: 'bold',
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   quickAmountsSection: {
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   quickAmountsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.sm,
+    gap: SoftSpacing.sm,
   },
   quickAmountButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     flex: 1,
     minWidth: '30%',
-    padding: Spacing.md,
+    padding: SoftSpacing.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: BorderRadius.md,
+    borderColor: theme.border,
+    borderRadius: SoftRadius.md,
     alignItems: 'center',
   },
   quickAmountButtonSelected: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.accentDark,
+    borderColor: theme.accentDark,
   },
   quickAmountText: {
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
   },
   quickAmountTextSelected: {
-    color: 'white',
+    color: theme.textInverse,
     fontWeight: 'bold',
   },
   changeSection: {
     alignItems: 'center',
-    padding: Spacing.lg,
-    backgroundColor: Colors.light.success,
-    borderRadius: BorderRadius.lg,
-    marginBottom: Spacing.lg,
+    padding: SoftSpacing.lg,
+    backgroundColor: theme.successText,
+    borderRadius: SoftRadius.lg,
+    marginBottom: SoftSpacing.lg,
   },
   changeAmount: {
-    ...Typography.h1,
-    color: 'white',
+    ...SoftTypography.h1,
+    color: theme.textInverse,
     fontWeight: 'bold',
   },
   changeAmountNegative: {
-    color: Colors.light.error,
+    color: theme.errorText,
   },
   breakdownSection: {
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   breakdownGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.sm,
+    gap: SoftSpacing.sm,
   },
   breakdownItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.sm,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.sm,
+    padding: SoftSpacing.sm,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.sm,
     minWidth: '45%',
   },
   denominationText: {
-    ...Typography.body,
-    color: Colors.light.text,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
     fontWeight: 'bold',
-    marginRight: Spacing.xs,
+    marginRight: SoftSpacing.xs,
   },
   countText: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
+    ...SoftTypography.body,
+    color: theme.textSecondary,
   },
   warningSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: '#FFEBEE',
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.lg,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.errorBg,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.lg,
   },
   warningText: {
-    ...Typography.body,
-    color: Colors.light.error,
-    marginLeft: Spacing.sm,
+    ...SoftTypography.body,
+    color: theme.errorText,
+    marginLeft: SoftSpacing.sm,
   },
   footer: {
-    padding: Spacing.md,
+    padding: SoftSpacing.md,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
+    borderTopColor: theme.border,
   },
   confirmButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.light.primary,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    gap: Spacing.sm,
+    backgroundColor: theme.accentDark,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    gap: SoftSpacing.sm,
   },
   confirmButtonDisabled: {
-    backgroundColor: '#CCCCCC',
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.border,
   },
   confirmButtonText: {
-    ...Typography.button,
-    color: 'white',
+
+    minHeight: SoftPosUi.touchTargetMin,
+    ...SoftTypography.label,
+    color: theme.textInverse,
     fontWeight: 'bold',
   },
 });
+}
 
 export default ChangeCalculator;

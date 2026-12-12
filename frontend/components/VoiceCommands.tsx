@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect, useRef } from 'react';
+import React, {useState, useEffect, useRef, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -12,7 +21,6 @@ import {
   Dimensions,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
 
 interface VoiceCommandsProps {
   visible: boolean;
@@ -110,6 +118,9 @@ const VOICE_COMMANDS = {
 
 const VoiceCommands: React.FC<VoiceCommandsProps> = ({ visible, onClose, onCommand }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [recognizedCommand, setRecognizedCommand] = useState<string>('');
@@ -183,7 +194,7 @@ const VoiceCommands: React.FC<VoiceCommandsProps> = ({ visible, onClose, onComma
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Ionicons name="close" size={24} color="white" />
+            <Ionicons name="close" size={24} color={theme.textInverse} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{t('voice.header', 'Voice Commands')}</Text>
           <TouchableOpacity
@@ -191,7 +202,7 @@ const VoiceCommands: React.FC<VoiceCommandsProps> = ({ visible, onClose, onComma
             onPress={() => {
               setShowHelp(!showHelp);
             }}>
-            <Ionicons name="help-circle" size={24} color="white" />
+            <Ionicons name="help-circle" size={24} color={theme.textInverse} />
           </TouchableOpacity>
         </View>
 
@@ -201,7 +212,7 @@ const VoiceCommands: React.FC<VoiceCommandsProps> = ({ visible, onClose, onComma
           <TouchableOpacity
             style={[styles.microphoneButton, isListening && styles.microphoneButtonListening]}
             onPress={isListening ? stopListening : startListening}>
-            <Ionicons name={isListening ? 'mic' : 'mic-outline'} size={48} color="white" />
+            <Ionicons name={isListening ? 'mic' : 'mic-outline'} size={48} color={theme.textInverse} />
             <Text style={styles.microphoneText}>
               {isListening
                 ? t('voice.listening', 'Listening...')
@@ -266,7 +277,7 @@ const VoiceCommands: React.FC<VoiceCommandsProps> = ({ visible, onClose, onComma
                   onPress={() => {
                     setShowHelp(false);
                   }}>
-                  <Ionicons name="close" size={24} color={Colors.light.text} />
+                  <Ionicons name="close" size={24} color={theme.textPrimary} />
                 </TouchableOpacity>
               </View>
 
@@ -289,7 +300,8 @@ const VoiceCommands: React.FC<VoiceCommandsProps> = ({ visible, onClose, onComma
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#000',
@@ -298,81 +310,89 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.lg,
-    paddingTop: Spacing.xl,
+    padding: SoftSpacing.lg,
+    paddingTop: SoftSpacing.xl,
   },
   closeButton: {
-    padding: Spacing.sm,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
   },
   headerTitle: {
-    ...Typography.h3,
-    color: 'white',
+    ...SoftTypography.h3,
+    color: theme.textInverse,
     fontWeight: '600',
   },
   helpButton: {
-    padding: Spacing.sm,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.sm,
   },
   content: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: Spacing.xl,
+    padding: SoftSpacing.xl,
   },
   microphoneButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: Colors.light.primary,
+    backgroundColor: theme.accentDark,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: Spacing.xl,
+    marginBottom: SoftSpacing.xl,
   },
   microphoneButtonListening: {
-    backgroundColor: Colors.light.error,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.errorText,
     transform: [{ scale: 1.1 }],
   },
   microphoneText: {
-    color: 'white',
+    color: theme.textInverse,
     fontSize: 14,
-    marginTop: Spacing.sm,
+    marginTop: SoftSpacing.sm,
     textAlign: 'center',
   },
   transcriptContainer: {
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.md,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.md,
     width: '100%',
   },
   transcriptLabel: {
-    color: 'white',
+    color: theme.textInverse,
     fontSize: 14,
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   transcriptText: {
-    color: 'white',
+    color: theme.textInverse,
     fontSize: 18,
     fontWeight: '600',
   },
   confidenceText: {
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
     fontSize: 12,
-    marginTop: Spacing.xs,
+    marginTop: SoftSpacing.xs,
   },
   commandContainer: {
     backgroundColor: 'rgba(0, 255, 0, 0.2)',
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.lg,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.lg,
     width: '100%',
   },
   commandLabel: {
-    color: 'white',
+    color: theme.textInverse,
     fontSize: 14,
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   commandText: {
-    color: 'white',
+    color: theme.textInverse,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -380,27 +400,29 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   quickCommandsTitle: {
-    color: 'white',
+    color: theme.textInverse,
     fontSize: 18,
     fontWeight: '600',
-    marginBottom: Spacing.md,
+    marginBottom: SoftSpacing.md,
     textAlign: 'center',
   },
   quickCommandsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: Spacing.sm,
+    gap: SoftSpacing.sm,
   },
   quickCommandButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
     minWidth: 120,
     alignItems: 'center',
   },
   quickCommandText: {
-    color: 'white',
+    color: theme.textInverse,
     fontSize: 12,
     textAlign: 'center',
   },
@@ -416,9 +438,9 @@ const styles = StyleSheet.create({
     zIndex: 1000,
   },
   helpModal: {
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.lg,
+    backgroundColor: theme.bgPrimary,
+    borderRadius: SoftRadius.lg,
+    padding: SoftSpacing.lg,
     width: '90%',
     maxHeight: '80%',
   },
@@ -426,37 +448,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   helpTitle: {
     ...Typography.h4,
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   helpContent: {
     maxHeight: 400,
   },
   helpItem: {
-    marginBottom: Spacing.md,
-    padding: Spacing.md,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
+    marginBottom: SoftSpacing.md,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
   },
   helpCommand: {
-    ...Typography.body,
-    color: Colors.light.primary,
+    ...SoftTypography.body,
+    color: theme.accentDark,
     fontWeight: '600',
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   helpDescription: {
-    ...Typography.body,
-    color: Colors.light.text,
-    marginBottom: Spacing.xs,
+    ...SoftTypography.body,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.xs,
   },
   helpExamples: {
-    ...Typography.bodySmall,
-    color: Colors.light.textSecondary,
+    ...SoftTypography.bodySmall,
+    color: theme.textSecondary,
     fontStyle: 'italic',
   },
 });
+}
 
 export default VoiceCommands;

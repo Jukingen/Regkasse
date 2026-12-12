@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Colors } from '../../../constants/Colors';
+import { SoftColorsDark, SoftColorsLight } from '../../../constants/SoftTheme';
 
 const DEFAULT_SIZE = 30;
 const HALF_CYCLE_MS = 500;
@@ -99,7 +99,7 @@ export function WaveLoader({
   testID,
 }: WaveLoaderProps) {
   const colorScheme = useColorScheme();
-  const themePrimary = Colors[colorScheme === 'dark' ? 'dark' : 'light'].primary;
+  const themePrimary = (colorScheme === 'dark' ? SoftColorsDark : SoftColorsLight).accentDark;
   const color = colorProp ?? themePrimary;
 
   const { barHeight, barWidth, gap } = useMemo(() => {
