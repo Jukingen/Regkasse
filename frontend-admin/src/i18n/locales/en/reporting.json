@@ -564,6 +564,11 @@
     "totalVat": "Total VAT",
     "totalsRow": "Total",
     "empty": "No sales in the selected period.",
+    "chartTitleDay": "Gross by day",
+    "chartTitleCategory": "Gross by category",
+    "chartTitleProduct": "Gross by product",
+    "chartSeriesGross": "Gross",
+    "chartTopHint": "The ten highest amounts. The full list is in the table.",
     "loadFailed": "The sales report could not be loaded.",
     "columns": {
       "name": "Name",

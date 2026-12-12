@@ -38,7 +38,9 @@ import {
 } from '@/api/generated/operational-reports/operational-reports';
 import { CashRegisterSelector } from '@/components/CashRegisterSelector';
 import { AdminPageHeader } from '@/components/admin-layout/AdminPageHeader';
+import { ReportAmountBars } from '@/features/reporting/components/ReportAmountCharts';
 import { useCashierFilterOptions } from '@/features/reporting/hooks/useCashierFilterOptions';
+import { rankAmountBars } from '@/features/reporting/reportChartPoints';
 import { useAntdApp } from '@/hooks/useAntdApp';
 import { dateColumnRender } from '@/components/DateColumn';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -192,6 +194,29 @@ export default function ReportingPage() {
   }, [closingsRows, closingStatusFilter]);
 
   const formatMoney = useCallback((v: number) => formatCurrency(v, formatLocale), [formatLocale]);
+
+  const paymentChart = useMemo(
+    () =>
+      rankAmountBars(
+        (activeSummary?.byPaymentMethod ?? []).map((row) => ({
+          label: formatPaymentMethodKey(row.methodKey),
+          amount: Number(row.totalAmount ?? 0),
+        })),
+        20
+      ),
+    [activeSummary]
+  );
+  const staffChart = useMemo(
+    () =>
+      rankAmountBars(
+        (activeSummary?.byCashier ?? []).map((row) => ({
+          label: row.cashierId?.trim() || '—',
+          amount: Number(row.totalAmount ?? 0),
+        })),
+        10
+      ),
+    [activeSummary]
+  );
 
   const onExportCsv = useCallback(async () => {
     if (!canExport) {
@@ -464,7 +489,19 @@ export default function ReportingPage() {
                     </Card>
                   </Col>
                 </Row>
-                <Typography.Title level={5}>
+                {paymentChart.points.length > 0 ? (
+                  <>
+                    <Typography.Title level={5}>
+                      {t('adminShell.reporting.chartPaymentTitle')}
+                    </Typography.Title>
+                    <ReportAmountBars
+                      points={paymentChart.points}
+                      seriesLabel={t('adminShell.reporting.amount')}
+                      formatValue={formatMoney}
+                    />
+                  </>
+                ) : null}
+                <Typography.Title level={5} style={{ marginTop: 24 }}>
                   {t('adminShell.reporting.byPaymentTitle')}
                 </Typography.Title>
                 <Table
@@ -474,6 +511,23 @@ export default function ReportingPage() {
                   dataSource={[...(activeSummary?.byPaymentMethod ?? [])]}
                   pagination={false}
                 />
+                {staffChart.points.length > 0 ? (
+                  <>
+                    <Typography.Title level={5} style={{ marginTop: 24 }}>
+                      {t('adminShell.reporting.chartStaffTitle')}
+                    </Typography.Title>
+                    <ReportAmountBars
+                      points={staffChart.points}
+                      seriesLabel={t('adminShell.reporting.amount')}
+                      formatValue={formatMoney}
+                    />
+                    {staffChart.truncated ? (
+                      <Typography.Text type="secondary">
+                        {t('adminShell.reporting.chartTopStaffHint')}
+                      </Typography.Text>
+                    ) : null}
+                  </>
+                ) : null}
                 <Typography.Title level={5} style={{ marginTop: 24 }}>
                   {t('adminShell.reporting.byStaffTitle')}
                 </Typography.Title>
