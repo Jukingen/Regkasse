@@ -1,12 +1,20 @@
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SoftColors, SoftRadius, SoftShadows, SoftSpacing, SoftTypography } from '../../constants/SoftTheme';
+import { PosShareBars } from '../../components/reports/PosShareBars';
+import {
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../../constants/SoftTheme';
 import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessContext';
 import { usePosStatusOverview } from '../../contexts/PosStatusOverviewContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { fetchPosDailySales, type PosDailySales } from '../../services/api/dailySalesService';
 import { WaveLoader } from '../../src/components/common/WaveLoader';
 import { formatPrice } from '../../utils/formatPrice';
@@ -21,6 +29,8 @@ function resolveRegisterId(readinessId?: string | null, overviewId?: string | nu
 
 export default function TagesumsatzScreen() {
   const { t } = useTranslation(['reports', 'common']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const { data: registerData } = usePosRegisterReadiness();
   const { cashRegister: overviewRegister } = usePosStatusOverview();
   const registerId = resolveRegisterId(
@@ -64,6 +74,8 @@ export default function TagesumsatzScreen() {
 
   const netTotal = (summary?.vatBreakdown ?? []).reduce((sum, row) => sum + row.net, 0);
   const vatTotal = (summary?.vatBreakdown ?? []).reduce((sum, row) => sum + row.vat, 0);
+  const products = summary?.topProducts ?? [];
+  const vatRows = summary?.vatBreakdown ?? [];
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
@@ -83,7 +95,7 @@ export default function TagesumsatzScreen() {
 
       {loading && !summary ? (
         <View style={styles.centered}>
-          <WaveLoader size={32} color={SoftColors.accent} />
+          <WaveLoader size={32} color={theme.accent} />
         </View>
       ) : (
         <ScrollView
@@ -110,149 +122,118 @@ export default function TagesumsatzScreen() {
           </View>
 
           <Text style={styles.section}>{t('reports:tagesumsatz.topProducts')}</Text>
-          {(summary?.topProducts.length ?? 0) === 0 ? (
+          {products.length === 0 ? (
             <Text style={styles.hint}>{t('reports:tagesumsatz.emptyProducts')}</Text>
           ) : (
-            summary?.topProducts.map((product) => (
-              <View key={product.name} style={styles.row}>
-                <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>{product.name}</Text>
-                  <Text style={styles.rowMeta}>
-                    {t('reports:tagesumsatz.quantity')} {product.quantity}
-                  </Text>
-                </View>
-                <Text style={styles.rowAmount}>{formatPrice(product.gross)}</Text>
-              </View>
-            ))
+            <PosShareBars
+              fillColor={theme.accent}
+              trackColor={theme.border}
+              items={products.map((product) => ({
+                key: product.name,
+                label: product.name,
+                meta: `${t('reports:tagesumsatz.quantity')} ${product.quantity}`,
+                amount: formatPrice(product.gross),
+                value: product.gross,
+              }))}
+            />
           )}
 
           <Text style={styles.section}>{t('reports:tagesumsatz.vatBreakdown')}</Text>
-          {(summary?.vatBreakdown ?? []).map((row) => (
-            <View key={row.rateLabel} style={styles.row}>
-              <Text style={styles.rowTitle}>
-                {t('reports:tagesumsatz.vat')} {row.rateLabel}
-              </Text>
-              <View style={styles.vatAmounts}>
-                <Text style={styles.rowMeta}>
-                  {t('reports:tagesumsatz.net')} {formatPrice(row.net)}
-                </Text>
-                <Text style={styles.rowMeta}>
-                  {t('reports:tagesumsatz.vat')} {formatPrice(row.vat)}
-                </Text>
-                <Text style={styles.rowAmount}>{formatPrice(row.gross)}</Text>
-              </View>
-            </View>
-          ))}
+          <PosShareBars
+            fillColor={theme.info}
+            trackColor={theme.border}
+            items={vatRows.map((row) => ({
+              key: row.rateLabel,
+              label: `${t('reports:tagesumsatz.vat')} ${row.rateLabel}`,
+              meta: `${t('reports:tagesumsatz.net')} ${formatPrice(row.net)} · ${t('reports:tagesumsatz.vat')} ${formatPrice(row.vat)}`,
+              amount: formatPrice(row.gross),
+              value: row.gross,
+            }))}
+          />
         </ScrollView>
       )}
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: SoftColors.bgPrimary,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SoftSpacing.md,
-    paddingTop: SoftSpacing.sm,
-    paddingBottom: SoftSpacing.sm,
-    gap: SoftSpacing.sm,
-  },
-  headerText: {
-    flex: 1,
-  },
-  title: {
-    ...SoftTypography.h2,
-    color: SoftColors.textPrimary,
-  },
-  subtitle: {
-    ...SoftTypography.caption,
-    color: SoftColors.textMuted,
-    marginTop: 2,
-  },
-  refreshButton: {
-    paddingHorizontal: SoftSpacing.md,
-    paddingVertical: SoftSpacing.sm,
-    borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
-  },
-  refreshLabel: {
-    ...SoftTypography.label,
-    color: SoftColors.textInverse,
-    fontWeight: '700',
-  },
-  content: {
-    padding: SoftSpacing.md,
-    gap: SoftSpacing.sm,
-    paddingBottom: SoftSpacing.xl,
-  },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hint: {
-    ...SoftTypography.body,
-    color: SoftColors.textMuted,
-  },
-  cardRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SoftSpacing.sm,
-  },
-  card: {
-    flexGrow: 1,
-    flexBasis: '46%',
-    backgroundColor: SoftColors.bgCard,
-    borderRadius: SoftRadius.lg,
-    padding: SoftSpacing.md,
-    ...SoftShadows.md,
-  },
-  cardLabel: {
-    ...SoftTypography.caption,
-    color: SoftColors.textMuted,
-  },
-  cardValue: {
-    ...SoftTypography.h2,
-    color: SoftColors.textPrimary,
-    marginTop: 4,
-  },
-  section: {
-    ...SoftTypography.label,
-    color: SoftColors.textPrimary,
-    marginTop: SoftSpacing.md,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SoftSpacing.sm,
-    paddingVertical: SoftSpacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: SoftColors.border,
-  },
-  rowText: {
-    flex: 1,
-  },
-  rowTitle: {
-    ...SoftTypography.body,
-    color: SoftColors.textPrimary,
-  },
-  rowMeta: {
-    ...SoftTypography.caption,
-    color: SoftColors.textMuted,
-  },
-  rowAmount: {
-    ...SoftTypography.label,
-    color: SoftColors.textPrimary,
-    fontWeight: '700',
-  },
-  vatAmounts: {
-    alignItems: 'flex-end',
-  },
-});
+function createStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: SoftSpacing.md,
+      paddingTop: SoftSpacing.sm,
+      paddingBottom: SoftSpacing.sm,
+      gap: SoftSpacing.sm,
+    },
+    headerText: {
+      flex: 1,
+    },
+    title: {
+      ...SoftTypography.h2,
+      color: theme.textPrimary,
+    },
+    subtitle: {
+      ...SoftTypography.caption,
+      color: theme.textMuted,
+      marginTop: 2,
+    },
+    refreshButton: {
+      paddingHorizontal: SoftSpacing.md,
+      paddingVertical: SoftSpacing.sm,
+      borderRadius: SoftRadius.md,
+      backgroundColor: theme.accent,
+    },
+    refreshLabel: {
+      ...SoftTypography.label,
+      color: theme.textInverse,
+      fontWeight: '700',
+    },
+    content: {
+      padding: SoftSpacing.md,
+      gap: SoftSpacing.sm,
+      paddingBottom: SoftSpacing.xl,
+    },
+    centered: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    hint: {
+      ...SoftTypography.body,
+      color: theme.textMuted,
+    },
+    cardRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: SoftSpacing.sm,
+    },
+    card: {
+      flexGrow: 1,
+      flexBasis: '46%',
+      backgroundColor: theme.bgCard,
+      borderRadius: SoftRadius.lg,
+      padding: SoftSpacing.md,
+      ...SoftShadows.md,
+    },
+    cardLabel: {
+      ...SoftTypography.caption,
+      color: theme.textMuted,
+    },
+    cardValue: {
+      ...SoftTypography.h2,
+      color: theme.textPrimary,
+      marginTop: 4,
+    },
+    section: {
+      ...SoftTypography.label,
+      color: theme.textPrimary,
+      marginTop: SoftSpacing.md,
+    },
+  });
+}
