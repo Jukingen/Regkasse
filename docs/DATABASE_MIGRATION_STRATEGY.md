@@ -134,15 +134,27 @@ Script: [`scripts/ci/backend-run-migrations.sh`](../scripts/ci/backend-run-migra
 
 | Name | Purpose |
 |------|---------|
-| `BACKEND_*_MIGRATE_WEBHOOK_URL` | Preferred: host runs `dotnet ef database update` / migrate job |
-| `BACKEND_*_DATABASE_CONNECTION` | Fallback: CI runner runs EF update (use carefully; prefer webhook) |
+| `BACKEND_*_MIGRATE_WEBHOOK_URL` | Preferred: host runs the migrate job. The host must honor `targetMigration` and `lockTimeout` in the JSON body. This repo cannot see that script. |
+| `BACKEND_*_DATABASE_CONNECTION` | Fallback: CI runner runs EF update (use carefully; prefer webhook). `scripts/ci/backend-run-migrations.sh` appends `Options=-c lock_timeout=…` on a copy of this string. The API process does not use that copy. |
+| `EF_MIGRATION_LOCK_TIMEOUT` | Optional. Default `5s`. Applied only to the EF session (`lock_timeout`), not to `docker-compose.prod.yml` or the systemd API connection. |
 | GitHub Environments | `backend-staging`, `backend-canary`, `backend-production-migrations`, `backend-production` |
 
-Payload for migrate webhook (illustrative):
+Production (`STAGE=production`, and `scripts/ops/deploy-production.sh`) updates only to `20261207043306_AddManualSaleReentry`. `20261211014554_AddPosTables` and later migrations stay pending. Staging, canary, `scripts/run-staging-local.ps1`, and `fiscal-validation.yml` still apply every pending migration.
+
+Payload for migrate webhook:
 
 ```json
-{ "action": "migrate", "stage": "staging", "sha": "…", "image": "…" }
+{
+  "action": "migrate",
+  "stage": "production",
+  "sha": "…",
+  "image": "…",
+  "targetMigration": "20261207043306_AddManualSaleReentry",
+  "lockTimeout": "5s"
+}
 ```
+
+`targetMigration` is empty when `STAGE` is not production (host applies all pending). The script prints a warning on every webhook call: the host guarantee is not checked here.
 
 ### Canary rollback plan (migrations)
 

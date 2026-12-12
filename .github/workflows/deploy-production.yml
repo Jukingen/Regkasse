@@ -94,6 +94,9 @@ jobs:
       api_base_url: ${{ vars.BACKEND_PRODUCTION_API_BASE_URL || 'https://api.regkasse.at' }}
       release_stage: production
       tenant_ids: smoke
+      # STAGE=production in the reusable workflow pins
+      # dotnet ef database update to 20261207043306_AddManualSaleReentry
+      # (scripts/ci/backend-run-migrations.sh). AddPosTables stays pending.
       run_migrations: true
       migrations_only: true
       require_migrations_configured: true
