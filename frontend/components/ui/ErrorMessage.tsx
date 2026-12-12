@@ -1,8 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../../constants/SoftTheme';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
-import { Colors, Spacing, Typography, BorderRadius } from '../../constants/Colors';
 
 interface ErrorMessageProps {
   message: string;
@@ -17,6 +25,8 @@ const ErrorMessage: React.FC<ErrorMessageProps> = ({
   onDismiss,
   type = 'error',
 }) => {
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
   const getIconName = () => {
     switch (type) {
       case 'error':
@@ -33,26 +43,26 @@ const ErrorMessage: React.FC<ErrorMessageProps> = ({
   const getBackgroundColor = () => {
     switch (type) {
       case 'error':
-        return Colors.light.error;
+        return theme.errorText;
       case 'warning':
-        return Colors.light.warning;
+        return theme.warningText;
       case 'info':
-        return Colors.light.info;
+        return theme.infoText;
       default:
-        return Colors.light.error;
+        return theme.errorText;
     }
   };
 
   const getTextColor = () => {
     switch (type) {
       case 'error':
-        return '#fff';
+        return theme.textInverse;
       case 'warning':
         return '#000';
       case 'info':
-        return '#fff';
+        return theme.textInverse;
       default:
-        return '#fff';
+        return theme.textInverse;
     }
   };
 
@@ -80,11 +90,12 @@ const ErrorMessage: React.FC<ErrorMessageProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
-    margin: Spacing.sm,
-    padding: Spacing.sm,
-    borderRadius: BorderRadius.sm,
+    margin: SoftSpacing.sm,
+    padding: SoftSpacing.sm,
+    borderRadius: SoftRadius.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -95,8 +106,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   message: {
-    ...Typography.caption,
-    marginLeft: Spacing.xs,
+    ...SoftTypography.caption,
+    marginLeft: SoftSpacing.xs,
     flex: 1,
   },
   actions: {
@@ -104,13 +115,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   button: {
-    padding: Spacing.xs,
-    marginLeft: Spacing.xs,
+    padding: SoftSpacing.xs,
+    marginLeft: SoftSpacing.xs,
   },
   buttonText: {
-    ...Typography.caption,
+    ...SoftTypography.caption,
     fontWeight: '600',
   },
 });
+}
 
 export default ErrorMessage;

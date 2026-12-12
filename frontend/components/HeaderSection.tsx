@@ -1,9 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
 
 interface HeaderSectionProps {
   user: any;
@@ -25,6 +33,9 @@ const HeaderSection: React.FC<HeaderSectionProps> = ({
   onQuickAction,
 }) => {
   const { t } = useTranslation(['checkout', 'common']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
 
   return (
     <View style={styles.header}>
@@ -38,7 +49,7 @@ const HeaderSection: React.FC<HeaderSectionProps> = ({
       <View style={styles.headerActions}>
         {/* Bekleyen Siparişler Butonu */}
         <TouchableOpacity style={styles.headerActionButton} onPress={onShowOrderManager}>
-          <Ionicons name="time-outline" size={18} color="white" />
+          <Ionicons name="time-outline" size={18} color={theme.textInverse} />
           <Text style={styles.headerActionText}>{t('checkout:header.orders', 'Bestellungen')}</Text>
           {pendingOrdersCount > 0 && (
             <View style={styles.headerBadge}>
@@ -49,7 +60,7 @@ const HeaderSection: React.FC<HeaderSectionProps> = ({
 
         {/* Favori Ürünler Butonu */}
         <TouchableOpacity style={styles.headerActionButton} onPress={onShowFavoritesManager}>
-          <Ionicons name="heart-outline" size={18} color="white" />
+          <Ionicons name="heart-outline" size={18} color={theme.textInverse} />
           <Text style={styles.headerActionText}>{t('checkout:header.favorites', 'Favoriten')}</Text>
         </TouchableOpacity>
 
@@ -59,7 +70,7 @@ const HeaderSection: React.FC<HeaderSectionProps> = ({
           onPress={() => {
             onQuickAction('orders');
           }}>
-          <Ionicons name="list-outline" size={18} color="white" />
+          <Ionicons name="list-outline" size={18} color={theme.textInverse} />
           <Text style={styles.headerActionText}>{t('checkout:header.pending', 'Ausstehende')}</Text>
           {pendingOrdersCount > 0 && (
             <View style={styles.headerBadge}>
@@ -70,7 +81,7 @@ const HeaderSection: React.FC<HeaderSectionProps> = ({
 
         {/* Masa Yönetimi Butonu */}
         <TouchableOpacity style={styles.headerActionButton} onPress={onShowTableManager}>
-          <Ionicons name="grid-outline" size={18} color="white" />
+          <Ionicons name="grid-outline" size={18} color={theme.textInverse} />
           <Text style={styles.headerActionText}>{t('checkout:header.tables', 'Tische')}</Text>
         </TouchableOpacity>
       </View>
@@ -78,54 +89,57 @@ const HeaderSection: React.FC<HeaderSectionProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.md,
-    backgroundColor: Colors.light.primary,
+    padding: SoftSpacing.md,
+    backgroundColor: theme.accentDark,
   },
   headerInfo: {
     flex: 1,
   },
   headerTitle: {
-    ...Typography.h2,
-    color: 'white',
+    ...SoftTypography.h2,
+    color: theme.textInverse,
     fontWeight: 'bold',
   },
   headerSubtitle: {
-    ...Typography.body,
-    color: 'white',
+    ...SoftTypography.body,
+    color: theme.textInverse,
     opacity: 0.9,
-    marginTop: Spacing.xs,
+    marginTop: SoftSpacing.xs,
   },
   headerActions: {
     flexDirection: 'row',
-    gap: Spacing.sm,
+    gap: SoftSpacing.sm,
   },
   headerActionButton: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.light.primary + '20',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
-    marginRight: Spacing.sm,
+    backgroundColor: theme.accentLight,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
+    marginRight: SoftSpacing.sm,
     position: 'relative',
   },
   headerActionText: {
-    ...Typography.caption,
-    color: 'white',
+    ...SoftTypography.caption,
+    color: theme.textInverse,
     fontWeight: '600',
-    marginLeft: Spacing.xs,
+    marginLeft: SoftSpacing.xs,
     fontSize: 12,
   },
   headerBadge: {
     position: 'absolute',
     top: -5,
     right: -5,
-    backgroundColor: Colors.light.error,
+    backgroundColor: theme.errorText,
     borderRadius: 10,
     minWidth: 18,
     height: 18,
@@ -133,10 +147,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerBadgeText: {
-    color: 'white',
+    color: theme.textInverse,
     fontSize: 10,
     fontWeight: 'bold',
   },
 });
+}
 
 export default HeaderSection;

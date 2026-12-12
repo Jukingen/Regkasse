@@ -1,7 +1,15 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../../constants/SoftTheme';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { View, Text, StyleSheet } from 'react-native';
 
-import { Colors, Spacing, Typography } from '../../constants/Colors';
 import { WaveLoader } from '../../src/components/common/WaveLoader';
 
 interface LoadingSpinnerProps {
@@ -18,29 +26,34 @@ const WAVE_SIZE: Record<'small' | 'large', number> = {
 const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   message = 'Wird geladen…',
   size = 'large',
-  color = Colors.light.primary,
+  color,
 }) => {
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+  const barColor = color ?? theme.accentDark;
   return (
     <View style={styles.container}>
-      <WaveLoader size={WAVE_SIZE[size]} color={color} />
+      <WaveLoader size={WAVE_SIZE[size]} color={barColor} />
       {message ? <Text style={styles.message}>{message}</Text> : null}
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
   },
   message: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.sm,
+    ...SoftTypography.body,
+    color: theme.textSecondary,
+    marginTop: SoftSpacing.sm,
     textAlign: 'center',
   },
 });
+}
 
 export default LoadingSpinner;

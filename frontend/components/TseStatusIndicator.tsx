@@ -1,9 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
-import { Colors, Spacing, BorderRadius } from '../constants/Colors';
 import { useTseStatus } from '../hooks/useTseStatus';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { formatUserDateTime } from '../utils/dateFormatter';
@@ -17,19 +25,22 @@ export const TseStatusIndicator: React.FC<TseStatusIndicatorProps> = ({
   showDetails = true,
 }) => {
   const { t } = useTranslation(['system']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const { status, loading, details, showTestBadge, refetch } = useTseStatus();
   const na = t('system:tse.tooltip.na');
   const statusColor =
     status === 'Inactive'
-      ? Colors.light.error
+      ? theme.errorText
       : status === 'Degraded'
-        ? Colors.light.warning
-        : Colors.light.success;
+        ? theme.warningText
+        : theme.successText;
 
   if (loading && !details.lastCheck) {
     return (
       <View style={styles.container}>
-        <WaveLoader size={18} color={Colors.light.primary} />
+        <WaveLoader size={18} color={theme.accentDark} />
         <Text style={styles.loadingText}>{t('system:tse.indicator.checking')}</Text>
       </View>
     );
@@ -66,34 +77,36 @@ export const TseStatusIndicator: React.FC<TseStatusIndicatorProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
-    padding: Spacing.sm,
+    padding: SoftSpacing.sm,
     borderWidth: 1,
-    borderRadius: BorderRadius.sm,
-    backgroundColor: Colors.light.background,
-    marginVertical: Spacing.xs,
+    borderRadius: SoftRadius.sm,
+    backgroundColor: theme.bgPrimary,
+    marginVertical: SoftSpacing.xs,
   },
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.xs,
+    gap: SoftSpacing.xs,
   },
   loadingText: {
     fontSize: 12,
-    color: Colors.light.textSecondary,
-    marginLeft: Spacing.xs,
+    color: theme.textSecondary,
+    marginLeft: SoftSpacing.xs,
   },
   detailsContainer: {
-    marginTop: Spacing.xs,
-    paddingTop: Spacing.xs,
+    marginTop: SoftSpacing.xs,
+    paddingTop: SoftSpacing.xs,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.border,
+    borderTopColor: theme.border,
   },
   detailText: {
     fontSize: 11,
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
     marginBottom: 2,
   },
 });
+}

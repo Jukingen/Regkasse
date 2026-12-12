@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useRef } from 'react';
+import React, {useState, useRef, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -13,7 +22,6 @@ import {
   Platform,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius, Typography } from '../constants/Colors';
 
 interface QuickAccessPanelProps {
   onQuickAction: (action: string) => void;
@@ -39,6 +47,9 @@ const QuickAccessPanel: React.FC<QuickAccessPanelProps> = ({
   onFavoriteProductPress,
 }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const [activeAction, setActiveAction] = useState<string | null>(null);
 
   // Animasyon değerleri
@@ -136,7 +147,7 @@ const QuickAccessPanel: React.FC<QuickAccessPanelProps> = ({
           },
         ]}>
         <TouchableOpacity style={styles.expandButton} onPress={handleToggleCollapse}>
-          <Ionicons name="chevron-forward" size={24} color={Colors.light.primary} />
+          <Ionicons name="chevron-forward" size={24} color={theme.accentDark} />
         </TouchableOpacity>
 
         {/* Mini özet - Sadece siparişler */}
@@ -148,7 +159,7 @@ const QuickAccessPanel: React.FC<QuickAccessPanelProps> = ({
         {/* Mini favori sayısı */}
         {favoriteProducts.length > 0 && (
           <View style={styles.miniFavorites}>
-            <Ionicons name="heart" size={16} color={Colors.light.primary} />
+            <Ionicons name="heart" size={16} color={theme.accentDark} />
             <Text style={styles.miniFavoritesText}>{favoriteProducts.length}</Text>
           </View>
         )}
@@ -176,7 +187,7 @@ const QuickAccessPanel: React.FC<QuickAccessPanelProps> = ({
       <View style={styles.header}>
         <Text style={styles.titleSmall}>{t('quickAccess.title')}</Text>
         <TouchableOpacity style={styles.collapseButton} onPress={handleToggleCollapse}>
-          <Ionicons name="chevron-back" size={20} color={Colors.light.textSecondary} />
+          <Ionicons name="chevron-back" size={20} color={theme.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -184,7 +195,7 @@ const QuickAccessPanel: React.FC<QuickAccessPanelProps> = ({
       <View style={styles.summaryContainer}>
         <View style={styles.summaryItem}>
           <Animated.View style={{ transform: [{ scale: pulseAnimation }] }}>
-            <Ionicons name="time-outline" size={24} color={Colors.light.warning} />
+            <Ionicons name="time-outline" size={24} color={theme.warningText} />
           </Animated.View>
           <Text style={styles.summaryValue}>{pendingOrders}</Text>
           <Text style={styles.summaryLabel}>{t('quickAccess.pendingOrders')}</Text>
@@ -195,7 +206,7 @@ const QuickAccessPanel: React.FC<QuickAccessPanelProps> = ({
       {favoriteProducts.length > 0 && (
         <View style={styles.favoritesSection}>
           <Text style={styles.favoritesTitle}>
-            <Ionicons name="heart" size={16} color={Colors.light.primary} />{' '}
+            <Ionicons name="heart" size={16} color={theme.accentDark} />{' '}
             {t('quickAccess.favoriteProducts')} ({favoriteProducts.length})
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -207,7 +218,7 @@ const QuickAccessPanel: React.FC<QuickAccessPanelProps> = ({
                   onPress={() => onFavoriteProductPress?.(product)}
                   activeOpacity={0.8}>
                   <View style={styles.favoriteProductIcon}>
-                    <Ionicons name="add-circle" size={20} color={Colors.light.primary} />
+                    <Ionicons name="add-circle" size={20} color={theme.accentDark} />
                   </View>
                   <Text style={styles.favoriteProductName} numberOfLines={2}>
                     {product.name}
@@ -223,12 +234,13 @@ const QuickAccessPanel: React.FC<QuickAccessPanelProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
-    backgroundColor: Colors.light.background,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.md,
+    backgroundColor: theme.bgPrimary,
+    padding: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.md,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -244,9 +256,9 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 60,
-    backgroundColor: Colors.light.background,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.md,
+    backgroundColor: theme.bgPrimary,
+    borderRadius: SoftRadius.md,
+    marginBottom: SoftSpacing.md,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -257,119 +269,124 @@ const styles = StyleSheet.create({
     elevation: 5,
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: Spacing.md,
+    paddingVertical: SoftSpacing.md,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.md,
+    marginBottom: SoftSpacing.md,
   },
   title: {
-    ...Typography.h3,
-    color: Colors.light.text,
+    ...SoftTypography.h3,
+    color: theme.textPrimary,
     fontSize: 16,
   },
   titleSmall: {
-    ...Typography.h3,
-    color: Colors.light.text,
+    ...SoftTypography.h3,
+    color: theme.textPrimary,
     fontSize: 12,
     fontWeight: '500',
   },
   collapseButton: {
-    padding: Spacing.xs,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
   },
   expandButton: {
-    padding: Spacing.xs,
-    backgroundColor: Colors.light.primary + '20',
-    borderRadius: BorderRadius.sm,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
+    backgroundColor: theme.accentLight,
+    borderRadius: SoftRadius.sm,
   },
   miniSummary: {
     alignItems: 'center',
   },
   miniSummaryText: {
-    ...Typography.h3,
-    color: Colors.light.success,
+    ...SoftTypography.h3,
+    color: theme.successText,
     fontWeight: '600',
   },
   miniSummaryLabel: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.xs,
+    ...SoftTypography.caption,
+    color: theme.textSecondary,
+    marginTop: SoftSpacing.xs,
   },
   miniFavorites: {
     alignItems: 'center',
-    marginTop: Spacing.sm,
+    marginTop: SoftSpacing.sm,
   },
   miniFavoritesText: {
-    ...Typography.caption,
-    color: Colors.light.primary,
+    ...SoftTypography.caption,
+    color: theme.accentDark,
     fontWeight: '600',
-    marginTop: Spacing.xs,
+    marginTop: SoftSpacing.xs,
   },
   summaryContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   summaryItem: {
     alignItems: 'center',
     flex: 1,
   },
   summaryValue: {
-    ...Typography.h2,
-    color: Colors.light.text,
-    marginTop: Spacing.sm,
+    ...SoftTypography.h2,
+    color: theme.textPrimary,
+    marginTop: SoftSpacing.sm,
   },
   summaryLabel: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
+    ...SoftTypography.caption,
+    color: theme.textSecondary,
     textAlign: 'center',
-    marginTop: Spacing.xs,
+    marginTop: SoftSpacing.xs,
   },
   favoritesSection: {
-    marginBottom: Spacing.lg,
+    marginBottom: SoftSpacing.lg,
   },
   favoritesTitle: {
-    ...Typography.h3,
-    color: Colors.light.text,
-    marginBottom: Spacing.sm,
+    ...SoftTypography.h3,
+    color: theme.textPrimary,
+    marginBottom: SoftSpacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     fontSize: 14,
   },
   favoritesContainer: {
     flexDirection: 'row',
-    gap: Spacing.sm,
+    gap: SoftSpacing.sm,
   },
   favoriteProductCard: {
     width: 80,
     height: 80,
-    backgroundColor: Colors.light.primary + '10',
-    borderRadius: BorderRadius.sm,
+    backgroundColor: theme.bgAccent,
+    borderRadius: SoftRadius.sm,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: Spacing.xs,
+    padding: SoftSpacing.xs,
     borderWidth: 1,
-    borderColor: Colors.light.primary + '20',
+    borderColor: theme.accentLight,
   },
   favoriteProductIcon: {
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   favoriteProductName: {
-    ...Typography.caption,
-    color: Colors.light.text,
+    ...SoftTypography.caption,
+    color: theme.textPrimary,
     textAlign: 'center',
     fontWeight: '500',
     fontSize: 10,
   },
   favoriteProductPrice: {
-    ...Typography.caption,
-    color: Colors.light.primary,
+    ...SoftTypography.caption,
+    color: theme.accentDark,
     fontWeight: '600',
     fontSize: 10,
-    marginTop: Spacing.xs,
+    marginTop: SoftSpacing.xs,
   },
 });
+}
 
 export default QuickAccessPanel;

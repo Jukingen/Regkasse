@@ -1,15 +1,22 @@
-import { PropsWithChildren, useState } from 'react';
+import { PropsWithChildren, useState, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { StyleSheet, TouchableOpacity, Text } from 'react-native';
 
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { Colors } from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
 
 export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
-  const theme = useColorScheme() ?? 'light';
-  const chevronColor = theme === 'light' ? Colors.light.textSecondary : Colors.dark.textSecondary;
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
 
   return (
     <ThemedView>
@@ -21,7 +28,7 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
         activeOpacity={0.8}>
         <Text
           style={{
-            color: chevronColor,
+            color: theme.textSecondary,
             fontSize: 16,
             transform: [{ rotate: isOpen ? '90deg' : '0deg' }],
           }}>
@@ -35,7 +42,8 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
   );
 }
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   heading: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -46,3 +54,4 @@ const styles = StyleSheet.create({
     marginLeft: 24,
   },
 });
+}

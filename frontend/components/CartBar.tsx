@@ -2,6 +2,15 @@ import { safeLog } from '../utils/loggingUtils';
 // Bu komponent, sadece backend'den gelen sepet ve hesaplama verilerini gösterir. Local hesaplama yapılmaz.
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -14,24 +23,9 @@ import {
   Animated,
 } from 'react-native';
 
-import { Colors } from '../constants/Colors';
 import { shadowStyles } from '../utils/shadowUtils';
 
 // COLORS'ı Colors'dan al - light mode varsayılan
-const COLORS = {
-  background: Colors.light.background,
-  card: Colors.light.card,
-  accent: Colors.light.primary,
-  accentSoft: '#E3F2FD',
-  danger: Colors.light.error,
-  dangerSoft: '#FFEBEE',
-  success: Colors.light.success,
-  successSoft: '#E8F5E9',
-  text: Colors.light.text,
-  textSoft: Colors.light.textSecondary,
-  border: Colors.light.border,
-};
-
 // Yeni Cart interface'i ile uyumlu
 interface CartItem {
   id: string;
@@ -99,6 +93,9 @@ const getUnitPrice = (item: any) => item.unitPrice ?? item.price ?? 0;
 const CartItemCard = React.memo(
   ({ item, isSelected, onUpdateQty, onRemove, setSelectedItemId }: CartItemCardProps) => {
     const { t } = useTranslation(['cart']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
     return (
       <TouchableOpacity
         key={item.id}
@@ -113,7 +110,7 @@ const CartItemCard = React.memo(
             <Ionicons
               name="checkmark-circle"
               size={18}
-              color={COLORS.accent}
+              color={theme.accentDark}
               style={{ marginLeft: 2 }}
             />
           )}
@@ -126,7 +123,7 @@ const CartItemCard = React.memo(
               onUpdateQty(item.id, item.quantity - 1);
             }}
             accessibilityLabel={t('cart:decreaseQuantity')}>
-            <Ionicons name="remove-circle-outline" size={22} color={COLORS.danger} />
+            <Ionicons name="remove-circle-outline" size={22} color={theme.errorText} />
           </TouchableOpacity>
           <Text style={styles.qtyText}>{item.quantity}</Text>
           <TouchableOpacity
@@ -135,7 +132,7 @@ const CartItemCard = React.memo(
               onUpdateQty(item.id, item.quantity + 1);
             }}
             accessibilityLabel={t('cart:increaseQuantity')}>
-            <Ionicons name="add-circle-outline" size={22} color={COLORS.success} />
+            <Ionicons name="add-circle-outline" size={22} color={theme.successText} />
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.removeBtn, isSelected && styles.removeBtnActive]}
@@ -143,7 +140,7 @@ const CartItemCard = React.memo(
               onRemove(item.id);
             }}
             accessibilityLabel={t('cart:removeItem')}>
-            <Ionicons name="trash-outline" size={20} color={COLORS.danger} />
+            <Ionicons name="trash-outline" size={20} color={theme.errorText} />
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
@@ -160,6 +157,8 @@ const CartBar: React.FC<CartBarProps> = ({
   onConfirmOrder,
 }) => {
   const { t } = useTranslation(['cart']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
   const safeCart = useMemo(() => cart ?? defaultCart, [cart]);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
@@ -227,7 +226,7 @@ const CartBar: React.FC<CartBarProps> = ({
           style={styles.clearBtn}
           onPress={onClear}
           accessibilityLabel={t('cart:bar.clearA11y')}>
-          <Ionicons name="trash" size={18} color="#fff" style={{ marginRight: 4 }} />
+          <Ionicons name="trash" size={18} color={theme.textInverse} style={{ marginRight: 4 }} />
           <Text style={styles.clearBtnText}>{t('cart:clear')}</Text>
         </TouchableOpacity>
       </View>
@@ -239,7 +238,7 @@ const CartBar: React.FC<CartBarProps> = ({
             style={styles.confirmOrderBtn}
             onPress={onConfirmOrder}
             accessibilityLabel={t('cart:bar.confirmOrderA11y')}>
-            <Ionicons name="checkmark-circle" size={20} color="#fff" style={{ marginRight: 8 }} />
+            <Ionicons name="checkmark-circle" size={20} color={theme.textInverse} style={{ marginRight: 8 }} />
             <Text style={styles.confirmOrderBtnText}>{t('cart:confirmOrder')}</Text>
           </TouchableOpacity>
         </View>
@@ -248,9 +247,10 @@ const CartBar: React.FC<CartBarProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
-    backgroundColor: COLORS.background,
+    backgroundColor: theme.bgPrimary,
     padding: 12,
     borderRadius: 16,
     marginVertical: 8,
@@ -263,12 +263,12 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   emptyText: {
-    color: COLORS.textSoft,
+    color: theme.textSecondary,
     fontSize: 16,
     marginLeft: 8,
   },
   itemBox: {
-    backgroundColor: COLORS.card,
+    backgroundColor: theme.bgCard,
     borderRadius: 14,
     padding: 10,
     marginRight: 12,
@@ -279,35 +279,35 @@ const styles = StyleSheet.create({
     ...shadowStyles.medium,
   },
   itemBoxSelected: {
-    borderColor: COLORS.accent,
-    backgroundColor: COLORS.accentSoft,
+    borderColor: theme.accentDark,
+    backgroundColor: theme.infoBg,
   },
   itemHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 2 },
-  itemName: { fontWeight: 'bold', fontSize: 15, color: COLORS.text },
-  itemPrice: { color: COLORS.accent, fontSize: 13, marginBottom: 2 },
+  itemName: { fontWeight: 'bold', fontSize: 15, color: theme.textPrimary },
+  itemPrice: { color: theme.accentDark, fontSize: 13, marginBottom: 2 },
   qtyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 4,
   },
   qtyBtn: {
-    backgroundColor: COLORS.background,
+    backgroundColor: theme.bgPrimary,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 2,
     marginHorizontal: 2,
   },
   qtyBtnActive: {
-    backgroundColor: COLORS.accentSoft,
+    backgroundColor: theme.infoBg,
   },
   qtyText: {
     fontSize: 15,
     marginHorizontal: 4,
-    color: COLORS.text,
+    color: theme.textPrimary,
     fontWeight: 'bold',
   },
   removeBtn: {
-    backgroundColor: COLORS.dangerSoft,
+    backgroundColor: theme.errorBg,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -316,10 +316,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   removeBtnActive: {
-    // backgroundColor: COLORS.danger, // kaldırıldı, seçili üründe kırmızı kutu olmasın
+    // backgroundColor: theme.errorText, // kaldırıldı, seçili üründe kırmızı kutu olmasın
   },
   removeBtnText: {
-    color: '#fff',
+    color: theme.textInverse,
     fontWeight: 'bold',
     fontSize: 14,
   },
@@ -334,11 +334,11 @@ const styles = StyleSheet.create({
   totalText: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: COLORS.accent,
+    color: theme.accentDark,
     marginRight: 8,
   },
   clearBtn: {
-    backgroundColor: COLORS.danger,
+    backgroundColor: theme.errorText,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -347,17 +347,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   clearBtnText: {
-    color: '#fff',
+    color: theme.textInverse,
     fontWeight: 'bold',
     fontSize: 15,
   },
   orderButtonContainer: {
+
+    minHeight: SoftPosUi.touchTargetMin,
     width: '100%',
     marginTop: 12,
     alignItems: 'center',
   },
   confirmOrderBtn: {
-    backgroundColor: COLORS.success,
+    backgroundColor: theme.successText,
     borderRadius: 12,
     paddingHorizontal: 20,
     paddingVertical: 12,
@@ -369,25 +371,26 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   confirmOrderBtnText: {
-    color: '#fff',
+    color: theme.textInverse,
     fontWeight: 'bold',
     fontSize: 16,
   },
   selectedBox: {
-    backgroundColor: COLORS.accentSoft,
+    backgroundColor: theme.infoBg,
     borderRadius: 16,
     padding: 12,
     marginBottom: 8,
     width: '100%',
     alignItems: 'flex-start',
     borderWidth: 2,
-    borderColor: COLORS.accent,
+    borderColor: theme.accentDark,
   },
-  selectedLabel: { fontSize: 12, color: COLORS.accent, fontWeight: 'bold', marginBottom: 2 },
-  selectedName: { fontSize: 18, fontWeight: 'bold', color: COLORS.text, marginBottom: 2 },
+  selectedLabel: { fontSize: 12, color: theme.accentDark, fontWeight: 'bold', marginBottom: 2 },
+  selectedName: { fontSize: 18, fontWeight: 'bold', color: theme.textPrimary, marginBottom: 2 },
   selectedDetailsRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 2 },
-  selectedDetail: { fontSize: 13, color: COLORS.textSoft, marginRight: 12 },
-  selectedBold: { fontWeight: 'bold', color: COLORS.text },
+  selectedDetail: { fontSize: 13, color: theme.textSecondary, marginRight: 12 },
+  selectedBold: { fontWeight: 'bold', color: theme.textPrimary },
 });
+}
 
 export default CartBar;
