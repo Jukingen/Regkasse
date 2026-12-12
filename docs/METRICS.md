@@ -36,6 +36,7 @@ Suggested scrape interval: 15s (`Monitoring:Prometheus:ScrapeIntervalSeconds`).
 | `api_request_duration_ms` | Histogram | `method`, `endpoint` | Latency (ms) |
 | `api_errors_total` | Counter | `method`, `endpoint`, `error_type` | Errors |
 | `api_active_requests` | Gauge | — | In-flight requests |
+| `tenant_isolation_404_total` | Counter | — | Payment id lookup hidden as 404 because the row belongs to another tenant |
 
 **SLO helpers**
 

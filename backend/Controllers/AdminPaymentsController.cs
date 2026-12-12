@@ -124,7 +124,10 @@ public class AdminPaymentsController : ControllerBase
                 .Where(x => _context.CashRegisters.ForResolvedTenantScope().Any(cr => cr.Id == x.CashRegisterId && cr.TenantId == tenantId))
                 .FirstOrDefaultAsync(cancellationToken);
             if (p == null)
+            {
+                await RecordCrossTenantPaymentMissAsync(id, tenantId, cancellationToken);
                 return NotFound(new { message = "Payment not found", code = "ADMIN_PAYMENT_NOT_FOUND" });
+            }
 
             var receipt = await _context.Receipts.AsNoTracking().FirstOrDefaultAsync(r => r.PaymentId == id, cancellationToken);
             var invoice = await _context.Invoices.AsNoTracking().FirstOrDefaultAsync(i => i.SourcePaymentId == id, cancellationToken);
@@ -214,6 +217,28 @@ public class AdminPaymentsController : ControllerBase
         {
             _logger.LogError(ex, "Admin payment detail failed for PaymentId={PaymentId}", id);
             return StatusCode(500, new { message = "Failed to retrieve payment detail", code = "ADMIN_PAYMENT_DETAIL_ERROR" });
+        }
+    }
+
+    /// <summary>
+    /// Existence check only. A failure here must not change the 404 body.
+    /// </summary>
+    private async Task RecordCrossTenantPaymentMissAsync(Guid id, Guid tenantId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var foreignTenant = await _context.PaymentDetails.AsNoTracking()
+                .AnyAsync(
+                    x => x.Id == id
+                        && _context.CashRegisters.IgnoreQueryFilters()
+                            .Any(cr => cr.Id == x.CashRegisterId && cr.TenantId != tenantId),
+                    cancellationToken);
+            if (foreignTenant)
+                CoreMetrics.TenantIsolation404Total.Inc();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Cross-tenant payment probe failed");
         }
     }
 

@@ -59,6 +59,14 @@ public sealed class CoreMetrics : ICoreMetrics
         "tenant_host_mismatch_total",
         "HTTP 403 responses returned by TenantContextMiddleware.RejectJwtHostMismatchAsync (JWT tenant_id does not match host tenant).");
 
+    /// <summary>
+    /// Payment id lookup hidden as HTTP 404 because the row belongs to another tenant.
+    /// No labels: tenant id, slug, and payment payload must not become series or log fields.
+    /// </summary>
+    public static readonly Counter TenantIsolation404Total = global::Prometheus.Metrics.CreateCounter(
+        "tenant_isolation_404_total",
+        "Payment lookups returned as HTTP 404 because the row belongs to another tenant.");
+
     public static readonly Gauge FinanzOnlineOutboxPending = global::Prometheus.Metrics.CreateGauge(
         "finanzonline_outbox_pending",
         "Number of FinanzOnline outbox messages in pending state.");

@@ -64,7 +64,10 @@ namespace KasseAPI_Final.Services
 
                 if (!await PaymentBelongsToEffectiveTenantAsync(payment))
                 {
-                    _logger.LogDebug("Payment {PaymentId} is not in the effective tenant", paymentId);
+                    CoreMetrics.TenantIsolation404Total.Inc();
+                    _logger.LogWarning(
+                        "Cross-tenant payment lookup hidden as 404. PaymentId={PaymentId}",
+                        paymentId);
                     return null;
                 }
 
