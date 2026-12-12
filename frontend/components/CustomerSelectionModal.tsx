@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, {useState, useEffect, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -12,7 +21,6 @@ import {
   Alert,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius } from '../constants/Colors';
 import { customerService, Customer } from '../services/api/customerService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 
@@ -30,6 +38,9 @@ export default function CustomerSelectionModal({
   selectedCustomer,
 }: CustomerSelectionModalProps) {
   const { t } = useTranslation('customers');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [filteredCustomers, setFilteredCustomers] = useState<Customer[]>([]);
@@ -91,11 +102,11 @@ export default function CustomerSelectionModal({
   const getCategoryColor = (category: string) => {
     switch (category) {
       case 'VIP':
-        return Colors.light.warning;
+        return theme.warningText;
       case 'Premium':
-        return Colors.light.primary;
+        return theme.accentDark;
       default:
-        return Colors.light.success;
+        return theme.successText;
     }
   };
 
@@ -135,13 +146,13 @@ export default function CustomerSelectionModal({
 
         {item.discountPercentage > 0 && (
           <View style={styles.discountInfo}>
-            <Ionicons name="pricetag" size={16} color={Colors.light.success} />
+            <Ionicons name="pricetag" size={16} color={theme.successText} />
             <Text style={styles.discountText}>{item.discountPercentage}% discount</Text>
           </View>
         )}
       </View>
 
-      <Ionicons name="chevron-forward" size={20} color={Colors.light.textSecondary} />
+      <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
     </TouchableOpacity>
   );
 
@@ -190,7 +201,7 @@ export default function CustomerSelectionModal({
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color={Colors.light.text} />
+            <Ionicons name="close" size={24} color={theme.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>{t('selectionTitle')}</Text>
           <View style={styles.placeholder} />
@@ -198,20 +209,20 @@ export default function CustomerSelectionModal({
 
         {/* Search Bar */}
         <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color={Colors.light.textSecondary} />
+          <Ionicons name="search" size={20} color={theme.textSecondary} />
           <TextInput
             style={styles.searchInput}
             placeholder={t('searchPlaceholder')}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholderTextColor={Colors.light.textSecondary}
+            placeholderTextColor={theme.textSecondary}
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity
               onPress={() => {
                 setSearchQuery('');
               }}>
-              <Ionicons name="close-circle" size={20} color={Colors.light.textSecondary} />
+              <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
@@ -222,7 +233,7 @@ export default function CustomerSelectionModal({
         {/* Customer List */}
         {loading ? (
           <View style={styles.loadingContainer}>
-            <WaveLoader size={32} color={Colors.light.primary} />
+            <WaveLoader size={32} color={theme.accentDark} />
             <Text style={styles.loadingText}>{t('loadingCustomers')}</Text>
           </View>
         ) : (
@@ -234,7 +245,7 @@ export default function CustomerSelectionModal({
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
-                <Ionicons name="people-outline" size={64} color={Colors.light.textSecondary} />
+                <Ionicons name="people-outline" size={64} color={theme.textSecondary} />
                 <Text style={styles.emptyText}>{t('noResults')}</Text>
                 <Text style={styles.emptySubtext}>
                   Try adjusting your search or category filter
@@ -248,26 +259,29 @@ export default function CustomerSelectionModal({
   );
 }
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: theme.bgPrimary,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
+    borderBottomColor: theme.border,
   },
   closeButton: {
-    padding: Spacing.xs,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
   },
   title: {
     fontSize: 18,
     fontWeight: '600',
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   placeholder: {
     width: 40,
@@ -275,63 +289,67 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    margin: Spacing.lg,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
+    margin: SoftSpacing.lg,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   searchInput: {
     flex: 1,
-    marginLeft: Spacing.sm,
+    marginLeft: SoftSpacing.sm,
     fontSize: 16,
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   categoryFilter: {
     flexDirection: 'row',
-    paddingHorizontal: Spacing.lg,
-    marginBottom: Spacing.md,
+    paddingHorizontal: SoftSpacing.lg,
+    marginBottom: SoftSpacing.md,
   },
   categoryFilterButton: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    marginRight: Spacing.sm,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.light.surface,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    marginRight: SoftSpacing.sm,
+    borderRadius: SoftRadius.md,
+    backgroundColor: theme.bgCard,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   categoryFilterButtonActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.accentDark,
+    borderColor: theme.accentDark,
   },
   categoryFilterText: {
     fontSize: 14,
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
   categoryFilterTextActive: {
-    color: 'white',
+    color: theme.textInverse,
     fontWeight: '600',
   },
   customerList: {
     flex: 1,
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: SoftSpacing.lg,
   },
   customerItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.sm,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   selectedCustomerItem: {
-    borderColor: Colors.light.primary,
-    backgroundColor: Colors.light.primary + '10',
+    borderColor: theme.accentDark,
+    backgroundColor: theme.bgAccent,
   },
   customerInfo: {
     flex: 1,
@@ -339,34 +357,34 @@ const styles = StyleSheet.create({
   customerHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   customerName: {
     fontSize: 16,
     fontWeight: '600',
-    color: Colors.light.text,
-    marginLeft: Spacing.xs,
+    color: theme.textPrimary,
+    marginLeft: SoftSpacing.xs,
     flex: 1,
   },
   categoryBadge: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
   },
   categoryText: {
     fontSize: 12,
-    color: 'white',
+    color: theme.textInverse,
     fontWeight: '600',
   },
   customerEmail: {
     fontSize: 14,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.xs,
+    color: theme.textSecondary,
+    marginBottom: SoftSpacing.xs,
   },
   customerPhone: {
     fontSize: 14,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.xs,
+    color: theme.textSecondary,
+    marginBottom: SoftSpacing.xs,
   },
   discountInfo: {
     flexDirection: 'row',
@@ -374,8 +392,8 @@ const styles = StyleSheet.create({
   },
   discountText: {
     fontSize: 12,
-    color: Colors.light.success,
-    marginLeft: Spacing.xs,
+    color: theme.successText,
+    marginLeft: SoftSpacing.xs,
     fontWeight: '500',
   },
   loadingContainer: {
@@ -384,26 +402,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    marginTop: Spacing.md,
+    marginTop: SoftSpacing.md,
     fontSize: 16,
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: Spacing.xl,
+    paddingVertical: SoftSpacing.xl,
   },
   emptyText: {
     fontSize: 18,
-    color: Colors.light.text,
-    marginTop: Spacing.md,
+    color: theme.textPrimary,
+    marginTop: SoftSpacing.md,
     textAlign: 'center',
   },
   emptySubtext: {
     fontSize: 14,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.sm,
+    color: theme.textSecondary,
+    marginTop: SoftSpacing.sm,
     textAlign: 'center',
   },
 });
+}

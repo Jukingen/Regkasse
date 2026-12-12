@@ -1,5 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, {useState, useEffect, useMemo } from 'react';
+import {
+  SoftPosUi,
+  SoftRadius,
+  SoftShadows,
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -12,7 +21,6 @@ import {
   Alert,
 } from 'react-native';
 
-import { Colors, Spacing, BorderRadius } from '../constants/Colors';
 import { getAllCategories, getProducts, type Product, type ProductCategory } from '../services/api/productService';
 import { resolveCategoryIcon } from '../utils/categoryDisplay';
 import { WaveLoader } from '../src/components/common/WaveLoader';
@@ -31,6 +39,9 @@ export default function ProductSelectionModal({
   showLowStock = false,
 }: ProductSelectionModalProps) {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createMigratedStyles(theme), [theme]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
@@ -107,9 +118,9 @@ export default function ProductSelectionModal({
   };
 
   const getStockStatusColor = (product: Product) => {
-    if (product.stockQuantity <= 0) return Colors.light.error;
-    if (product.stockQuantity <= product.minStockLevel) return Colors.light.warning;
-    return Colors.light.success;
+    if (product.stockQuantity <= 0) return theme.errorText;
+    if (product.stockQuantity <= product.minStockLevel) return theme.warningText;
+    return theme.successText;
   };
 
   const getStockStatusText = (product: Product) => {
@@ -139,12 +150,12 @@ export default function ProductSelectionModal({
 
         <View style={styles.productDetails}>
           <View style={styles.priceContainer}>
-            <Ionicons name="pricetag" size={16} color={Colors.light.primary} />
+            <Ionicons name="pricetag" size={16} color={theme.accentDark} />
             <Text style={styles.productPrice}>€{item.price.toFixed(2)}</Text>
           </View>
 
           <View style={styles.stockContainer}>
-            <Ionicons name="cube" size={16} color={Colors.light.textSecondary} />
+            <Ionicons name="cube" size={16} color={theme.textSecondary} />
             <Text style={styles.stockQuantity}>
               {item.stockQuantity} {item.unit}
             </Text>
@@ -159,7 +170,7 @@ export default function ProductSelectionModal({
       <Ionicons
         name="chevron-forward"
         size={20}
-        color={item.stockQuantity <= 0 ? Colors.light.textSecondary : Colors.light.text}
+        color={item.stockQuantity <= 0 ? theme.textSecondary : theme.textPrimary}
       />
     </TouchableOpacity>
   );
@@ -198,7 +209,7 @@ export default function ProductSelectionModal({
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color={Colors.light.text} />
+            <Ionicons name="close" size={24} color={theme.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>{showLowStock ? 'Low Stock Products' : 'Select Product'}</Text>
           <View style={styles.placeholder} />
@@ -206,20 +217,20 @@ export default function ProductSelectionModal({
 
         {/* Search Bar */}
         <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color={Colors.light.textSecondary} />
+          <Ionicons name="search" size={20} color={theme.textSecondary} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search products..."
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholderTextColor={Colors.light.textSecondary}
+            placeholderTextColor={theme.textSecondary}
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity
               onPress={() => {
                 setSearchQuery('');
               }}>
-              <Ionicons name="close-circle" size={20} color={Colors.light.textSecondary} />
+              <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
@@ -230,7 +241,7 @@ export default function ProductSelectionModal({
         {/* Product List */}
         {loading ? (
           <View style={styles.loadingContainer}>
-            <WaveLoader size={32} color={Colors.light.primary} />
+            <WaveLoader size={32} color={theme.accentDark} />
             <Text style={styles.loadingText}>Produkte werden geladen…</Text>
           </View>
         ) : (
@@ -242,7 +253,7 @@ export default function ProductSelectionModal({
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
-                <Ionicons name="cube-outline" size={64} color={Colors.light.textSecondary} />
+                <Ionicons name="cube-outline" size={64} color={theme.textSecondary} />
                 <Text style={styles.emptyText}>No products found</Text>
                 <Text style={styles.emptySubtext}>
                   Try adjusting your search or category filter
@@ -256,26 +267,29 @@ export default function ProductSelectionModal({
   );
 }
 
-const styles = StyleSheet.create({
+function createMigratedStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: theme.bgPrimary,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: Spacing.lg,
+    padding: SoftSpacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
+    borderBottomColor: theme.border,
   },
   closeButton: {
-    padding: Spacing.xs,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    padding: SoftSpacing.xs,
   },
   title: {
     fontSize: 18,
     fontWeight: '600',
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   placeholder: {
     width: 40,
@@ -283,62 +297,66 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    margin: Spacing.lg,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
+    margin: SoftSpacing.lg,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   searchInput: {
     flex: 1,
-    marginLeft: Spacing.sm,
+    marginLeft: SoftSpacing.sm,
     fontSize: 16,
-    color: Colors.light.text,
+    color: theme.textPrimary,
   },
   categoryFilter: {
-    paddingHorizontal: Spacing.lg,
-    marginBottom: Spacing.md,
+    paddingHorizontal: SoftSpacing.lg,
+    marginBottom: SoftSpacing.md,
   },
   categoryFilterButton: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    marginRight: Spacing.sm,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.light.surface,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    paddingHorizontal: SoftSpacing.md,
+    paddingVertical: SoftSpacing.sm,
+    marginRight: SoftSpacing.sm,
+    borderRadius: SoftRadius.md,
+    backgroundColor: theme.bgCard,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   categoryFilterButtonActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
+
+    minHeight: SoftPosUi.touchTargetMin,
+    backgroundColor: theme.accentDark,
+    borderColor: theme.accentDark,
   },
   categoryFilterText: {
     fontSize: 14,
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
   categoryFilterTextActive: {
-    color: 'white',
+    color: theme.textInverse,
     fontWeight: '600',
   },
   productList: {
     flex: 1,
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: SoftSpacing.lg,
   },
   productItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    backgroundColor: Colors.light.surface,
-    borderRadius: BorderRadius.md,
+    padding: SoftSpacing.md,
+    marginBottom: SoftSpacing.sm,
+    backgroundColor: theme.bgCard,
+    borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: theme.border,
   },
   outOfStockItem: {
     opacity: 0.6,
-    backgroundColor: Colors.light.surface + '80',
+    backgroundColor: theme.bgSecondary,
   },
   productInfo: {
     flex: 1,
@@ -347,44 +365,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: Spacing.xs,
+    marginBottom: SoftSpacing.xs,
   },
   productName: {
     fontSize: 16,
     fontWeight: '600',
-    color: Colors.light.text,
+    color: theme.textPrimary,
     flex: 1,
   },
   stockBadge: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
   },
   stockText: {
     fontSize: 12,
-    color: 'white',
+    color: theme.textInverse,
     fontWeight: '600',
   },
   productDescription: {
     fontSize: 14,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.sm,
+    color: theme.textSecondary,
+    marginBottom: SoftSpacing.sm,
   },
   productDetails: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.sm,
+    marginBottom: SoftSpacing.sm,
   },
   priceContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginRight: Spacing.lg,
+    marginRight: SoftSpacing.lg,
   },
   productPrice: {
     fontSize: 16,
     fontWeight: '600',
-    color: Colors.light.primary,
-    marginLeft: Spacing.xs,
+    color: theme.accentDark,
+    marginLeft: SoftSpacing.xs,
   },
   stockContainer: {
     flexDirection: 'row',
@@ -392,8 +410,8 @@ const styles = StyleSheet.create({
   },
   stockQuantity: {
     fontSize: 14,
-    color: Colors.light.textSecondary,
-    marginLeft: Spacing.xs,
+    color: theme.textSecondary,
+    marginLeft: SoftSpacing.xs,
   },
   productMeta: {
     flexDirection: 'row',
@@ -401,11 +419,11 @@ const styles = StyleSheet.create({
   },
   productCategory: {
     fontSize: 12,
-    color: Colors.light.textSecondary,
-    backgroundColor: Colors.light.surface,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
+    color: theme.textSecondary,
+    backgroundColor: theme.bgCard,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.xs,
+    borderRadius: SoftRadius.sm,
   },
 
   loadingContainer: {
@@ -414,26 +432,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    marginTop: Spacing.md,
+    marginTop: SoftSpacing.md,
     fontSize: 16,
-    color: Colors.light.textSecondary,
+    color: theme.textSecondary,
   },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: Spacing.xl,
+    paddingVertical: SoftSpacing.xl,
   },
   emptyText: {
     fontSize: 18,
-    color: Colors.light.text,
-    marginTop: Spacing.md,
+    color: theme.textPrimary,
+    marginTop: SoftSpacing.md,
     textAlign: 'center',
   },
   emptySubtext: {
     fontSize: 14,
-    color: Colors.light.textSecondary,
-    marginTop: Spacing.sm,
+    color: theme.textSecondary,
+    marginTop: SoftSpacing.sm,
     textAlign: 'center',
   },
 });
+}
