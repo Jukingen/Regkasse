@@ -11,6 +11,8 @@ import { Customer } from '@/api/generated/model';
 import { AdminDataList } from '@/components/admin-layout/AdminDataList';
 import { AdminPageHeader } from '@/components/admin-layout/AdminPageHeader';
 import { DownloadPreviewModal } from '@/components/ui/DownloadPreviewModal';
+import { isSuperAdmin } from '@/features/auth/constants/roles';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getEffectiveTenantSlug } from '@/features/auth/services/devTenant';
 import { TenantDataExportButton } from '@/features/data-export/TenantDataExportButton';
 import { downloadCustomerExport } from '@/features/customers/api/downloadCustomerExport';
@@ -18,6 +20,8 @@ import CustomerForm from '@/features/customers/components/CustomerForm';
 import CustomerList from '@/features/customers/components/CustomerList';
 import { useCustomerFilters, useCustomers } from '@/features/customers/hooks/useCustomers';
 import { buildCustomerExportFileName } from '@/features/customers/utils/customerExportFileName';
+import { TenantFilter } from '@/features/users/components/TenantFilter';
+import { TENANT_FILTER_ALL_UI } from '@/features/users/utils/adminUsersPageUrl';
 import { useAntdApp } from '@/hooks/useAntdApp';
 import { useDownloadPreview } from '@/hooks/useDownloadPreview';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -48,17 +52,20 @@ export default function CustomersPage() {
 
   const { t } = useI18n();
   const router = useRouter();
+  const { user } = useAuth();
   const { hasPermission } = usePermissions();
+  const superAdmin = isSuperAdmin(user?.role);
   // Benefits (Kunden & Vorteile) are gated by benefit.view. Roles without it (e.g. Manager)
   // must not trigger the /api/admin/benefit-assignments 403 that surfaces a global "no permission" toast.
   const canViewBenefits = hasPermission(PERMISSIONS.BENEFIT_VIEW);
   const canViewCustomers = hasPermission(PERMISSIONS.CUSTOMER_VIEW);
-  const { filters, setParam } = useCustomerFilters();
+  const { filters, setParam, setParams } = useCustomerFilters();
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [exporting, setExporting] = useState<'csv' | 'json' | null>(null);
   const downloadPreview = useDownloadPreview();
+  const tenantFilterValue = filters.tenantId?.trim() || TENANT_FILTER_ALL_UI;
   useEffect(() => {
     setSearchInput(filters.search ?? '');
   }, [filters.search]);
@@ -73,6 +80,8 @@ export default function CustomersPage() {
     page: Number(filters.page) || 1,
     pageSize: Number(filters.pageSize) || 10,
     search: filters.search,
+    tenantId:
+      superAdmin && tenantFilterValue !== TENANT_FILTER_ALL_UI ? tenantFilterValue : undefined,
   });
 
   const { data: benefitAssignments } = useAdminBenefitAssignmentsList({ enabled: canViewBenefits });
@@ -193,19 +202,33 @@ export default function CustomersPage() {
           </Flex>
         }
       >
-        <Input.Search
-          placeholder={t('customers.page.searchPlaceholder')}
-          value={searchInput}
-          onChange={(e) => {
-            const v = e.target.value;
-            setSearchInput(v);
-            if (!v) setParam('search', undefined);
-          }}
-          onSearch={(val) => setParam('search', val || undefined)}
-          style={{ width: 300 }}
-          allowClear
-          enterButton={<SearchOutlined />}
-        />
+        <Flex wrap="wrap" gap="middle" align="center">
+          <Input.Search
+            placeholder={t('customers.page.searchPlaceholder')}
+            value={searchInput}
+            onChange={(e) => {
+              const v = e.target.value;
+              setSearchInput(v);
+              if (!v) setParam('search', undefined);
+            }}
+            onSearch={(val) => setParam('search', val || undefined)}
+            style={{ width: 300 }}
+            allowClear
+            enterButton={<SearchOutlined />}
+          />
+          {superAdmin ? (
+            <TenantFilter
+              value={tenantFilterValue}
+              onChange={(value) => {
+                setParams({
+                  tenantId: value === TENANT_FILTER_ALL_UI ? undefined : value,
+                  page: undefined,
+                });
+              }}
+              style={{ width: 220 }}
+            />
+          ) : null}
+        </Flex>
       </AdminPageHeader>
 
       <AdminDataList

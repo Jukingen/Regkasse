@@ -227,29 +227,34 @@ public sealed class PostgreSqlOfflineReplayConcurrencyTests
         Skip.IfNot(_fixture.HasDatabase, _fixture.SkipReason);
         var cs = _fixture.ConnectionString;
         var reg = Guid.NewGuid();
-        const int holdMs = 350;
-
-        var t2AcquiredAt = DateTime.UtcNow;
-        var t2Start = DateTime.UtcNow;
+        var t1HasLock = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseT1 = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var t2Acquired = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var t1 = Task.Run(async () =>
         {
             await using var _ = await OfflineReplayRegisterLock.AcquireAsync(new[] { reg }, cs);
-            await Task.Delay(holdMs);
+            t1HasLock.SetResult();
+            await releaseT1.Task;
         });
 
-        await Task.Delay(80);
-        t2Start = DateTime.UtcNow;
+        await t1HasLock.Task;
+
         var t2 = Task.Run(async () =>
         {
             await using var _ = await OfflineReplayRegisterLock.AcquireAsync(new[] { reg }, cs);
-            t2AcquiredAt = DateTime.UtcNow;
+            t2Acquired.SetResult();
         });
 
+        // Probe: while t1 still holds, t2 must not acquire (no holdMs wall-clock assertion).
+        await Task.WhenAny(t2Acquired.Task, Task.Delay(250));
+        Assert.False(
+            t2Acquired.Task.IsCompleted,
+            "Second acquire must stay blocked while the first scope still holds the advisory lock.");
+
+        releaseT1.SetResult();
+        await t2Acquired.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await Task.WhenAll(t1, t2);
-        var waitMs = (t2AcquiredAt - t2Start).TotalMilliseconds;
-        Assert.True(waitMs >= holdMs - 120,
-            $"Second acquire should block until first releases; waited ~{waitMs}ms, expected at least ~{holdMs}ms.");
     }
 
     [SkippableFact]

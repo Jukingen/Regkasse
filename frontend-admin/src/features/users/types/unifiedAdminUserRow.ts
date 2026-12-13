@@ -3,6 +3,12 @@ import type { UserInfo } from '@/features/users/api/usersGateway';
 
 export type UnifiedAdminUserType = 'Platform' | 'Tenant';
 
+export type UnifiedAdminUserOtherTenant = {
+  tenantId: string;
+  tenantName: string;
+  tenantSlug: string;
+};
+
 export type UnifiedAdminUserRow = {
   key: string;
   kind: 'platform' | 'tenant';
@@ -18,6 +24,8 @@ export type UnifiedAdminUserRow = {
   tenantId?: string;
   tenantSlug: string;
   tenantName: string;
+  /** Additional active memberships beyond the primary tenant (SuperAdmin global list). */
+  otherTenants?: UnifiedAdminUserOtherTenant[];
   isOwner?: boolean;
   user: UserInfo;
   row?: TenantUserRow;

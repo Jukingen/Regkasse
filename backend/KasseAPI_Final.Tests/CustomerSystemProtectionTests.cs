@@ -5,6 +5,7 @@ using Roles = KasseAPI_Final.Authorization.Roles;
 using KasseAPI_Final.Controllers;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Data.Repositories;
+using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.Loyalty;
@@ -106,7 +107,7 @@ public sealed class CustomerSystemProtectionTests
         var ok = Assert.IsType<OkObjectResult>(result);
         dynamic payload = ok.Value!;
         var data = payload.data;
-        var items = (IEnumerable<Customer>)data.items;
+        var items = (IEnumerable<CustomerListItemDto>)data.items;
         Assert.Single(items);
         Assert.Equal("Regular Customer", items.First().Name);
     }
@@ -124,7 +125,7 @@ public sealed class CustomerSystemProtectionTests
         var ok = Assert.IsType<OkObjectResult>(result);
         dynamic payload = ok.Value!;
         var data = payload.data;
-        var items = ((IEnumerable<Customer>)data.items).ToList();
+        var items = ((IEnumerable<CustomerListItemDto>)data.items).ToList();
         Assert.Equal(2, items.Count);
         Assert.Contains(items, c => c.IsSystem);
     }

@@ -143,7 +143,7 @@ describe('CreateUserModal', () => {
     expect(screen.queryByLabelText('Mandant')).not.toBeInTheDocument();
   });
 
-  it('creates with the selected tenant in onSubmit without calling onAssignTenants', async () => {
+  it('disables create button until a tenant is selected for SuperAdmin tenant-scoped roles', async () => {
     const onSubmit = vi.fn().mockResolvedValue({
       userId: 'user-1',
       email: 'alice@example.com',
@@ -151,22 +151,34 @@ describe('CreateUserModal', () => {
       forcePasswordChangeOnNextLogin: true,
       success: true,
     });
-    const onAssignTenants = vi.fn().mockResolvedValue(undefined);
 
     renderModal(
       <CreateUserModal
         open
         isSuperAdmin
-        allowDeferredTenantAssignment
         tenantRows={[...sampleTenants]}
-        initialValues={{ tenantId: 'tenant-2' }}
         onClose={vi.fn()}
         onSubmit={onSubmit}
-        onAssignTenants={onAssignTenants}
       />
     );
 
+    const createButton = screen.getByRole('button', { name: /Benutzer erstellen/i });
+    expect(createButton).toBeDisabled();
+    expect(
+      screen.getByText(
+        'Bitte wählen Sie einen Mandanten, bevor Sie einen mandantenbezogenen Benutzer anlegen.'
+      )
+    ).toBeInTheDocument();
+
     fireEvent.change(screen.getByLabelText('E-Mail'), { target: { value: 'alice@example.com' } });
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Mandant' }));
+    const tenantOption = await screen.findByText('Dev Bistro (dev)');
+    fireEvent.click(tenantOption);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Benutzer erstellen/i })).not.toBeDisabled();
+    });
+
     fireEvent.click(screen.getByRole('button', { name: /Benutzer erstellen/i }));
 
     await waitFor(() => {
@@ -178,10 +190,43 @@ describe('CreateUserModal', () => {
         })
       );
     });
-    expect(onAssignTenants).not.toHaveBeenCalled();
-    expect(
-      screen.queryByText('Optional können Sie jetzt Mandanten für alice@example.com auswählen.')
-    ).not.toBeInTheDocument();
+  });
+
+  it('creates with the selected tenant in onSubmit', async () => {
+    const onSubmit = vi.fn().mockResolvedValue({
+      userId: 'user-1',
+      email: 'alice@example.com',
+      generatedPassword: 'Temp#Pass123',
+      forcePasswordChangeOnNextLogin: true,
+      success: true,
+    });
+
+    renderModal(
+      <CreateUserModal
+        open
+        isSuperAdmin
+        tenantRows={[...sampleTenants]}
+        initialValues={{ tenantId: 'tenant-2' }}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('E-Mail'), { target: { value: 'alice@example.com' } });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Benutzer erstellen/i })).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Benutzer erstellen/i }));
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: 'alice@example.com',
+          role: 'Manager',
+          tenantId: 'tenant-2',
+        })
+      );
+    });
   });
 
   it('submits tenantId from form field when user selects mandant in modal', async () => {
@@ -207,6 +252,9 @@ describe('CreateUserModal', () => {
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Mandant' }));
     const devOption = await screen.findByText('Dev Bistro (dev)');
     fireEvent.click(devOption);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Benutzer erstellen/i })).not.toBeDisabled();
+    });
     fireEvent.click(screen.getByRole('button', { name: /Benutzer erstellen/i }));
 
     await waitFor(() => {
@@ -219,77 +267,30 @@ describe('CreateUserModal', () => {
     });
   });
 
-  it('opens the assignment modal when no tenant was selected during creation', async () => {
-    const onSubmit = vi.fn().mockResolvedValue({
-      userId: 'user-2',
-      email: 'bob@example.com',
-      generatedPassword: 'Temp#Pass123',
-      forcePasswordChangeOnNextLogin: true,
-      success: true,
-    });
+  it('disables quick-mode generate until a tenant is selected', () => {
+    const onQuickSubmit = vi.fn();
 
     renderModal(
       <CreateUserModal
         open
         isSuperAdmin
-        allowDeferredTenantAssignment
-        tenantRows={[...sampleTenants]}
-        onClose={vi.fn()}
-        onSubmit={onSubmit}
-        onAssignTenants={vi.fn().mockResolvedValue(undefined)}
-      />
-    );
-
-    fireEvent.change(screen.getByLabelText('E-Mail'), { target: { value: 'bob@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /Benutzer erstellen/i }));
-
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(
-      await screen.findByText('Optional können Sie jetzt Mandanten für bob@example.com auswählen.')
-    ).toBeInTheDocument();
-  });
-
-  it('uses deferred assignment in quick mode when no tenant is selected', async () => {
-    const onQuickSubmitWithoutTenant = vi.fn().mockResolvedValue({
-      userId: 'user-quick-1',
-      email: 'manager_ab12cd@platform.regkasse.at',
-      generatedPassword: 'Temp#Pass123',
-      forcePasswordChangeOnNextLogin: true,
-      success: true,
-    });
-
-    renderModal(
-      <CreateUserModal
-        open
-        isSuperAdmin
-        allowDeferredTenantAssignment
         tenantRows={[...sampleTenants]}
         onClose={vi.fn()}
         onSubmit={vi.fn()}
-        onAssignTenants={vi.fn().mockResolvedValue(undefined)}
         quickMode={{
-          onSubmit: vi.fn(),
-          onSubmitWithoutTenant: onQuickSubmitWithoutTenant,
+          onSubmit: onQuickSubmit,
         }}
       />
     );
 
     fireEvent.click(screen.getByRole('tab', { name: /Schnell anlegen/i }));
-    expect(
-      screen.getByText('Nach der Erstellung müssen Sie den Benutzer einem Mandanten zuordnen.')
-    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Generieren/i }));
-
-    await waitFor(() =>
-      expect(onQuickSubmitWithoutTenant).toHaveBeenCalledWith(
-        expect.objectContaining({ role: 'Manager' })
-      )
-    );
+    expect(screen.getByRole('button', { name: /Generieren/i })).toBeDisabled();
     expect(
-      await screen.findByText(
-        'Optional können Sie jetzt Mandanten für manager_ab12cd@platform.regkasse.at auswählen.'
+      screen.getByText(
+        'Bitte wählen Sie einen Mandanten, bevor Sie einen mandantenbezogenen Benutzer anlegen.'
       )
     ).toBeInTheDocument();
+    expect(onQuickSubmit).not.toHaveBeenCalled();
   });
 });

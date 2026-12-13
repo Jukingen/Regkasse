@@ -11,7 +11,12 @@ import { UnifiedAdminUsersView } from '@/features/users/components/UnifiedAdminU
 import { I18nProvider } from '@/i18n';
 
 const mockListTenantUsers = vi.fn();
+const mockListAllAdminUsers = vi.fn();
 const mockGenerateTemporaryPassword = vi.fn();
+
+const navTestContext = vi.hoisted(() => ({
+  search: 'tenantId=tenant-1',
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -23,7 +28,7 @@ vi.mock('next/navigation', () => ({
     prefetch: vi.fn(),
   }),
   usePathname: () => '/admin/users',
-  useSearchParams: () => new URLSearchParams('tenantId=tenant-1'),
+  useSearchParams: () => new URLSearchParams(navTestContext.search),
 }));
 
 vi.mock('@/hooks/useDebounce', () => ({
@@ -120,11 +125,29 @@ vi.mock('@/features/users/api/users', () => ({
     tenant: (tenantId?: string, role?: string, search?: string) =>
       ['admin', 'users', 'tenant', tenantId ?? 'all', role ?? 'all', search ?? ''] as const,
   },
-  listAllAdminUsers: vi.fn().mockResolvedValue([]),
+  listAllAdminUsers: (...args: unknown[]) => mockListAllAdminUsers(...args),
   listPlatformUsers: vi.fn().mockResolvedValue([]),
   listTenantUsers: (...args: unknown[]) => mockListTenantUsers(...args),
   removeUserFromTenant: vi.fn(),
-  adminUserToUserInfo: vi.fn(),
+  adminUserToUserInfo: (dto: {
+    id?: string;
+    userName?: string;
+    email?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    role?: string | null;
+    isActive?: boolean;
+    lastLoginAt?: string | null;
+  }) => ({
+    id: dto.id,
+    userName: dto.userName,
+    email: dto.email ?? undefined,
+    firstName: dto.firstName ?? '',
+    lastName: dto.lastName ?? '',
+    role: dto.role ?? undefined,
+    isActive: dto.isActive ?? false,
+    lastLoginAt: dto.lastLoginAt ?? undefined,
+  }),
   tenantRowToTenantUser: (row: {
     userId: string;
     userName: string;
@@ -154,10 +177,148 @@ vi.mock('@/features/users/api/users', () => ({
   }),
 }));
 
+const defaultPolicy = {
+  canView: true,
+  canCreate: true,
+  canEdit: true,
+  canDeactivate: true,
+  canReactivate: true,
+  canCreateRole: false,
+  canDeleteRole: false,
+  canEditRolePermissions: false,
+  canResetPassword: () => true,
+  canProvisionTenantCredentials: true,
+};
+
 describe('UnifiedAdminUsersView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     tenantFilterProps.current = null;
+    navTestContext.search = 'tenantId=tenant-1';
+    mockListAllAdminUsers.mockResolvedValue([]);
+    mockListTenantUsers.mockResolvedValue([]);
+  });
+
+  it('defaults status filter to all (no isActive query param)', async () => {
+    navTestContext.search = '';
+    mockListAllAdminUsers.mockResolvedValue([
+      {
+        id: 'user-active',
+        userName: 'active1',
+        email: 'active@tenant.test',
+        firstName: 'Active',
+        lastName: 'User',
+        role: 'Manager',
+        isActive: true,
+        tenantId: 'tenant-1',
+        tenantName: 'Cafe Central',
+        tenantSlug: 'cafe-central',
+        userType: 'Tenant',
+      },
+      {
+        id: 'user-inactive',
+        userName: 'inactive1',
+        email: 'inactive@tenant.test',
+        firstName: 'Inactive',
+        lastName: 'User',
+        role: 'Cashier',
+        isActive: false,
+        tenantId: 'tenant-1',
+        tenantName: 'Cafe Central',
+        tenantSlug: 'cafe-central',
+        userType: 'Tenant',
+      },
+    ]);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <UnifiedAdminUsersView
+            policy={defaultPolicy}
+            roleDisplayLabel={(role) => role}
+            currentUserId="current-user-id"
+            isSuperAdminActor
+            onView={vi.fn()}
+            onEdit={vi.fn()}
+            onDeactivate={vi.fn()}
+            onReactivate={vi.fn()}
+            onResetPassword={vi.fn()}
+            onCreatePlatformUser={vi.fn()}
+          />
+        </I18nProvider>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(mockListAllAdminUsers).toHaveBeenCalled();
+    });
+    expect(mockListAllAdminUsers).toHaveBeenCalledWith({});
+    expect(screen.getByText('Alle Status')).toBeInTheDocument();
+    expect(await screen.findByText(/Active User/)).toBeInTheDocument();
+    expect(screen.getByText(/Inactive User/)).toBeInTheDocument();
+  });
+
+  it('shows +N badge when a user has additional tenant memberships', async () => {
+    navTestContext.search = '';
+    mockListAllAdminUsers.mockResolvedValue([
+      {
+        id: 'multi-user',
+        userName: 'multi1',
+        email: 'multi@tenant.test',
+        firstName: 'Multi',
+        lastName: 'Tenant',
+        role: 'Manager',
+        isActive: true,
+        tenantId: 'tenant-1',
+        tenantName: 'Cafe Central',
+        tenantSlug: 'cafe-central',
+        userType: 'Tenant',
+        otherTenants: [
+          {
+            tenantId: 'tenant-2',
+            tenantName: 'Bistro Nord',
+            tenantSlug: 'bistro-nord',
+          },
+          {
+            tenantId: 'tenant-3',
+            tenantName: 'Bar Süd',
+            tenantSlug: 'bar-sued',
+          },
+        ],
+      },
+    ]);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <UnifiedAdminUsersView
+            policy={defaultPolicy}
+            roleDisplayLabel={(role) => role}
+            currentUserId="current-user-id"
+            isSuperAdminActor
+            onView={vi.fn()}
+            onEdit={vi.fn()}
+            onDeactivate={vi.fn()}
+            onReactivate={vi.fn()}
+            onResetPassword={vi.fn()}
+            onCreatePlatformUser={vi.fn()}
+          />
+        </I18nProvider>
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText(/Multi Tenant/)).toBeInTheDocument();
+    expect(screen.getAllByText('Cafe Central').length).toBeGreaterThan(0);
+    const badge = await screen.findByTestId('user-other-tenants-badge');
+    expect(badge).toHaveTextContent('+2');
   });
 
   it('shows reactivate action for inactive tenant users', async () => {

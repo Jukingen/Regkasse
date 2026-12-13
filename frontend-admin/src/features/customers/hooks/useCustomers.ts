@@ -9,8 +9,23 @@ import {
   usePostApiCustomer,
   usePutApiCustomerId,
 } from '@/api/generated/customer/customer';
+import type { GetApiCustomerParams } from '@/api/generated/model/getApiCustomerParams';
+import type { GetApiCustomerSearchParams } from '@/api/generated/model/getApiCustomerSearchParams';
 import { Customer } from '@/api/generated/model';
 import { useURLFilters } from '@/hooks/useURLFilters';
+
+/** List/search projection may include Super Admin tenant labels (CustomerListItemDto). */
+export type CustomerListItem = Customer & {
+  tenantName?: string | null;
+  tenantSlug?: string | null;
+};
+
+/**
+ * Orval params omit Super Admin `tenantId` until swagger is regenerated;
+ * runtime query still accepts it.
+ */
+type CustomerListQueryParams = GetApiCustomerParams & { tenantId?: string };
+type CustomerSearchQueryParams = GetApiCustomerSearchParams & { tenantId?: string };
 
 // Backend returns { success, message, data, timestamp }. List data = { items, pagination }; search data = Customer[].
 function isObjectWithData(raw: unknown): raw is { data: unknown } {
@@ -18,22 +33,28 @@ function isObjectWithData(raw: unknown): raw is { data: unknown } {
 }
 
 /** Extract items from GET /api/Customer response (paginated list envelope). */
-export function extractListItems(raw: unknown): Customer[] {
+export function extractListItems(raw: unknown): CustomerListItem[] {
   if (!isObjectWithData(raw)) return [];
   const data = raw.data as { items?: unknown };
   if (data && typeof data === 'object' && 'items' in data && Array.isArray(data.items))
-    return data.items as Customer[];
+    return data.items as CustomerListItem[];
   return [];
 }
 
 /** Extract items from GET /api/Customer/search response (array envelope). */
-export function extractSearchItems(raw: unknown): Customer[] {
+export function extractSearchItems(raw: unknown): CustomerListItem[] {
   if (!isObjectWithData(raw)) return [];
-  if (Array.isArray(raw.data)) return raw.data as Customer[];
+  if (Array.isArray(raw.data)) return raw.data as CustomerListItem[];
   return [];
 }
 
-export type ListParams = { page?: number; pageSize?: number; search?: string };
+export type ListParams = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  /** Super Admin only — passed as query tenantId. */
+  tenantId?: string;
+};
 
 // 1. Key Factory
 export const customerKeys = {
@@ -51,6 +72,7 @@ export function useCustomerFilters() {
     page: number;
     pageSize: number;
     search: string;
+    tenantId: string;
   }>();
 }
 
@@ -68,11 +90,21 @@ export function useCustomers() {
     /** List or search: when search is set uses GET /api/Customer/search?name=; otherwise GET /api/Customer with pagination. Returns unwrapped Customer[]. */
     useList: (params?: ListParams) => {
       const hasSearch = Boolean(params?.search?.trim());
-      const listParams =
-        !hasSearch && (params?.page != null || params?.pageSize != null)
-          ? { pageNumber: Number(params?.page) || 1, pageSize: Number(params?.pageSize) || 10 }
+      const tenantId = params?.tenantId?.trim() || undefined;
+      const listParams: CustomerListQueryParams | undefined =
+        !hasSearch && (params?.page != null || params?.pageSize != null || tenantId)
+          ? {
+              pageNumber: Number(params?.page) || 1,
+              pageSize: Number(params?.pageSize) || 10,
+              ...(tenantId ? { tenantId } : {}),
+            }
           : undefined;
-      const searchParams = hasSearch ? { name: params?.search?.trim() ?? '' } : undefined;
+      const searchParams: CustomerSearchQueryParams | undefined = hasSearch
+        ? {
+            name: params?.search?.trim() ?? '',
+            ...(tenantId ? { tenantId } : {}),
+          }
+        : undefined;
       const queryKey = customerKeys.list(JSON.stringify(params ?? {}));
 
       const listQuery = useGetApiCustomer(listParams, {

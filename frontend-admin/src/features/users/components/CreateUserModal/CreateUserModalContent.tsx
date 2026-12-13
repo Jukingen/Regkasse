@@ -123,6 +123,21 @@ export function CreateUserModalContent({
     setActiveTab('normal');
   }, [open, form, quickForm, fixedTenantId, initialValues, closeTenantAssignmentModal]);
 
+  /** When only one mandant is available, pre-select it so submit is not stuck disabled. */
+  useEffect(() => {
+    if (!open || !showTenantPicker || tenantsLoading || tenantRows.length !== 1) {
+      return;
+    }
+    const soleTenantId = tenantRows[0]?.id;
+    if (!soleTenantId) return;
+    if (!form.getFieldValue('tenantId')) {
+      form.setFieldsValue({ tenantId: soleTenantId });
+    }
+    if (!quickForm.getFieldValue('tenantId')) {
+      quickForm.setFieldsValue({ tenantId: soleTenantId });
+    }
+  }, [open, showTenantPicker, tenantsLoading, tenantRows, form, quickForm]);
+
   useEffect(() => {
     if (passwordResult?.generatedPassword) {
       setPassword(passwordResult.generatedPassword);
@@ -130,6 +145,22 @@ export function CreateUserModalContent({
     }
     setPassword('');
   }, [passwordResult]);
+
+  const handleTabChange = (key: string) => {
+    const next = key as 'normal' | 'quick';
+    if (next === 'quick') {
+      const fromNormal = form.getFieldValue('tenantId') as string | undefined;
+      if (fromNormal && !quickForm.getFieldValue('tenantId')) {
+        quickForm.setFieldsValue({ tenantId: fromNormal });
+      }
+    } else {
+      const fromQuick = quickForm.getFieldValue('tenantId') as string | undefined;
+      if (fromQuick && !form.getFieldValue('tenantId')) {
+        form.setFieldsValue({ tenantId: fromQuick });
+      }
+    }
+    setActiveTab(next);
+  };
 
   const createFormModalOpen = open && !passwordResult && !quickResult && !tenantAssignmentVisible;
   const quickFormConnected = createFormModalOpen && Boolean(quickMode) ? quickForm : undefined;
@@ -377,7 +408,7 @@ export function CreateUserModalContent({
           <Tabs
             activeKey={activeTab}
             destroyOnHidden={false}
-            onChange={(key) => setActiveTab(key as 'normal' | 'quick')}
+            onChange={handleTabChange}
             items={[
               {
                 key: 'normal',

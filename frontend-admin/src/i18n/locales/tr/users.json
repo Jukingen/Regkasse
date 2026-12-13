@@ -874,7 +874,9 @@
     "paginationRange": "{{from}}–{{to}} / {{total}}",
     "emptyList": "Bu görünümde kullanıcı yok.",
     "emptyListWithFilters": "Filtrelere uyan kullanıcı yok. Filtreleri temizleyin veya arama/rol/durumu değiştirin.",
-    "emptyListDefaultHint": "Not: Varsayılan olarak yalnızca aktif hesaplar listelenir (durum = aktif)."
+    "emptyListDefaultHint": "Not: Varsayılan olarak tüm durumlar (aktif, pasif) listelenir.",
+    "noTenantContextTitle": "Mandant bağlamı yok",
+    "noTenantContextDescription": "Mandant bağlamı bulunamadı. Lütfen belirli bir mandanta giriş yaptığınızdan emin olun."
   },
   "tenants": {
     "loading": "Mandantlar yükleniyor…",
@@ -927,9 +929,11 @@
       "tenantFilter": "Mandant filtrele",
       "roleFilter": "Rol filtrele",
       "statusFilter": "Durum filtrele",
+      "statusAll": "Tüm durumlar",
       "platform": "Platform",
       "allTenants": "Tüm mandantlar"
     },
+    "otherTenantsTooltip": "{{count}} ek mandant: {{list}}",
     "badges": {
       "active": "Aktif",
       "inactive": "Devre dışı",
@@ -1005,6 +1009,7 @@
       "quick": "Hızlı oluştur"
     },
     "tenantRequired": "Lütfen bir mandant seçin.",
+    "tenantRequiredHint": "Mandant kapsamlı bir kullanıcı oluşturmadan önce lütfen bir mandant seçin.",
     "roleRequired": "Lütfen bir rol seçin.",
     "tenantPlaceholder": "Mandant seçin …",
     "tenantOption": "{{name}} ({{slug}})",

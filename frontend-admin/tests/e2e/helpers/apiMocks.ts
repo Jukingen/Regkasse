@@ -346,7 +346,14 @@ export async function installAdminApiMocks(page: Page): Promise<void> {
     }
 
     if (path === '/api/admin/tenants' && method === 'GET') {
-      await json(route, 200, [DEMO_TENANT]);
+      // listAdminTenants() expects the paged shape ({ items, totalPages, ... }).
+      await json(route, 200, {
+        items: [{ ...DEMO_TENANT, createdAt: '2026-01-01T00:00:00Z' }],
+        totalCount: 1,
+        page: 1,
+        pageSize: 100,
+        totalPages: 1,
+      });
       return;
     }
 

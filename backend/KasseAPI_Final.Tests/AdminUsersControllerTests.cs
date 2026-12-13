@@ -1987,6 +1987,97 @@ public class AdminUsersControllerTests
     }
 
     [Fact]
+    public async Task Create_CashierWithoutTenantId_WithAmbientTenant_ReturnsBadRequest()
+    {
+        await using var db = CreateEphemeralContext();
+        await SeedRolesAsync(db);
+        var ambientTenantId = Guid.NewGuid();
+        EnsureTenant(db, ambientTenantId, "ambient-tenant");
+        var tenantUserService = new Mock<ITenantUserService>();
+        var controller = CreateController(
+            db,
+            new Mock<IAuditLogService>().Object,
+            new Mock<IUserSessionInvalidation>().Object,
+            tenantAccessor: new CurrentTenantAccessor { TenantId = ambientTenantId },
+            tenantUserService: tenantUserService.Object);
+
+        var result = await controller.Create(new AdminCreateUserRequest
+        {
+            Email = "cashier@test.com",
+            Role = Roles.Cashier,
+        });
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        var error = Assert.IsType<ApiError>(badRequest.Value);
+        Assert.Contains("tenantId", error.Errors!.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(
+            "TenantId is required when creating a tenant-scoped user from the global endpoint",
+            error.Errors["tenantId"]);
+        tenantUserService.Verify(
+            x => x.CreateAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CreateTenantUserRequest>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+        Assert.False(await db.Users.AnyAsync(u => u.Email == "cashier@test.com"));
+    }
+
+    [Fact]
+    public async Task Create_CashierWithTenantId_DelegatesToTenantUserService()
+    {
+        await using var db = CreateEphemeralContext();
+        await SeedRolesAsync(db);
+        var tenantId = Guid.NewGuid();
+        var tenantUserService = new Mock<ITenantUserService>();
+        tenantUserService
+            .Setup(x => x.CreateAsync(
+                tenantId,
+                It.IsAny<CreateTenantUserRequest>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((
+                new CreateTenantUserResultDto(
+                    "user-cashier-1",
+                    "cashier@test.com",
+                    "cashier1",
+                    "Temp#Pass12345",
+                    true,
+                    true,
+                    TenantId: tenantId,
+                    TenantSlug: "dev"),
+                null));
+
+        var controller = CreateController(
+            db,
+            new Mock<IAuditLogService>().Object,
+            new Mock<IUserSessionInvalidation>().Object,
+            tenantUserService: tenantUserService.Object);
+
+        var result = await controller.Create(new AdminCreateUserRequest
+        {
+            Email = "cashier@test.com",
+            Role = Roles.Cashier,
+            TenantId = tenantId,
+        });
+
+        var created = Assert.IsType<CreatedAtActionResult>(result);
+        var body = Assert.IsType<CreateTenantUserResultDto>(created.Value);
+        Assert.Equal(tenantId, body.TenantId);
+        Assert.Equal("dev", body.TenantSlug);
+        tenantUserService.Verify(
+            x => x.CreateAsync(
+                tenantId,
+                It.Is<CreateTenantUserRequest>(r => r.Email == "cashier@test.com" && r.Role == Roles.Cashier),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task UpdateUsername_WhenUserNotFound_ReturnsNotFound()
     {
         var (userManager, roleManager) = CreateMockUserAndRoleManagers(existingUser: null);

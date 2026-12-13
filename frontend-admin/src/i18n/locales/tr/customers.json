@@ -43,6 +43,10 @@
   },
   "list": {
     "columnName": "Ad",
+    "columnTenant": "Mandant",
+    "tenantFallback": "—",
+    "tenantFilterPlaceholder": "Mandanta göre filtrele …",
+    "tenantFilterAll": "Tüm mandantlar",
     "columnContact": "Iletisim",
     "columnAddress": "Adres",
     "columnPoints": "Puan",
