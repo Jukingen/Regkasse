@@ -6,17 +6,12 @@ import { expectAuthenticatedShell, loginAsAdmin, preparePage } from './helpers/a
  * Select mandant when the picker is shown (Super Admin, unscoped).
  * Skip when tenant is fixed (Manager ambient tenant / scoped tenant filter).
  *
- * Ant Design Select exposes role=combobox on the inner search input (empty value),
- * so assert selection via `.ant-select-selection-item`, not the combobox text.
+ * Do not match form-items via /Mandant/ — that also hits Rolle "Mandanten-Admin".
+ * Ant Design puts role=combobox on the empty search input; assert `.ant-select-selection-item`.
  */
 async function selectRequiredMandant(dialog: Locator, page: Page) {
-  const selectRoot = dialog
-    .locator('.ant-form-item')
-    .filter({ hasText: /Mandant/ })
-    .locator('.ant-select:visible')
-    .first();
-
-  const visible = await selectRoot
+  const combobox = dialog.getByRole('combobox', { name: /^\*? ?Mandant$/i });
+  const visible = await combobox
     .waitFor({ state: 'visible', timeout: 3_000 })
     .then(() => true)
     .catch(() => false);
@@ -24,17 +19,28 @@ async function selectRequiredMandant(dialog: Locator, page: Page) {
     return;
   }
 
+  const selectRoot = dialog.locator('.ant-select').filter({ has: combobox });
+  const selected = selectRoot.locator('.ant-select-selection-item');
+  // Sole-tenant auto-select may already have filled the field.
+  if (await selected.isVisible().catch(() => false)) {
+    const text = (await selected.textContent()) ?? '';
+    if (/Dev Tenant/i.test(text)) {
+      return;
+    }
+  }
+
   await selectRoot.click();
-  const dropdown = page.locator('.ant-select-dropdown:visible').last();
+  const listId = await combobox.getAttribute('aria-controls');
+  const dropdown = listId
+    ? page.locator('.ant-select-dropdown').filter({ has: page.locator(`[id="${listId}"]`) })
+    : page.locator('.ant-select-dropdown:visible').last();
   await expect(dropdown).toBeVisible({ timeout: 10_000 });
   await dropdown
     .locator('.ant-select-item-option')
     .filter({ hasText: /Dev Tenant/i })
     .first()
     .click();
-  await expect(selectRoot.locator('.ant-select-selection-item')).toContainText(/Dev Tenant/i, {
-    timeout: 10_000,
-  });
+  await expect(selected).toContainText(/Dev Tenant/i, { timeout: 10_000 });
 }
 
 async function expectGeneratedCredentials(page: Page) {
