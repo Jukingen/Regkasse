@@ -227,19 +227,20 @@ public sealed class PostgreSqlOfflineReplayConcurrencyTests
         Skip.IfNot(_fixture.HasDatabase, _fixture.SkipReason);
         var cs = _fixture.ConnectionString;
         var reg = Guid.NewGuid();
-        const int holdMs = 350;
-
-        var t2AcquiredAt = DateTime.UtcNow;
-        var t2Start = DateTime.UtcNow;
+        const int holdMs = 400;
+        var t1HasLock = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var t1 = Task.Run(async () =>
         {
             await using var _ = await OfflineReplayRegisterLock.AcquireAsync(new[] { reg }, cs);
+            t1HasLock.SetResult();
             await Task.Delay(holdMs);
         });
 
-        await Task.Delay(80);
-        t2Start = DateTime.UtcNow;
+        // Wait until the first holder actually owns the advisory lock (avoids racey Delay(80)).
+        await t1HasLock.Task;
+        var t2Start = DateTime.UtcNow;
+        var t2AcquiredAt = t2Start;
         var t2 = Task.Run(async () =>
         {
             await using var _ = await OfflineReplayRegisterLock.AcquireAsync(new[] { reg }, cs);
@@ -248,8 +249,8 @@ public sealed class PostgreSqlOfflineReplayConcurrencyTests
 
         await Task.WhenAll(t1, t2);
         var waitMs = (t2AcquiredAt - t2Start).TotalMilliseconds;
-        Assert.True(waitMs >= holdMs - 120,
-            $"Second acquire should block until first releases; waited ~{waitMs}ms, expected at least ~{holdMs}ms.");
+        Assert.True(waitMs >= holdMs - 150,
+            $"Second acquire should block until first releases; waited ~{waitMs}ms, expected at least ~{holdMs - 150}ms.");
     }
 
     [SkippableFact]
