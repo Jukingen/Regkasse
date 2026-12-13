@@ -5,11 +5,18 @@ import { expectAuthenticatedShell, loginAsAdmin, preparePage } from './helpers/a
 /**
  * Select mandant when the picker is shown (Super Admin, unscoped).
  * Skip when tenant is fixed (Manager ambient tenant / scoped tenant filter).
- * Options render in an Ant Design portal; option nodes can stay aria-hidden during animation.
+ *
+ * Ant Design Select exposes role=combobox on the inner search input (empty value),
+ * so assert selection via `.ant-select-selection-item`, not the combobox text.
  */
 async function selectRequiredMandant(dialog: Locator, page: Page) {
-  const tenant = dialog.getByRole('combobox', { name: /Mandant/i });
-  const visible = await tenant
+  const selectRoot = dialog
+    .locator('.ant-form-item')
+    .filter({ hasText: /Mandant/ })
+    .locator('.ant-select:visible')
+    .first();
+
+  const visible = await selectRoot
     .waitFor({ state: 'visible', timeout: 3_000 })
     .then(() => true)
     .catch(() => false);
@@ -17,14 +24,17 @@ async function selectRequiredMandant(dialog: Locator, page: Page) {
     return;
   }
 
-  await tenant.click();
-  const dropdown = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)');
+  await selectRoot.click();
+  const dropdown = page.locator('.ant-select-dropdown:visible').last();
   await expect(dropdown).toBeVisible({ timeout: 10_000 });
-  const option = dropdown.getByText(/Dev Tenant/i).first();
-  await expect(option).toBeVisible({ timeout: 10_000 });
-  // Ant Design may leave the option aria-hidden briefly during open animation.
-  await option.click({ force: true });
-  await expect(tenant).toContainText(/Dev Tenant/i);
+  await dropdown
+    .locator('.ant-select-item-option')
+    .filter({ hasText: /Dev Tenant/i })
+    .first()
+    .click();
+  await expect(selectRoot.locator('.ant-select-selection-item')).toContainText(/Dev Tenant/i, {
+    timeout: 10_000,
+  });
 }
 
 async function expectGeneratedCredentials(page: Page) {
