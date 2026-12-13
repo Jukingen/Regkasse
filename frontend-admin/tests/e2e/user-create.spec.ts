@@ -5,18 +5,23 @@ import { expectAuthenticatedShell, loginAsAdmin, preparePage } from './helpers/a
 /**
  * Select mandant when the picker is shown (Super Admin, unscoped).
  * Skip when tenant is fixed (Manager ambient tenant / scoped tenant filter).
+ * Options render in an Ant Design portal outside the dialog.
  */
 async function selectRequiredMandant(dialog: Locator, page: Page) {
   const tenant = dialog.getByRole('combobox', { name: /Mandant/i });
-  if (!(await tenant.isVisible().catch(() => false))) {
+  // Prefer a short poll so we don't race tabs that still mount the field.
+  const visible = await tenant
+    .waitFor({ state: 'visible', timeout: 3_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!visible) {
     return;
   }
+
   await tenant.click();
-  const option = page
-    .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
-    .getByText(/Dev Tenant/i)
-    .first();
-  await expect(option).toBeVisible({ timeout: 10_000 });
+  const option = page.getByRole('option', { name: /Dev Tenant/i }).first();
+  await expect(option).toBeAttached({ timeout: 15_000 });
+  await expect(option).toBeVisible({ timeout: 5_000 });
   await option.click();
   await expect(tenant).toContainText(/Dev Tenant/i);
 }
@@ -49,8 +54,9 @@ test.describe('User creation', () => {
     await dialog.getByLabel('Vorname').fill('E2E');
     await dialog.getByLabel('Nachname').fill('User');
 
-    await expect(dialog.getByRole('button', { name: 'Benutzer erstellen' })).toBeEnabled();
-    await dialog.getByRole('button', { name: 'Benutzer erstellen' }).click();
+    const submit = dialog.getByRole('button', { name: 'Benutzer erstellen' });
+    await expect(submit).toBeEnabled({ timeout: 5_000 });
+    await submit.click();
     await expectGeneratedCredentials(page);
   });
 
@@ -61,8 +67,10 @@ test.describe('User creation', () => {
 
     await dialog.getByRole('tab', { name: /Schnell anlegen|Quick/i }).click();
     await selectRequiredMandant(dialog, page);
-    await expect(dialog.getByRole('button', { name: /generieren|Generate/i })).toBeEnabled();
-    await dialog.getByRole('button', { name: /generieren|Generate/i }).click();
+
+    const generate = dialog.getByRole('button', { name: /generieren|Generate/i });
+    await expect(generate).toBeEnabled({ timeout: 5_000 });
+    await generate.click();
 
     await expectGeneratedCredentials(page);
   });

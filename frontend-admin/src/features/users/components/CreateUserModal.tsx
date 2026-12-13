@@ -180,6 +180,21 @@ function CreateUserModalContent({
     setActiveTab('normal');
   }, [open, form, quickForm, fixedTenantId, initialValues]);
 
+  /** When only one mandant is available, pre-select it so submit is not stuck disabled. */
+  useEffect(() => {
+    if (!open || !showTenantPicker || tenantsLoading || tenantRows.length !== 1) {
+      return;
+    }
+    const soleTenantId = tenantRows[0]?.id;
+    if (!soleTenantId) return;
+    if (!form.getFieldValue('tenantId')) {
+      form.setFieldsValue({ tenantId: soleTenantId });
+    }
+    if (!quickForm.getFieldValue('tenantId')) {
+      quickForm.setFieldsValue({ tenantId: soleTenantId });
+    }
+  }, [open, showTenantPicker, tenantsLoading, tenantRows, form, quickForm]);
+
   useEffect(() => {
     if (passwordResult?.generatedPassword) {
       setPassword(passwordResult.generatedPassword);
@@ -195,6 +210,23 @@ function CreateUserModalContent({
   const watchedQuickTenantId = Form.useWatch('tenantId', quickForm) ?? fixedTenantId;
   const activeTenantId = activeTab === 'quick' ? watchedQuickTenantId : watchedTenantId;
   const tenantMissingForSubmit = showTenantPicker && !activeTenantId;
+
+  const handleTabChange = (key: string) => {
+    const next = key as 'normal' | 'quick';
+    // Keep mandant selection in sync across tabs (separate Form instances).
+    if (next === 'quick') {
+      const fromNormal = form.getFieldValue('tenantId') as string | undefined;
+      if (fromNormal && !quickForm.getFieldValue('tenantId')) {
+        quickForm.setFieldsValue({ tenantId: fromNormal });
+      }
+    } else {
+      const fromQuick = quickForm.getFieldValue('tenantId') as string | undefined;
+      if (fromQuick && !form.getFieldValue('tenantId')) {
+        form.setFieldsValue({ tenantId: fromQuick });
+      }
+    }
+    setActiveTab(next);
+  };
   const quickPreviewTenant = watchedQuickTenantId
     ? tenantById.get(watchedQuickTenantId)
     : undefined;
@@ -461,7 +493,7 @@ function CreateUserModalContent({
           <Tabs
             activeKey={activeTab}
             destroyOnHidden={false}
-            onChange={(key) => setActiveTab(key as 'normal' | 'quick')}
+            onChange={handleTabChange}
             items={[
               {
                 key: 'normal',
