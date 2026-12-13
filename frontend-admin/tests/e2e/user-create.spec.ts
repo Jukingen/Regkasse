@@ -5,11 +5,10 @@ import { expectAuthenticatedShell, loginAsAdmin, preparePage } from './helpers/a
 /**
  * Select mandant when the picker is shown (Super Admin, unscoped).
  * Skip when tenant is fixed (Manager ambient tenant / scoped tenant filter).
- * Options render in an Ant Design portal outside the dialog.
+ * Options render in an Ant Design portal; option nodes can stay aria-hidden during animation.
  */
 async function selectRequiredMandant(dialog: Locator, page: Page) {
   const tenant = dialog.getByRole('combobox', { name: /Mandant/i });
-  // Prefer a short poll so we don't race tabs that still mount the field.
   const visible = await tenant
     .waitFor({ state: 'visible', timeout: 3_000 })
     .then(() => true)
@@ -19,10 +18,12 @@ async function selectRequiredMandant(dialog: Locator, page: Page) {
   }
 
   await tenant.click();
-  const option = page.getByRole('option', { name: /Dev Tenant/i }).first();
-  await expect(option).toBeAttached({ timeout: 15_000 });
-  await expect(option).toBeVisible({ timeout: 5_000 });
-  await option.click();
+  const dropdown = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)');
+  await expect(dropdown).toBeVisible({ timeout: 10_000 });
+  const option = dropdown.getByText(/Dev Tenant/i).first();
+  await expect(option).toBeVisible({ timeout: 10_000 });
+  // Ant Design may leave the option aria-hidden briefly during open animation.
+  await option.click({ force: true });
   await expect(tenant).toContainText(/Dev Tenant/i);
 }
 
