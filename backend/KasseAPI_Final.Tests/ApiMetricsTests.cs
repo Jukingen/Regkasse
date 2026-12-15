@@ -2,6 +2,7 @@ using KasseAPI_Final.Data;
 using KasseAPI_Final.Middleware;
 using KasseAPI_Final.Services.Metrics;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -44,6 +45,64 @@ public sealed class MetricsMiddlewareTests
     }
 
     [Fact]
+    public async Task InvokeAsync_client_abort_returns_499_and_is_not_an_error()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var logger = new LevelLogger();
+        var middleware = CreateMiddleware(_ => throw new OperationCanceledException(cts.Token), logger);
+        var context = new DefaultHttpContext();
+        context.Request.Method = "GET";
+        context.Request.Path = "/api/admin/activities/stream";
+        context.RequestAborted = cts.Token;
+        var accumulator = new ApiRequestMetricsAccumulator();
+
+        await middleware.InvokeAsync(context, accumulator);
+
+        Assert.Equal(499, context.Response.StatusCode);
+        var snap = accumulator.Snapshot();
+        Assert.Equal(1, snap.TotalRequests);
+        Assert.Equal(0, snap.TotalErrors);
+        Assert.Contains(LogLevel.Information, logger.Levels);
+        Assert.DoesNotContain(LogLevel.Error, logger.Levels);
+        Assert.DoesNotContain(LogLevel.Warning, logger.Levels);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_status_499_is_not_an_error()
+    {
+        var middleware = CreateMiddleware(ctx =>
+        {
+            ctx.Response.StatusCode = 499;
+            return Task.CompletedTask;
+        });
+        var context = new DefaultHttpContext();
+        context.Request.Method = "GET";
+        context.Request.Path = "/api/admin/activities/stream";
+        var accumulator = new ApiRequestMetricsAccumulator();
+
+        await middleware.InvokeAsync(context, accumulator);
+
+        Assert.Equal(0, accumulator.Snapshot().TotalErrors);
+        Assert.Equal(1, accumulator.Snapshot().TotalRequests);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_operation_canceled_without_client_abort_counts_as_error()
+    {
+        var middleware = CreateMiddleware(_ => throw new OperationCanceledException());
+        var context = new DefaultHttpContext();
+        context.Request.Method = "GET";
+        context.Request.Path = "/api/pos/products";
+        var accumulator = new ApiRequestMetricsAccumulator();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => middleware.InvokeAsync(context, accumulator));
+
+        Assert.Equal(1, accumulator.Snapshot().TotalErrors);
+    }
+
+    [Fact]
     public async Task InvokeAsync_skips_metrics_endpoint()
     {
         var nextCalled = false;
@@ -80,8 +139,33 @@ public sealed class MetricsMiddlewareTests
         Assert.Equal(expected, MetricsMiddleware.IsExemptPath(path));
     }
 
-    private static MetricsMiddleware CreateMiddleware(RequestDelegate next) =>
-        new(next, NullLogger<MetricsMiddleware>.Instance);
+    private static MetricsMiddleware CreateMiddleware(
+        RequestDelegate next,
+        ILogger<MetricsMiddleware>? logger = null) =>
+        new(next, logger ?? NullLogger<MetricsMiddleware>.Instance);
+
+    private sealed class LevelLogger : ILogger<MetricsMiddleware>
+    {
+        public List<LogLevel> Levels { get; } = new();
+
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Levels.Add(logLevel);
+
+        private sealed class NullScope : IDisposable
+        {
+            public static readonly NullScope Instance = new();
+            public void Dispose() { }
+        }
+    }
 }
 
 public sealed class DbQueryDurationInterceptorTests

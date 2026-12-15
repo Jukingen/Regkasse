@@ -1,4 +1,5 @@
 using KasseAPI_Final.Authorization;
+using KasseAPI_Final.Http;
 using KasseAPI_Final.Logging;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Models.DTOs;
@@ -100,8 +101,9 @@ public sealed class AdminActivitiesController : ControllerBase
                 return;
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
+            ClientClosedRequest.TrySetStatus(HttpContext);
             return;
         }
 
@@ -132,10 +134,11 @@ public sealed class AdminActivitiesController : ControllerBase
                 await ActivitySseFormatter.WriteAsync(Response, message, ct).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
-            // Client disconnected or request aborted — expected for SSE.
+            // Client disconnected or request aborted — expected for SSE. Not a 500.
             disconnected = true;
+            ClientClosedRequest.TrySetStatus(HttpContext);
             _logger.LogInformation(
                 "Activity SSE client disconnected for tenant: {TenantSlug} ({TenantId}) user: {UserEmail} ({UserId})",
                 string.IsNullOrWhiteSpace(tenantSlug) ? "-" : tenantSlug.Trim(),
