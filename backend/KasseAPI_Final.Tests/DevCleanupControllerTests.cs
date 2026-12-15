@@ -678,6 +678,169 @@ public sealed class DevCleanupControllerTests
         Assert.Equal(403, deleteForbidden.StatusCode);
     }
 
+    [Fact]
+    public async Task PreviewOrphanedTseDevices_CountsOnlyUnlinkedDevicesWithoutFiscalTrace()
+    {
+        await using var db = CreateDb();
+        var tenantId = await SeedTenantAsync(db, "dev");
+        var live = Register(tenantId, "kasse-03-dev");
+        db.CashRegisters.Add(live);
+        var orphan = Tse("orphan-a", registerId: null);
+        var second = Tse("orphan-b", registerId: null);
+        var active = Tse("active-kasse", live.Id);
+        var signed = Tse("signed-orphan", registerId: null);
+        var paid = Tse("paid-kassen", registerId: null, kassenId: live.Id);
+        db.TseDevices.AddRange(orphan, second, active, signed, paid);
+        db.TseDeviceHealthSamples.AddRange(
+            Sample(orphan.Id),
+            Sample(orphan.Id),
+            Sample(active.Id),
+            Sample(signed.Id),
+            Sample(paid.Id));
+        db.PaymentDetails.Add(Payment(live.Id));
+        db.TseSignatures.Add(new TseSignature
+        {
+            TenantId = tenantId,
+            CashRegisterId = live.Id,
+            TseDeviceId = signed.Id,
+            Signature = "SIG",
+            InvoiceNumber = "R-1",
+            Amount = 1m,
+            SignatureType = "Invoice",
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.PreviewOrphanedTseDevices(CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<OrphanedTseDeviceCleanupPreview>(ok.Value);
+        Assert.Equal(2, body.OrphanedDevices);
+        Assert.Equal(2, body.OrphanedHealthSamples);
+        Assert.Equal(new[] { "orphan-a", "orphan-b" }, body.Sample.Select(row => row.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task DeleteOrphanedTseDevices_WithoutConfirmation_ReturnsBadRequest()
+    {
+        await using var db = CreateDb();
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+
+        var missing = await controller.DeleteOrphanedTseDevices(null, CancellationToken.None);
+        Assert.IsType<BadRequestObjectResult>(missing.Result);
+
+        var wrong = await controller.DeleteOrphanedTseDevices(
+            new OrphanedTseDeviceCleanupRequest { Confirmation = "nope" },
+            CancellationToken.None);
+        Assert.IsType<BadRequestObjectResult>(wrong.Result);
+    }
+
+    [Fact]
+    public async Task DeleteOrphanedTseDevices_Confirmed_DeletesOnlyOrphans()
+    {
+        await using var db = CreateDb();
+        var tenantId = await SeedTenantAsync(db, "dev");
+        var live = Register(tenantId, "kasse-03-dev");
+        db.CashRegisters.Add(live);
+        var orphan = Tse("orphan-a", registerId: null);
+        var active = Tse("active-kasse", live.Id);
+        var signed = Tse("signed-orphan", registerId: null);
+        db.TseDevices.AddRange(orphan, active, signed);
+        db.TseDeviceHealthSamples.AddRange(Sample(orphan.Id), Sample(orphan.Id), Sample(active.Id), Sample(signed.Id));
+        db.TseSignatures.Add(new TseSignature
+        {
+            TenantId = tenantId,
+            CashRegisterId = live.Id,
+            TseDeviceId = signed.Id,
+            Signature = "SIG",
+            InvoiceNumber = "R-1",
+            Amount = 1m,
+            SignatureType = "Invoice",
+        });
+        await db.SaveChangesAsync();
+
+        var audit = AuditMock();
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser(), audit.Object);
+        var result = await controller.DeleteOrphanedTseDevices(
+            new OrphanedTseDeviceCleanupRequest { Confirmation = DevOrphanedTseDeviceCleanup.ConfirmPhrase },
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<OrphanedTseDeviceCleanupResult>(ok.Value);
+        Assert.Equal(1, body.DeletedDevices);
+        Assert.Equal(2, body.DeletedHealthSamples);
+        var remaining = await db.TseDevices.IgnoreQueryFilters().Select(row => row.SerialNumber).ToListAsync();
+        Assert.Equal(new[] { "active-kasse", "signed-orphan" }, remaining.OrderBy(name => name).ToArray());
+        Assert.Equal(2, await db.TseDeviceHealthSamples.IgnoreQueryFilters().CountAsync());
+        Assert.Single(await db.TseSignatures.IgnoreQueryFilters().ToListAsync());
+        audit.Verify(service => service.LogSystemOperationAsync(
+            "ORPHANED_TSE_DEVICES_DELETED",
+            "TseDevice",
+            "actor-1",
+            Roles.SuperAdmin,
+            It.IsAny<string?>(),
+            null,
+            AuditLogStatus.Success,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            It.Is<OrphanedTseDeviceCleanupResult>(value =>
+                value.DeletedDevices == 1 && value.DeletedHealthSamples == 2),
+            null), Times.Once);
+    }
+
+    [Fact]
+    public async Task OrphanedTseDevices_OutsideDevelopment_ReturnsForbidden()
+    {
+        await using var db = CreateDb();
+        db.TseDevices.Add(Tse("orphan-a", registerId: null));
+        await db.SaveChangesAsync();
+        var controller = CreateController(db, isDevelopment: false, SuperAdminUser());
+
+        var preview = await controller.PreviewOrphanedTseDevices(CancellationToken.None);
+        var previewForbidden = Assert.IsType<ObjectResult>(preview.Result);
+        Assert.Equal(403, previewForbidden.StatusCode);
+
+        var delete = await controller.DeleteOrphanedTseDevices(
+            new OrphanedTseDeviceCleanupRequest { Confirmation = DevOrphanedTseDeviceCleanup.ConfirmPhrase },
+            CancellationToken.None);
+        var deleteForbidden = Assert.IsType<ObjectResult>(delete.Result);
+        Assert.Equal(403, deleteForbidden.StatusCode);
+        Assert.Single(await db.TseDevices.IgnoreQueryFilters().ToListAsync());
+    }
+
+    private static TseDevice Tse(string serial, Guid? registerId, Guid? kassenId = null) =>
+        new()
+        {
+            SerialNumber = serial,
+            DeviceType = "fiskaly",
+            VendorId = "VID",
+            ProductId = "PID",
+            LastConnectionTime = DateTime.UtcNow,
+            LastSignatureTime = DateTime.UtcNow,
+            CertificateStatus = "UNKNOWN",
+            MemoryStatus = "UNKNOWN",
+            KassenId = kassenId ?? registerId ?? Guid.Empty,
+            FinanzOnlineUsername = "dev",
+            LastFinanzOnlineSync = DateTime.UtcNow,
+            CashRegisterId = registerId,
+        };
+
+    private static TseDeviceHealthSample Sample(Guid deviceId) =>
+        new()
+        {
+            DeviceId = deviceId,
+            CheckedAtUtc = DateTime.UtcNow,
+            HealthScore = 100,
+            HealthStatus = TseHealthStatus.Healthy,
+        };
+
     private static async Task<Guid> SeedTenantAsync(AppDbContext db, string slug)
     {
         var id = Guid.NewGuid();

@@ -55,6 +55,7 @@ import {
 } from '@/features/users/api/usersGateway';
 import { DevOrphanedUsersCleanupButton } from '@/features/users/components/DevOrphanedUsersCleanupButton';
 import { LoadTestCashRegistersCleanupButton } from '@/features/users/components/LoadTestCashRegistersCleanupButton';
+import { OrphanedTseDevicesCleanupButton } from '@/features/users/components/OrphanedTseDevicesCleanupButton';
 import { LoadTestUsersCleanupButton } from '@/features/users/components/LoadTestUsersCleanupButton';
 import { EditUsernameModal } from '@/features/users/components/EditUsernameModal';
 import { ResetPasswordModal } from '@/features/users/components/ResetPasswordModal';
@@ -582,6 +583,7 @@ export default function UsersPage() {
                 <DevOrphanedUsersCleanupButton invalidatePlatformUsers />
                 <LoadTestUsersCleanupButton invalidatePlatformUsers />
                 <LoadTestCashRegistersCleanupButton />
+                <OrphanedTseDevicesCleanupButton />
               </>
             ) : null}
           </Space>

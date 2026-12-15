@@ -156,7 +156,14 @@
     "loadTestRegisterCleanupConfirmOk": "Löschen",
     "loadTestRegisterCleanupConfirmCancel": "Abbrechen",
     "loadTestRegisterCleanupSuccess": "{registers} Kassen und {rows} abhängige Zeilen gelöscht.",
-    "loadTestRegisterCleanupError": "Load-Test-Kassen konnten nicht gelöscht werden."
+    "loadTestRegisterCleanupError": "Load-Test-Kassen konnten nicht gelöscht werden.",
+    "orphanedTseCleanupButton": "Verwaiste TSE-Geräte löschen",
+    "orphanedTseCleanupConfirmTitle": "Verwaiste TSE-Geräte löschen?",
+    "orphanedTseCleanupConfirmContent": "{devices} TSE-Geräte und {samples} Health-Samples werden gelöscht. Fortfahren?",
+    "orphanedTseCleanupConfirmOk": "Löschen",
+    "orphanedTseCleanupConfirmCancel": "Abbrechen",
+    "orphanedTseCleanupSuccess": "{devices} TSE-Geräte und {samples} Health-Samples gelöscht.",
+    "orphanedTseCleanupError": "Verwaiste TSE-Geräte konnten nicht gelöscht werden."
   },
   "roles": {
     "displayNames": {

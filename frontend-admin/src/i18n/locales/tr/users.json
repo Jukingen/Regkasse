@@ -156,7 +156,14 @@
     "loadTestRegisterCleanupConfirmOk": "Sil",
     "loadTestRegisterCleanupConfirmCancel": "İptal",
     "loadTestRegisterCleanupSuccess": "{registers} kasa ve {rows} bağımlı satır silindi.",
-    "loadTestRegisterCleanupError": "Yük testi kasaları silinemedi."
+    "loadTestRegisterCleanupError": "Yük testi kasaları silinemedi.",
+    "orphanedTseCleanupButton": "Sahipsiz TSE cihazlarını sil",
+    "orphanedTseCleanupConfirmTitle": "Sahipsiz TSE cihazları silinsin mi?",
+    "orphanedTseCleanupConfirmContent": "{devices} TSE cihazı ve {samples} sağlık örneği silinecek. Devam edilsin mi?",
+    "orphanedTseCleanupConfirmOk": "Sil",
+    "orphanedTseCleanupConfirmCancel": "İptal",
+    "orphanedTseCleanupSuccess": "{devices} TSE cihazı ve {samples} sağlık örneği silindi.",
+    "orphanedTseCleanupError": "Sahipsiz TSE cihazları silinemedi."
   },
   "roles": {
     "displayNames": {

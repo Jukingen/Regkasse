@@ -156,7 +156,14 @@
     "loadTestRegisterCleanupConfirmOk": "Delete",
     "loadTestRegisterCleanupConfirmCancel": "Cancel",
     "loadTestRegisterCleanupSuccess": "Deleted {registers} registers and {rows} dependent rows.",
-    "loadTestRegisterCleanupError": "Could not delete load-test registers."
+    "loadTestRegisterCleanupError": "Could not delete load-test registers.",
+    "orphanedTseCleanupButton": "Delete orphaned TSE devices",
+    "orphanedTseCleanupConfirmTitle": "Delete orphaned TSE devices?",
+    "orphanedTseCleanupConfirmContent": "{devices} TSE devices and {samples} health samples will be deleted. Continue?",
+    "orphanedTseCleanupConfirmOk": "Delete",
+    "orphanedTseCleanupConfirmCancel": "Cancel",
+    "orphanedTseCleanupSuccess": "Deleted {devices} TSE devices and {samples} health samples.",
+    "orphanedTseCleanupError": "Could not delete orphaned TSE devices."
   },
   "roles": {
     "displayNames": {

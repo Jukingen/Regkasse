@@ -86,3 +86,36 @@ export async function deleteLoadTestCashRegisters(): Promise<LoadTestCashRegiste
   );
   return data;
 }
+
+export const orphanedTseDeviceCleanupConfirmation = 'DELETE-ORPHANED-TSE-DEVICES';
+
+export type OrphanedTseDeviceSample = {
+  id: string;
+  name: string;
+};
+
+export type OrphanedTseDeviceCleanupPreview = {
+  orphanedDevices: number;
+  orphanedHealthSamples: number;
+  sample: OrphanedTseDeviceSample[];
+};
+
+export type OrphanedTseDeviceCleanupResult = {
+  deletedDevices: number;
+  deletedHealthSamples: number;
+};
+
+export async function previewOrphanedTseDevices(): Promise<OrphanedTseDeviceCleanupPreview> {
+  const { data } = await AXIOS_INSTANCE.get<OrphanedTseDeviceCleanupPreview>(
+    '/api/dev/cleanup/orphaned-tse-devices'
+  );
+  return data;
+}
+
+export async function deleteOrphanedTseDevices(): Promise<OrphanedTseDeviceCleanupResult> {
+  const { data } = await AXIOS_INSTANCE.post<OrphanedTseDeviceCleanupResult>(
+    '/api/dev/cleanup/orphaned-tse-devices',
+    { confirmation: orphanedTseDeviceCleanupConfirmation }
+  );
+  return data;
+}
