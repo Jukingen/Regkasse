@@ -142,7 +142,14 @@
     "cleanupConfirmOk": "Delete",
     "cleanupConfirmCancel": "Cancel",
     "cleanupSuccess": "Test users cleaned up ({users} users, {memberships} memberships).",
-    "cleanupError": "Could not clean up test users."
+    "cleanupError": "Could not clean up test users.",
+    "loadTestCleanupButton": "Clean up load-test users",
+    "loadTestCleanupConfirmTitle": "Delete load-test users?",
+    "loadTestCleanupConfirmContent": "Deletable: {deletable}. Skipped (fiscal trace): {skippedFiscal}. Skipped (customer link): {skippedCustomerLink}. Users with a fiscal trace or a customer link will not be deleted.",
+    "loadTestCleanupConfirmOk": "Delete",
+    "loadTestCleanupConfirmCancel": "Cancel",
+    "loadTestCleanupSuccess": "Load-test users cleaned up ({deleted} deleted, {skippedFiscal} fiscal trace, {skippedCustomerLink} customer link skipped).",
+    "loadTestCleanupError": "Could not clean up load-test users."
   },
   "roles": {
     "displayNames": {

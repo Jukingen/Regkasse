@@ -142,7 +142,14 @@
     "cleanupConfirmOk": "Sil",
     "cleanupConfirmCancel": "İptal",
     "cleanupSuccess": "Test kullanıcıları temizlendi ({users} kullanıcı, {memberships} üyelik).",
-    "cleanupError": "Test kullanıcıları temizlenemedi."
+    "cleanupError": "Test kullanıcıları temizlenemedi.",
+    "loadTestCleanupButton": "Yük testi kullanıcılarını temizle",
+    "loadTestCleanupConfirmTitle": "Yük testi kullanıcıları silinsin mi?",
+    "loadTestCleanupConfirmContent": "Silinebilir: {deletable}. Atlanan (mali iz): {skippedFiscal}. Atlanan (müşteri bağlantısı): {skippedCustomerLink}. Mali izi veya müşteri bağlantısı olan kullanıcılar silinmez.",
+    "loadTestCleanupConfirmOk": "Sil",
+    "loadTestCleanupConfirmCancel": "İptal",
+    "loadTestCleanupSuccess": "Yük testi kullanıcıları temizlendi ({deleted} silindi, {skippedFiscal} mali iz, {skippedCustomerLink} müşteri bağlantısı atlandı).",
+    "loadTestCleanupError": "Yük testi kullanıcıları temizlenemedi."
   },
   "roles": {
     "displayNames": {
