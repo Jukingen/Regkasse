@@ -54,6 +54,7 @@ import {
   rolesQueryKey,
 } from '@/features/users/api/usersGateway';
 import { DevOrphanedUsersCleanupButton } from '@/features/users/components/DevOrphanedUsersCleanupButton';
+import { LoadTestUsersCleanupButton } from '@/features/users/components/LoadTestUsersCleanupButton';
 import { EditUsernameModal } from '@/features/users/components/EditUsernameModal';
 import { ResetPasswordModal } from '@/features/users/components/ResetPasswordModal';
 import { UnifiedAdminUsersView } from '@/features/users/components/UnifiedAdminUsersView';
@@ -575,7 +576,12 @@ export default function UsersPage() {
                 <Button type="default">{t('users.page.manageRoles')}</Button>
               </Link>
             )}
-            {isSuperAdminLayout ? <DevOrphanedUsersCleanupButton invalidatePlatformUsers /> : null}
+            {isSuperAdminLayout ? (
+              <>
+                <DevOrphanedUsersCleanupButton invalidatePlatformUsers />
+                <LoadTestUsersCleanupButton invalidatePlatformUsers />
+              </>
+            ) : null}
           </Space>
         }
       >

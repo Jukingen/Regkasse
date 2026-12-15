@@ -1,6 +1,9 @@
 using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
+using KasseAPI_Final.Models;
 using KasseAPI_Final.Models.DTOs;
+using KasseAPI_Final.Security;
+using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.Dev;
 using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Authorization;
@@ -22,17 +25,20 @@ public sealed class DevCleanupController : ControllerBase
     private readonly IHostEnvironment _environment;
     private readonly AppDbContext _db;
     private readonly ISettingsTenantResolver _settingsTenantResolver;
+    private readonly IAuditLogService _auditLogService;
     private readonly ILogger<DevCleanupController> _logger;
 
     public DevCleanupController(
         IHostEnvironment environment,
         AppDbContext db,
         ISettingsTenantResolver settingsTenantResolver,
+        IAuditLogService auditLogService,
         ILogger<DevCleanupController> logger)
     {
         _environment = environment;
         _db = db;
         _settingsTenantResolver = settingsTenantResolver;
+        _auditLogService = auditLogService;
         _logger = logger;
     }
 
@@ -186,6 +192,109 @@ public sealed class DevCleanupController : ControllerBase
         }
 
         return await _settingsTenantResolver.ResolveEffectiveTenantIdAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Counts load-test cashiers that can be removed. Does not delete anything.
+    /// </summary>
+    [HttpGet("load-test-users")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(typeof(DevLoadTestUserCleanupPreview), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<DevLoadTestUserCleanupPreview>> PreviewLoadTestUsers(
+        CancellationToken cancellationToken)
+    {
+        var denied = DenyUnlessDevelopmentSuperAdmin();
+        if (denied != null)
+            return denied;
+
+        var preview = await DevLoadTestUserCleanup.PreviewAsync(_db, cancellationToken).ConfigureAwait(false);
+        return Ok(preview);
+    }
+
+    /// <summary>
+    /// Hard-deletes load-test cashiers that have no fiscal trace and no customer link.
+    /// </summary>
+    [HttpPost("load-test-users")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(typeof(DevLoadTestUserCleanupResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<DevLoadTestUserCleanupResult>> DeleteLoadTestUsers(
+        [FromBody] DevLoadTestUserCleanupRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var denied = DenyUnlessDevelopmentSuperAdmin();
+        if (denied != null)
+            return denied;
+
+        if (!string.Equals(request?.Confirmation, DevLoadTestUserCleanup.ConfirmPhrase, StringComparison.Ordinal))
+        {
+            return BadRequest(new
+            {
+                message = "Confirmation phrase is required.",
+            });
+        }
+
+        var actorId = User.GetActorUserId();
+        if (string.IsNullOrWhiteSpace(actorId))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Super Admin actor is required.",
+            });
+        }
+
+        var result = await DevLoadTestUserCleanup.DeleteAsync(_db, cancellationToken).ConfigureAwait(false);
+
+        await _auditLogService.LogSystemOperationAsync(
+                action: "LOAD_TEST_USER_CLEANUP",
+                entityType: "ApplicationUser",
+                userId: actorId,
+                userRole: Roles.SuperAdmin,
+                description:
+                    $"Deleted {result.Deleted} load-test users; skipped fiscal {result.SkippedFiscal}, customer link {result.SkippedCustomerLink}.",
+                actionType: AuditEventType.UserDeleted,
+                newValues: result)
+            .ConfigureAwait(false);
+
+        _logger.LogInformation(
+            "Dev load-test user cleanup deleted {Deleted} users (skipped fiscal {SkippedFiscal}, customer link {SkippedCustomerLink}) by {ActorId}",
+            result.Deleted,
+            result.SkippedFiscal,
+            result.SkippedCustomerLink,
+            actorId);
+
+        return Ok(result);
+    }
+
+    private ActionResult? DenyUnlessDevelopmentSuperAdmin()
+    {
+        if (!_environment.IsDevelopment())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Load-test user cleanup is available only in Development.",
+            });
+        }
+
+        if (!IsSuperAdminCaller())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Super Admin role is required.",
+            });
+        }
+
+        return null;
+    }
+
+    private bool IsSuperAdminCaller()
+    {
+        if (User.IsInRole(Roles.SuperAdmin))
+            return true;
+
+        return string.Equals(User.GetActorRole(), Roles.SuperAdmin, StringComparison.OrdinalIgnoreCase);
     }
 }
 

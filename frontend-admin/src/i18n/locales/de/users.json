@@ -142,7 +142,14 @@
     "cleanupConfirmOk": "Löschen",
     "cleanupConfirmCancel": "Abbrechen",
     "cleanupSuccess": "Test-Benutzer bereinigt ({users} Benutzer, {memberships} Zuordnungen).",
-    "cleanupError": "Test-Benutzer konnten nicht bereinigt werden."
+    "cleanupError": "Test-Benutzer konnten nicht bereinigt werden.",
+    "loadTestCleanupButton": "Load-Test-Benutzer bereinigen",
+    "loadTestCleanupConfirmTitle": "Load-Test-Benutzer löschen?",
+    "loadTestCleanupConfirmContent": "Löschbar: {deletable}. Übersprungen (Fiskalspur): {skippedFiscal}. Übersprungen (Kundenverknüpfung): {skippedCustomerLink}. Benutzer mit Fiskalspur oder Kundenverknüpfung werden nicht gelöscht.",
+    "loadTestCleanupConfirmOk": "Löschen",
+    "loadTestCleanupConfirmCancel": "Abbrechen",
+    "loadTestCleanupSuccess": "Load-Test-Benutzer bereinigt ({deleted} gelöscht, {skippedFiscal} Fiskalspur, {skippedCustomerLink} Kundenverknüpfung übersprungen).",
+    "loadTestCleanupError": "Load-Test-Benutzer konnten nicht bereinigt werden."
   },
   "roles": {
     "displayNames": {
