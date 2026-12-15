@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Alert } from 'react-native';
 
@@ -13,7 +13,9 @@ const mockChangeMyPassword = jest.fn<(...args: unknown[]) => Promise<void>>();
 
 jest.mock('expo-router', () => ({
   router: {
-    replace: (...args: unknown[]) => mockReplace(...args),
+    replace: (...args: unknown[]) => {
+      mockReplace(...args);
+    },
   },
 }));
 
@@ -44,26 +46,33 @@ async function renderScreen() {
 
 async function fillAndSubmit() {
   await act(async () => {
-    fireEvent.changeText(screen.getByPlaceholderText('Aktuelles Passwort'), 'current12');
-    fireEvent.changeText(screen.getByPlaceholderText('Neues Passwort'), 'newpass12');
-    fireEvent.changeText(
+    await fireEvent.changeText(screen.getByPlaceholderText('Aktuelles Passwort'), 'current12');
+    await fireEvent.changeText(screen.getByPlaceholderText('Neues Passwort'), 'newpass12');
+    await fireEvent.changeText(
       screen.getByPlaceholderText('Neues Passwort bestätigen'),
       'newpass12'
     );
   });
 
   await act(async () => {
-    fireEvent.press(screen.getByText('Passwort speichern'));
+    await fireEvent.press(screen.getByText('Passwort speichern'));
   });
 
+  await waitFor(() => {
+    expect(screen.getByTestId('change-password-success')).toBeTruthy();
+  });
+
+  const buttons = (Alert.alert as unknown as jest.Mock).mock.calls[0]?.[2] as
+    | { onPress?: () => void }[]
+    | undefined;
+
   await act(async () => {
-    await jest.advanceTimersByTimeAsync(1200);
+    buttons?.[0]?.onPress?.();
   });
 }
 
 describe('change password success', () => {
   beforeEach(async () => {
-    jest.useFakeTimers();
     mockReplace.mockReset();
     mockLogout.mockReset();
     mockRefreshUserFromBackend.mockReset();
@@ -75,7 +84,7 @@ describe('change password success', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   it('shows a success message and returns to login when the session must be renewed', async () => {
@@ -92,7 +101,9 @@ describe('change password success', () => {
       expect.any(Array)
     );
     expect(mockLogout).toHaveBeenCalled();
-    expect(mockReplace).toHaveBeenCalledWith('/login');
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/login');
+    });
     expect(mockReplace).not.toHaveBeenCalledWith('/(tabs)/cash-register');
   });
 
