@@ -242,7 +242,8 @@ interface AuthContextType {
   login: (loginIdentifier: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   checkAuthStatus: () => Promise<void>;
-  refreshUserFromBackend: () => Promise<void>;
+  /** True when the session is still valid and a password change is no longer required. */
+  refreshUserFromBackend: () => Promise<boolean>;
   setCurrentCashRegisterId: (cashRegisterId: string | null) => Promise<void>;
 }
 
@@ -1094,22 +1095,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [clearCartCache, stopInactivityTimer]);
 
-  const refreshUserFromBackend = useCallback(async () => {
+  const refreshUserFromBackend = useCallback(async (): Promise<boolean> => {
     const refreshed = await authService.validateToken();
-    if (refreshed?.id) {
-      const token = await sessionManager.getAccessToken();
-      const currentCashRegisterId = await resolveCurrentCashRegisterIdFromSettings(
-        userRef.current?.currentCashRegisterId
-      );
-      setUser(
-        normalizeUser({
-          ...refreshed,
-          token: token ?? undefined,
-          currentCashRegisterId,
-        })
-      );
-      setIsAuthenticated(true);
+    if (!refreshed?.id) {
+      return false;
     }
+
+    const token = await sessionManager.getAccessToken();
+    const currentCashRegisterId = await resolveCurrentCashRegisterIdFromSettings(
+      userRef.current?.currentCashRegisterId
+    );
+    const nextUser = normalizeUser({
+      ...refreshed,
+      token: token ?? undefined,
+      currentCashRegisterId,
+    });
+    setUser(nextUser);
+    setIsAuthenticated(true);
+    return nextUser.mustChangePasswordOnNextLogin !== true;
   }, []);
 
   const setCurrentCashRegisterId = useCallback(async (cashRegisterId: string | null) => {

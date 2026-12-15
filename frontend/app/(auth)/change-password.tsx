@@ -1,9 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   View,
   Text,
   TextInput,
@@ -28,7 +29,17 @@ export default function ChangePasswordScreen() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   // Web: parent TouchableWithoutFeedback + Keyboard.dismiss steals TextInput focus (login uses same guard).
   const handleDismissKeyboard = useCallback(() => {
@@ -60,14 +71,46 @@ export default function ChangePasswordScreen() {
     setIsLoading(true);
     try {
       await changeMyPassword(currentPassword, newPassword);
-      await refreshUserFromBackend();
-      router.replace('/(tabs)/cash-register');
+
+      // Own-password change rotates the security stamp and drops this session.
+      // A stale mustChangePassword flag would send the cashier straight back here.
+      let sessionReady = false;
+      try {
+        sessionReady = await refreshUserFromBackend();
+      } catch {
+        sessionReady = false;
+      }
+
+      const successMessage = t('changePassword.success');
+      setSuccess(successMessage);
+
+      let left = false;
+      const goNext = () => {
+        if (left) return;
+        left = true;
+        if (redirectTimerRef.current) {
+          clearTimeout(redirectTimerRef.current);
+          redirectTimerRef.current = null;
+        }
+        if (sessionReady) {
+          router.replace('/(tabs)/cash-register');
+          return;
+        }
+        void logout().finally(() => {
+          router.replace('/login');
+        });
+      };
+
+      Alert.alert(t('changePassword.successTitle'), successMessage, [
+        { text: t('common:ok'), onPress: goNext },
+      ]);
+      redirectTimerRef.current = setTimeout(goNext, 1200);
     } catch {
       setError(t('changePassword.errorFallback'));
     } finally {
       setIsLoading(false);
     }
-  }, [confirmPassword, currentPassword, newPassword, refreshUserFromBackend, t]);
+  }, [confirmPassword, currentPassword, logout, newPassword, refreshUserFromBackend, t]);
 
   return (
     <SafeAreaView style={styles.safeRoot} edges={['top', 'bottom']}>
@@ -88,7 +131,7 @@ export default function ChangePasswordScreen() {
               placeholderTextColor="#8892a6"
               secureTextEntry
               autoCapitalize="none"
-              editable={!isLoading}
+              editable={!isLoading && success == null}
             />
             <TextInput
               style={styles.input}
@@ -98,7 +141,7 @@ export default function ChangePasswordScreen() {
               placeholderTextColor="#8892a6"
               secureTextEntry
               autoCapitalize="none"
-              editable={!isLoading}
+              editable={!isLoading && success == null}
             />
             <TextInput
               style={styles.input}
@@ -108,15 +151,20 @@ export default function ChangePasswordScreen() {
               placeholderTextColor="#8892a6"
               secureTextEntry
               autoCapitalize="none"
-              editable={!isLoading}
+              editable={!isLoading && success == null}
             />
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
+            {success ? (
+              <Text style={styles.success} testID="change-password-success">
+                {success}
+              </Text>
+            ) : null}
 
             <TouchableOpacity
-              style={[styles.button, isLoading && styles.buttonDisabled]}
+              style={[styles.button, (isLoading || success != null) && styles.buttonDisabled]}
               onPress={() => void handleSubmit()}
-              disabled={isLoading}>
+              disabled={isLoading || success != null}>
               {isLoading ? (
                 <WaveLoader size={24} color="#fff" />
               ) : (
@@ -127,7 +175,7 @@ export default function ChangePasswordScreen() {
             <TouchableOpacity
               style={styles.logoutLink}
               onPress={() => void logout()}
-              disabled={isLoading}>
+              disabled={isLoading || success != null}>
               <Text style={styles.logoutText}>{t('logout')}</Text>
             </TouchableOpacity>
           </KeyboardAvoidingView>
@@ -172,6 +220,11 @@ const styles = StyleSheet.create({
   },
   error: {
     color: '#ff8a80',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  success: {
+    color: '#9be7b1',
     marginBottom: 12,
     textAlign: 'center',
   },
