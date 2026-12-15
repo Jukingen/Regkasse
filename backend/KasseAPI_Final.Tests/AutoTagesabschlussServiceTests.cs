@@ -8,6 +8,7 @@ using KasseAPI_Final.Services.Activity;
 using KasseAPI_Final.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -116,6 +117,64 @@ public sealed class AutoTagesabschlussServiceTests
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task RunFallbackAsync_OpenFromPreviousDay_WithoutInvoices_FailedNotFound_LogsInformation()
+    {
+        var logger = new ListLogger<AutoTagesabschlussService>();
+        var harness = await CreateHarnessAsync(
+            utcNow: AfterCutoffCest,
+            seedInvoice: false,
+            openedOnPreviousDay: true,
+            logger: logger);
+        await using var _ = harness.Context;
+        harness.Shift
+            .Setup(s => s.TryForceCloseCashRegisterAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<decimal>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CashRegisterCloseResult.NotFound());
+
+        var closed = await harness.Sut.RunFallbackAsync(AfterCutoffCest);
+
+        Assert.Equal(0, closed);
+        Assert.Contains(
+            logger.Entries,
+            entry => entry.Level == LogLevel.Information
+                && entry.Message.Contains("FailedNotFound", StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            logger.Entries,
+            entry => entry.Level >= LogLevel.Warning
+                && entry.Message.Contains("FailedNotFound", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RunFallbackAsync_MissedInvoice_FailedNotFound_StillWarns()
+    {
+        var logger = new ListLogger<AutoTagesabschlussService>();
+        var harness = await CreateHarnessAsync(
+            utcNow: AfterCutoffCest,
+            seedInvoice: true,
+            logger: logger);
+        await using var _ = harness.Context;
+        harness.Shift
+            .Setup(s => s.TryForceCloseCashRegisterAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<decimal>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CashRegisterCloseResult.NotFound());
+
+        await harness.Sut.RunFallbackAsync(AfterCutoffCest);
+
+        Assert.Contains(
+            logger.Entries,
+            entry => entry.Level == LogLevel.Warning
+                && entry.Message.Contains("FailedNotFound", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -318,7 +377,8 @@ public sealed class AutoTagesabschlussServiceTests
         bool openedOnPreviousDay = false,
         int olderInvoiceDaysBeforeYesterday = 0,
         string? openOrdersPolicy = null,
-        Action<string, Guid, DailyClosingPerformOptions, DateTime?, string?>? onPerform = null)
+        Action<string, Guid, DailyClosingPerformOptions, DateTime?, string?>? onPerform = null,
+        ILogger<AutoTagesabschlussService>? logger = null)
     {
         var tenantId = Guid.NewGuid();
         var registerId = Guid.NewGuid();
@@ -498,9 +558,32 @@ public sealed class AutoTagesabschlussServiceTests
                 DefaultHourVienna = 3,
                 DefaultMinuteVienna = 0,
             }),
-            NullLogger<AutoTagesabschlussService>.Instance);
+            logger ?? NullLogger<AutoTagesabschlussService>.Instance);
 
         return new Harness(ctx, sut, tagesabschluss, shift, activity, monatsbeleg, jahresbeleg);
+    }
+
+    private sealed class ListLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = new();
+
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
+
+        private sealed class NullScope : IDisposable
+        {
+            public static readonly NullScope Instance = new();
+            public void Dispose() { }
+        }
     }
 
     private static Invoice PaidInvoice(Guid tenantId, Guid registerId, DateTime at, string number) =>

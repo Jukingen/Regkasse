@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using KasseAPI_Final.Configuration;
+using KasseAPI_Final.Http;
 using KasseAPI_Final.Logging;
 using KasseAPI_Final.Security;
 using KasseAPI_Final.Services.Metrics;
@@ -77,6 +78,7 @@ public class MetricsMiddleware
         var method = context.Request.Method;
         var endpoint = NormalizePathForMetric(path);
         var isError = false;
+        var clientClosed = false;
         Exception? caught = null;
 
         ActiveRequests.Inc();
@@ -90,11 +92,23 @@ public class MetricsMiddleware
             var statusCode = context.Response.StatusCode.ToString();
             RequestCounter.WithLabels(method, endpoint, statusCode).Inc();
 
-            if (context.Response.StatusCode >= 400)
+            if (context.Response.StatusCode >= 400
+                && !ClientClosedRequest.IsStatus(context.Response.StatusCode))
             {
                 isError = true;
                 ErrorCounter.WithLabels(method, endpoint, statusCode).Inc();
             }
+        }
+        catch (Exception ex) when (ClientClosedRequest.IsAbort(context, ex))
+        {
+            // SSE and other long polls abort when the browser leaves. That is not a 500.
+            clientClosed = true;
+            endpoint = ResolveEndpointLabel(context, endpoint);
+            ClientClosedRequest.TrySetStatus(context);
+            var recorded = context.Response.StatusCode > 0
+                ? context.Response.StatusCode
+                : ClientClosedRequest.StatusCode;
+            RequestCounter.WithLabels(method, endpoint, recorded.ToString()).Inc();
         }
         catch (Exception ex)
         {
@@ -112,7 +126,7 @@ public class MetricsMiddleware
             accumulator.Record(elapsedMs, isError);
             ActiveRequests.Dec();
 
-            LogRequestOutcome(context, method, endpoint, elapsedMs, caught);
+            LogRequestOutcome(context, method, endpoint, elapsedMs, caught, clientClosed);
         }
     }
 
@@ -121,13 +135,29 @@ public class MetricsMiddleware
         string method,
         string endpoint,
         long elapsedMs,
-        Exception? caught)
+        Exception? caught,
+        bool clientClosed)
     {
         var statusCode = caught != null
             ? (context.Response.StatusCode >= 400 ? context.Response.StatusCode : 500)
             : context.Response.StatusCode;
         var pathAndQuery = $"{context.Request.Path}{context.Request.QueryString}";
         var (userLabel, userId, tenantLabel, tenantId) = ResolveActorLabels(context);
+
+        if (clientClosed || ClientClosedRequest.IsStatus(statusCode))
+        {
+            var loggedStatus = statusCode > 0 ? statusCode : ClientClosedRequest.StatusCode;
+            _logger.LogInformation(
+                "API client closed request: {Method} {PathAndQuery} - {StatusCode}\nUser: {User} ({UserId})\nTenant: {Tenant} ({TenantId})",
+                method,
+                pathAndQuery,
+                loggedStatus,
+                userLabel,
+                userId,
+                tenantLabel,
+                tenantId);
+            return;
+        }
 
         if (caught != null)
         {

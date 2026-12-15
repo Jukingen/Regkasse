@@ -638,7 +638,15 @@ public sealed class AutoTagesabschlussService : IAutoTagesabschlussService
                     "Automatic Tagesabschluss fallback",
                     cancellationToken)
                 .ConfigureAwait(false);
-            if (closeResult.Kind is not CashRegisterCloseKind.Success
+            if (closeResult.Kind == CashRegisterCloseKind.FailedNotFound && dailyClosingId is null)
+            {
+                // Open register with no fiscal invoices: nothing to close. Expected, not a warning.
+                _logger.LogInformation(
+                    "Automatic Tagesabschluss skipped register close for {RegisterId}: {Kind} (no fiscal invoices to close).",
+                    cashRegisterId,
+                    closeResult.Kind);
+            }
+            else if (closeResult.Kind is not CashRegisterCloseKind.Success
                 and not CashRegisterCloseKind.FailedAlreadyClosed)
             {
                 _logger.LogWarning(
