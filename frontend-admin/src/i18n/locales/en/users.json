@@ -149,7 +149,14 @@
     "loadTestCleanupConfirmOk": "Delete",
     "loadTestCleanupConfirmCancel": "Cancel",
     "loadTestCleanupSuccess": "Load-test users cleaned up ({deleted} deleted, {skippedFiscal} fiscal trace, {skippedCustomerLink} customer link skipped).",
-    "loadTestCleanupError": "Could not clean up load-test users."
+    "loadTestCleanupError": "Could not clean up load-test users.",
+    "loadTestRegisterCleanupButton": "Delete load-test registers",
+    "loadTestRegisterCleanupConfirmTitle": "Delete load-test registers?",
+    "loadTestRegisterCleanupConfirmContent": "{registers} registers and {rows} dependent rows will be deleted. Continue?",
+    "loadTestRegisterCleanupConfirmOk": "Delete",
+    "loadTestRegisterCleanupConfirmCancel": "Cancel",
+    "loadTestRegisterCleanupSuccess": "Deleted {registers} registers and {rows} dependent rows.",
+    "loadTestRegisterCleanupError": "Could not delete load-test registers."
   },
   "roles": {
     "displayNames": {

@@ -471,4 +471,269 @@ public sealed class DevCleanupControllerTests
         var forbidden = Assert.IsType<ObjectResult>(preview.Result);
         Assert.Equal(403, forbidden.StatusCode);
     }
+
+    [Fact]
+    public async Task PreviewLoadTestCashRegisters_CountsOnlyDevLoadTestRegisters()
+    {
+        await using var db = CreateDb();
+        var devId = await SeedTenantAsync(db, "dev");
+        var otherId = await SeedTenantAsync(db, "other");
+        var lt = Register(devId, "LT-001");
+        var k6 = Register(devId, "K6-01");
+        var demo = Register(devId, "KASSE-002");
+        var foreign = Register(otherId, "LT-009");
+        db.CashRegisters.AddRange(lt, k6, demo, foreign);
+
+        var ltPayment = Payment(lt.Id);
+        var k6Payment = Payment(k6.Id);
+        var demoPayment = Payment(demo.Id);
+        db.PaymentDetails.AddRange(ltPayment, k6Payment, demoPayment);
+        var receipt = ReceiptRow(devId, lt.Id, ltPayment.Id, "R-LT", "SIG-LT");
+        db.Receipts.Add(receipt);
+        db.ReceiptItems.Add(new Models.ReceiptItem
+        {
+            TenantId = devId,
+            ReceiptId = receipt.ReceiptId,
+            ProductName = "Load",
+            Quantity = 1,
+            UnitPrice = 1m,
+            TotalPrice = 1m,
+        });
+        db.TseSignatures.Add(new TseSignature
+        {
+            TenantId = devId,
+            CashRegisterId = lt.Id,
+            Signature = "SIG-LT",
+            InvoiceNumber = "R-LT",
+            Amount = 1m,
+            SignatureType = "Invoice",
+        });
+        db.CashierShifts.Add(new CashierShift
+        {
+            TenantId = devId,
+            CashRegisterId = lt.Id,
+            CashierId = "cashier1",
+            CashierName = "Cashier",
+            StartedAt = DateTime.UtcNow,
+            Status = "Completed",
+        });
+        db.SignatureChainState.Add(new SignatureChainState
+        {
+            TenantId = devId,
+            CashRegisterId = lt.Id,
+            LastSignature = "SIG-LT",
+            LastCounter = 1,
+            UpdatedAt = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.PreviewLoadTestCashRegisters(CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestCashRegisterCleanupPreview>(ok.Value);
+        Assert.Equal(2, body.TotalRegisters);
+        Assert.Equal(7, body.TotalDependentRows);
+        Assert.Equal(["K6-01", "LT-001"], body.Sample.Select(row => row.RegisterNumber).ToArray());
+        Assert.Equal(1, body.Sample[0].DependentRows);
+        Assert.Equal(6, body.Sample[1].DependentRows);
+    }
+
+    [Fact]
+    public async Task DeleteLoadTestCashRegisters_WithoutConfirmation_ReturnsBadRequest()
+    {
+        await using var db = CreateDb();
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+
+        var missing = await controller.DeleteLoadTestCashRegisters(null, CancellationToken.None);
+        Assert.IsType<BadRequestObjectResult>(missing.Result);
+
+        var wrong = await controller.DeleteLoadTestCashRegisters(
+            new DevLoadTestCashRegisterCleanupRequest { Confirmation = "nope" },
+            CancellationToken.None);
+        Assert.IsType<BadRequestObjectResult>(wrong.Result);
+    }
+
+    [Fact]
+    public async Task DeleteLoadTestCashRegisters_Confirmed_DeletesDependentsAndKeepsDemoRegisters()
+    {
+        await using var db = CreateDb();
+        var devId = await SeedTenantAsync(db, "dev");
+        var otherId = await SeedTenantAsync(db, "other");
+        var lt = Register(devId, "lt-002");
+        var k6 = Register(devId, "K6-02");
+        var demo = Register(devId, "kasse-03-dev");
+        var named = Register(devId, "KASSE-001");
+        var foreign = Register(otherId, "LT-100");
+        db.CashRegisters.AddRange(lt, k6, demo, named, foreign);
+        var ltPayment = Payment(lt.Id);
+        var demoPayment = Payment(demo.Id);
+        db.PaymentDetails.AddRange(ltPayment, demoPayment);
+        db.Receipts.Add(ReceiptRow(devId, lt.Id, ltPayment.Id, "R-2", "SIG-2"));
+        db.TseSignatures.Add(new TseSignature
+        {
+            TenantId = devId,
+            CashRegisterId = k6.Id,
+            Signature = "SIG-K6",
+            InvoiceNumber = "R-K6",
+            Amount = 2m,
+            SignatureType = "Invoice",
+        });
+        db.SignatureChainState.Add(new SignatureChainState
+        {
+            TenantId = devId,
+            CashRegisterId = lt.Id,
+            LastSignature = "SIG-2",
+            UpdatedAt = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        var audit = AuditMock();
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser(), audit.Object);
+        var result = await controller.DeleteLoadTestCashRegisters(
+            new DevLoadTestCashRegisterCleanupRequest
+            {
+                Confirmation = DevLoadTestCashRegisterCleanup.ConfirmPhrase,
+            },
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestCashRegisterCleanupResult>(ok.Value);
+        Assert.Equal(2, body.DeletedRegisters);
+        Assert.Equal(4, body.DeletedDependentRows);
+        var remaining = await db.CashRegisters.IgnoreQueryFilters().Select(row => row.RegisterNumber).ToListAsync();
+        Assert.Equal(
+            new[] { "KASSE-001", "LT-100", "kasse-03-dev" },
+            remaining.OrderBy(number => number, StringComparer.Ordinal).ToArray());
+        Assert.Empty(await db.PaymentDetails.IgnoreQueryFilters().Where(row => row.CashRegisterId == lt.Id).ToListAsync());
+        Assert.Empty(await db.Receipts.IgnoreQueryFilters().Where(row => row.CashRegisterId == lt.Id).ToListAsync());
+        Assert.Empty(await db.TseSignatures.IgnoreQueryFilters().Where(row => row.CashRegisterId == k6.Id).ToListAsync());
+        Assert.Empty(await db.SignatureChainState.IgnoreQueryFilters().Where(row => row.CashRegisterId == lt.Id).ToListAsync());
+        Assert.Single(await db.PaymentDetails.IgnoreQueryFilters().Where(row => row.CashRegisterId == demo.Id).ToListAsync());
+        audit.Verify(service => service.LogSystemOperationAsync(
+            "LOAD_TEST_REGISTERS_DELETED",
+            "CashRegister",
+            "actor-1",
+            Roles.SuperAdmin,
+            It.IsAny<string?>(),
+            null,
+            AuditLogStatus.Success,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            It.Is<DevLoadTestCashRegisterCleanupResult>(value =>
+                value.DeletedRegisters == 2 && value.DeletedDependentRows == 4),
+            null), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteLoadTestCashRegisters_SharedChain_RollsBack()
+    {
+        await using var db = CreateDb();
+        var devId = await SeedTenantAsync(db, "dev");
+        var lt = Register(devId, "LT-003");
+        var demo = Register(devId, "KASSE-002");
+        db.CashRegisters.AddRange(lt, demo);
+        db.Receipts.Add(ReceiptRow(devId, lt.Id, Guid.NewGuid(), "R-LT", "SIG-SHARED"));
+        db.Receipts.Add(ReceiptRow(devId, demo.Id, Guid.NewGuid(), "R-DEMO", "SIG-DEMO", "SIG-SHARED"));
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.DeleteLoadTestCashRegisters(
+            new DevLoadTestCashRegisterCleanupRequest
+            {
+                Confirmation = DevLoadTestCashRegisterCleanup.ConfirmPhrase,
+            },
+            CancellationToken.None);
+
+        var conflict = Assert.IsType<ConflictObjectResult>(result.Result);
+        Assert.Equal(409, conflict.StatusCode);
+        Assert.Equal(2, await db.CashRegisters.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(2, await db.Receipts.IgnoreQueryFilters().CountAsync());
+    }
+
+    [Fact]
+    public async Task LoadTestCashRegisters_OutsideDevelopment_ReturnsForbidden()
+    {
+        await using var db = CreateDb();
+        var controller = CreateController(db, isDevelopment: false, SuperAdminUser());
+
+        var preview = await controller.PreviewLoadTestCashRegisters(CancellationToken.None);
+        var previewForbidden = Assert.IsType<ObjectResult>(preview.Result);
+        Assert.Equal(403, previewForbidden.StatusCode);
+
+        var delete = await controller.DeleteLoadTestCashRegisters(
+            new DevLoadTestCashRegisterCleanupRequest
+            {
+                Confirmation = DevLoadTestCashRegisterCleanup.ConfirmPhrase,
+            },
+            CancellationToken.None);
+        var deleteForbidden = Assert.IsType<ObjectResult>(delete.Result);
+        Assert.Equal(403, deleteForbidden.StatusCode);
+    }
+
+    private static async Task<Guid> SeedTenantAsync(AppDbContext db, string slug)
+    {
+        var id = Guid.NewGuid();
+        db.Tenants.Add(new Tenant
+        {
+            Id = id,
+            Name = slug,
+            Slug = slug,
+            IsActive = true,
+        });
+        await db.SaveChangesAsync();
+        return id;
+    }
+
+    private static CashRegister Register(Guid tenantId, string registerNumber) =>
+        new()
+        {
+            TenantId = tenantId,
+            RegisterNumber = registerNumber,
+            Location = "Load test",
+            StartingBalance = 0m,
+            CurrentBalance = 0m,
+            LastBalanceUpdate = DateTime.UtcNow,
+            Status = RegisterStatus.Closed,
+        };
+
+    private static PaymentDetails Payment(Guid registerId) =>
+        new()
+        {
+            CashRegisterId = registerId,
+            CustomerId = Guid.NewGuid(),
+            CustomerName = "Walk-in",
+            CashierId = "cashier1",
+            TableNumber = 1,
+            TotalAmount = 1m,
+            TaxAmount = 0.2m,
+        };
+
+    private static Receipt ReceiptRow(
+        Guid tenantId,
+        Guid registerId,
+        Guid paymentId,
+        string number,
+        string signature,
+        string? previous = null) =>
+        new()
+        {
+            TenantId = tenantId,
+            CashRegisterId = registerId,
+            PaymentId = paymentId,
+            ReceiptNumber = number,
+            IssuedAt = DateTime.UtcNow,
+            SubTotal = 1m,
+            TaxTotal = 0.2m,
+            GrandTotal = 1.2m,
+            SignatureValue = signature,
+            PrevSignatureValue = previous,
+        };
 }

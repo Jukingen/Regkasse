@@ -53,3 +53,36 @@ export async function deleteLoadTestUsers(): Promise<LoadTestUserCleanupResult> 
   );
   return data;
 }
+
+export const loadTestCashRegisterCleanupConfirmation = 'DELETE-LOAD-TEST-CASH-REGISTERS';
+
+export type LoadTestCashRegisterCleanupSample = {
+  registerNumber: string;
+  dependentRows: number;
+};
+
+export type LoadTestCashRegisterCleanupPreview = {
+  totalRegisters: number;
+  totalDependentRows: number;
+  sample: LoadTestCashRegisterCleanupSample[];
+};
+
+export type LoadTestCashRegisterCleanupResult = {
+  deletedRegisters: number;
+  deletedDependentRows: number;
+};
+
+export async function previewLoadTestCashRegisters(): Promise<LoadTestCashRegisterCleanupPreview> {
+  const { data } = await AXIOS_INSTANCE.get<LoadTestCashRegisterCleanupPreview>(
+    '/api/dev/cleanup/load-test-cash-registers'
+  );
+  return data;
+}
+
+export async function deleteLoadTestCashRegisters(): Promise<LoadTestCashRegisterCleanupResult> {
+  const { data } = await AXIOS_INSTANCE.post<LoadTestCashRegisterCleanupResult>(
+    '/api/dev/cleanup/load-test-cash-registers',
+    { confirmation: loadTestCashRegisterCleanupConfirmation }
+  );
+  return data;
+}
