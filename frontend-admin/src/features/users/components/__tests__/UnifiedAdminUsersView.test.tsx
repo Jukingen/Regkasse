@@ -116,10 +116,29 @@ vi.mock('@/features/tenancy/hooks/useTenantList', () => ({
   }),
 }));
 
+function adminUserPage(items: unknown[], totalCount = items.length) {
+  return { items, totalCount, page: 1, pageSize: 20 };
+}
+
 vi.mock('@/features/users/api/users', () => ({
   adminUsersQueryKeys: {
-    all: (isActive?: boolean, role?: string, search?: string) =>
-      ['admin', 'users', 'all', isActive ?? 'all', role ?? 'all', search ?? ''] as const,
+    all: (
+      isActive?: boolean,
+      role?: string,
+      search?: string,
+      page?: number,
+      pageSize?: number,
+    ) =>
+      [
+        'admin',
+        'users',
+        'all',
+        isActive ?? 'all',
+        role ?? 'all',
+        search ?? '',
+        page ?? 1,
+        pageSize ?? 20,
+      ] as const,
     platform: (isActive?: boolean, search?: string) =>
       ['admin', 'users', 'platform', isActive ?? 'all', search ?? ''] as const,
     tenant: (tenantId?: string, role?: string, search?: string) =>
@@ -195,13 +214,13 @@ describe('UnifiedAdminUsersView', () => {
     vi.clearAllMocks();
     tenantFilterProps.current = null;
     navTestContext.search = 'tenantId=tenant-1';
-    mockListAllAdminUsers.mockResolvedValue([]);
+    mockListAllAdminUsers.mockResolvedValue(adminUserPage([]));
     mockListTenantUsers.mockResolvedValue([]);
   });
 
   it('defaults status filter to all (no isActive query param)', async () => {
     navTestContext.search = '';
-    mockListAllAdminUsers.mockResolvedValue([
+    mockListAllAdminUsers.mockResolvedValue(adminUserPage([
       {
         id: 'user-active',
         userName: 'active1',
@@ -228,7 +247,7 @@ describe('UnifiedAdminUsersView', () => {
         tenantSlug: 'cafe-central',
         userType: 'Tenant',
       },
-    ]);
+    ], 2));
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -256,15 +275,81 @@ describe('UnifiedAdminUsersView', () => {
     await waitFor(() => {
       expect(mockListAllAdminUsers).toHaveBeenCalled();
     });
-    expect(mockListAllAdminUsers).toHaveBeenCalledWith({});
+    expect(mockListAllAdminUsers).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
     expect(screen.getByText('Alle Status')).toBeInTheDocument();
     expect(await screen.findByText(/Active User/)).toBeInTheDocument();
     expect(screen.getByText(/Inactive User/)).toBeInTheDocument();
   });
 
+  it('pages the global list and sends search to the server', async () => {
+    navTestContext.search = '';
+    mockListAllAdminUsers.mockResolvedValue(
+      adminUserPage(
+        [
+          {
+            id: 'lt-01',
+            userName: 'lt-cashier-001',
+            email: 'lt-cashier-001@load.test',
+            firstName: 'Load',
+            lastName: '001',
+            role: 'Cashier',
+            isActive: true,
+            userType: 'Platform',
+          },
+        ],
+        45,
+      ),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <UnifiedAdminUsersView
+            policy={defaultPolicy}
+            roleDisplayLabel={(role) => role}
+            currentUserId="current-user-id"
+            isSuperAdminActor
+            onView={vi.fn()}
+            onEdit={vi.fn()}
+            onDeactivate={vi.fn()}
+            onReactivate={vi.fn()}
+            onResetPassword={vi.fn()}
+            onCreatePlatformUser={vi.fn()}
+          />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(/Load 001/)).toBeInTheDocument();
+    expect(mockListAllAdminUsers).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'lt-cashier' } });
+    await waitFor(() => {
+      expect(mockListAllAdminUsers).toHaveBeenCalledWith({
+        search: 'lt-cashier',
+        page: 1,
+        pageSize: 20,
+      });
+    });
+
+    expect(await screen.findByText(/Load 001/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('listitem', { name: '2' }));
+    await waitFor(() => {
+      expect(mockListAllAdminUsers).toHaveBeenCalledWith({
+        search: 'lt-cashier',
+        page: 2,
+        pageSize: 20,
+      });
+    });
+  });
+
   it('shows +N badge when a user has additional tenant memberships', async () => {
     navTestContext.search = '';
-    mockListAllAdminUsers.mockResolvedValue([
+    mockListAllAdminUsers.mockResolvedValue(adminUserPage([
       {
         id: 'multi-user',
         userName: 'multi1',
@@ -290,7 +375,7 @@ describe('UnifiedAdminUsersView', () => {
           },
         ],
       },
-    ]);
+    ]));
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },

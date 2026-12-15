@@ -17,7 +17,7 @@ import {
   UserDeleteOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MenuProps } from 'antd';
 import {
   Alert,
@@ -44,6 +44,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
 
+import { VirtualTable } from '@/components/VirtualTable';
 import { type CreateQuickUserResult, createQuickUser } from '@/features/super-admin/api/quickUser';
 import { ResetPasswordModal } from '@/features/super-admin/components/ResetPasswordModal';
 import { useTenantList } from '@/features/tenancy/hooks/useTenantList';
@@ -103,6 +104,8 @@ const FILTER_PLATFORM = ADMIN_USERS_FILTER_PLATFORM;
 const TABLE_SCROLL_X = 1520;
 const TABLE_SCROLL_Y = 'calc(100vh - 250px)';
 const SEARCH_DEBOUNCE_MS = 300;
+const DEFAULT_PAGE_SIZE = 20;
+const PAGE_SIZE_OPTIONS = ['10', '20', '50', '100'];
 const TEMP_PASSWORD_MASK = '***';
 const PLATFORM_GROUP_KEY = '__platform__';
 
@@ -265,6 +268,8 @@ export function UnifiedAdminUsersView({
       tenantFilterToUiValue(resolveAdminUsersTenantFilterFromSearchParams(searchParams))
   );
   const tenantFilter = isTenantScoped ? tenantScopeId! : tenantFilterFromUiValue(selectedTenant);
+  const serverPagedList =
+    isSuperAdminActor && !isTenantScoped && tenantFilter === FILTER_ALL;
   const [roleFilter, setRoleFilter] = useState<string | undefined>();
   const [roleOptions, setRoleOptions] = useState<string[]>(() => [
     ...roleFilterValuesForActor(isSuperAdminActor),
@@ -274,6 +279,12 @@ export function UnifiedAdminUsersView({
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, SEARCH_DEBOUNCE_MS);
   const searchParam = debouncedSearch.trim() || undefined;
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchParam, roleFilter, statusFilter, tenantFilter]);
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [resetRow, setResetRow] = useState<TenantUserRow | null>(null);
@@ -337,13 +348,21 @@ export function UnifiedAdminUsersView({
   const { tenants: createTenants, isLoading: createTenantsLoading } = useTenantList();
 
   const allUsersQuery = useQuery({
-    queryKey: adminUsersQueryKeys.all(statusFilter),
+    queryKey: adminUsersQueryKeys.all(statusFilter, roleFilter, searchParam, page, pageSize),
     queryFn: () =>
       listAllAdminUsers({
         ...(statusFilter != null ? { isActive: statusFilter } : {}),
+        ...(roleFilter ? { role: roleFilter } : {}),
+        ...(searchParam ? { search: searchParam } : {}),
+        page,
+        pageSize,
       }),
-    enabled: isSuperAdminActor && !isTenantScoped && tenantFilter === FILTER_ALL,
-    select: (data) => data.map(rowFromAdminDto),
+    enabled: serverPagedList,
+    placeholderData: keepPreviousData,
+    select: (data) => ({
+      rows: data.items.map(rowFromAdminDto),
+      totalCount: data.totalCount,
+    }),
   });
 
   const platformQuery = useQuery({
@@ -414,10 +433,12 @@ export function UnifiedAdminUsersView({
   );
 
   const unifiedRows = useMemo((): UnifiedAdminUserRow[] => {
-    if (tenantFilter === FILTER_ALL) return allUsersQuery.data ?? [];
+    if (tenantFilter === FILTER_ALL) return allUsersQuery.data?.rows ?? [];
     if (tenantFilter === FILTER_PLATFORM) return platformQuery.data ?? [];
     return tenantUsersQuery.data ?? [];
   }, [allUsersQuery.data, platformQuery.data, tenantUsersQuery.data, tenantFilter]);
+
+  const allUsersTotal = allUsersQuery.data?.totalCount ?? 0;
 
   useEffect(() => {
     if (roleFilter) return;
@@ -434,6 +455,7 @@ export function UnifiedAdminUsersView({
 
   const filteredRows = useMemo(() => {
     let rows = unifiedRows;
+    if (serverPagedList) return rows;
     if (isTenantScoped || !isSuperAdminActor) {
       rows = rows.filter((row) => row.userType !== 'Platform' && !isPlatformUserRole(row.role));
     }
@@ -458,6 +480,7 @@ export function UnifiedAdminUsersView({
     tenantApiTenantId,
     isTenantScoped,
     isSuperAdminActor,
+    serverPagedList,
   ]);
 
   const hasCustomFilters =
@@ -1089,7 +1112,21 @@ export function UnifiedAdminUsersView({
     ]
   );
 
-  const isTableLoading = isLoading || (isFetching && !!searchParam);
+  const isTableLoading = isLoading || (isFetching && !!searchParam && !serverPagedList);
+  const handleUsersPageChange = (nextPage: number, nextPageSize: number) => {
+    setPage(nextPageSize !== pageSize ? 1 : nextPage);
+    setPageSize(nextPageSize);
+  };
+  const usersListPagination = serverPagedList
+    ? {
+        current: page,
+        pageSize,
+        total: allUsersTotal,
+        showSizeChanger: true,
+        pageSizeOptions: PAGE_SIZE_OPTIONS,
+        onChange: handleUsersPageChange,
+      }
+    : false;
   const exportMenuItems: MenuProps['items'] = [
     {
       key: 'csv',
@@ -1121,12 +1158,12 @@ export function UnifiedAdminUsersView({
     ),
     children: (
       <div className={styles.tableWrap}>
-        <Table<UnifiedAdminUserRow>
+        <VirtualTable<UnifiedAdminUserRow>
           rowKey="key"
           dataSource={group.rows}
           columns={columns}
           scroll={{ x: TABLE_SCROLL_X }}
-          pagination={false}
+          pagination={usersListPagination}
         />
       </div>
     ),
@@ -1257,7 +1294,7 @@ export function UnifiedAdminUsersView({
             dataSource={groupedRows.length === 0 ? filteredRows : []}
             columns={columns}
             scroll={{ x: TABLE_SCROLL_X, y: TABLE_SCROLL_Y }}
-            pagination={false}
+            pagination={usersListPagination}
             locale={{
               emptyText: (
                 <Empty
@@ -1270,6 +1307,7 @@ export function UnifiedAdminUsersView({
         ) : (
           <Collapse
             accordion
+            destroyOnHidden
             className={styles.groupCollapse}
             items={groupItems}
             defaultActiveKey={groupItems[0] ? [groupItems[0].key] : undefined}

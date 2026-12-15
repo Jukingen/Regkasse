@@ -28,6 +28,12 @@ namespace KasseAPI_Final.Tests;
 /// </summary>
 public class AdminUsersControllerTests
 {
+    private static AdminUserListPageDto ReadGlobalUserPage(IActionResult result)
+    {
+        var ok = Assert.IsType<OkObjectResult>(result);
+        return Assert.IsType<AdminUserListPageDto>(ok.Value);
+    }
+
     private static AppDbContext CreateEphemeralContext(ICurrentTenantAccessor? tenantAccessor = null)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
@@ -1317,9 +1323,7 @@ public class AdminUsersControllerTests
 
         var result = await controller.List();
 
-        var ok = Assert.IsType<OkObjectResult>(result);
-        var dtos = Assert.IsAssignableFrom<IEnumerable<AdminUserDto>>(ok.Value)
-            .ToDictionary(d => d.Id);
+        var dtos = ReadGlobalUserPage(result).Items.ToDictionary(d => d.Id);
 
         Assert.Equal("Platform", dtos["super-1"].UserType);
         Assert.Null(dtos["super-1"].TenantName);
@@ -1418,8 +1422,7 @@ public class AdminUsersControllerTests
             tenantAccessor: accessor);
 
         var result = await controller.List(role: "Manager");
-        var ok = Assert.IsType<OkObjectResult>(result);
-        var dtos = Assert.IsAssignableFrom<IEnumerable<AdminUserDto>>(ok.Value).ToList();
+        var dtos = ReadGlobalUserPage(result).Items;
 
         var manager = Assert.Single(dtos);
         Assert.Equal("manager1", manager.UserName);
@@ -1507,13 +1510,11 @@ public class AdminUsersControllerTests
             new Mock<IUserSessionInvalidation>().Object);
 
         var activeResult = await controller.List(isActive: true);
-        var activeDtos = Assert.IsAssignableFrom<IEnumerable<AdminUserDto>>(
-            Assert.IsType<OkObjectResult>(activeResult).Value).ToList();
+        var activeDtos = ReadGlobalUserPage(activeResult).Items;
         Assert.DoesNotContain(activeDtos, d => d.Id == "bar-admin");
 
         var inactiveResult = await controller.List(isActive: false);
-        var inactiveDtos = Assert.IsAssignableFrom<IEnumerable<AdminUserDto>>(
-            Assert.IsType<OkObjectResult>(inactiveResult).Value).ToList();
+        var inactiveDtos = ReadGlobalUserPage(inactiveResult).Items;
         Assert.Contains(inactiveDtos, d => d.Id == "bar-admin");
     }
 
@@ -1667,13 +1668,59 @@ public class AdminUsersControllerTests
 
         var result = await controller.List(search: "mustafa");
 
-        var ok = Assert.IsType<OkObjectResult>(result);
-        var ids = Assert.IsAssignableFrom<IEnumerable<AdminUserDto>>(ok.Value)
+        var ids = ReadGlobalUserPage(result).Items
             .Select(d => d.Id)
             .ToHashSet();
         Assert.Contains("by-name", ids);
         Assert.Contains("by-email", ids);
         Assert.DoesNotContain("no-match", ids);
+    }
+
+    [Fact]
+    public async Task List_GlobalSuperAdmin_PaginatesAndReturnsTotalCount()
+    {
+        await using var db = CreateEphemeralContext();
+        for (var i = 0; i < 25; i++)
+        {
+            db.Users.Add(new ApplicationUser
+            {
+                Id = $"lt-{i:D2}",
+                UserName = $"lt-cashier-{i:D3}",
+                Email = $"lt-cashier-{i:D3}@load.test",
+                FirstName = "Load",
+                LastName = $"{i:D2}",
+                Role = Roles.Cashier,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+            });
+        }
+
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(
+            db,
+            new Mock<IAuditLogService>().Object,
+            new Mock<IUserSessionInvalidation>().Object);
+
+        var first = ReadGlobalUserPage(await controller.List(page: 1, pageSize: 20));
+        Assert.Equal(25, first.TotalCount);
+        Assert.Equal(1, first.Page);
+        Assert.Equal(20, first.PageSize);
+        Assert.Equal(20, first.Items.Count);
+        Assert.Equal("lt-00", first.Items[0].Id);
+        Assert.Equal("lt-19", first.Items[19].Id);
+
+        var second = ReadGlobalUserPage(await controller.List(page: 2, pageSize: 20));
+        Assert.Equal(25, second.TotalCount);
+        Assert.Equal(5, second.Items.Count);
+        Assert.Equal("lt-20", second.Items[0].Id);
+        Assert.Equal("lt-24", second.Items[4].Id);
+
+        var clamped = ReadGlobalUserPage(await controller.List(page: 0, pageSize: 500));
+        Assert.Equal(1, clamped.Page);
+        Assert.Equal(AdminUsersController.MaxAdminUserListPageSize, clamped.PageSize);
+        Assert.Equal(25, clamped.TotalCount);
+        Assert.Equal(25, clamped.Items.Count);
     }
 
     [Fact]

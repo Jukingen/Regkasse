@@ -730,15 +730,21 @@ public partial class AdminUsersController : ControllerBase
             .ConfigureAwait(false);
     }
 
+    internal const int DefaultAdminUserListPageSize = 20;
+    internal const int MaxAdminUserListPageSize = 100;
+
     /// <summary>
     /// List users. <paramref name="type"/> = <c>platform</c> | <c>tenant</c> (alias: <c>scope</c>).
     /// Tenant rows include membership metadata; optional <paramref name="tenantId"/> filters one mandant.
     /// Requires <c>user.view</c>. Non–Super Admin actors only receive users with an active membership in the
     /// ambient business tenant (platform operators and other mandants are omitted). <c>platform</c> and the
     /// cross-tenant default listing stay Super Admin only.
+    /// The cross-tenant default listing is paged (<paramref name="page"/>, <paramref name="pageSize"/>,
+    /// max <see cref="MaxAdminUserListPageSize"/>) and returns <see cref="AdminUserListPageDto"/>.
     /// </summary>
     [HasPermission(AppPermissions.UserView)]
     [HttpGet]
+    [ProducesResponseType(typeof(AdminUserListPageDto), 200)]
     [ProducesResponseType(typeof(IEnumerable<AdminUserDto>), 200)]
     [ProducesResponseType(typeof(IEnumerable<AdminTenantUserRowDto>), 200)]
     [ProducesResponseType(typeof(ApiError), 403)]
@@ -748,7 +754,9 @@ public partial class AdminUsersController : ControllerBase
         [FromQuery] string? type = null,
         [FromQuery] string? scope = null,
         [FromQuery] Guid? tenantId = null,
-        [FromQuery] string? search = null)
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = DefaultAdminUserListPageSize)
     {
         var listType = (type ?? scope)?.Trim();
         var cancellationToken = HttpContext?.RequestAborted ?? default;
@@ -769,9 +777,15 @@ public partial class AdminUsersController : ControllerBase
         var businessTenantIds = await GetBusinessTenantIdsAsync(cancellationToken).ConfigureAwait(false);
         var businessTenantIdSet = businessTenantIds.ToHashSet();
 
-        var query = UsersWithMembershipsQuery();
-        if (isActive == true)
-            query = query.Where(u => u.IsActive);
+        if (page < 1)
+            page = 1;
+        if (pageSize < 1)
+            pageSize = DefaultAdminUserListPageSize;
+        if (pageSize > MaxAdminUserListPageSize)
+            pageSize = MaxAdminUserListPageSize;
+
+        var query = _context.Users.AsNoTracking().IgnoreQueryFilters();
+        query = ApplyGlobalUserVisibilityFilter(query, isActive);
         if (!string.IsNullOrWhiteSpace(role))
         {
             var wanted = RoleCanonicalization.GetCanonicalRole(role).ToLowerInvariant();
@@ -779,11 +793,73 @@ public partial class AdminUsersController : ControllerBase
         }
         query = ApplyUserSearchFilter(query, search);
 
-        var users = await query
-            .OrderBy(u => u.LastName).ThenBy(u => u.FirstName)
+        var totalCount = await query.CountAsync(cancellationToken).ConfigureAwait(false);
+        var pageIds = await query
+            .OrderBy(u => u.LastName)
+            .ThenBy(u => u.FirstName)
+            .ThenBy(u => u.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(u => u.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        return Ok(ApplyOrphanUserListFilter(users, isActive).Select(u => ToDto(u, businessTenantIdSet)));
+
+        var usersById = pageIds.Count == 0
+            ? new Dictionary<string, ApplicationUser>(StringComparer.Ordinal)
+            : await UsersWithMembershipsQuery()
+                .Where(u => pageIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, cancellationToken)
+                .ConfigureAwait(false);
+
+        var items = new List<AdminUserDto>(pageIds.Count);
+        foreach (var id in pageIds)
+        {
+            if (usersById.TryGetValue(id, out var user))
+                items.Add(ToDto(user, businessTenantIdSet));
+        }
+
+        return Ok(new AdminUserListPageDto
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+        });
+    }
+
+    /// <summary>
+    /// Same rules as <see cref="ApplyOrphanUserListFilter"/>, expressed so Skip/Take runs in the database.
+    /// </summary>
+    private static IQueryable<ApplicationUser> ApplyGlobalUserVisibilityFilter(
+        IQueryable<ApplicationUser> query,
+        bool? isActive)
+    {
+        if (isActive == null)
+            return query;
+
+        var superAdmin = Roles.SuperAdmin.ToLowerInvariant();
+        if (isActive == true)
+        {
+            return query.Where(u =>
+                u.IsActive
+                && (
+                    (u.Role != null && u.Role.ToLower() == superAdmin)
+                    || u.UserTenantMemberships.Any(m =>
+                        m.IsActive
+                        && m.Tenant != null
+                        && m.Tenant.IsActive
+                        && !TenantStatuses.RemovedStatuses.Contains(m.Tenant.Status))));
+        }
+
+        return query.Where(u =>
+            !u.IsActive
+            || (
+                (u.Role == null || u.Role.ToLower() != superAdmin)
+                && !u.UserTenantMemberships.Any(m =>
+                    m.IsActive
+                    && m.Tenant != null
+                    && m.Tenant.IsActive
+                    && !TenantStatuses.RemovedStatuses.Contains(m.Tenant.Status))));
     }
 
     /// <summary>Preview next auto-generated username for Quick Create (role-based prefix + number).</summary>
