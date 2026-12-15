@@ -20,6 +20,7 @@ import {
   Col,
   Empty,
   Input,
+  Pagination,
   Row,
   Segmented,
   Select,
@@ -29,7 +30,7 @@ import {
   Typography,
 } from 'antd';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { CashRegister } from '@/api/generated/model';
@@ -84,6 +85,7 @@ import { getUserFacingApiErrorMessage } from '@/shared/errors/userFacingApiError
 import pageStyles from './cash-registers.module.css';
 
 const CAPABILITIES_QUERY_KEY = ['admin', 'cash-registers', 'capabilities'] as const;
+const REGISTER_LIST_PAGE_SIZE = 100;
 
 const STATS_CARD_BASE_STYLE: React.CSSProperties = {
   height: '100%',
@@ -127,6 +129,7 @@ export default function AdminCashRegistersPage() {
   const { message } = useAntdApp();
 
   const { t } = useI18n();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -145,7 +148,10 @@ export default function AdminCashRegistersPage() {
   const canHardDelete = hasPermission(PERMISSIONS.SYSTEM_CRITICAL);
   const canOpenSonderbelege = useCanAccessPath(RKSV_SONDERBELEGE_PATH);
 
-  const [selectedTenantId, setSelectedTenantId] = useState<string>();
+  const tenantIdFromQuery = searchParams.get('tenantId')?.trim() || undefined;
+  const [selectedTenantId, setSelectedTenantId] = useState<string | undefined>(tenantIdFromQuery);
+  const [page, setPage] = useState(1);
+  const [showLoadTest, setShowLoadTest] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<number | undefined>();
@@ -192,6 +198,7 @@ export default function AdminCashRegistersPage() {
 
   const {
     registers: tenantRegisters,
+    totalCount: registerTotalCount,
     isLoading: registersLoading,
     isFetching: registersFetching,
     error: registersError,
@@ -201,6 +208,10 @@ export default function AdminCashRegistersPage() {
     allowAllTenants: isSuperAdminUser && !selectedTenantId,
     enabled: isSuperAdminUser && canView,
     pollIntervalMs: 30_000,
+    page,
+    pageSize: REGISTER_LIST_PAGE_SIZE,
+    excludeDecommissioned: !showDecommissioned,
+    excludeLoadTest: !showLoadTest,
   });
 
   const showRegisterInventory = isSuperAdminUser && canView;
@@ -214,8 +225,9 @@ export default function AdminCashRegistersPage() {
         status: statusFilter,
         tseHealth: tseHealthFilter,
         showDecommissioned,
+        showLoadTest,
       }),
-    [allRegisters, searchTerm, showDecommissioned, statusFilter, tseHealthFilter]
+    [allRegisters, searchTerm, showDecommissioned, showLoadTest, statusFilter, tseHealthFilter]
   );
 
   const hiddenDecommissionedCount = useMemo(
@@ -224,8 +236,9 @@ export default function AdminCashRegistersPage() {
         search: searchTerm,
         status: statusFilter,
         showDecommissioned: true,
+        showLoadTest,
       }).filter((r) => isDecommissionedRegister(rawRegisterStatus(r))).length,
-    [allRegisters, searchTerm, statusFilter]
+    [allRegisters, searchTerm, showLoadTest, statusFilter]
   );
 
   const registerSummary = useMemo(() => {
@@ -564,12 +577,24 @@ export default function AdminCashRegistersPage() {
               style={{ minWidth: 280 }}
               placeholder={t('cashRegisters.create.tenantPlaceholder')}
               value={selectedTenantId}
-              onChange={setSelectedTenantId}
+              onChange={(value) => {
+                setSelectedTenantId(value);
+                setPage(1);
+              }}
               options={tenantOptions}
               showSearch
               optionFilterProp="label"
               loading={tenantsLoading}
               allowClear
+            />
+            <Typography.Text>{t('cashRegisters.filter.showLoadTest')}</Typography.Text>
+            <Switch
+              checked={showLoadTest}
+              aria-label={t('cashRegisters.filter.showLoadTest')}
+              onChange={(checked) => {
+                setShowLoadTest(checked);
+                setPage(1);
+              }}
             />
             {showRegisterInventory ? (
               <Segmented<'table' | 'grid'>
@@ -753,7 +778,10 @@ export default function AdminCashRegistersPage() {
                 checkedChildren={t('cashRegisters.filter.showDecommissionedOn')}
                 unCheckedChildren={t('cashRegisters.filter.showDecommissionedOff')}
                 checked={showDecommissioned}
-                onChange={setShowDecommissioned}
+                onChange={(checked) => {
+                  setShowDecommissioned(checked);
+                  setPage(1);
+                }}
               />
               {canCreate ? (
                 <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
@@ -857,6 +885,16 @@ export default function AdminCashRegistersPage() {
                 />
               </>
             )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+              <Pagination
+                current={page}
+                pageSize={REGISTER_LIST_PAGE_SIZE}
+                total={registerTotalCount}
+                showSizeChanger={false}
+                onChange={(nextPage) => setPage(nextPage)}
+                showTotal={(total) => t('cashRegisters.filter.totalCount', { count: total })}
+              />
+            </div>
           </>
         )}
       </Card>

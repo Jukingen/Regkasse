@@ -465,4 +465,43 @@ public sealed class CashRegisterManagementServiceTests
         Assert.Equal("O-2", dto.RegisterNumber);
         Assert.Equal("Updated", dto.Location);
     }
+
+    [Fact]
+    public async Task ListAsync_ExcludeLoadTest_OmitsLtAndK6Prefixes()
+    {
+        await using var ctx = CreateContext();
+        ctx.CashRegisters.AddRange(
+            Register(PrimaryTenantId, "KASSE-002"),
+            Register(PrimaryTenantId, "LT-001"),
+            Register(PrimaryTenantId, "lt-002"),
+            Register(PrimaryTenantId, "K6-01"),
+            Register(PrimaryTenantId, "kasse-03-dev"));
+        await ctx.SaveChangesAsync();
+
+        var svc = CreateService(ctx, TenantTestDoubles.SettingsResolverReturning(PrimaryTenantId));
+        var page = await svc.ListAsync(
+            PrimaryTenantId,
+            excludeStatus: null,
+            actorIsSuperAdmin: true,
+            page: 1,
+            pageSize: 20,
+            excludeLoadTest: true);
+
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal(
+            new[] { "KASSE-002", "kasse-03-dev" },
+            page.Items.Select(row => row.RegisterNumber).OrderBy(number => number, StringComparer.Ordinal).ToArray());
+    }
+
+    private static CashRegister Register(Guid tenantId, string registerNumber) =>
+        new()
+        {
+            TenantId = tenantId,
+            RegisterNumber = registerNumber,
+            Location = "Hauptkasse",
+            StartingBalance = 0m,
+            CurrentBalance = 0m,
+            LastBalanceUpdate = DateTime.UtcNow,
+            Status = RegisterStatus.Closed,
+        };
 }

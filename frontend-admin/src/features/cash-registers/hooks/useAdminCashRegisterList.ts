@@ -22,8 +22,11 @@ export type UseAdminCashRegisterListOptions = {
   allowAllTenants?: boolean;
   /** Tenant Manager: omit tenantId and let the API resolve the JWT tenant. */
   allowTenantScopedDefault?: boolean;
+  page?: number;
   pageSize?: number;
   excludeDecommissioned?: boolean;
+  /** Omit `LT-*` and `K6-*` load-test registers on the server. */
+  excludeLoadTest?: boolean;
   enabled?: boolean;
   /** Poll list for offline queue / sync updates (default 30s when enabled). */
   pollIntervalMs?: number;
@@ -34,25 +37,36 @@ export function useAdminCashRegisterList(options: UseAdminCashRegisterListOption
     tenantId,
     allowAllTenants = false,
     allowTenantScopedDefault = false,
+    page = 1,
     pageSize = 100,
     excludeDecommissioned = true,
+    excludeLoadTest = false,
     enabled = true,
     pollIntervalMs = 30_000,
   } = options;
 
   const listParams = useMemo((): ListAdminCashRegistersParams | null => {
     const excludeStatus = excludeDecommissioned ? 'Decommissioned' : undefined;
+    const shared = { page, pageSize, excludeStatus, excludeLoadTest };
     if (tenantId) {
-      return { tenantId, page: 1, pageSize, excludeStatus };
+      return { tenantId, ...shared };
     }
     if (allowAllTenants) {
-      return { page: 1, pageSize, listScope: 'all', excludeStatus };
+      return { ...shared, listScope: 'all' };
     }
     if (allowTenantScopedDefault) {
-      return { page: 1, pageSize, listScope: 'jwt', excludeStatus };
+      return { ...shared, listScope: 'jwt' };
     }
     return null;
-  }, [allowAllTenants, allowTenantScopedDefault, excludeDecommissioned, pageSize, tenantId]);
+  }, [
+    allowAllTenants,
+    allowTenantScopedDefault,
+    excludeDecommissioned,
+    excludeLoadTest,
+    page,
+    pageSize,
+    tenantId,
+  ]);
 
   const query = useQuery({
     queryKey: adminCashRegisterListQueryKey(listParams ?? undefined),

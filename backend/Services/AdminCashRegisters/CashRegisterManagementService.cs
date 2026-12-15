@@ -137,7 +137,8 @@ public sealed class CashRegisterManagementService : ICashRegisterManagementServi
         bool actorIsSuperAdmin,
         int page,
         int pageSize,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool excludeLoadTest = false)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -145,6 +146,7 @@ public sealed class CashRegisterManagementService : ICashRegisterManagementServi
         var query = await BuildAuthorizedListQueryAsync(tenantIdFilter, actorIsSuperAdmin, cancellationToken)
             .ConfigureAwait(false);
         query = ApplyExcludeStatusFilter(query, excludeStatus);
+        query = ApplyExcludeLoadTestFilter(query, excludeLoadTest);
 
         var ordered = query
             .OrderBy(r => r.Status == RegisterStatus.Open ? 0 : r.Status == RegisterStatus.Decommissioned ? 2 : 1)
@@ -544,6 +546,19 @@ public sealed class CashRegisterManagementService : ICashRegisterManagementServi
         }
 
         throw new ArgumentException($"Unknown register status '{excludeStatus}'.", nameof(excludeStatus));
+    }
+
+    /// <summary>Drops k6 lab rows (<c>LT-*</c>, <c>K6-*</c>). Kept in SQL so paging totals stay honest.</summary>
+    private static IQueryable<CashRegister> ApplyExcludeLoadTestFilter(
+        IQueryable<CashRegister> query,
+        bool excludeLoadTest)
+    {
+        if (!excludeLoadTest)
+            return query;
+
+        return query.Where(r =>
+            !r.RegisterNumber.ToUpper().StartsWith("LT-")
+            && !r.RegisterNumber.ToUpper().StartsWith("K6-"));
     }
 
     private async Task EnsureCanAccessTenantAsync(

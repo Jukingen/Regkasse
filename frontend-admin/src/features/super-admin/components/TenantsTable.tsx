@@ -328,7 +328,11 @@ export function TenantsTable() {
         dataIndex: 'registerCount',
         key: 'registerCount',
         width: 90,
-        render: (v: number | undefined) => v ?? 0,
+        render: (v: number | undefined, row) => (
+          <Link href={`/admin/cash-registers?tenantId=${encodeURIComponent(row.id)}`}>
+            {v ?? 0}
+          </Link>
+        ),
       },
       {
         title: t('tenants.columns.users'),

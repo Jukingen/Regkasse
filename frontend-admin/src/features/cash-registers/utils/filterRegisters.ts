@@ -18,7 +18,15 @@ export type FilterCashRegistersOptions = {
   status?: CashRegisterStatusFilter;
   tseHealth?: TseHealthStatusFilter;
   showDecommissioned: boolean;
+  /** When false (default), hide k6 load-test numbers `LT-*` and `K6-*`. */
+  showLoadTest?: boolean;
 };
+
+/** k6 lab registers (`LT-001`, `K6-01`). Case-insensitive prefix. */
+export function isLoadTestRegisterNumber(registerNumber: string | null | undefined): boolean {
+  const value = registerNumber?.trim().toUpperCase() ?? '';
+  return value.startsWith('LT-') || value.startsWith('K6-');
+}
 
 function asEnhanced(record: CashRegister): EnhancedCashRegister {
   return record as EnhancedCashRegister;
@@ -39,8 +47,10 @@ export function filterCashRegisters(
     const decommissionedAllowed =
       options.showDecommissioned || options.status === REGISTER_STATUS.decommissioned;
     const matchesDecommissioned = decommissionedAllowed || !isDecommissionedRegister(status);
+    const matchesLoadTest =
+      options.showLoadTest === true || !isLoadTestRegisterNumber(register.registerNumber);
 
-    if (!matchesStatus || !matchesTseHealth || !matchesDecommissioned) {
+    if (!matchesStatus || !matchesTseHealth || !matchesDecommissioned || !matchesLoadTest) {
       return false;
     }
 

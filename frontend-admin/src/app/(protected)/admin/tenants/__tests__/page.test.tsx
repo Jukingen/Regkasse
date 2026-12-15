@@ -182,6 +182,15 @@ describe.sequential('SuperAdminTenantsPage', () => {
     });
   });
 
+  it('links the register count to that tenant cash register list', async () => {
+    renderPage();
+    const link = await screen.findByRole('link', { name: '1' });
+    expect(link).toHaveAttribute(
+      'href',
+      '/admin/cash-registers?tenantId=11111111-1111-1111-1111-111111111111'
+    );
+  });
+
   it('renders includeDeleted toggle for Super Admin', async () => {
     renderPage();
     expect(await screen.findByText('Cafe Demo')).toBeInTheDocument();

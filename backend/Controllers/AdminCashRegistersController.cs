@@ -183,6 +183,7 @@ public sealed class AdminCashRegistersController : ControllerBase
         [FromQuery] Guid? tenantId,
         [FromQuery] Guid? cashRegisterId,
         [FromQuery] string? excludeStatus,
+        [FromQuery] bool excludeLoadTest = false,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
@@ -209,7 +210,8 @@ public sealed class AdminCashRegistersController : ControllerBase
                 actorIsSuperAdmin,
                 page,
                 pageSize,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                excludeLoadTest).ConfigureAwait(false);
             return Ok(result);
         }
         catch (UnauthorizedAccessException ex) when (ex.Message.Contains("other tenants", StringComparison.OrdinalIgnoreCase))
