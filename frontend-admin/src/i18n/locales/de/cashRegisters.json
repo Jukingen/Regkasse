@@ -115,7 +115,9 @@
     "searchPlaceholder": "Kasse suchen...",
     "statusPlaceholder": "Status",
     "showDecommissionedOn": "Stillgelegt anzeigen",
-    "showDecommissionedOff": "Stillgelegt ausblenden"
+    "showDecommissionedOff": "Stillgelegt ausblenden",
+    "showLoadTest": "Lasttest-Kassen anzeigen",
+    "totalCount": "{{count}} Kassen"
   },
   "actions": {
     "create": "Neue Kasse",

@@ -4439,6 +4439,15 @@
             }
           },
           {
+            "name": "excludeLoadTest",
+            "in": "query",
+            "description": "When true, omit registers whose number starts with LT- or K6- (load-test inventory).",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {

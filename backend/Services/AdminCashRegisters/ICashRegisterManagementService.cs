@@ -16,7 +16,8 @@ public interface ICashRegisterManagementService
         bool actorIsSuperAdmin,
         int page,
         int pageSize,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        bool excludeLoadTest = false);
 
     /// <summary>
     /// Returns a single register when <paramref name="cashRegisterId"/> is set on the list endpoint;

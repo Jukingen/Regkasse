@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CashRegister } from '@/api/generated/model';
-import { filterCashRegisters } from '@/features/cash-registers/utils/filterRegisters';
+import {
+  filterCashRegisters,
+  isLoadTestRegisterNumber,
+} from '@/features/cash-registers/utils/filterRegisters';
 import { REGISTER_STATUS } from '@/features/cash-registers/utils/registerStatus';
 
 describe('filterVisible registers', () => {
@@ -43,6 +46,28 @@ describe('filterVisible registers', () => {
         showDecommissioned: true,
       }).map((r) => r.id)
     ).toEqual(['1']);
+  });
+
+  it('hides LT- and K6- registers unless load-test rows are requested', () => {
+    const rows = [
+      { id: 'ops', registerNumber: 'KASSE-002', status: 1 } as CashRegister,
+      { id: 'lt', registerNumber: 'LT-001', status: 1 } as CashRegister,
+      { id: 'lt-lower', registerNumber: 'lt-002', status: 1 } as CashRegister,
+      { id: 'k6', registerNumber: 'K6-01', status: 1 } as CashRegister,
+    ];
+
+    expect(isLoadTestRegisterNumber('LT-200')).toBe(true);
+    expect(isLoadTestRegisterNumber('k6-03')).toBe(true);
+    expect(isLoadTestRegisterNumber('KASSE-002')).toBe(false);
+
+    expect(
+      filterCashRegisters(rows, { showDecommissioned: true }).map((row) => row.id)
+    ).toEqual(['ops']);
+    expect(
+      filterCashRegisters(rows, { showDecommissioned: true, showLoadTest: true }).map(
+        (row) => row.id
+      )
+    ).toEqual(['ops', 'lt', 'lt-lower', 'k6']);
   });
 
   it('filters by status and allows explicit decommissioned selection', () => {

@@ -115,7 +115,9 @@
     "searchPlaceholder": "Search register...",
     "statusPlaceholder": "Status",
     "showDecommissionedOn": "Show decommissioned",
-    "showDecommissionedOff": "Hide decommissioned"
+    "showDecommissionedOff": "Hide decommissioned",
+    "showLoadTest": "Show load-test registers",
+    "totalCount": "{{count}} registers"
   },
   "actions": {
     "create": "New register",

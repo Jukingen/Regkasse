@@ -89,6 +89,8 @@ export type AdminCashRegisterPagedResult = {
 export type ListAdminCashRegistersParams = {
   tenantId?: string;
   excludeStatus?: string;
+  /** Omit `LT-*` and `K6-*` load-test registers. */
+  excludeLoadTest?: boolean;
   page?: number;
   pageSize?: number;
   /**
@@ -106,6 +108,8 @@ export const adminCashRegisterListQueryKey = (params?: ListAdminCashRegistersPar
     'list',
     params?.tenantId ?? (params?.listScope === 'jwt' ? '__jwt__' : '__all__'),
     params?.excludeStatus ?? '__none__',
+    params?.excludeLoadTest === true ? 'exclude-load-test' : 'include-load-test',
+    params?.page ?? 1,
     params?.pageSize ?? 100,
   ] as const;
 
@@ -175,6 +179,7 @@ export async function listAdminCashRegisters(
     params: {
       tenantId: params?.tenantId,
       excludeStatus: params?.excludeStatus,
+      excludeLoadTest: params?.excludeLoadTest === true ? true : undefined,
       page: params?.page ?? 1,
       pageSize: params?.pageSize ?? 100,
     },

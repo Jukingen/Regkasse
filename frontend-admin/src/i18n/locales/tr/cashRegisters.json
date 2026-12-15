@@ -53,7 +53,9 @@
     "searchPlaceholder": "Kasa ara...",
     "statusPlaceholder": "Durum",
     "showDecommissionedOn": "Kapatılanları göster",
-    "showDecommissionedOff": "Kapatılanları gizle"
+    "showDecommissionedOff": "Kapatılanları gizle",
+    "showLoadTest": "Yük testi kasalarını göster",
+    "totalCount": "{{count}} kasa"
   },
   "actions": {
     "create": "Yeni kasa",
