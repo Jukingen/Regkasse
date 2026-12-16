@@ -268,13 +268,172 @@ public sealed class DevCleanupController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>
+    /// Counts load-test cash registers (LT-* / K6-*) on the dev tenant and their dependent rows.
+    /// Does not delete anything.
+    /// </summary>
+    [HttpGet("load-test-cash-registers")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(typeof(DevLoadTestCashRegisterCleanupPreview), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<DevLoadTestCashRegisterCleanupPreview>> PreviewLoadTestCashRegisters(
+        CancellationToken cancellationToken)
+    {
+        var denied = DenyUnlessDevelopmentSuperAdmin();
+        if (denied != null)
+            return denied;
+
+        var preview = await DevLoadTestCashRegisterCleanup.PreviewAsync(_db, cancellationToken)
+            .ConfigureAwait(false);
+        return Ok(preview);
+    }
+
+    /// <summary>
+    /// Hard-deletes load-test cash registers on the dev tenant and their fiscal dependents in one transaction.
+    /// </summary>
+    [HttpPost("load-test-cash-registers")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(typeof(DevLoadTestCashRegisterCleanupResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<DevLoadTestCashRegisterCleanupResult>> DeleteLoadTestCashRegisters(
+        [FromBody] DevLoadTestCashRegisterCleanupRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var denied = DenyUnlessDevelopmentSuperAdmin();
+        if (denied != null)
+            return denied;
+
+        if (!string.Equals(
+                request?.Confirmation,
+                DevLoadTestCashRegisterCleanup.ConfirmPhrase,
+                StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "Confirmation phrase is required." });
+        }
+
+        var actorId = User.GetActorUserId();
+        if (string.IsNullOrWhiteSpace(actorId))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Super Admin actor is required.",
+            });
+        }
+
+        DevLoadTestCashRegisterCleanupResult result;
+        try
+        {
+            result = await DevLoadTestCashRegisterCleanup.DeleteAsync(_db, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (LoadTestCashRegisterCleanupBlockedException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+
+        await _auditLogService.LogSystemOperationAsync(
+                action: "LOAD_TEST_REGISTERS_DELETED",
+                entityType: "CashRegister",
+                userId: actorId,
+                userRole: Roles.SuperAdmin,
+                description:
+                    $"Deleted {result.DeletedRegisters} load-test cash registers and {result.DeletedDependentRows} dependent rows.",
+                newValues: result)
+            .ConfigureAwait(false);
+
+        _logger.LogInformation(
+            "Dev load-test cash register cleanup deleted {Registers} registers and {Rows} dependent rows by {ActorId}",
+            result.DeletedRegisters,
+            result.DeletedDependentRows,
+            actorId);
+
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Counts TSE devices whose cash-register link is gone and that have no fiscal trace.
+    /// Does not delete anything.
+    /// </summary>
+    [HttpGet("orphaned-tse-devices")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(typeof(OrphanedTseDeviceCleanupPreview), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<OrphanedTseDeviceCleanupPreview>> PreviewOrphanedTseDevices(
+        CancellationToken cancellationToken)
+    {
+        var denied = DenyUnlessDevelopmentSuperAdmin();
+        if (denied != null)
+            return denied;
+
+        var preview = await DevOrphanedTseDeviceCleanup.PreviewAsync(_db, cancellationToken)
+            .ConfigureAwait(false);
+        return Ok(preview);
+    }
+
+    /// <summary>
+    /// Hard-deletes orphaned TSE devices and their health samples in one transaction.
+    /// </summary>
+    [HttpPost("orphaned-tse-devices")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(typeof(OrphanedTseDeviceCleanupResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<OrphanedTseDeviceCleanupResult>> DeleteOrphanedTseDevices(
+        [FromBody] OrphanedTseDeviceCleanupRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var denied = DenyUnlessDevelopmentSuperAdmin();
+        if (denied != null)
+            return denied;
+
+        if (!string.Equals(
+                request?.Confirmation,
+                DevOrphanedTseDeviceCleanup.ConfirmPhrase,
+                StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "Confirmation phrase is required." });
+        }
+
+        var actorId = User.GetActorUserId();
+        if (string.IsNullOrWhiteSpace(actorId))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Super Admin actor is required.",
+            });
+        }
+
+        var result = await DevOrphanedTseDeviceCleanup.DeleteAsync(_db, cancellationToken)
+            .ConfigureAwait(false);
+
+        await _auditLogService.LogSystemOperationAsync(
+                action: "ORPHANED_TSE_DEVICES_DELETED",
+                entityType: "TseDevice",
+                userId: actorId,
+                userRole: Roles.SuperAdmin,
+                description:
+                    $"Deleted {result.DeletedDevices} orphaned TSE devices and {result.DeletedHealthSamples} health samples.",
+                newValues: result)
+            .ConfigureAwait(false);
+
+        _logger.LogInformation(
+            "Dev orphaned TSE cleanup deleted {Devices} devices and {Samples} health samples by {ActorId}",
+            result.DeletedDevices,
+            result.DeletedHealthSamples,
+            actorId);
+
+        return Ok(result);
+    }
+
     private ActionResult? DenyUnlessDevelopmentSuperAdmin()
     {
         if (!_environment.IsDevelopment())
         {
             return StatusCode(StatusCodes.Status403Forbidden, new
             {
-                message = "Load-test user cleanup is available only in Development.",
+                message = "This cleanup is available only in Development.",
             });
         }
 

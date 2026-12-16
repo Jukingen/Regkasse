@@ -53,3 +53,69 @@ export async function deleteLoadTestUsers(): Promise<LoadTestUserCleanupResult> 
   );
   return data;
 }
+
+export const loadTestCashRegisterCleanupConfirmation = 'DELETE-LOAD-TEST-CASH-REGISTERS';
+
+export type LoadTestCashRegisterCleanupSample = {
+  registerNumber: string;
+  dependentRows: number;
+};
+
+export type LoadTestCashRegisterCleanupPreview = {
+  totalRegisters: number;
+  totalDependentRows: number;
+  sample: LoadTestCashRegisterCleanupSample[];
+};
+
+export type LoadTestCashRegisterCleanupResult = {
+  deletedRegisters: number;
+  deletedDependentRows: number;
+};
+
+export async function previewLoadTestCashRegisters(): Promise<LoadTestCashRegisterCleanupPreview> {
+  const { data } = await AXIOS_INSTANCE.get<LoadTestCashRegisterCleanupPreview>(
+    '/api/dev/cleanup/load-test-cash-registers'
+  );
+  return data;
+}
+
+export async function deleteLoadTestCashRegisters(): Promise<LoadTestCashRegisterCleanupResult> {
+  const { data } = await AXIOS_INSTANCE.post<LoadTestCashRegisterCleanupResult>(
+    '/api/dev/cleanup/load-test-cash-registers',
+    { confirmation: loadTestCashRegisterCleanupConfirmation }
+  );
+  return data;
+}
+
+export const orphanedTseDeviceCleanupConfirmation = 'DELETE-ORPHANED-TSE-DEVICES';
+
+export type OrphanedTseDeviceSample = {
+  id: string;
+  name: string;
+};
+
+export type OrphanedTseDeviceCleanupPreview = {
+  orphanedDevices: number;
+  orphanedHealthSamples: number;
+  sample: OrphanedTseDeviceSample[];
+};
+
+export type OrphanedTseDeviceCleanupResult = {
+  deletedDevices: number;
+  deletedHealthSamples: number;
+};
+
+export async function previewOrphanedTseDevices(): Promise<OrphanedTseDeviceCleanupPreview> {
+  const { data } = await AXIOS_INSTANCE.get<OrphanedTseDeviceCleanupPreview>(
+    '/api/dev/cleanup/orphaned-tse-devices'
+  );
+  return data;
+}
+
+export async function deleteOrphanedTseDevices(): Promise<OrphanedTseDeviceCleanupResult> {
+  const { data } = await AXIOS_INSTANCE.post<OrphanedTseDeviceCleanupResult>(
+    '/api/dev/cleanup/orphaned-tse-devices',
+    { confirmation: orphanedTseDeviceCleanupConfirmation }
+  );
+  return data;
+}

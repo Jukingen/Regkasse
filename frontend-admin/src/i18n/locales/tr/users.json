@@ -149,7 +149,21 @@
     "loadTestCleanupConfirmOk": "Sil",
     "loadTestCleanupConfirmCancel": "İptal",
     "loadTestCleanupSuccess": "Yük testi kullanıcıları temizlendi ({deleted} silindi, {skippedFiscal} mali iz, {skippedCustomerLink} müşteri bağlantısı atlandı).",
-    "loadTestCleanupError": "Yük testi kullanıcıları temizlenemedi."
+    "loadTestCleanupError": "Yük testi kullanıcıları temizlenemedi.",
+    "loadTestRegisterCleanupButton": "Yük testi kasalarını sil",
+    "loadTestRegisterCleanupConfirmTitle": "Yük testi kasaları silinsin mi?",
+    "loadTestRegisterCleanupConfirmContent": "{registers} kasa ve {rows} bağımlı satır silinecek. Devam edilsin mi?",
+    "loadTestRegisterCleanupConfirmOk": "Sil",
+    "loadTestRegisterCleanupConfirmCancel": "İptal",
+    "loadTestRegisterCleanupSuccess": "{registers} kasa ve {rows} bağımlı satır silindi.",
+    "loadTestRegisterCleanupError": "Yük testi kasaları silinemedi.",
+    "orphanedTseCleanupButton": "Sahipsiz TSE cihazlarını sil",
+    "orphanedTseCleanupConfirmTitle": "Sahipsiz TSE cihazları silinsin mi?",
+    "orphanedTseCleanupConfirmContent": "{devices} TSE cihazı ve {samples} sağlık örneği silinecek. Devam edilsin mi?",
+    "orphanedTseCleanupConfirmOk": "Sil",
+    "orphanedTseCleanupConfirmCancel": "İptal",
+    "orphanedTseCleanupSuccess": "{devices} TSE cihazı ve {samples} sağlık örneği silindi.",
+    "orphanedTseCleanupError": "Sahipsiz TSE cihazları silinemedi."
   },
   "roles": {
     "displayNames": {

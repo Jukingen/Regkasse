@@ -149,7 +149,21 @@
     "loadTestCleanupConfirmOk": "Löschen",
     "loadTestCleanupConfirmCancel": "Abbrechen",
     "loadTestCleanupSuccess": "Load-Test-Benutzer bereinigt ({deleted} gelöscht, {skippedFiscal} Fiskalspur, {skippedCustomerLink} Kundenverknüpfung übersprungen).",
-    "loadTestCleanupError": "Load-Test-Benutzer konnten nicht bereinigt werden."
+    "loadTestCleanupError": "Load-Test-Benutzer konnten nicht bereinigt werden.",
+    "loadTestRegisterCleanupButton": "Load-Test-Kassen löschen",
+    "loadTestRegisterCleanupConfirmTitle": "Load-Test-Kassen löschen?",
+    "loadTestRegisterCleanupConfirmContent": "{registers} Kassen, {rows} abhängige Zeilen werden gelöscht. Fortfahren?",
+    "loadTestRegisterCleanupConfirmOk": "Löschen",
+    "loadTestRegisterCleanupConfirmCancel": "Abbrechen",
+    "loadTestRegisterCleanupSuccess": "{registers} Kassen und {rows} abhängige Zeilen gelöscht.",
+    "loadTestRegisterCleanupError": "Load-Test-Kassen konnten nicht gelöscht werden.",
+    "orphanedTseCleanupButton": "Verwaiste TSE-Geräte löschen",
+    "orphanedTseCleanupConfirmTitle": "Verwaiste TSE-Geräte löschen?",
+    "orphanedTseCleanupConfirmContent": "{devices} TSE-Geräte und {samples} Health-Samples werden gelöscht. Fortfahren?",
+    "orphanedTseCleanupConfirmOk": "Löschen",
+    "orphanedTseCleanupConfirmCancel": "Abbrechen",
+    "orphanedTseCleanupSuccess": "{devices} TSE-Geräte und {samples} Health-Samples gelöscht.",
+    "orphanedTseCleanupError": "Verwaiste TSE-Geräte konnten nicht gelöscht werden."
   },
   "roles": {
     "displayNames": {
