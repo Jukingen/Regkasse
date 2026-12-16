@@ -57,6 +57,22 @@ export type ListAdminUsersParams = {
   search?: string;
 };
 
+/** Paged Super Admin global list (`GET /api/admin/users` without `type`). */
+export type AdminUserListPage = {
+  items: AdminUserDto[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+};
+
+export type ListAllAdminUsersParams = {
+  isActive?: boolean;
+  role?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+};
+
 /** Unified admin create (platform or tenant); password is generated server-side. */
 export type CreateUserRequest = {
   email: string;
@@ -174,8 +190,23 @@ export type AdminUserTenantMembership = {
 };
 
 export const adminUsersQueryKeys = {
-  all: (isActive?: boolean, role?: string, search?: string) =>
-    ['admin', 'users', 'all', isActive ?? 'all', role ?? 'all', search ?? ''] as const,
+  all: (
+    isActive?: boolean,
+    role?: string,
+    search?: string,
+    page?: number,
+    pageSize?: number,
+  ) =>
+    [
+      'admin',
+      'users',
+      'all',
+      isActive ?? 'all',
+      role ?? 'all',
+      search ?? '',
+      page ?? 1,
+      pageSize ?? 20,
+    ] as const,
   detail: (userId: string) => ['admin', 'users', userId, 'detail'] as const,
   userTenants: (userId: string) => ['admin', 'users', userId, 'tenants'] as const,
   platform: (isActive?: boolean, search?: string) =>
@@ -232,12 +263,19 @@ function listSearchParams(params?: Pick<ListAdminUsersParams, 'isActive' | 'role
 }
 
 export async function listAllAdminUsers(
-  params?: Pick<ListAdminUsersParams, 'isActive' | 'role' | 'search'>
-): Promise<AdminUserDto[]> {
-  return customInstance<AdminUserDto[]>({
+  params?: ListAllAdminUsersParams,
+): Promise<AdminUserListPage> {
+  const page = params?.page != null && params.page > 0 ? params.page : 1;
+  const requestedSize = params?.pageSize != null && params.pageSize > 0 ? params.pageSize : 20;
+  const pageSize = Math.min(100, requestedSize);
+  return customInstance<AdminUserListPage>({
     url: '/api/admin/users',
     method: 'GET',
-    params: listSearchParams(params),
+    params: {
+      ...listSearchParams(params),
+      page,
+      pageSize,
+    },
   });
 }
 

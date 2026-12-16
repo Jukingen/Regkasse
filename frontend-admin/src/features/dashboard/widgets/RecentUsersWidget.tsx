@@ -19,7 +19,10 @@ export function RecentUsersWidget({ title, dragHandleProps, onRefresh }: Props) 
   const { t, formatLocale } = useI18n();
   const query = useAuthorizedQuery({
     queryKey: ['dashboard', 'recent-users'],
-    queryFn: () => listAllAdminUsers({ isActive: true }),
+    queryFn: async () => {
+      const page = await listAllAdminUsers({ isActive: true, page: 1, pageSize: 100 });
+      return page.items;
+    },
     requiredPermission: PERMISSIONS.USER_VIEW,
     refetchInterval: DASHBOARD_AUTO_REFRESH_MS,
     staleTime: DASHBOARD_AUTO_REFRESH_MS / 2,

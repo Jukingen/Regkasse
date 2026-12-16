@@ -44,7 +44,14 @@ export function useCommandPaletteUserSearch(
 
   const platformQuery = useQuery({
     queryKey: ['command-palette', 'admin-users', debouncedQuery],
-    queryFn: () => listAllAdminUsers({ search: debouncedQuery }),
+    queryFn: async () => {
+      const page = await listAllAdminUsers({
+        search: debouncedQuery,
+        page: 1,
+        pageSize: MAX_RESULTS,
+      });
+      return page.items;
+    },
     enabled: enabled && options.isSuperAdmin,
     staleTime: 30_000,
   });

@@ -38,3 +38,15 @@ public class AdminUserDto
     /// </summary>
     public List<AdminUserTenantBriefDto> OtherTenants { get; set; } = new();
 }
+
+/// <summary>
+/// Paged body for the Super Admin global user list
+/// (<c>GET /api/admin/users</c> without <c>type</c>).
+/// </summary>
+public sealed class AdminUserListPageDto
+{
+    public List<AdminUserDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+}
