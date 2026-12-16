@@ -183,7 +183,11 @@ public sealed class DevCleanupController : ControllerBase
         List<ApplicationUser> users,
         CancellationToken cancellationToken)
     {
+        await DevUserCartCleanup.ClearSplitSessionsForUsersAsync(_db, userIds, cancellationToken)
+            .ConfigureAwait(false);
         await DevUserShiftClosingCleanup.ClearForUsersAsync(_db, userIds, cancellationToken)
+            .ConfigureAwait(false);
+        await DevUserCartCleanup.DeleteCartsForUsersAsync(_db, userIds, cancellationToken)
             .ConfigureAwait(false);
 
         var memberships = await _db.UserTenantMemberships
@@ -466,6 +470,95 @@ public sealed class DevCleanupController : ControllerBase
             "Dev orphaned TSE cleanup deleted {Devices} devices and {Samples} health samples by {ActorId}",
             result.DeletedDevices,
             result.DeletedHealthSamples,
+            actorId);
+
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Counts load-test mandants (<c>lt-tNNN</c>). Does not delete anything.
+    /// </summary>
+    [HttpGet("load-test-tenants")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(typeof(DevLoadTestTenantCleanupPreview), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<DevLoadTestTenantCleanupPreview>> PreviewLoadTestTenants(
+        CancellationToken cancellationToken)
+    {
+        var denied = DenyUnlessDevelopmentSuperAdmin();
+        if (denied != null)
+            return denied;
+
+        var preview = await DevLoadTestTenantCleanup.PreviewAsync(_db, cancellationToken)
+            .ConfigureAwait(false);
+        return Ok(preview);
+    }
+
+    /// <summary>
+    /// Hard-deletes load-test mandants and their rows in one transaction.
+    /// Operational demo tenants are never selected.
+    /// </summary>
+    [HttpPost("load-test-tenants")]
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [ProducesResponseType(typeof(DevLoadTestTenantCleanupResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<DevLoadTestTenantCleanupResult>> DeleteLoadTestTenants(
+        [FromBody] DevLoadTestTenantCleanupRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var denied = DenyUnlessDevelopmentSuperAdmin();
+        if (denied != null)
+            return denied;
+
+        if (!string.Equals(
+                request?.Confirmation,
+                DevLoadTestTenantCleanup.ConfirmPhrase,
+                StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "Confirmation phrase is required." });
+        }
+
+        var actorId = User.GetActorUserId();
+        if (string.IsNullOrWhiteSpace(actorId))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Super Admin actor is required.",
+            });
+        }
+
+        DevLoadTestTenantCleanupResult result;
+        try
+        {
+            result = await DevLoadTestTenantCleanup.DeleteAsync(_db, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (LoadTestTenantCleanupBlockedException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (LoadTestCashRegisterCleanupBlockedException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+
+        await _auditLogService.LogSystemOperationAsync(
+                action: "LOAD_TEST_TENANTS_DELETED",
+                entityType: "Tenant",
+                userId: actorId,
+                userRole: Roles.SuperAdmin,
+                description:
+                    $"Deleted {result.DeletedTenants} load-test tenants, {result.DeletedUsers} users, {result.DeletedRegisters} registers; skipped shared users {result.SkippedSharedUsers}.",
+                newValues: result)
+            .ConfigureAwait(false);
+
+        _logger.LogInformation(
+            "Dev load-test tenant cleanup deleted {Tenants} tenants, {Users} users, {Registers} registers by {ActorId}",
+            result.DeletedTenants,
+            result.DeletedUsers,
+            result.DeletedRegisters,
             actorId);
 
         return Ok(result);

@@ -152,7 +152,8 @@ describe('LoadTestUsersCleanupButton', () => {
       path.join(process.cwd(), 'src/features/users/components/UsersPageContent.tsx'),
       'utf8'
     );
-    expect(source).toContain('<LoadTestUsersCleanupButton');
+    expect(source).toContain('href="/admin/dev-cleanup"');
+    expect(source).not.toContain('<LoadTestUsersCleanupButton');
     expect(source).not.toContain('DevOrphanedUsersCleanupButton');
     expect(source).not.toContain('Dev: Test-Benutzer bereinigen');
   });

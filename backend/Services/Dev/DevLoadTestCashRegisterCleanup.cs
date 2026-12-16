@@ -91,6 +91,17 @@ public static class DevLoadTestCashRegisterCleanup
             return new DevLoadTestCashRegisterCleanupResult(0, 0);
 
         var registerIds = targets.Select(row => row.Id).ToList();
+        return await DeleteRegisterIdsAsync(db, registerIds, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal static async Task<DevLoadTestCashRegisterCleanupResult> DeleteRegisterIdsAsync(
+        AppDbContext db,
+        IReadOnlyList<Guid> registerIds,
+        CancellationToken cancellationToken)
+    {
+        if (registerIds.Count == 0)
+            return new DevLoadTestCashRegisterCleanupResult(0, 0);
+
         await EnsureIsolatedAsync(db, registerIds, cancellationToken).ConfigureAwait(false);
 
         var paymentIds = await IdsAsync(

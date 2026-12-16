@@ -212,6 +212,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/admin/license/audit': PERMISSIONS.SYSTEM_CRITICAL,
   '/admin/license/test': PERMISSIONS.SYSTEM_CRITICAL,
   '/admin/development/limits': PERMISSIONS.SYSTEM_CRITICAL,
+  '/admin/dev-cleanup': PERMISSIONS.SYSTEM_CRITICAL,
   '/admin/license/debug': PERMISSIONS.SYSTEM_CRITICAL,
   /**
    * Platform Super Admin landing (`SuperAdminModeBanner` → Mandant auswählen).

@@ -121,3 +121,39 @@ export async function deleteOrphanedTseDevices(): Promise<OrphanedTseDeviceClean
   );
   return data;
 }
+
+export const loadTestTenantCleanupConfirmation = 'DELETE-LOAD-TEST-TENANTS';
+
+export type LoadTestTenantCleanupSample = {
+  slug: string;
+  name: string;
+};
+
+export type LoadTestTenantCleanupPreview = {
+  totalTenants: number;
+  registers: number;
+  users: number;
+  sample: LoadTestTenantCleanupSample[];
+};
+
+export type LoadTestTenantCleanupResult = {
+  deletedTenants: number;
+  deletedUsers: number;
+  deletedRegisters: number;
+  skippedSharedUsers: number;
+};
+
+export async function previewLoadTestTenants(): Promise<LoadTestTenantCleanupPreview> {
+  const { data } = await AXIOS_INSTANCE.get<LoadTestTenantCleanupPreview>(
+    '/api/dev/cleanup/load-test-tenants'
+  );
+  return data;
+}
+
+export async function deleteLoadTestTenants(): Promise<LoadTestTenantCleanupResult> {
+  const { data } = await AXIOS_INSTANCE.post<LoadTestTenantCleanupResult>(
+    '/api/dev/cleanup/load-test-tenants',
+    { confirmation: loadTestTenantCleanupConfirmation }
+  );
+  return data;
+}
