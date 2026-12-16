@@ -343,10 +343,10 @@ public sealed class DevCleanupControllerTests
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         var body = Assert.IsType<DevLoadTestUserCleanupPreview>(ok.Value);
         Assert.Equal(6, body.Total);
-        Assert.Equal(2, body.Deletable);
+        Assert.Equal(3, body.Deletable);
         Assert.Equal(1, body.SkippedFiscal);
         Assert.Equal(2, body.SkippedCustomerLink);
-        Assert.Equal(1, body.SkippedRestrict);
+        Assert.Equal(0, body.SkippedRestrict);
         Assert.Equal(6, body.Sample.Count);
         Assert.Equal("lt-cashier-001", body.Sample[0].UserName);
         Assert.False(body.Sample[0].HasFiscalTrace);
@@ -627,7 +627,7 @@ public sealed class DevCleanupControllerTests
     }
 
     [Fact]
-    public async Task DeleteLoadTestUsers_PaymentReference_IsSkipped()
+    public async Task DeleteLoadTestUsers_PaymentReference_DetachesCashierAndDeletesUser()
     {
         await using var db = CreateDb();
         var userId = Guid.NewGuid().ToString();
@@ -636,6 +636,11 @@ public sealed class DevCleanupControllerTests
         {
             CashierId = userId,
             CustomerName = "Walk-in",
+        });
+        db.Receipts.Add(new Receipt
+        {
+            CashierId = userId,
+            ReceiptNumber = "R-LT-011",
         });
         await db.SaveChangesAsync();
 
@@ -646,10 +651,13 @@ public sealed class DevCleanupControllerTests
 
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         var body = Assert.IsType<DevLoadTestUserCleanupResult>(ok.Value);
-        Assert.Equal(0, body.Deleted);
-        Assert.Equal(1, body.SkippedRestrict);
-        Assert.Contains("lt-cashier-011", await db.Users.Select(user => user.UserName).ToListAsync());
-        Assert.Single(await db.PaymentDetails.IgnoreQueryFilters().ToListAsync());
+        Assert.Equal(1, body.Deleted);
+        Assert.Equal(0, body.SkippedRestrict);
+        Assert.DoesNotContain("lt-cashier-011", await db.Users.Select(user => user.UserName).ToListAsync());
+        var payment = Assert.Single(await db.PaymentDetails.IgnoreQueryFilters().ToListAsync());
+        Assert.Equal(string.Empty, payment.CashierId);
+        var receipt = Assert.Single(await db.Receipts.IgnoreQueryFilters().ToListAsync());
+        Assert.Equal(string.Empty, receipt.CashierId);
     }
 
     [Fact]
@@ -1082,6 +1090,41 @@ public sealed class DevCleanupControllerTests
             IsActive = true,
         });
         db.CashRegisters.Add(Register(target, "LT-01"));
+        var productId = Guid.NewGuid();
+        db.Products.Add(new Product
+        {
+            Id = productId,
+            TenantId = target,
+            Name = "LT soda",
+            Price = 2m,
+            TaxType = 1,
+            TaxGroupId = Guid.NewGuid(),
+            CategoryId = Guid.NewGuid(),
+        });
+        db.Products.Add(new Product
+        {
+            Id = Guid.NewGuid(),
+            TenantId = devId,
+            Name = "Demo soda",
+            Price = 3m,
+            TaxType = 1,
+            TaxGroupId = Guid.NewGuid(),
+            CategoryId = Guid.NewGuid(),
+        });
+        db.Carts.Add(new Cart
+        {
+            Id = Guid.NewGuid(),
+            CartId = "lt-open",
+            UserId = user.Id,
+            Status = CartStatus.Active,
+        });
+        db.CartItems.Add(new CartItem
+        {
+            CartId = "lt-open",
+            ProductId = productId,
+            Quantity = 1,
+            UnitPrice = 2m,
+        });
         await db.SaveChangesAsync();
 
         var audit = AuditMock();
@@ -1104,6 +1147,12 @@ public sealed class DevCleanupControllerTests
         Assert.Equal(new[] { devId }, remaining);
         Assert.Empty(await db.Users.ToListAsync());
         Assert.Empty(await db.CashRegisters.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.CartItems.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.Carts.IgnoreQueryFilters().ToListAsync());
+        var products = await db.Products.IgnoreQueryFilters().ToListAsync();
+        var kept = Assert.Single(products);
+        Assert.Equal(devId, kept.TenantId);
+        Assert.Equal("Demo soda", kept.Name);
 
         audit.Verify(service => service.LogSystemOperationAsync(
             "LOAD_TEST_TENANTS_DELETED",

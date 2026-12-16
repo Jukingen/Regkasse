@@ -8,7 +8,10 @@ namespace KasseAPI_Final.Services.Dev;
 
 /// <summary>
 /// Development-only matcher for load-test cashiers (<c>lt-cashier-NNN</c>, <c>lt-tNNN-cNN</c>).
-/// Users with a fiscal footprint or a customer link are reported and never deleted.
+/// Users with a cash-register transaction or a customer link are never deleted: deleting the user
+/// would cascade those cash-book rows, and the signed payment, receipt, and TSE signature stay in place.
+/// <c>payment_details.CashierId</c> is a required string, not a foreign key. It is cleared to empty
+/// for users that are otherwise deletable so the receipt remains and the user row can go.
 /// </summary>
 public static class DevLoadTestUserCleanup
 {
@@ -74,7 +77,7 @@ public static class DevLoadTestUserCleanup
             deleted,
             rows.Count(row => row.HasFiscalTrace),
             rows.Count(row => row.HasCustomerLink),
-            rows.Count(row => row.HasRestrictReference));
+            rows.Count(row => row.HasRestrictReference && !row.Deletable));
     }
 
     private static async Task<int> DeleteBatchAsync(
@@ -82,6 +85,7 @@ public static class DevLoadTestUserCleanup
         IReadOnlyList<string> ids,
         CancellationToken cancellationToken)
     {
+        await DetachPaymentCashierIdsAsync(db, ids, cancellationToken).ConfigureAwait(false);
         await DevUserCartCleanup.ClearSplitSessionsForUsersAsync(db, ids, cancellationToken)
             .ConfigureAwait(false);
         await DevUserShiftClosingCleanup.ClearForUsersAsync(db, ids, cancellationToken)
@@ -115,6 +119,39 @@ public static class DevLoadTestUserCleanup
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return users.Count;
+    }
+
+    /// <summary>
+    /// <c>CashierId</c> is required (max 100). Empty string keeps the payment and receipt
+    /// and drops the load-test user reference. Cash-register transactions are not touched.
+    /// </summary>
+    private static async Task DetachPaymentCashierIdsAsync(
+        AppDbContext db,
+        IReadOnlyList<string> ids,
+        CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+            return;
+
+        var idList = ids.ToList();
+        var payments = await db.PaymentDetails
+            .IgnoreQueryFilters()
+            .Where(payment => idList.Contains(payment.CashierId))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        foreach (var payment in payments)
+            payment.CashierId = string.Empty;
+
+        var receipts = await db.Receipts
+            .IgnoreQueryFilters()
+            .Where(receipt => receipt.CashierId != null && idList.Contains(receipt.CashierId))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        foreach (var receipt in receipts)
+            receipt.CashierId = string.Empty;
+
+        if (payments.Count > 0 || receipts.Count > 0)
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<List<ClassifiedUser>> ClassifyAsync(
@@ -168,7 +205,7 @@ public static class DevLoadTestUserCleanup
                     fiscal,
                     customer,
                     restrict,
-                    Deletable: !fiscal && !customer && !restrict);
+                    Deletable: !fiscal && !customer);
             })
             .ToList();
     }
@@ -258,7 +295,7 @@ public static class DevLoadTestUserCleanup
             rows.Count(row => row.Deletable),
             rows.Count(row => row.HasFiscalTrace),
             rows.Count(row => row.HasCustomerLink),
-            rows.Count(row => row.HasRestrictReference),
+            rows.Count(row => row.HasRestrictReference && !row.Deletable),
             rows.Take(SampleSize)
                 .Select(row => new DevLoadTestUserCleanupSample(
                     row.UserName,
