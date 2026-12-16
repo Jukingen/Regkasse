@@ -73,7 +73,8 @@ public static class DevLoadTestUserCleanup
         return new DevLoadTestUserCleanupResult(
             deleted,
             rows.Count(row => row.HasFiscalTrace),
-            rows.Count(row => row.HasCustomerLink));
+            rows.Count(row => row.HasCustomerLink),
+            rows.Count(row => row.HasRestrictReference));
     }
 
     private static async Task<int> DeleteBatchAsync(
@@ -81,6 +82,9 @@ public static class DevLoadTestUserCleanup
         IReadOnlyList<string> ids,
         CancellationToken cancellationToken)
     {
+        await DevUserShiftClosingCleanup.ClearForUsersAsync(db, ids, cancellationToken)
+            .ConfigureAwait(false);
+
         var sessions = await db.AuthSessions
             .IgnoreQueryFilters()
             .Where(session => ids.Contains(session.UserId))
@@ -142,12 +146,14 @@ public static class DevLoadTestUserCleanup
         var ids = matched.Select(user => user.Id).ToList();
         var fiscalIds = await IdsWithFiscalTraceAsync(db, ids, cancellationToken).ConfigureAwait(false);
         var customerIds = await IdsWithCustomerLinkAsync(db, ids, cancellationToken).ConfigureAwait(false);
+        var restrictIds = await IdsWithRestrictReferenceAsync(db, ids, cancellationToken).ConfigureAwait(false);
 
         return matched
             .Select(user =>
             {
                 var fiscal = fiscalIds.Contains(user.Id);
                 var customer = customerIds.Contains(user.Id);
+                var restrict = restrictIds.Contains(user.Id);
                 return new ClassifiedUser(
                     user.Id,
                     user.UserName,
@@ -157,7 +163,8 @@ public static class DevLoadTestUserCleanup
                     user.Role,
                     fiscal,
                     customer,
-                    Deletable: !fiscal && !customer);
+                    restrict,
+                    Deletable: !fiscal && !customer && !restrict);
             })
             .ToList();
     }
@@ -171,14 +178,6 @@ public static class DevLoadTestUserCleanup
         foreach (var chunk in ids.Chunk(200))
         {
             var chunkIds = chunk.ToList();
-            var daily = await db.DailyClosings
-                .AsNoTracking()
-                .IgnoreQueryFilters()
-                .Where(closing => chunkIds.Contains(closing.UserId))
-                .Select(closing => closing.UserId)
-                .Distinct()
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
             var register = await db.CashRegisterTransactions
                 .AsNoTracking()
                 .IgnoreQueryFilters()
@@ -187,6 +186,25 @@ public static class DevLoadTestUserCleanup
                 .Distinct()
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
+            foreach (var id in register)
+            {
+                if (!string.IsNullOrEmpty(id))
+                    found.Add(id);
+            }
+        }
+
+        return found;
+    }
+
+    private static async Task<HashSet<string>> IdsWithRestrictReferenceAsync(
+        AppDbContext db,
+        IReadOnlyList<string> ids,
+        CancellationToken cancellationToken)
+    {
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var chunk in ids.Chunk(200))
+        {
+            var chunkIds = chunk.ToList();
             var payments = await db.PaymentDetails
                 .AsNoTracking()
                 .IgnoreQueryFilters()
@@ -195,8 +213,7 @@ public static class DevLoadTestUserCleanup
                 .Distinct()
                 .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
-
-            foreach (var id in daily.Concat(register).Concat(payments))
+            foreach (var id in payments)
             {
                 if (!string.IsNullOrEmpty(id))
                     found.Add(id);
@@ -237,6 +254,7 @@ public static class DevLoadTestUserCleanup
             rows.Count(row => row.Deletable),
             rows.Count(row => row.HasFiscalTrace),
             rows.Count(row => row.HasCustomerLink),
+            rows.Count(row => row.HasRestrictReference),
             rows.Take(SampleSize)
                 .Select(row => new DevLoadTestUserCleanupSample(
                     row.UserName,
@@ -283,6 +301,7 @@ public static class DevLoadTestUserCleanup
         string Role,
         bool HasFiscalTrace,
         bool HasCustomerLink,
+        bool HasRestrictReference,
         bool Deletable);
 }
 
@@ -291,6 +310,7 @@ public sealed record DevLoadTestUserCleanupPreview(
     int Deletable,
     int SkippedFiscal,
     int SkippedCustomerLink,
+    int SkippedRestrict,
     IReadOnlyList<DevLoadTestUserCleanupSample> Sample);
 
 public sealed record DevLoadTestUserCleanupSample(
@@ -305,7 +325,8 @@ public sealed record DevLoadTestUserCleanupSample(
 public sealed record DevLoadTestUserCleanupResult(
     int Deleted,
     int SkippedFiscal,
-    int SkippedCustomerLink);
+    int SkippedCustomerLink,
+    int SkippedRestrict);
 
 public sealed class DevLoadTestUserCleanupRequest
 {

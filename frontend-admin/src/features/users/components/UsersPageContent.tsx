@@ -53,7 +53,6 @@ import {
   normalizeError,
   rolesQueryKey,
 } from '@/features/users/api/usersGateway';
-import { DevOrphanedUsersCleanupButton } from '@/features/users/components/DevOrphanedUsersCleanupButton';
 import { LoadTestCashRegistersCleanupButton } from '@/features/users/components/LoadTestCashRegistersCleanupButton';
 import { OrphanedTseDevicesCleanupButton } from '@/features/users/components/OrphanedTseDevicesCleanupButton';
 import { LoadTestUsersCleanupButton } from '@/features/users/components/LoadTestUsersCleanupButton';
@@ -580,7 +579,6 @@ export default function UsersPage() {
             )}
             {isSuperAdminLayout ? (
               <>
-                <DevOrphanedUsersCleanupButton invalidatePlatformUsers />
                 <LoadTestUsersCleanupButton invalidatePlatformUsers />
                 <LoadTestCashRegistersCleanupButton />
                 <OrphanedTseDevicesCleanupButton />
