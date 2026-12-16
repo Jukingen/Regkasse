@@ -157,7 +157,27 @@
     "orphanedTseCleanupConfirmOk": "Delete",
     "orphanedTseCleanupConfirmCancel": "Cancel",
     "orphanedTseCleanupSuccess": "Deleted {devices} TSE devices and {samples} health samples.",
-    "orphanedTseCleanupError": "Could not delete orphaned TSE devices."
+    "orphanedTseCleanupError": "Could not delete orphaned TSE devices.",
+    "hubLink": "Development Cleanup Hub",
+    "hubTitle": "Development Cleanup Hub",
+    "hubIntro": "Development-only cleanup. Each category has a preview, a confirmation, and an audit entry. Protected demo data is kept.",
+    "hubPreview": "Preview",
+    "hubDelete": "Delete",
+    "hubProtected": "Protected data is not deleted.",
+    "hubNoneDeleted": "Nothing was deleted.",
+    "hubError": "Cleanup failed.",
+    "hubUsersTitle": "Load-test users",
+    "hubUsersDescription": "Deletes lt-cashier-* and lt-tNNN-cNN users without a fiscal trace, customer link, or restrict reference.",
+    "hubUsersWarning": "Protected: admin@admin.com, demo@demo.com, manager1, cashier1, chef1, and demo cashier staff.",
+    "hubRegistersTitle": "Load-test registers",
+    "hubRegistersDescription": "Deletes LT-* and K6-* registers on the dev tenant, including dependent fiscal rows.",
+    "hubRegistersWarning": "Protected: KASSE-001, KASSE-002, kasse-02-dev, kasse-03-dev, KASSE-TEST-174834.",
+    "hubTseTitle": "Orphaned TSE devices",
+    "hubTseDescription": "Deletes TSE devices with no register link and no fiscal trace, plus their health samples.",
+    "hubTseWarning": "Devices with a signature or an active register are kept.",
+    "hubTenantsTitle": "Load-test tenants",
+    "hubTenantsDescription": "Deletes lt-tNNN tenants and their dependent rows in one transaction.",
+    "hubTenantsWarning": "Protected: dev, prod, platform, cafe, bar, and dev-*."
   },
   "roles": {
     "displayNames": {

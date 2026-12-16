@@ -167,9 +167,11 @@ describe('sidebarRegistryCatalog', () => {
         'adminRiskDashboard',
         'elmahErrors',
         'limitTest',
+        'devCleanup',
       ])
     );
     expect(SIDEBAR_NAV_ITEM_CATALOG.limitTest.developmentOnly).toBe(true);
+    expect(SIDEBAR_NAV_ITEM_CATALOG.devCleanup.developmentOnly).toBe(true);
   });
 
   it('nests TSE leaves under System → Sicherheit & TSE subgroups', () => {

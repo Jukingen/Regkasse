@@ -157,7 +157,27 @@
     "orphanedTseCleanupConfirmOk": "Löschen",
     "orphanedTseCleanupConfirmCancel": "Abbrechen",
     "orphanedTseCleanupSuccess": "{devices} TSE-Geräte und {samples} Health-Samples gelöscht.",
-    "orphanedTseCleanupError": "Verwaiste TSE-Geräte konnten nicht gelöscht werden."
+    "orphanedTseCleanupError": "Verwaiste TSE-Geräte konnten nicht gelöscht werden.",
+    "hubLink": "Development Cleanup Hub",
+    "hubTitle": "Development Cleanup Hub",
+    "hubIntro": "Development-only Bereinigung. Jede Kategorie hat eine Vorschau, eine Bestätigung und einen Audit-Eintrag. Geschützte Demo-Daten bleiben erhalten.",
+    "hubPreview": "Vorschau",
+    "hubDelete": "Löschen",
+    "hubProtected": "Geschützte Daten werden nicht gelöscht.",
+    "hubNoneDeleted": "Nichts gelöscht.",
+    "hubError": "Bereinigung fehlgeschlagen.",
+    "hubUsersTitle": "Load-Test-Benutzer",
+    "hubUsersDescription": "Löscht lt-cashier-* und lt-tNNN-cNN ohne Fiskalspur, Kundenverknüpfung oder Restrict-Verweis.",
+    "hubUsersWarning": "Geschützt: admin@admin.com, demo@demo.com, manager1, cashier1, chef1 und Demo-Kassenpersonal.",
+    "hubRegistersTitle": "Load-Test-Kassen",
+    "hubRegistersDescription": "Löscht LT-* und K6-* Kassen des Mandanten dev inklusive abhängiger Fiskalzeilen.",
+    "hubRegistersWarning": "Geschützt: KASSE-001, KASSE-002, kasse-02-dev, kasse-03-dev, KASSE-TEST-174834.",
+    "hubTseTitle": "Verwaiste TSE-Geräte",
+    "hubTseDescription": "Löscht TSE-Geräte ohne Kassenbezug und ohne Fiskalspur, samt Health-Samples.",
+    "hubTseWarning": "Geräte mit Signatur oder aktiver Kasse bleiben erhalten.",
+    "hubTenantsTitle": "Load-Test-Mandanten",
+    "hubTenantsDescription": "Löscht Mandanten lt-tNNN und ihre abhängigen Zeilen in einer Transaktion.",
+    "hubTenantsWarning": "Geschützt: dev, prod, platform, cafe, bar und dev-*."
   },
   "roles": {
     "displayNames": {

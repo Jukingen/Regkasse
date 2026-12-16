@@ -157,7 +157,27 @@
     "orphanedTseCleanupConfirmOk": "Sil",
     "orphanedTseCleanupConfirmCancel": "İptal",
     "orphanedTseCleanupSuccess": "{devices} TSE cihazı ve {samples} sağlık örneği silindi.",
-    "orphanedTseCleanupError": "Sahipsiz TSE cihazları silinemedi."
+    "orphanedTseCleanupError": "Sahipsiz TSE cihazları silinemedi.",
+    "hubLink": "Development Cleanup Hub",
+    "hubTitle": "Development Cleanup Hub",
+    "hubIntro": "Yalnızca development temizliği. Her kategorinin önizlemesi, onayı ve denetim kaydı vardır. Korunan demo verisi kalır.",
+    "hubPreview": "Önizleme",
+    "hubDelete": "Sil",
+    "hubProtected": "Korunan veriler silinmez.",
+    "hubNoneDeleted": "Hiçbir kayıt silinmedi.",
+    "hubError": "Temizlik başarısız.",
+    "hubUsersTitle": "Yük testi kullanıcıları",
+    "hubUsersDescription": "Mali izi, müşteri bağlantısı veya kısıt referansı olmayan lt-cashier-* ve lt-tNNN-cNN kullanıcılarını siler.",
+    "hubUsersWarning": "Korunan: admin@admin.com, demo@demo.com, manager1, cashier1, chef1 ve demo kasa personeli.",
+    "hubRegistersTitle": "Yük testi kasaları",
+    "hubRegistersDescription": "dev mandantındaki LT-* ve K6-* kasaları ve bağlı mali satırları siler.",
+    "hubRegistersWarning": "Korunan: KASSE-001, KASSE-002, kasse-02-dev, kasse-03-dev, KASSE-TEST-174834.",
+    "hubTseTitle": "Sahipsiz TSE cihazları",
+    "hubTseDescription": "Kasa bağlantısı ve mali izi olmayan TSE cihazlarını ve sağlık örneklerini siler.",
+    "hubTseWarning": "İmzası veya aktif kasası olan cihazlar kalır.",
+    "hubTenantsTitle": "Yük testi mandantları",
+    "hubTenantsDescription": "lt-tNNN mandantlarını ve bağlı satırları tek işlemde siler.",
+    "hubTenantsWarning": "Korunan: dev, prod, platform, cafe, bar ve dev-*."
   },
   "roles": {
     "displayNames": {

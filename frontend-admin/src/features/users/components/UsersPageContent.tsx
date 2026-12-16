@@ -53,9 +53,6 @@ import {
   normalizeError,
   rolesQueryKey,
 } from '@/features/users/api/usersGateway';
-import { LoadTestCashRegistersCleanupButton } from '@/features/users/components/LoadTestCashRegistersCleanupButton';
-import { OrphanedTseDevicesCleanupButton } from '@/features/users/components/OrphanedTseDevicesCleanupButton';
-import { LoadTestUsersCleanupButton } from '@/features/users/components/LoadTestUsersCleanupButton';
 import { EditUsernameModal } from '@/features/users/components/EditUsernameModal';
 import { ResetPasswordModal } from '@/features/users/components/ResetPasswordModal';
 import { UnifiedAdminUsersView } from '@/features/users/components/UnifiedAdminUsersView';
@@ -577,12 +574,10 @@ export default function UsersPage() {
                 <Button type="default">{t('users.page.manageRoles')}</Button>
               </Link>
             )}
-            {isSuperAdminLayout ? (
-              <>
-                <LoadTestUsersCleanupButton invalidatePlatformUsers />
-                <LoadTestCashRegistersCleanupButton />
-                <OrphanedTseDevicesCleanupButton />
-              </>
+            {isSuperAdminLayout && process.env.NODE_ENV === 'development' ? (
+              <Link href="/admin/dev-cleanup">
+                <Button>{t('users.dev.hubLink')}</Button>
+              </Link>
             ) : null}
           </Space>
         }

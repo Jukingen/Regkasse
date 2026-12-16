@@ -449,7 +449,7 @@ export const ADMIN_SIDEBAR_GROUP_ROUTES: Record<string, readonly string[]> = {
     '/admin/monitoring',
     '/admin/risk-dashboard',
   ],
-  [ADMIN_SIDEBAR_GROUP_KEYS.development]: ['/admin/development'],
+  [ADMIN_SIDEBAR_GROUP_KEYS.development]: ['/admin/development', '/admin/dev-cleanup'],
   [ADMIN_SIDEBAR_GROUP_KEYS.system]: [
     '/admin/approvals',
     '/admin/rksv/config',
@@ -494,6 +494,7 @@ export const ADMIN_SIDEBAR_GROUP_ROUTES: Record<string, readonly string[]> = {
     '/admin/monitoring',
     '/admin/risk-dashboard',
     '/admin/development',
+    '/admin/dev-cleanup',
   ],
 };
 

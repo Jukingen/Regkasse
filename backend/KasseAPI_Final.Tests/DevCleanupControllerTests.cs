@@ -1030,6 +1030,119 @@ public sealed class DevCleanupControllerTests
         Assert.Single(await db.TseDevices.IgnoreQueryFilters().ToListAsync());
     }
 
+    [Fact]
+    public async Task PreviewLoadTestTenants_CountsOnlyLtTenants()
+    {
+        await using var db = CreateDb();
+        await SeedTenantAsync(db, "dev");
+        await SeedTenantAsync(db, "platform");
+        await SeedTenantAsync(db, "bar");
+        await SeedTenantAsync(db, "dev-cafe");
+        await SeedTenantAsync(db, "lt-t01");
+        var target = await SeedTenantAsync(db, "lt-t001");
+        await SeedTenantAsync(db, "lt-t002");
+        db.CashRegisters.Add(Register(target, "LT-01"));
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.PreviewLoadTestTenants(CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestTenantCleanupPreview>(ok.Value);
+        Assert.Equal(2, body.TotalTenants);
+        Assert.Equal(1, body.Registers);
+        Assert.Equal(0, body.Users);
+        Assert.Contains(body.Sample, row => row.Slug == "lt-t001");
+        Assert.DoesNotContain(body.Sample, row => row.Slug is "dev" or "platform" or "bar" or "dev-cafe");
+    }
+
+    [Fact]
+    public async Task DeleteLoadTestTenants_Confirmed_DeletesLoadTestTenantsAndKeepsDemo()
+    {
+        await using var db = CreateDb();
+        var devId = await SeedTenantAsync(db, "dev");
+        var target = await SeedTenantAsync(db, "lt-t001");
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid().ToString(),
+            UserName = "admin@lt-t001.regkasse.at",
+            Email = "admin@lt-t001.regkasse.at",
+            NormalizedEmail = "ADMIN@LT-T001.REGKASSE.AT",
+            NormalizedUserName = "ADMIN@LT-T001.REGKASSE.AT",
+            FirstName = "Load",
+            LastName = "Tenant",
+            EmployeeNumber = "EMP-LT-T001",
+        };
+        db.Users.Add(user);
+        db.UserTenantMemberships.Add(new UserTenantMembership
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            TenantId = target,
+            IsActive = true,
+        });
+        db.CashRegisters.Add(Register(target, "LT-01"));
+        await db.SaveChangesAsync();
+
+        var audit = AuditMock();
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser(), audit.Object);
+        var wrong = await controller.DeleteLoadTestTenants(
+            new DevLoadTestTenantCleanupRequest { Confirmation = "delete" },
+            CancellationToken.None);
+        Assert.IsType<BadRequestObjectResult>(wrong.Result);
+        Assert.Equal(2, await db.Tenants.CountAsync());
+
+        var result = await controller.DeleteLoadTestTenants(
+            new DevLoadTestTenantCleanupRequest { Confirmation = DevLoadTestTenantCleanup.ConfirmPhrase },
+            CancellationToken.None);
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestTenantCleanupResult>(ok.Value);
+        Assert.Equal(1, body.DeletedTenants);
+        Assert.Equal(1, body.DeletedUsers);
+        Assert.Equal(1, body.DeletedRegisters);
+        var remaining = await db.Tenants.Select(row => row.Id).ToListAsync();
+        Assert.Equal(new[] { devId }, remaining);
+        Assert.Empty(await db.Users.ToListAsync());
+        Assert.Empty(await db.CashRegisters.IgnoreQueryFilters().ToListAsync());
+
+        audit.Verify(service => service.LogSystemOperationAsync(
+            "LOAD_TEST_TENANTS_DELETED",
+            "Tenant",
+            "actor-1",
+            Roles.SuperAdmin,
+            It.IsAny<string?>(),
+            null,
+            AuditLogStatus.Success,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            It.IsAny<object?>(),
+            null), Times.Once);
+    }
+
+    [Fact]
+    public async Task LoadTestTenants_OutsideDevelopment_ReturnsForbidden()
+    {
+        await using var db = CreateDb();
+        await SeedTenantAsync(db, "lt-t001");
+        var controller = CreateController(db, isDevelopment: false, SuperAdminUser());
+
+        var preview = await controller.PreviewLoadTestTenants(CancellationToken.None);
+        Assert.Equal(403, Assert.IsType<ObjectResult>(preview.Result).StatusCode);
+
+        var delete = await controller.DeleteLoadTestTenants(
+            new DevLoadTestTenantCleanupRequest { Confirmation = DevLoadTestTenantCleanup.ConfirmPhrase },
+            CancellationToken.None);
+        Assert.Equal(403, Assert.IsType<ObjectResult>(delete.Result).StatusCode);
+        Assert.Single(await db.Tenants.ToListAsync());
+    }
+
     private static TseDevice Tse(string serial, Guid? registerId, Guid? kassenId = null) =>
         new()
         {
