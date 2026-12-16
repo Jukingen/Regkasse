@@ -1184,6 +1184,43 @@ public sealed class DevCleanupControllerTests
     }
 
     [Fact]
+    public async Task DeleteLoadTestTenants_CompanySettings_DeletesBeforeTenant()
+    {
+        await using var db = CreateDb();
+        var devId = await SeedTenantAsync(db, "dev");
+        var target = await SeedTenantAsync(db, "lt-t001");
+        db.CompanySettings.Add(new CompanySettings
+        {
+            TenantId = target,
+            CompanyName = "LT Cafe",
+            CompanyAddress = "Testgasse 1",
+            CompanyTaxNumber = "ATU12345678",
+        });
+        db.CompanySettings.Add(new CompanySettings
+        {
+            TenantId = devId,
+            CompanyName = "Demo Cafe",
+            CompanyAddress = "Demogasse 1",
+            CompanyTaxNumber = "ATU00000000",
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.DeleteLoadTestTenants(
+            new DevLoadTestTenantCleanupRequest { Confirmation = DevLoadTestTenantCleanup.ConfirmPhrase },
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestTenantCleanupResult>(ok.Value);
+        Assert.Equal(1, body.DeletedTenants);
+        var remainingTenants = await db.Tenants.Select(row => row.Id).ToListAsync();
+        Assert.Equal(new[] { devId }, remainingTenants);
+        var settings = Assert.Single(await db.CompanySettings.IgnoreQueryFilters().ToListAsync());
+        Assert.Equal(devId, settings.TenantId);
+        Assert.Equal("Demo Cafe", settings.CompanyName);
+    }
+
+    [Fact]
     public async Task LoadTestTenants_OutsideDevelopment_ReturnsForbidden()
     {
         await using var db = CreateDb();

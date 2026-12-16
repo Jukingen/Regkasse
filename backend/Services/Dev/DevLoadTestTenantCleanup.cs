@@ -248,6 +248,8 @@ public static class DevLoadTestTenantCleanup
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        await DeleteTenantRestrictChildrenAsync(db, tenantIds, cancellationToken).ConfigureAwait(false);
+
         var tenantRows = await db.Tenants.IgnoreQueryFilters()
             .Where(row => tenantIds.Contains(row.Id))
             .ToListAsync(cancellationToken)
@@ -387,6 +389,227 @@ public static class DevLoadTestTenantCleanup
 
         db.Carts.RemoveRange(carts);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Rows with ON DELETE RESTRICT on <c>tenants</c> must go before the tenant row.
+    /// <c>tenant_settings</c> and <c>tenant_vertical_overrides</c> are CASCADE; they are
+    /// removed here as well so a later restrict change cannot block the tenant delete.
+    /// </summary>
+    private static async Task DeleteTenantRestrictChildrenAsync(
+        AppDbContext db,
+        IReadOnlyList<Guid> tenantIds,
+        CancellationToken cancellationToken)
+    {
+        var orderIds = await db.OnlineOrders.IgnoreQueryFilters()
+            .Where(row => tenantIds.Contains(row.TenantId))
+            .Select(row => row.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var orderItemIds = orderIds.Count == 0
+            ? []
+            : await db.OnlineOrderItems.IgnoreQueryFilters()
+                .Where(row => orderIds.Contains(row.OnlineOrderId))
+                .Select(row => row.Id)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.OnlineOrderItemModifiers.IgnoreQueryFilters().Where(row => orderItemIds.Contains(row.OnlineOrderItemId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.OnlineOrderStatusChanges.IgnoreQueryFilters().Where(row => orderIds.Contains(row.OnlineOrderId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.OnlineOrderItems.IgnoreQueryFilters().Where(row => orderIds.Contains(row.OnlineOrderId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.OnlineOrders.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.OnlineOrderIntegrationLocations.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.OnlineOrderIntegrationOAuthTokens.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.OnlineOrderIntegrationTenantCredentials.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.OnlineOrderIntegrations.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+
+        var folioIds = await db.GuestFolios.IgnoreQueryFilters()
+            .Where(row => tenantIds.Contains(row.TenantId))
+            .Select(row => row.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.GuestFolioItems.IgnoreQueryFilters().Where(row => folioIds.Contains(row.FolioId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.GuestFolios.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+
+        var eventIds = await db.TicketEvents.IgnoreQueryFilters()
+            .Where(row => tenantIds.Contains(row.TenantId))
+            .Select(row => row.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TicketSeats.IgnoreQueryFilters().Where(row => eventIds.Contains(row.EventId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TicketEventCategoryPrices.IgnoreQueryFilters().Where(row => eventIds.Contains(row.EventId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TicketRedemptions.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TicketPriceCategories.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TicketEvents.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.VoucherLedgerEntries.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.Vouchers.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.Appointments.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.HairSalonCampaigns.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.Rooms.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.PosTables.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.UserTableLayouts.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.Customers.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.Suppliers.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.ProductModifierGroups.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.ProductRecipeLines.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.ProductPriceVersions.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.CashierFavorites.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TaxGroups.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.LocalizationSettings.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.CompanySettings.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.AuthSessions.IgnoreQueryFilters().Where(row => row.TenantId != null && tenantIds.Contains(row.TenantId.Value)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.BackupRuns.IgnoreQueryFilters().Where(row => row.TenantId != null && tenantIds.Contains(row.TenantId.Value)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.GracePeriodPendings.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.LicenseReminders.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.OperationLogs.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.PeppolParticipants.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.SubscriptionInvoices.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.Subscriptions.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TenantFiskalyCredentials.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.FinanzOnlineSubmissions.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TenantSettings.IgnoreQueryFilters().Where(row => row.TenantId != null && tenantIds.Contains(row.TenantId.Value)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TenantVerticalOverrides.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TenantLimits.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TenantDomains.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.TenantCustomizations.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<List<TenantRow>> SelectTargetsAsync(
