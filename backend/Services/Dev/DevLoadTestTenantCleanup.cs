@@ -217,13 +217,10 @@ public static class DevLoadTestTenantCleanup
             .ToList();
         var deletableIds = deletableUsers.Select(row => row.Id).ToList();
 
-        await DevUserCartCleanup.ClearSplitSessionsForUsersAsync(db, deletableIds, cancellationToken)
-            .ConfigureAwait(false);
         await DevUserShiftClosingCleanup.ClearForUsersAsync(db, deletableIds, cancellationToken)
             .ConfigureAwait(false);
-        await DevUserCartCleanup.DeleteCartsForUsersAsync(db, deletableIds, cancellationToken)
+        await DeleteCatalogBeforeProductsAsync(db, tenantIds, deletableIds, cancellationToken)
             .ConfigureAwait(false);
-        await DeleteCatalogBeforeProductsAsync(db, tenantIds, cancellationToken).ConfigureAwait(false);
         await ExecuteDeleteOrRemoveAsync(
             db,
             db.Products.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
@@ -268,12 +265,15 @@ public static class DevLoadTestTenantCleanup
     /// <summary>
     /// Product children with ON DELETE RESTRICT must go before <c>products</c>.
     /// <c>cart_items.ProductId</c> is required, so the row is deleted rather than nulled.
-    /// Order: cart item modifiers, split items, cart items, carts, price history, tax history,
-    /// online-order mappings, minibar items, then self-references on products.
+    /// Order: modifiers and split items, cart items, split sessions, carts, then the other
+    /// product RESTRICT children. <c>cart_items.CartId</c> cascades from <c>carts</c>, so carts
+    /// go after the items. <c>split_sessions.original_cart_id</c> is RESTRICT, so sessions go
+    /// before carts.
     /// </summary>
     private static async Task DeleteCatalogBeforeProductsAsync(
         AppDbContext db,
         IReadOnlyList<Guid> tenantIds,
+        IReadOnlyList<string> userIds,
         CancellationToken cancellationToken)
     {
         var productIds = await db.Products.AsNoTracking()
@@ -304,8 +304,18 @@ public static class DevLoadTestTenantCleanup
                 db,
                 db.CartItems.IgnoreQueryFilters().Where(row => productIds.Contains(row.ProductId)),
                 cancellationToken).ConfigureAwait(false);
+            await DevUserCartCleanup.ClearSplitSessionsForUsersAsync(db, userIds, cancellationToken)
+                .ConfigureAwait(false);
             await DeleteCartsByOperationalKeyAsync(db, cartKeys, cancellationToken).ConfigureAwait(false);
         }
+        else
+        {
+            await DevUserCartCleanup.ClearSplitSessionsForUsersAsync(db, userIds, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        await DevUserCartCleanup.DeleteCartsForUsersAsync(db, userIds, cancellationToken)
+            .ConfigureAwait(false);
 
         await ExecuteDeleteOrRemoveAsync(
             db,
@@ -322,6 +332,14 @@ public static class DevLoadTestTenantCleanup
         await ExecuteDeleteOrRemoveAsync(
             db,
             db.RoomMinibarItems.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.ProductImeis.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
+            cancellationToken).ConfigureAwait(false);
+        await ExecuteDeleteOrRemoveAsync(
+            db,
+            db.ProductVariants.IgnoreQueryFilters().Where(row => tenantIds.Contains(row.TenantId)),
             cancellationToken).ConfigureAwait(false);
 
         var selfLinked = await db.Products.IgnoreQueryFilters()

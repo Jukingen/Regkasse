@@ -1111,9 +1111,10 @@ public sealed class DevCleanupControllerTests
             TaxGroupId = Guid.NewGuid(),
             CategoryId = Guid.NewGuid(),
         });
+        var cartRowId = Guid.NewGuid();
         db.Carts.Add(new Cart
         {
-            Id = Guid.NewGuid(),
+            Id = cartRowId,
             CartId = "lt-open",
             UserId = user.Id,
             Status = CartStatus.Active,
@@ -1124,6 +1125,12 @@ public sealed class DevCleanupControllerTests
             ProductId = productId,
             Quantity = 1,
             UnitPrice = 2m,
+        });
+        db.SplitSessions.Add(new SplitSession
+        {
+            TenantId = target,
+            OriginalCartId = cartRowId,
+            CashierId = user.Id,
         });
         await db.SaveChangesAsync();
 
@@ -1148,6 +1155,7 @@ public sealed class DevCleanupControllerTests
         Assert.Empty(await db.Users.ToListAsync());
         Assert.Empty(await db.CashRegisters.IgnoreQueryFilters().ToListAsync());
         Assert.Empty(await db.CartItems.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.SplitSessions.IgnoreQueryFilters().ToListAsync());
         Assert.Empty(await db.Carts.IgnoreQueryFilters().ToListAsync());
         var products = await db.Products.IgnoreQueryFilters().ToListAsync();
         var kept = Assert.Single(products);
