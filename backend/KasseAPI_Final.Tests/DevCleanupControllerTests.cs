@@ -190,6 +190,80 @@ public sealed class DevCleanupControllerTests
     }
 
     [Fact]
+    public async Task CleanupOrphanedUsers_CartWithSplitSession_DeletesWithoutRestrict()
+    {
+        await using var db = CreateDb();
+        var tenantId = Guid.NewGuid();
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid().ToString(),
+            UserName = "admin@dev.regkasse.at",
+            Email = "admin@dev.regkasse.at",
+            NormalizedEmail = "ADMIN@DEV.REGKASSE.AT",
+            NormalizedUserName = "ADMIN@DEV.REGKASSE.AT",
+            FirstName = "Admin",
+            LastName = "Dev",
+            EmployeeNumber = "EMP-SPLIT-1",
+        };
+        var kept = new ApplicationUser
+        {
+            Id = Guid.NewGuid().ToString(),
+            UserName = "keepme@example.com",
+            Email = "keepme@example.com",
+            NormalizedEmail = "KEEPME@EXAMPLE.COM",
+            NormalizedUserName = "KEEPME@EXAMPLE.COM",
+            FirstName = "Keep",
+            LastName = "Me",
+            EmployeeNumber = "EMP-KEEP-2",
+        };
+        db.Users.AddRange(user, kept);
+        var cart = new Cart
+        {
+            Id = Guid.NewGuid(),
+            CartId = "cart-split-1",
+            UserId = user.Id,
+            ExpiresAt = DateTime.UtcNow.AddHours(1),
+            Status = CartStatus.Active,
+        };
+        var keptCart = new Cart
+        {
+            Id = Guid.NewGuid(),
+            CartId = "cart-keep-1",
+            UserId = kept.Id,
+            ExpiresAt = DateTime.UtcNow.AddHours(1),
+            Status = CartStatus.Active,
+        };
+        db.Carts.AddRange(cart, keptCart);
+        db.SplitSessions.Add(new SplitSession
+        {
+            TenantId = tenantId,
+            OriginalCartId = cart.Id,
+            CashierId = user.Id,
+            IsCompleted = false,
+        });
+        db.SplitSessions.Add(new SplitSession
+        {
+            TenantId = tenantId,
+            OriginalCartId = keptCart.Id,
+            CashierId = kept.Id,
+            IsCompleted = false,
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true);
+        var result = await controller.CleanupOrphanedUsers();
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevOrphanedUserCleanupResponse>(ok.Value);
+        Assert.Equal(1, body.DeletedUsers);
+        Assert.DoesNotContain(await db.Users.Select(row => row.Id).ToListAsync(), id => id == user.Id);
+        Assert.Empty(await db.Carts.IgnoreQueryFilters().Where(row => row.UserId == user.Id).ToListAsync());
+        Assert.Empty(await db.SplitSessions.IgnoreQueryFilters().Where(row => row.OriginalCartId == cart.Id).ToListAsync());
+        Assert.Single(await db.Carts.IgnoreQueryFilters().Where(row => row.UserId == kept.Id).ToListAsync());
+        Assert.Single(await db.SplitSessions.IgnoreQueryFilters().Where(row => row.OriginalCartId == keptCart.Id).ToListAsync());
+    }
+
+    [Fact]
     public async Task PreviewLoadTestUsers_ReturnsDeletableAndSkipCounts()
     {
         await using var db = CreateDb();
@@ -510,6 +584,46 @@ public sealed class DevCleanupControllerTests
         Assert.Empty(await db.CashierShifts.IgnoreQueryFilters().Where(shift => shift.CashierId == userId).ToListAsync());
         var kept = await db.CashierShifts.IgnoreQueryFilters().SingleAsync(shift => shift.CashierId == otherId);
         Assert.Null(kept.DailyClosingId);
+    }
+
+    [Fact]
+    public async Task DeleteLoadTestUsers_CartWithSplitSession_DeletesWithoutRestrict()
+    {
+        await using var db = CreateDb();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid().ToString();
+        db.Users.Add(LoadTestUser(userId, "lt-cashier-012", Roles.Cashier));
+        var cart = new Cart
+        {
+            Id = Guid.NewGuid(),
+            CartId = "cart-lt-1",
+            UserId = userId,
+            ExpiresAt = DateTime.UtcNow.AddHours(1),
+            Status = CartStatus.Active,
+        };
+        db.Carts.Add(cart);
+        db.SplitSessions.Add(new SplitSession
+        {
+            TenantId = tenantId,
+            OriginalCartId = cart.Id,
+            CashierId = userId,
+            IsCompleted = false,
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.DeleteLoadTestUsers(
+            new DevLoadTestUserCleanupRequest { Confirmation = DevLoadTestUserCleanup.ConfirmPhrase },
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestUserCleanupResult>(ok.Value);
+        Assert.Equal(1, body.Deleted);
+        Assert.DoesNotContain(
+            await db.Users.Select(user => user.UserName).ToListAsync(),
+            name => name == "lt-cashier-012");
+        Assert.Empty(await db.Carts.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.SplitSessions.IgnoreQueryFilters().ToListAsync());
     }
 
     [Fact]

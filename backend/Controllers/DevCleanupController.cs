@@ -183,7 +183,11 @@ public sealed class DevCleanupController : ControllerBase
         List<ApplicationUser> users,
         CancellationToken cancellationToken)
     {
+        await DevUserCartCleanup.ClearSplitSessionsForUsersAsync(_db, userIds, cancellationToken)
+            .ConfigureAwait(false);
         await DevUserShiftClosingCleanup.ClearForUsersAsync(_db, userIds, cancellationToken)
+            .ConfigureAwait(false);
+        await DevUserCartCleanup.DeleteCartsForUsersAsync(_db, userIds, cancellationToken)
             .ConfigureAwait(false);
 
         var memberships = await _db.UserTenantMemberships

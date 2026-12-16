@@ -82,7 +82,11 @@ public static class DevLoadTestUserCleanup
         IReadOnlyList<string> ids,
         CancellationToken cancellationToken)
     {
+        await DevUserCartCleanup.ClearSplitSessionsForUsersAsync(db, ids, cancellationToken)
+            .ConfigureAwait(false);
         await DevUserShiftClosingCleanup.ClearForUsersAsync(db, ids, cancellationToken)
+            .ConfigureAwait(false);
+        await DevUserCartCleanup.DeleteCartsForUsersAsync(db, ids, cancellationToken)
             .ConfigureAwait(false);
 
         var sessions = await db.AuthSessions
