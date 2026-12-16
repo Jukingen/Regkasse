@@ -30,6 +30,7 @@ export type LoadTestUserCleanupPreview = {
   deletable: number;
   skippedFiscal: number;
   skippedCustomerLink: number;
+  skippedRestrict: number;
   sample: LoadTestUserCleanupSample[];
 };
 
@@ -37,6 +38,7 @@ export type LoadTestUserCleanupResult = {
   deleted: number;
   skippedFiscal: number;
   skippedCustomerLink: number;
+  skippedRestrict: number;
 };
 
 export async function previewLoadTestUsers(): Promise<LoadTestUserCleanupPreview> {

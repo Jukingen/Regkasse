@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -12,6 +14,7 @@ const perms = vi.hoisted(() => ({ isSuperAdmin: true }));
 const antd = vi.hoisted(() => ({
   confirm: vi.fn(),
   success: vi.fn(),
+  warning: vi.fn(),
   error: vi.fn(),
 }));
 
@@ -21,7 +24,7 @@ vi.mock('@/hooks/usePermissions', () => ({
 
 vi.mock('@/hooks/useAntdApp', () => ({
   useAntdApp: () => ({
-    message: { success: antd.success, error: antd.error },
+    message: { success: antd.success, warning: antd.warning, error: antd.error },
     modal: { confirm: antd.confirm },
   }),
 }));
@@ -51,6 +54,7 @@ describe('LoadTestUsersCleanupButton', () => {
     perms.isSuperAdmin = true;
     antd.confirm.mockReset();
     antd.success.mockReset();
+    antd.warning.mockReset();
     antd.error.mockReset();
     vi.stubEnv('NODE_ENV', 'development');
     vi.mocked(AXIOS_INSTANCE.get).mockReset();
@@ -80,11 +84,12 @@ describe('LoadTestUsersCleanupButton', () => {
         deletable: 2,
         skippedFiscal: 1,
         skippedCustomerLink: 1,
+        skippedRestrict: 0,
         sample: [],
       },
     });
     vi.mocked(AXIOS_INSTANCE.post).mockResolvedValue({
-      data: { deleted: 2, skippedFiscal: 1, skippedCustomerLink: 1 },
+      data: { deleted: 2, skippedFiscal: 1, skippedCustomerLink: 1, skippedRestrict: 0 },
     });
 
     renderButton();
@@ -100,6 +105,7 @@ describe('LoadTestUsersCleanupButton', () => {
     expect(dialog.content).toContain('Löschbar: 2');
     expect(dialog.content).toContain('Übersprungen (Fiskalspur): 1');
     expect(dialog.content).toContain('Übersprungen (Kundenverknüpfung): 1');
+    expect(dialog.content).toContain('Übersprungen (Restrict): 0');
     expect(dialog.content).toContain('nicht gelöscht');
 
     await dialog.onOk();
@@ -108,5 +114,46 @@ describe('LoadTestUsersCleanupButton', () => {
       confirmation: 'DELETE-LOAD-TEST-USERS',
     });
     await waitFor(() => expect(antd.success).toHaveBeenCalled());
+    expect(antd.warning).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /Dev: Test-Benutzer bereinigen/ })).toBeNull();
+  });
+
+  it('does not show a success toast when nothing was deleted', async () => {
+    vi.mocked(AXIOS_INSTANCE.get).mockResolvedValue({
+      data: {
+        total: 1,
+        deletable: 0,
+        skippedFiscal: 0,
+        skippedCustomerLink: 0,
+        skippedRestrict: 1,
+        sample: [],
+      },
+    });
+    vi.mocked(AXIOS_INSTANCE.post).mockResolvedValue({
+      data: { deleted: 0, skippedFiscal: 0, skippedCustomerLink: 0, skippedRestrict: 1 },
+    });
+
+    renderButton();
+    fireEvent.click(screen.getByRole('button', { name: /Load-Test-Benutzer bereinigen/ }));
+    await waitFor(() => expect(antd.confirm).toHaveBeenCalledTimes(1));
+    const dialog = antd.confirm.mock.calls[0][0] as { onOk: () => Promise<unknown> };
+    await dialog.onOk();
+
+    await waitFor(() =>
+      expect(antd.warning).toHaveBeenCalledWith(
+        'Kein Load-Test-Benutzer gelöscht (0 Fiskalspur, 0 Kundenverknüpfung, 1 Restrict übersprungen).'
+      )
+    );
+    expect(antd.success).not.toHaveBeenCalled();
+  });
+
+  it('keeps only the load-test user cleanup button on the users page', () => {
+    const source = readFileSync(
+      path.join(process.cwd(), 'src/features/users/components/UsersPageContent.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('<LoadTestUsersCleanupButton');
+    expect(source).not.toContain('DevOrphanedUsersCleanupButton');
+    expect(source).not.toContain('Dev: Test-Benutzer bereinigen');
   });
 });

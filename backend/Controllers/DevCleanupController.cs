@@ -137,7 +137,54 @@ public sealed class DevCleanupController : ControllerBase
                 DeletedUsers: 0));
         }
 
+        var candidateIds = users.Select(u => u.Id).ToList();
+        var restrictedIds = await _db.PaymentDetails
+            .IgnoreQueryFilters()
+            .Where(payment => candidateIds.Contains(payment.CashierId))
+            .Select(payment => payment.CashierId)
+            .Distinct()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var blocked = restrictedIds.ToHashSet(StringComparer.Ordinal);
+        users = users.Where(user => !blocked.Contains(user.Id)).ToList();
+        if (users.Count == 0)
+        {
+            return Ok(new DevOrphanedUserCleanupResponse(
+                "Cleanup completed",
+                DeletedMemberships: 0,
+                DeletedUsers: 0));
+        }
+
         var userIds = users.Select(u => u.Id).ToList();
+        var deletedMemberships = 0;
+
+        if (_db.Database.IsRelational())
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken)
+                .ConfigureAwait(false);
+            deletedMemberships = await DeleteOrphanedUsersAsync(userIds, users, cancellationToken)
+                .ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            deletedMemberships = await DeleteOrphanedUsersAsync(userIds, users, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return Ok(new DevOrphanedUserCleanupResponse(
+            "Cleanup completed",
+            deletedMemberships,
+            users.Count));
+    }
+
+    private async Task<int> DeleteOrphanedUsersAsync(
+        List<string> userIds,
+        List<ApplicationUser> users,
+        CancellationToken cancellationToken)
+    {
+        await DevUserShiftClosingCleanup.ClearForUsersAsync(_db, userIds, cancellationToken)
+            .ConfigureAwait(false);
 
         var memberships = await _db.UserTenantMemberships
             .IgnoreQueryFilters()
@@ -149,7 +196,6 @@ public sealed class DevCleanupController : ControllerBase
             _db.UserTenantMemberships.RemoveRange(memberships);
 
         _db.Users.RemoveRange(users);
-
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _logger.LogInformation(
@@ -157,10 +203,7 @@ public sealed class DevCleanupController : ControllerBase
             memberships.Count,
             users.Count);
 
-        return Ok(new DevOrphanedUserCleanupResponse(
-            "Cleanup completed",
-            memberships.Count,
-            users.Count));
+        return memberships.Count;
     }
 
     private async Task<Guid> ResolveCleanupTenantIdAsync(
@@ -253,16 +296,17 @@ public sealed class DevCleanupController : ControllerBase
                 userId: actorId,
                 userRole: Roles.SuperAdmin,
                 description:
-                    $"Deleted {result.Deleted} load-test users; skipped fiscal {result.SkippedFiscal}, customer link {result.SkippedCustomerLink}.",
+                    $"Deleted {result.Deleted} load-test users; skipped fiscal {result.SkippedFiscal}, customer link {result.SkippedCustomerLink}, restrict {result.SkippedRestrict}.",
                 actionType: AuditEventType.UserDeleted,
                 newValues: result)
             .ConfigureAwait(false);
 
         _logger.LogInformation(
-            "Dev load-test user cleanup deleted {Deleted} users (skipped fiscal {SkippedFiscal}, customer link {SkippedCustomerLink}) by {ActorId}",
+            "Dev load-test user cleanup deleted {Deleted} users (skipped fiscal {SkippedFiscal}, customer link {SkippedCustomerLink}, restrict {SkippedRestrict}) by {ActorId}",
             result.Deleted,
             result.SkippedFiscal,
             result.SkippedCustomerLink,
+            result.SkippedRestrict,
             actorId);
 
         return Ok(result);

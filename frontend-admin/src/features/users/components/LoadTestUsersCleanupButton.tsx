@@ -32,13 +32,17 @@ export function LoadTestUsersCleanupButton({
   const cleanupMutation = useMutation({
     mutationFn: deleteLoadTestUsers,
     onSuccess: async (result) => {
-      message.success(
-        t('users.dev.loadTestCleanupSuccess', {
-          deleted: result.deleted,
-          skippedFiscal: result.skippedFiscal,
-          skippedCustomerLink: result.skippedCustomerLink,
-        })
-      );
+      const counts = {
+        deleted: result.deleted,
+        skippedFiscal: result.skippedFiscal,
+        skippedCustomerLink: result.skippedCustomerLink,
+        skippedRestrict: result.skippedRestrict,
+      };
+      if (result.deleted > 0) {
+        message.success(t('users.dev.loadTestCleanupSuccess', counts));
+      } else {
+        message.warning(t('users.dev.loadTestCleanupNoneDeleted', counts));
+      }
       if (invalidatePlatformUsers) {
         await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
       } else {
@@ -66,6 +70,7 @@ export function LoadTestUsersCleanupButton({
           deletable: preview.deletable,
           skippedFiscal: preview.skippedFiscal,
           skippedCustomerLink: preview.skippedCustomerLink,
+          skippedRestrict: preview.skippedRestrict,
         }),
         okText: t('users.dev.loadTestCleanupConfirmOk'),
         cancelText: t('users.dev.loadTestCleanupConfirmCancel'),

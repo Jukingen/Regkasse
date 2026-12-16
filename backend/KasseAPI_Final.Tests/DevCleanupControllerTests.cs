@@ -269,14 +269,16 @@ public sealed class DevCleanupControllerTests
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         var body = Assert.IsType<DevLoadTestUserCleanupPreview>(ok.Value);
         Assert.Equal(6, body.Total);
-        Assert.Equal(1, body.Deletable);
-        Assert.Equal(4, body.SkippedFiscal);
+        Assert.Equal(2, body.Deletable);
+        Assert.Equal(1, body.SkippedFiscal);
         Assert.Equal(2, body.SkippedCustomerLink);
+        Assert.Equal(1, body.SkippedRestrict);
         Assert.Equal(6, body.Sample.Count);
         Assert.Equal("lt-cashier-001", body.Sample[0].UserName);
         Assert.False(body.Sample[0].HasFiscalTrace);
         Assert.False(body.Sample[0].HasCustomerLink);
-        Assert.Contains(body.Sample, row => row.UserName == "lt-cashier-002" && row.HasFiscalTrace);
+        Assert.Contains(body.Sample, row => row.UserName == "lt-cashier-002" && !row.HasFiscalTrace);
+        Assert.Contains(body.Sample, row => row.UserName == "lt-t001-c01" && row.HasFiscalTrace == false);
         Assert.Contains(body.Sample, row => row.UserName == "lt-t002-c01" && row.HasCustomerLink && !row.HasFiscalTrace);
         Assert.DoesNotContain(body.Sample, row => row.UserName == "lt-cashier-900" || row.UserName == "cashier1");
         Assert.Equal(10, await db.Users.CountAsync());
@@ -331,6 +333,15 @@ public sealed class DevCleanupControllerTests
             UserId = cleanId,
             TenantId = tenantId,
             IsActive = true,
+        });
+        db.CashRegisterTransactions.Add(new CashRegisterTransaction
+        {
+            CashRegisterId = Guid.NewGuid(),
+            TransactionType = TransactionType.Sale,
+            Amount = 1m,
+            Description = "load test",
+            UserId = fiscalId,
+            TransactionDate = DateTime.UtcNow,
         });
         db.DailyClosings.Add(new DailyClosing
         {
@@ -415,6 +426,7 @@ public sealed class DevCleanupControllerTests
         var body = Assert.IsType<DevLoadTestUserCleanupResult>(ok.Value);
         Assert.Equal(51, body.Deleted);
         Assert.Equal(0, body.SkippedFiscal);
+        Assert.Equal(0, body.SkippedRestrict);
         Assert.Equal(0, await db.Users.CountAsync(user => user.UserName!.StartsWith("lt-cashier-")));
         audit.Verify(service => service.LogSystemOperationAsync(
             "LOAD_TEST_USER_CLEANUP",
@@ -435,6 +447,95 @@ public sealed class DevCleanupControllerTests
             null,
             It.IsAny<object?>(),
             null), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteLoadTestUsers_ShiftAndDailyClosing_DeletesUserWithoutRestrict()
+    {
+        await using var db = CreateDb();
+        var tenantId = await SeedTenantAsync(db, "dev");
+        var register = Register(tenantId, "kasse-03-dev");
+        db.CashRegisters.Add(register);
+        var userId = Guid.NewGuid().ToString();
+        var otherId = Guid.NewGuid().ToString();
+        db.Users.Add(LoadTestUser(userId, "lt-cashier-010", Roles.Cashier));
+        db.Users.Add(LoadTestUser(otherId, "cashier1", Roles.Cashier));
+        var closing = new DailyClosing
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            UserId = userId,
+            CashRegisterId = register.Id,
+            ClosingDate = DateTime.UtcNow,
+            ClosingType = "Daily",
+            Status = "Completed",
+        };
+        db.DailyClosings.Add(closing);
+        db.CashierShifts.Add(new CashierShift
+        {
+            TenantId = tenantId,
+            CashRegisterId = register.Id,
+            CashierId = userId,
+            CashierName = "Load",
+            StartedAt = DateTime.UtcNow,
+            Status = "Completed",
+            DailyClosingId = closing.Id,
+        });
+        var otherShift = new CashierShift
+        {
+            TenantId = tenantId,
+            CashRegisterId = register.Id,
+            CashierId = otherId,
+            CashierName = "Demo",
+            StartedAt = DateTime.UtcNow,
+            Status = "Completed",
+            DailyClosingId = closing.Id,
+        };
+        db.CashierShifts.Add(otherShift);
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.DeleteLoadTestUsers(
+            new DevLoadTestUserCleanupRequest { Confirmation = DevLoadTestUserCleanup.ConfirmPhrase },
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestUserCleanupResult>(ok.Value);
+        Assert.Equal(1, body.Deleted);
+        Assert.Equal(0, body.SkippedRestrict);
+        Assert.DoesNotContain(
+            await db.Users.Select(user => user.UserName).ToListAsync(),
+            name => name == "lt-cashier-010");
+        Assert.Empty(await db.DailyClosings.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.CashierShifts.IgnoreQueryFilters().Where(shift => shift.CashierId == userId).ToListAsync());
+        var kept = await db.CashierShifts.IgnoreQueryFilters().SingleAsync(shift => shift.CashierId == otherId);
+        Assert.Null(kept.DailyClosingId);
+    }
+
+    [Fact]
+    public async Task DeleteLoadTestUsers_PaymentReference_IsSkipped()
+    {
+        await using var db = CreateDb();
+        var userId = Guid.NewGuid().ToString();
+        db.Users.Add(LoadTestUser(userId, "lt-cashier-011", Roles.Cashier));
+        db.PaymentDetails.Add(new PaymentDetails
+        {
+            CashierId = userId,
+            CustomerName = "Walk-in",
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.DeleteLoadTestUsers(
+            new DevLoadTestUserCleanupRequest { Confirmation = DevLoadTestUserCleanup.ConfirmPhrase },
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestUserCleanupResult>(ok.Value);
+        Assert.Equal(0, body.Deleted);
+        Assert.Equal(1, body.SkippedRestrict);
+        Assert.Contains("lt-cashier-011", await db.Users.Select(user => user.UserName).ToListAsync());
+        Assert.Single(await db.PaymentDetails.IgnoreQueryFilters().ToListAsync());
     }
 
     [Fact]
