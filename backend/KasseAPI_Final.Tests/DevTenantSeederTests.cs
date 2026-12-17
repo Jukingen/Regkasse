@@ -4,8 +4,13 @@ using KasseAPI_Final.Data;
 using KasseAPI_Final.Data.Seed;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Tenancy;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Moq;
 using Xunit;
 
 namespace KasseAPI_Final.Tests;
@@ -627,6 +632,71 @@ public sealed class DevTenantSeederTests
             stamped,
             (await db.CashRegisters.IgnoreQueryFilters().SingleAsync(row => row.Id == open.Id)).StartbelegCreatedAt);
         Assert.Null((await db.CashRegisters.IgnoreQueryFilters().SingleAsync(row => row.Id == retired.Id)).StartbelegCreatedAt);
+    }
+
+    [Fact]
+    public async Task SeedPosDemoStaff_SecondRun_KeepsChangedPassword()
+    {
+        await using var db = CreateDb();
+        db.Tenants.Add(new Tenant
+        {
+            Id = DemoTenantIds.Dev,
+            Name = "Development",
+            Slug = "dev",
+            Status = TenantStatuses.Active,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+        });
+        db.Roles.AddRange(
+            new IdentityRole
+            {
+                Id = Guid.NewGuid().ToString("D"),
+                Name = Roles.Cashier,
+                NormalizedName = Roles.Cashier.ToUpperInvariant(),
+            },
+            new IdentityRole
+            {
+                Id = Guid.NewGuid().ToString("D"),
+                Name = Roles.Manager,
+                NormalizedName = Roles.Manager.ToUpperInvariant(),
+            });
+        await db.SaveChangesAsync();
+
+        var users = CreateUserManager(db);
+        var provisioner = TenantTestDoubles.NoOpProvisioner();
+        await DevTenantSeeder.SeedPosDemoStaffAsync(db, users, provisioner);
+
+        var cashier = await users.FindByNameAsync("cashier1");
+        Assert.NotNull(cashier);
+        Assert.True(await users.CheckPasswordAsync(cashier, DevTenantSeeder.KitchenPassword));
+
+        const string changed = "ChangedPass1!";
+        var removed = await users.RemovePasswordAsync(cashier);
+        Assert.True(removed.Succeeded);
+        var added = await users.AddPasswordAsync(cashier, changed);
+        Assert.True(added.Succeeded);
+
+        await DevTenantSeeder.SeedPosDemoStaffAsync(db, users, provisioner);
+
+        var again = await users.FindByNameAsync("cashier1");
+        Assert.NotNull(again);
+        Assert.True(await users.CheckPasswordAsync(again, changed));
+        Assert.False(await users.CheckPasswordAsync(again, DevTenantSeeder.KitchenPassword));
+    }
+
+    private static UserManager<ApplicationUser> CreateUserManager(AppDbContext db)
+    {
+        var store = new UserStore<ApplicationUser>(db);
+        return new UserManager<ApplicationUser>(
+            store,
+            Options.Create(new IdentityOptions()),
+            new PasswordHasher<ApplicationUser>(),
+            new List<IUserValidator<ApplicationUser>>(),
+            new List<IPasswordValidator<ApplicationUser>>(),
+            new UpperInvariantLookupNormalizer(),
+            new IdentityErrorDescriber(),
+            null!,
+            Mock.Of<ILogger<UserManager<ApplicationUser>>>());
     }
 
     private static void AddCashier(AppDbContext db, Guid tenantId, string userId, string userName)
