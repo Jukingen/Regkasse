@@ -40,7 +40,8 @@
       "statusServed": "Served",
       "markReady": "Ready",
       "markPreparing": "Prepare",
-      "markServed": "Served"
+      "markServed": "Served",
+      "recall": "Back"
     },
     "patientRecord": {
       "title": "Patient record",

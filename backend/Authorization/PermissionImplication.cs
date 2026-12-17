@@ -152,6 +152,7 @@ public static class PermissionImplication
             [AppPermissions.ShiftOpen] = [AppPermissions.ShiftView],
             [AppPermissions.ShiftClose] = [AppPermissions.ShiftView],
             [AppPermissions.KitchenUpdate] = [AppPermissions.KitchenView],
+            [AppPermissions.KitchenServe] = [AppPermissions.KitchenView],
             [AppPermissions.VoucherCreate] = [AppPermissions.VoucherRead],
             [AppPermissions.VoucherCancel] = [AppPermissions.VoucherRead],
             [AppPermissions.VoucherIssue] = [AppPermissions.VoucherRead],

@@ -11,6 +11,7 @@ public static class KitchenOrderErrorCodes
     public const string Cancelled = "KITCHEN_ORDER_CANCELLED";
     public const string CashRegisterRequired = "CASH_REGISTER_REQUIRED";
     public const string InvalidStatus = "KITCHEN_ORDER_INVALID_STATUS";
+    public const string Forbidden = "KITCHEN_ORDER_FORBIDDEN";
 }
 
 public sealed class KitchenOrderItemDto

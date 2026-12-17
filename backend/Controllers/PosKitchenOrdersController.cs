@@ -68,9 +68,9 @@ public sealed class PosKitchenOrdersController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/status")]
-    [HasPermission(AppPermissions.KitchenUpdate)]
     [ProducesResponseType(typeof(KitchenOrderDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(KitchenOrderErrorDto), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(KitchenOrderErrorDto), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<KitchenOrderDto>> UpdateStatus(
         Guid id,
@@ -81,15 +81,21 @@ public sealed class PosKitchenOrdersController : ControllerBase
             return NotFound();
 
         var result = await _orders
-            .UpdateStatusAsync(id, request.Status, User.GetActorUserId(), User.GetActorRole(), cancellationToken)
+            .UpdateStatusAsync(
+                id,
+                request.Status,
+                User.GetActorUserId(),
+                User.GetActorRole(),
+                KitchenActorAuthorization.FromPrincipal(User),
+                cancellationToken)
             .ConfigureAwait(false);
         return ToActionResult(result);
     }
 
     [HttpPatch("{id:guid}/items/{itemId:guid}/status")]
-    [HasPermission(AppPermissions.KitchenUpdate)]
     [ProducesResponseType(typeof(KitchenOrderDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(KitchenOrderErrorDto), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(KitchenOrderErrorDto), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<KitchenOrderDto>> UpdateItemStatus(
         Guid id,
@@ -101,7 +107,14 @@ public sealed class PosKitchenOrdersController : ControllerBase
             return NotFound();
 
         var result = await _orders
-            .UpdateItemStatusAsync(id, itemId, request.Status, User.GetActorUserId(), User.GetActorRole(), cancellationToken)
+            .UpdateItemStatusAsync(
+                id,
+                itemId,
+                request.Status,
+                User.GetActorUserId(),
+                User.GetActorRole(),
+                KitchenActorAuthorization.FromPrincipal(User),
+                cancellationToken)
             .ConfigureAwait(false);
         return ToActionResult(result);
     }

@@ -79,6 +79,7 @@ export const HOLDER_TO_IMPLIED_READS: Readonly<Record<string, readonly string[]>
   'shift.open': ['shift.view'],
   'shift.close': ['shift.view'],
   'kitchen.update': ['kitchen.view'],
+  'kitchen.serve': ['kitchen.view'],
   'voucher.create': ['voucher.read'],
   'voucher.cancel': ['voucher.read'],
   'voucher.issue': ['voucher.read'],

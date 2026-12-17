@@ -254,9 +254,10 @@ public static class AppPermissions
     public const string FinanzOnlineManage = "finanzonline.manage";
     public const string FinanzOnlineSubmit = "finanzonline.submit";
 
-    // --- Kitchen display (KDS). List uses view; status patches use update. ---
+    // --- Kitchen display (KDS). List uses view; prep/recall uses update; serving uses serve. ---
     public const string KitchenView = "kitchen.view";
     public const string KitchenUpdate = "kitchen.update";
+    public const string KitchenServe = "kitchen.serve";
 
     /// <summary>
     /// Read POS offline queue health and capacity (<c>GET /api/pos/offline/health</c>,
