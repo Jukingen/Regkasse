@@ -9,7 +9,7 @@ Windows helpers migrated from `C:\Scripts\`. Run without Docker; logs stay in **
 |--------|---------|
 | `start-all.bat` | Redis + Backend + Admin + POS |
 | `start-backend.bat` | Host `dotnet run` |
-| `start-frontend.bat` | Host Expo POS (`npm run dev`, `--max-workers=2`) |
+| `start-frontend.bat` | Host Expo POS (`npm run dev`; workers=2 and 8192 MB heap come from `frontend/package.json`) |
 | `start-frontend-admin.bat` | Host Next.js Admin (`next dev --webpack`, worker cap in config) |
 | `start-redis.bat` | Portable Redis (`tools/redis`; may call `scripts\dev\start-redis-dev.ps1`) |
 | `kill-ports.bat` / `.ps1` | Free common ports |

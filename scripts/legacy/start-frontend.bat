@@ -32,6 +32,7 @@ echo.
 echo Project path: %PROJECT_PATH%
 echo Log file: %LOG_FILE%
 echo Metro: --max-workers=2
+echo Heap: package.json dev script sets NODE_OPTIONS=8192
 echo ========================================
 echo.
 
@@ -48,8 +49,7 @@ if not exist "node_modules" (
     echo %date% %time% - WARNING: node_modules not found >> "%LOG_FILE%"
 )
 
-echo %date% %time% - Starting frontend (expo start --max-workers=2)... >> "%LOG_FILE%"
-set "NODE_OPTIONS=--max-old-space-size=1536"
+echo %date% %time% - Starting frontend (npm run dev, heap from package.json)... >> "%LOG_FILE%"
 npm run dev >> "%LOG_FILE%" 2>&1
 
 if %errorlevel% neq 0 (
