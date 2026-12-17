@@ -16,6 +16,7 @@ $ports = @(
     @{Number=8081; Name="POS Metro"},
     @{Number=3000; Name="Admin Panel"},
     @{Number=3001; Name="Sites"},
+    @{Number=3002; Name="Marketing"},
     @{Number=6379; Name="Redis"}
 )
 

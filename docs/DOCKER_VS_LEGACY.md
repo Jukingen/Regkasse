@@ -37,7 +37,7 @@ REM C:\Scripts\*.bat shortcuts still redirect here
 | `start-frontend.bat` | Start only POS |
 | `start-frontend-admin.bat` | Start only admin |
 | `start-redis.bat` | Start Redis |
-| `kill-ports.bat` | Free ports `:5184` / `:8081` / `:3000` / `:6379` |
+| `kill-ports.bat` | Free ports `:5184` / `:8081` / `:3000` / `:3001` / `:3002` / `:6379` |
 
 **Logs:** `C:\Scripts\logs\backend_BE.log`, `frontend_FE.log`, `frontend-FA.log`, `redis.log`
 

@@ -11,7 +11,7 @@ echo ========================================
 echo    Regkasse Port + Redis Cleaner
 echo ========================================
 echo.
-echo Portlar: 5184 (API), 8081 (POS), 3000 (FA), 6379 (Redis)
+echo Portlar: 5184 (API), 8081 (POS), 3000 (FA), 3001 (Sites), 3002 (Marketing), 6379 (Redis)
 echo.
 
 if exist "%PS_SCRIPT%" (

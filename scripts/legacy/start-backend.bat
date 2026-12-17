@@ -35,8 +35,8 @@ echo.
 echo ========================================
 echo.
 
-echo %date% %time% - Starting backend... >> "%LOG_FILE%"
-dotnet run >> "%LOG_FILE%" 2>&1
+echo %date% %time% - Starting backend (http profile, port 5184)... >> "%LOG_FILE%"
+dotnet run --project KasseAPI_Final.csproj --launch-profile http >> "%LOG_FILE%" 2>&1
 
 if %errorlevel% neq 0 (
     echo.
