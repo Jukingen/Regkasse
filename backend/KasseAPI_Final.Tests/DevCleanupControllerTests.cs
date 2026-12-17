@@ -661,11 +661,13 @@ public sealed class DevCleanupControllerTests
     }
 
     [Fact]
-    public async Task DeleteLoadTestUsers_K6Cashier_DeletesOrphanAndKeepsRealCashier()
+    public async Task DeleteLoadTestUsers_K6Cashier_DeletesOrphanAndSkipsFiscalTrace()
     {
         await using var db = CreateDb();
         var k6Id = Guid.NewGuid().ToString();
+        var fiscalId = Guid.NewGuid().ToString();
         db.Users.Add(LoadTestUser(k6Id, "k6cashier12", Roles.Cashier));
+        db.Users.Add(LoadTestUser(fiscalId, "k6cashier13", Roles.Cashier));
         db.Users.Add(LoadTestUser(Guid.NewGuid().ToString(), "k6cashier", Roles.Cashier));
         db.Users.Add(LoadTestUser(Guid.NewGuid().ToString(), "cashier1", Roles.Cashier));
         db.Carts.Add(new Cart
@@ -679,6 +681,15 @@ public sealed class DevCleanupControllerTests
             UserId = k6Id,
             ClientApp = "pos",
         });
+        db.CashRegisterTransactions.Add(new CashRegisterTransaction
+        {
+            CashRegisterId = Guid.NewGuid(),
+            TransactionType = TransactionType.Sale,
+            Amount = 1m,
+            Description = "k6 load test",
+            UserId = fiscalId,
+            TransactionDate = DateTime.UtcNow,
+        });
         await db.SaveChangesAsync();
 
         var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
@@ -689,13 +700,16 @@ public sealed class DevCleanupControllerTests
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         var body = Assert.IsType<DevLoadTestUserCleanupResult>(ok.Value);
         Assert.Equal(1, body.Deleted);
-        Assert.Equal(0, body.SkippedFiscal);
+        Assert.Equal(1, body.SkippedFiscal);
         var names = await db.Users.Select(user => user.UserName).ToListAsync();
         Assert.DoesNotContain("k6cashier12", names);
+        Assert.Contains("k6cashier13", names);
         Assert.Contains("k6cashier", names);
         Assert.Contains("cashier1", names);
         Assert.Empty(await db.Carts.IgnoreQueryFilters().ToListAsync());
         Assert.Empty(await db.AuthSessions.IgnoreQueryFilters().ToListAsync());
+        var transaction = Assert.Single(await db.CashRegisterTransactions.IgnoreQueryFilters().ToListAsync());
+        Assert.Equal(fiscalId, transaction.UserId);
     }
 
     [Fact]
