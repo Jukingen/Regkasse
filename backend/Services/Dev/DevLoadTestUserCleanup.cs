@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace KasseAPI_Final.Services.Dev;
 
 /// <summary>
-/// Development-only matcher for load-test cashiers (<c>lt-cashier-NNN</c>, <c>lt-tNNN-cNN</c>).
+/// Development-only matcher for load-test cashiers (<c>lt-cashier-NNN</c>, <c>lt-tNNN-cNN</c>, <c>k6cashierN</c>).
 /// Users with a cash-register transaction or a customer link are never deleted: deleting the user
 /// would cascade those cash-book rows, and the signed payment, receipt, and TSE signature stay in place.
 /// <c>payment_details.CashierId</c> is a required string, not a foreign key. It is cleared to empty
@@ -27,6 +27,10 @@ public static class DevLoadTestUserCleanup
         @"^lt-t\d{3}-c\d{2,}$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly Regex K6CashierUserName = new(
+        @"^k6cashier\d+$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     private static readonly HashSet<string> ProtectedUserNames = BuildProtectedUserNames();
 
     public static bool IsLoadTestUserName(string? userName)
@@ -38,7 +42,9 @@ public static class DevLoadTestUserCleanup
         if (ProtectedUserNames.Contains(name))
             return false;
 
-        return CashierUserName.IsMatch(name) || TenantCashierUserName.IsMatch(name);
+        return CashierUserName.IsMatch(name)
+            || TenantCashierUserName.IsMatch(name)
+            || K6CashierUserName.IsMatch(name);
     }
 
     public static async Task<DevLoadTestUserCleanupPreview> PreviewAsync(
@@ -165,7 +171,8 @@ public static class DevLoadTestUserCleanup
             .Where(user => user.UserName != null && user.Role != null && user.Role.ToLower() == cashierRole)
             .Where(user =>
                 user.UserName!.ToLower().StartsWith("lt-cashier-")
-                || user.UserName.ToLower().StartsWith("lt-t"))
+                || user.UserName.ToLower().StartsWith("lt-t")
+                || user.UserName.ToLower().StartsWith("k6cashier"))
             .Select(user => new CandidateRow(
                 user.Id,
                 user.UserName!,

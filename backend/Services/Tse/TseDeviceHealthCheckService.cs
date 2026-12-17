@@ -67,7 +67,21 @@ public sealed class TseDeviceHealthCheckService : ITseDeviceHealthCheckService
             else if (result.Status is TseHealthStatus.Revoked)
                 device.CertificateStatus = "REVOKED";
 
-            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                Detach(device);
+                _logger.LogInformation(
+                    ex,
+                    "Skipped health update for TSE device {DeviceId}; the row changed or was deleted during the check.",
+                    deviceId);
+                var skipped = TseHealthResult.Fail(deviceId, "Device changed during health check");
+                skipped.ResponseTimeMs = result.ResponseTimeMs;
+                return skipped;
+            }
 
             await _healthTrend.TryRecordSampleAsync(
                     device,
@@ -104,6 +118,14 @@ public sealed class TseDeviceHealthCheckService : ITseDeviceHealthCheckService
                         responseMs,
                         cancellationToken)
                     .ConfigureAwait(false);
+            }
+            catch (DbUpdateConcurrencyException saveEx)
+            {
+                Detach(device);
+                _logger.LogInformation(
+                    saveEx,
+                    "Skipped offline health update for TSE device {DeviceId}; the row changed or was deleted during the check.",
+                    deviceId);
             }
             catch (Exception saveEx)
             {
@@ -265,6 +287,13 @@ public sealed class TseDeviceHealthCheckService : ITseDeviceHealthCheckService
         if (score > 0)
             return TseHealthStatus.Unhealthy;
         return TseHealthStatus.Offline;
+    }
+
+    private void Detach(TseDevice device)
+    {
+        var entry = _db.Entry(device);
+        if (entry.State != EntityState.Detached)
+            entry.State = EntityState.Detached;
     }
 
     private static string Truncate(string? value, int maxLen)

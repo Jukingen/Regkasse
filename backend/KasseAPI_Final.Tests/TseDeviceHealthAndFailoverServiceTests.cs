@@ -8,6 +8,7 @@ using KasseAPI_Final.Tse;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -78,6 +79,36 @@ public sealed class TseDeviceHealthCheckServiceTests
     }
 
     [Fact]
+    public async Task CheckHealthAsync_RowDeletedDuringSave_LogsInformationAndSkipsUpdate()
+    {
+        var interceptor = new ConcurrencyOnLaterSaveInterceptor();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"tse_health_race_{Guid.NewGuid():N}")
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .AddInterceptors(interceptor)
+            .Options;
+        await using var db = new AppDbContext(options, NullCurrentTenantAccessor.Instance);
+        var device = await SeedDeviceAsync(db, connected: true, canSign: true);
+        var logger = new RecordingLogger();
+        var provider = new Mock<ITseProvider>();
+        provider.Setup(p => p.IsReadyAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var svc = new TseDeviceHealthCheckService(
+            db,
+            provider.Object,
+            Options.Create(new TseOptions { TseMode = "Demo", Mode = "Fake" }).ToMonitor(),
+            Mock.Of<ITseHealthTrendService>(),
+            new TseSimulatorStateStore(),
+            logger);
+
+        var result = await svc.CheckHealthAsync(device.Id);
+
+        Assert.False(result.IsHealthy);
+        Assert.Equal("Device changed during health check", result.Message);
+        Assert.Contains(LogLevel.Information, logger.Levels);
+        Assert.DoesNotContain(LogLevel.Error, logger.Levels);
+    }
+
+    [Fact]
     public async Task IsDeviceOperationalAsync_Disconnected_ReturnsFalse()
     {
         await using var db = CreateDb();
@@ -120,6 +151,48 @@ public sealed class TseDeviceHealthCheckServiceTests
         db.TseDevices.Add(device);
         await db.SaveChangesAsync();
         return device;
+    }
+
+    private sealed class ConcurrencyOnLaterSaveInterceptor : SaveChangesInterceptor
+    {
+        private int _saves;
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            _saves++;
+            if (_saves > 1)
+                throw new DbUpdateConcurrencyException("Device row was deleted.");
+
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+    }
+
+    private sealed class RecordingLogger : ILogger<TseDeviceHealthCheckService>
+    {
+        public List<LogLevel> Levels { get; } = [];
+
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Levels.Add(logLevel);
+
+        private sealed class NullScope : IDisposable
+        {
+            public static readonly NullScope Instance = new();
+            public void Dispose()
+            {
+            }
+        }
     }
 }
 

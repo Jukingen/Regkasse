@@ -661,6 +661,44 @@ public sealed class DevCleanupControllerTests
     }
 
     [Fact]
+    public async Task DeleteLoadTestUsers_K6Cashier_DeletesOrphanAndKeepsRealCashier()
+    {
+        await using var db = CreateDb();
+        var k6Id = Guid.NewGuid().ToString();
+        db.Users.Add(LoadTestUser(k6Id, "k6cashier12", Roles.Cashier));
+        db.Users.Add(LoadTestUser(Guid.NewGuid().ToString(), "k6cashier", Roles.Cashier));
+        db.Users.Add(LoadTestUser(Guid.NewGuid().ToString(), "cashier1", Roles.Cashier));
+        db.Carts.Add(new Cart
+        {
+            CartId = "k6-open",
+            UserId = k6Id,
+            Status = CartStatus.Active,
+        });
+        db.AuthSessions.Add(new AuthSession
+        {
+            UserId = k6Id,
+            ClientApp = "pos",
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.DeleteLoadTestUsers(
+            new DevLoadTestUserCleanupRequest { Confirmation = DevLoadTestUserCleanup.ConfirmPhrase },
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestUserCleanupResult>(ok.Value);
+        Assert.Equal(1, body.Deleted);
+        Assert.Equal(0, body.SkippedFiscal);
+        var names = await db.Users.Select(user => user.UserName).ToListAsync();
+        Assert.DoesNotContain("k6cashier12", names);
+        Assert.Contains("k6cashier", names);
+        Assert.Contains("cashier1", names);
+        Assert.Empty(await db.Carts.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.AuthSessions.IgnoreQueryFilters().ToListAsync());
+    }
+
+    [Fact]
     public async Task LoadTestUsers_OutsideDevelopment_ReturnsForbidden()
     {
         await using var db = CreateDb();
