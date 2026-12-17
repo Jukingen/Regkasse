@@ -146,35 +146,6 @@ public static class DemoTenantAdminSeed
 
                 Console.WriteLine("Demo tenant admin created: {0} (password: documented in DemoTenantAdminSeed)", spec.Email);
             }
-            else
-            {
-                var changed = false;
-                if (!string.Equals(user.Role, Roles.Manager, StringComparison.OrdinalIgnoreCase))
-                {
-                    user.Role = Roles.Manager;
-                    changed = true;
-                }
-
-                if (!user.IsActive)
-                {
-                    user.IsActive = true;
-                    changed = true;
-                }
-
-                if (changed)
-                {
-                    user.UpdatedAt = now;
-                    await userManager.UpdateAsync(user).ConfigureAwait(false);
-                }
-
-                var roles = await userManager.GetRolesAsync(user).ConfigureAwait(false);
-                if (!roles.Contains(Roles.Manager, StringComparer.OrdinalIgnoreCase))
-                {
-                    if (roles.Count > 0)
-                        await userManager.RemoveFromRolesAsync(user, roles).ConfigureAwait(false);
-                    await userManager.AddToRoleAsync(user, Roles.Manager).ConfigureAwait(false);
-                }
-            }
 
             await membershipProvisioner
                 .ProvisionActiveMembershipAsync(user.Id, tenant.Id, isOwner: true, cancellationToken)
