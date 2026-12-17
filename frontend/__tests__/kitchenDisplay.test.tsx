@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
 
 import KitchenDisplayScreen from '../app/(screens)/kitchen-display';
@@ -110,7 +110,7 @@ describe('kitchen display screen', () => {
     await render(<KitchenDisplayScreen />);
 
     expect(await screen.findByLabelText('Tisch 12')).toBeTruthy();
-    expect(screen.getByTestId('kds-age')).toBeTruthy();
+    expect(screen.getByTestId('kds-age-Pending-ord-1')).toBeTruthy();
     expect(screen.getByText('00:00')).toBeTruthy();
     expect(screen.getByText('Ohne Zwiebel')).toBeTruthy();
   });
@@ -146,5 +146,59 @@ describe('kitchen display screen', () => {
 
     expect(await screen.findByLabelText('Tisch 7')).toBeTruthy();
     expect(mockList.mock.calls.length).toBe(listed);
+  });
+
+  it('keeps an Offen item out of In Zubereitung when the order status differs', async () => {
+    mockList.mockResolvedValue([
+      pendingOrder({
+        id: 'ord-mix',
+        status: 'InPreparation',
+        tableNumber: '4',
+        items: [
+          { id: 'open-item', productName: 'Suppe', quantity: 1, status: 'Pending' },
+          { id: 'prep-item', productName: 'Schnitzel', quantity: 2, status: 'Preparing' },
+          { id: 'ready-item', productName: 'Salat', quantity: 1, status: 'Ready' },
+        ],
+      }),
+    ]);
+
+    await render(<KitchenDisplayScreen />);
+    await screen.findByTestId('kds-columns');
+
+    const pending = within(screen.getByTestId('kds-column-Pending'));
+    const preparing = within(screen.getByTestId('kds-column-InPreparation'));
+    const ready = within(screen.getByTestId('kds-column-Ready'));
+    const pendingCard = within(pending.getByTestId('kds-card-Pending-ord-mix'));
+    const preparingCard = within(preparing.getByTestId('kds-card-InPreparation-ord-mix'));
+    const readyCard = within(ready.getByTestId('kds-card-Ready-ord-mix'));
+
+    expect(pendingCard.getByText('1 × Suppe')).toBeTruthy();
+    expect(pendingCard.getByText('Offen')).toBeTruthy();
+    expect(pending.queryByText(/Schnitzel/)).toBeNull();
+    expect(pending.queryByText(/Salat/)).toBeNull();
+
+    expect(preparingCard.getByText('2 × Schnitzel')).toBeTruthy();
+    expect(preparingCard.getByText('In Zubereitung')).toBeTruthy();
+    expect(preparing.queryByText(/Suppe/)).toBeNull();
+    expect(preparing.queryByText(/Salat/)).toBeNull();
+
+    expect(readyCard.getByText('1 × Salat')).toBeTruthy();
+    expect(readyCard.getByText('Fertig')).toBeTruthy();
+    expect(ready.queryByText(/Suppe/)).toBeNull();
+  });
+
+  it('shows elapsed time from the order timestamp', async () => {
+    const now = Date.parse('2026-12-17T12:00:05.000Z');
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(now);
+    mockList.mockResolvedValue([
+      pendingOrder({ createdAtUtc: '2026-12-17T12:00:00.000Z' }),
+    ]);
+
+    try {
+      await render(<KitchenDisplayScreen />);
+      expect(await screen.findByText('00:05')).toBeTruthy();
+    } finally {
+      nowSpy.mockRestore();
+    }
   });
 });
