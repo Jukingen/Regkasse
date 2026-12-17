@@ -487,10 +487,6 @@ public static class DevTenantSeeder
                 return;
             }
         }
-        else
-        {
-            await SyncDemoStaffPasswordAsync(userManager, user, KitchenPassword).ConfigureAwait(false);
-        }
 
         if (!string.Equals(user.Role, Roles.Kitchen, StringComparison.Ordinal))
         {
@@ -572,7 +568,8 @@ public static class DevTenantSeeder
     /// <summary>
     /// Demo POS staff with a stable username, matching email, and the mandant they belong to.
     /// <c>cashier1</c> is Cashier on <c>dev</c>. <c>manager1</c> is Manager on <c>prod</c>.
-    /// Vertical cashiers match the POS E2E fixture usernames. Password is <see cref="KitchenPassword"/>.
+    /// Vertical cashiers match the POS E2E fixture usernames. A new user gets <see cref="KitchenPassword"/>.
+    /// An existing user's password is left as stored.
     /// </summary>
     public static async Task SeedPosDemoStaffAsync(
         AppDbContext db,
@@ -1024,44 +1021,6 @@ public static class DevTenantSeeder
         }
     }
 
-    /// <summary>
-    /// Resets a Development demo staff password when it no longer matches <paramref name="password"/>.
-    /// Idempotent: skips when <see cref="UserManager{TUser}.CheckPasswordAsync"/> already succeeds.
-    /// </summary>
-    private static async Task SyncDemoStaffPasswordAsync(
-        UserManager<ApplicationUser> userManager,
-        ApplicationUser user,
-        string password)
-    {
-        if (await userManager.CheckPasswordAsync(user, password).ConfigureAwait(false))
-        {
-            if (user.MustChangePasswordOnNextLogin)
-            {
-                user.MustChangePasswordOnNextLogin = false;
-                user.UpdatedAt = DateTime.UtcNow;
-                await userManager.UpdateAsync(user).ConfigureAwait(false);
-            }
-
-            return;
-        }
-
-        var token = await userManager.GeneratePasswordResetTokenAsync(user).ConfigureAwait(false);
-        var reset = await userManager.ResetPasswordAsync(user, token, password).ConfigureAwait(false);
-        if (!reset.Succeeded)
-        {
-            Console.WriteLine(
-                "demo staff password sync failed for {0}: {1}",
-                user.UserName,
-                string.Join("; ", reset.Errors.Select(error => error.Description)));
-            return;
-        }
-
-        user.MustChangePasswordOnNextLogin = false;
-        user.UpdatedAt = DateTime.UtcNow;
-        await userManager.UpdateAsync(user).ConfigureAwait(false);
-        Console.WriteLine("demo staff password synced for {0}", user.UserName);
-    }
-
     private static async Task EnsureDemoStaffUserAsync(
         AppDbContext db,
         UserManager<ApplicationUser> userManager,
@@ -1114,12 +1073,6 @@ public static class DevTenantSeeder
                     string.Join("; ", created.Errors.Select(error => error.Description)));
                 return;
             }
-        }
-        else
-        {
-            // Existing rows keep whatever password they last had (manual change / older seed).
-            // Development DX: re-sync to KitchenPassword so admin1/cashier1 stay documented.
-            await SyncDemoStaffPasswordAsync(userManager, user, KitchenPassword).ConfigureAwait(false);
         }
 
         var corrected = CorrectedDemoUserEmail(user.UserName, user.Email, tenantSlug);
