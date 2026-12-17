@@ -50,22 +50,6 @@ namespace KasseAPI_Final.Data
             if (hostEnvironment.IsProduction())
                 return;
 
-            // Eski kullanıcıları sil
-            var oldAdmin = await userManager.FindByEmailAsync("admin@kasse.com");
-            if (oldAdmin != null)
-            {
-                await userManager.DeleteAsync(oldAdmin);
-                Console.WriteLine("Old admin user deleted");
-            }
-
-            var oldDemo = await userManager.FindByEmailAsync("demo@kasse.com");
-            if (oldDemo != null)
-            {
-                await userManager.DeleteAsync(oldDemo);
-                Console.WriteLine("Old demo user deleted");
-            }
-
-            // Admin kullanıcısı: yoksa oluştur (SuperAdmin), varsa rolünü SuperAdmin yap
             var adminUser = await userManager.FindByEmailAsync("admin@admin.com");
             if (adminUser == null)
             {
@@ -89,7 +73,7 @@ namespace KasseAPI_Final.Data
 
                 try
                 {
-                    var result = await userManager.CreateAsync(adminUser, "Admin123!");
+                    var result = await userManager.CreateAsync(adminUser, DevDemoPasswords.Admin);
                     if (result.Succeeded)
                     {
                         await userManager.AddToRoleAsync(adminUser, Roles.SuperAdmin);
@@ -111,19 +95,6 @@ namespace KasseAPI_Final.Data
             }
             else
             {
-                // Mevcut admin@admin.com kullanıcısını SuperAdmin yap
-                if (adminUser.Role != Roles.SuperAdmin)
-                {
-                    adminUser.Role = Roles.SuperAdmin;
-                    adminUser.UpdatedAt = DateTime.UtcNow;
-                    await userManager.UpdateAsync(adminUser);
-                    var currentRoles = await userManager.GetRolesAsync(adminUser);
-                    if (currentRoles.Count > 0)
-                        await userManager.RemoveFromRolesAsync(adminUser, currentRoles);
-                    await userManager.AddToRoleAsync(adminUser, Roles.SuperAdmin);
-                    Console.WriteLine("admin@admin.com updated to role SuperAdmin");
-                }
-
                 await tenantMembershipProvisioner.ProvisionActiveMembershipAsync(adminUser.Id, SystemTenantIds.Platform);
             }
 
@@ -150,7 +121,7 @@ namespace KasseAPI_Final.Data
 
                 try
                 {
-                    var result = await userManager.CreateAsync(demoUser, "Demo123!");
+                    var result = await userManager.CreateAsync(demoUser, DevDemoPasswords.DemoCashier);
 
                     if (result.Succeeded)
                     {

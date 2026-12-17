@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace KasseAPI_Final.Services.Dev;
 
 /// <summary>
-/// Development-only matcher for load-test cashiers (<c>lt-cashier-NNN</c>, <c>lt-tNNN-cNN</c>, <c>k6cashierN</c>).
+/// Development-only matcher for load-test cashiers (<c>lt-cashier-NNN</c>, <c>lt-tNNN-cNN</c>, <c>k6cashierN</c>, <c>qa_mgr_</c> hex).
 /// Users with a cash-register transaction or a customer link are never deleted: deleting the user
 /// would cascade those cash-book rows, and the signed payment, receipt, and TSE signature stay in place.
 /// <c>payment_details.CashierId</c> is a required string, not a foreign key. It is cleared to empty
@@ -31,6 +31,10 @@ public static class DevLoadTestUserCleanup
         @"^k6cashier\d+$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly Regex QaManagerUserName = new(
+        @"^qa_mgr_[0-9a-f]+$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     private static readonly HashSet<string> ProtectedUserNames = BuildProtectedUserNames();
 
     public static bool IsLoadTestUserName(string? userName)
@@ -44,7 +48,8 @@ public static class DevLoadTestUserCleanup
 
         return CashierUserName.IsMatch(name)
             || TenantCashierUserName.IsMatch(name)
-            || K6CashierUserName.IsMatch(name);
+            || K6CashierUserName.IsMatch(name)
+            || QaManagerUserName.IsMatch(name);
     }
 
     public static async Task<DevLoadTestUserCleanupPreview> PreviewAsync(
@@ -172,7 +177,8 @@ public static class DevLoadTestUserCleanup
             .Where(user =>
                 user.UserName!.ToLower().StartsWith("lt-cashier-")
                 || user.UserName.ToLower().StartsWith("lt-t")
-                || user.UserName.ToLower().StartsWith("k6cashier"))
+                || user.UserName.ToLower().StartsWith("k6cashier")
+                || user.UserName.ToLower().StartsWith("qa_mgr_"))
             .Select(user => new CandidateRow(
                 user.Id,
                 user.UserName!,

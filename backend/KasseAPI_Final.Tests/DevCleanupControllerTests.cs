@@ -713,6 +713,53 @@ public sealed class DevCleanupControllerTests
     }
 
     [Fact]
+    public async Task DeleteLoadTestUsers_QaManager_DeletesOrphanAndSkipsFiscalTrace()
+    {
+        await using var db = CreateDb();
+        var cleanId = Guid.NewGuid().ToString();
+        var fiscalId = Guid.NewGuid().ToString();
+        var tenantId = Guid.NewGuid();
+        db.Users.Add(LoadTestUser(cleanId, "qa_mgr_20ae5493", Roles.Cashier));
+        db.Users.Add(LoadTestUser(fiscalId, "qa_mgr_4adeca71", Roles.Cashier));
+        db.Users.Add(LoadTestUser(Guid.NewGuid().ToString(), "qa_mgr_nothex", Roles.Cashier));
+        db.Users.Add(LoadTestUser(Guid.NewGuid().ToString(), "cashier1", Roles.Cashier));
+        db.UserTenantMemberships.Add(new UserTenantMembership
+        {
+            UserId = cleanId,
+            TenantId = tenantId,
+            IsActive = true,
+        });
+        db.CashRegisterTransactions.Add(new CashRegisterTransaction
+        {
+            CashRegisterId = Guid.NewGuid(),
+            TransactionType = TransactionType.Sale,
+            Amount = 1m,
+            Description = "qa manager",
+            UserId = fiscalId,
+            TransactionDate = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, isDevelopment: true, SuperAdminUser());
+        var result = await controller.DeleteLoadTestUsers(
+            new DevLoadTestUserCleanupRequest { Confirmation = DevLoadTestUserCleanup.ConfirmPhrase },
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var body = Assert.IsType<DevLoadTestUserCleanupResult>(ok.Value);
+        Assert.Equal(1, body.Deleted);
+        Assert.Equal(1, body.SkippedFiscal);
+        var names = await db.Users.Select(user => user.UserName).ToListAsync();
+        Assert.DoesNotContain("qa_mgr_20ae5493", names);
+        Assert.Contains("qa_mgr_4adeca71", names);
+        Assert.Contains("qa_mgr_nothex", names);
+        Assert.Contains("cashier1", names);
+        Assert.Empty(await db.UserTenantMemberships.IgnoreQueryFilters().ToListAsync());
+        var kept = Assert.Single(await db.CashRegisterTransactions.IgnoreQueryFilters().ToListAsync());
+        Assert.Equal(fiscalId, kept.UserId);
+    }
+
+    [Fact]
     public async Task LoadTestUsers_OutsideDevelopment_ReturnsForbidden()
     {
         await using var db = CreateDb();
