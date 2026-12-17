@@ -15733,6 +15733,7 @@ export const ADMIN_TRANSLATION_KEYS = [
   'users.roleDrawer.permissionLabels.invoice_export',
   'users.roleDrawer.permissionLabels.invoice_manage',
   'users.roleDrawer.permissionLabels.invoice_view',
+  'users.roleDrawer.permissionLabels.kitchen_serve',
   'users.roleDrawer.permissionLabels.kitchen_update',
   'users.roleDrawer.permissionLabels.kitchen_view',
   'users.roleDrawer.permissionLabels.license_lifecycle_super',

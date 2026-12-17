@@ -129,6 +129,19 @@ public class RolePermissionMatrixTests
     }
 
     [Fact]
+    public void RoleHasPermission_KitchenServe_WaiterAndManagerOnly()
+    {
+        Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Waiter, AppPermissions.KitchenServe));
+        Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Manager, AppPermissions.KitchenServe));
+        Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Manager, AppPermissions.KitchenUpdate));
+        Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Kitchen, AppPermissions.KitchenUpdate));
+        Assert.False(RolePermissionMatrix.RoleHasPermission(Roles.Kitchen, AppPermissions.KitchenServe));
+        Assert.False(RolePermissionMatrix.RoleHasPermission(Roles.Waiter, AppPermissions.KitchenUpdate));
+        Assert.False(RolePermissionMatrix.RoleHasPermission(Roles.Cashier, AppPermissions.KitchenUpdate));
+        Assert.False(RolePermissionMatrix.RoleHasPermission(Roles.Cashier, AppPermissions.KitchenServe));
+    }
+
+    [Fact]
     public void RoleHasPermission_SuperAdmin_Has_SystemCritical()
     {
         Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.SuperAdmin, AppPermissions.SystemCritical));

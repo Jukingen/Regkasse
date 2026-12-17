@@ -40,7 +40,8 @@
       "statusServed": "Serviert",
       "markReady": "Fertig",
       "markPreparing": "Zubereiten",
-      "markServed": "Serviert"
+      "markServed": "Serviert",
+      "recall": "Zurück"
     },
     "patientRecord": {
       "title": "Patientenakte",

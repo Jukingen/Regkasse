@@ -27,6 +27,7 @@ import {
   isKdsActiveStatus,
   nextKitchenItemStatus,
   ordersInColumn,
+  previousKitchenItemStatus,
 } from '../../services/kitchenDisplayModel';
 import { syncKitchenPendingFromOrders } from '../../services/kitchenPendingStore';
 import { hasPermission } from '../../utils/posPermissions';
@@ -37,6 +38,8 @@ export default function KitchenDisplayScreen() {
   const { t } = useTranslation('verticalProfiles');
   const { user } = useAuth();
   const canUpdate = hasPermission(user, 'kitchen.update');
+  const canServe = hasPermission(user, 'kitchen.serve');
+  const canRecall = canUpdate && isKitchenRecallRole(user);
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -80,6 +83,19 @@ export default function KitchenDisplayScreen() {
       setBusyId(id);
       try {
         const updated = await updateKitchenOrderStatus(id, status);
+        applyOrder(updated);
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [applyOrder]
+  );
+
+  const setItemStatus = useCallback(
+    async (orderId: string, itemId: string, status: KitchenOrder['items'][number]['status']) => {
+      setBusyId(`${orderId}:${itemId}`);
+      try {
+        const updated = await updateKitchenOrderItemStatus(orderId, itemId, status);
         applyOrder(updated);
       } finally {
         setBusyId(null);
@@ -169,7 +185,7 @@ export default function KitchenDisplayScreen() {
                 accessibilityLabel={columnTitle(t, status)}>
                 <Text style={styles.columnTitle}>{columnTitle(t, status)}</Text>
                 <Text style={styles.columnCount}>{rows.length}</Text>
-                {canUpdate && status !== 'Ready' ? (
+                {canUpdate && status === 'InPreparation' ? (
                   <Pressable
                     style={styles.bulkButton}
                     disabled={rows.length === 0 || busyId !== null}
@@ -190,10 +206,15 @@ export default function KitchenDisplayScreen() {
                         order={order}
                         nowMs={nowMs}
                         canUpdate={canUpdate}
+                        canServe={canServe}
+                        canRecall={canRecall}
                         busy={busyId !== null}
                         onOpen={() => setSelectedId(order.id)}
                         onToggleItem={(itemId, itemStatus) =>
                           void toggleItem(order, itemId, itemStatus)
+                        }
+                        onSetItemStatus={(itemId, itemStatus) =>
+                          void setItemStatus(order.id, itemId, itemStatus)
                         }
                         t={t}
                       />
@@ -226,43 +247,57 @@ export default function KitchenDisplayScreen() {
                     <Text style={styles.notes}>{selected.notes}</Text>
                   ) : null}
                   {selected.items.map((item) => (
-                    <Pressable
-                      key={item.id}
-                      testID={`kds-item-${item.id}`}
-                      style={styles.itemRow}
-                      disabled={!canUpdate || !nextKitchenItemStatus(item.status)}
-                      onPress={() => void toggleItem(selected, item.id, item.status)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${item.quantity} × ${item.productName}`}>
-                      <Text style={styles.item}>
-                        {item.quantity} × {item.productName}
-                      </Text>
-                      <Text style={styles.itemStatus}>{itemStatusLabel(t, item.status)}</Text>
-                      {item.notes ? <Text style={styles.itemNotes}>{item.notes}</Text> : null}
-                    </Pressable>
+                    <View key={item.id} style={styles.itemRow}>
+                      <Pressable
+                        testID={`kds-item-${item.id}`}
+                        disabled={!canUpdate || !nextKitchenItemStatus(item.status)}
+                        onPress={() => void toggleItem(selected, item.id, item.status)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${item.quantity} × ${item.productName}`}>
+                        <Text style={styles.item}>
+                          {item.quantity} × {item.productName}
+                        </Text>
+                        <Text style={styles.itemStatus}>{itemStatusLabel(t, item.status)}</Text>
+                        {item.notes ? <Text style={styles.itemNotes}>{item.notes}</Text> : null}
+                      </Pressable>
+                      <KitchenItemActions
+                        itemId={item.id}
+                        status={item.status}
+                        canServe={canServe}
+                        canRecall={canRecall}
+                        disabled={busyId !== null}
+                        onServe={() => void setItemStatus(selected.id, item.id, 'Served')}
+                        onRecall={() => {
+                          const previous = previousKitchenItemStatus(item.status);
+                          if (previous) void setItemStatus(selected.id, item.id, previous);
+                        }}
+                        t={t}
+                      />
+                    </View>
                   ))}
-                  {canUpdate ? (
+                  {canUpdate || canServe ? (
                     <View style={styles.actions}>
-                      {selected.status === 'Pending' ? (
+                      {canUpdate && selected.status === 'Pending' ? (
                         <StatusButton
                           label={t('screens.kitchen.markPreparing')}
                           disabled={busyId === selected.id}
                           onPress={() => void setOrderStatus(selected.id, 'InPreparation')}
                         />
                       ) : null}
-                      {selected.status !== 'Ready' ? (
+                      {canUpdate && selected.status === 'InPreparation' ? (
                         <StatusButton
                           label={t('screens.kitchen.markReady')}
                           disabled={busyId === selected.id}
                           onPress={() => void setOrderStatus(selected.id, 'Ready')}
                         />
-                      ) : (
+                      ) : null}
+                      {canServe && selected.status === 'Ready' ? (
                         <StatusButton
                           label={t('screens.kitchen.markServed')}
                           disabled={busyId === selected.id}
                           onPress={() => void setOrderStatus(selected.id, 'Served')}
                         />
-                      )}
+                      ) : null}
                     </View>
                   ) : null}
                   <Pressable
@@ -287,18 +322,24 @@ function KitchenOrderCard({
   order,
   nowMs,
   canUpdate,
+  canServe,
+  canRecall,
   busy,
   onOpen,
   onToggleItem,
+  onSetItemStatus,
   t,
 }: {
   column: KitchenOrderStatus;
   order: KitchenOrder;
   nowMs: number;
   canUpdate: boolean;
+  canServe: boolean;
+  canRecall: boolean;
   busy: boolean;
   onOpen: () => void;
   onToggleItem: (itemId: string, status: KitchenOrder['items'][number]['status']) => void;
+  onSetItemStatus: (itemId: string, status: KitchenOrder['items'][number]['status']) => void;
   t: (key: string, options?: Record<string, string>) => string;
 }) {
   return (
@@ -317,20 +358,33 @@ function KitchenOrderCard({
         {order.notes ? <Text style={styles.notes}>{order.notes}</Text> : null}
       </Pressable>
       {order.items.map((item) => (
-        <Pressable
-          key={item.id}
-          testID={`kds-item-${item.id}`}
-          style={styles.itemRow}
-          disabled={!canUpdate || busy || !nextKitchenItemStatus(item.status)}
-          onPress={() => onToggleItem(item.id, item.status)}
-          accessibilityRole="button"
-          accessibilityLabel={`${item.quantity} × ${item.productName}`}>
-          <Text style={styles.item}>
-            {item.quantity} × {item.productName}
-          </Text>
-          <Text style={styles.itemStatus}>{itemStatusLabel(t, item.status)}</Text>
-          {item.notes ? <Text style={styles.itemNotes}>{item.notes}</Text> : null}
-        </Pressable>
+        <View key={item.id} style={styles.itemRow}>
+          <Pressable
+            testID={`kds-item-${item.id}`}
+            disabled={!canUpdate || busy || !nextKitchenItemStatus(item.status)}
+            onPress={() => onToggleItem(item.id, item.status)}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.quantity} × ${item.productName}`}>
+            <Text style={styles.item}>
+              {item.quantity} × {item.productName}
+            </Text>
+            <Text style={styles.itemStatus}>{itemStatusLabel(t, item.status)}</Text>
+            {item.notes ? <Text style={styles.itemNotes}>{item.notes}</Text> : null}
+          </Pressable>
+          <KitchenItemActions
+            itemId={item.id}
+            status={item.status}
+            canServe={canServe}
+            canRecall={canRecall}
+            disabled={busy}
+            onServe={() => onSetItemStatus(item.id, 'Served')}
+            onRecall={() => {
+              const previous = previousKitchenItemStatus(item.status);
+              if (previous) onSetItemStatus(item.id, previous);
+            }}
+            t={t}
+          />
+        </View>
       ))}
     </View>
   );
@@ -356,6 +410,61 @@ function OrderAge({
       {age.text}
     </Text>
   );
+}
+
+function KitchenItemActions({
+  itemId,
+  status,
+  canServe,
+  canRecall,
+  disabled,
+  onServe,
+  onRecall,
+  t,
+}: {
+  itemId: string;
+  status: KitchenOrder['items'][number]['status'];
+  canServe: boolean;
+  canRecall: boolean;
+  disabled: boolean;
+  onServe: () => void;
+  onRecall: () => void;
+  t: (key: string) => string;
+}) {
+  const showServe = canServe && status === 'Ready';
+  const showRecall = canRecall && (status === 'Preparing' || status === 'Ready');
+  if (!showServe && !showRecall) return null;
+  return (
+    <View style={styles.itemActions}>
+      {showServe ? (
+        <Pressable
+          testID={`kds-serve-${itemId}`}
+          style={styles.itemAction}
+          disabled={disabled}
+          onPress={onServe}
+          accessibilityRole="button"
+          accessibilityLabel={t('screens.kitchen.markServed')}>
+          <Text style={styles.itemActionText}>{t('screens.kitchen.markServed')}</Text>
+        </Pressable>
+      ) : null}
+      {showRecall ? (
+        <Pressable
+          testID={`kds-recall-${itemId}`}
+          style={styles.itemAction}
+          disabled={disabled}
+          onPress={onRecall}
+          accessibilityRole="button"
+          accessibilityLabel={t('screens.kitchen.recall')}>
+          <Text style={styles.itemActionText}>{t('screens.kitchen.recall')}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function isKitchenRecallRole(user: { role?: string; roles?: string[] } | null | undefined): boolean {
+  const roles = [user?.role, ...(user?.roles ?? [])];
+  return roles.some((role) => role === 'Kitchen' || role === 'Manager');
 }
 
 function StatusButton({
@@ -521,6 +630,21 @@ const styles = StyleSheet.create({
     color: SoftColors.textPrimary,
     paddingHorizontal: SoftSpacing.xs,
     borderRadius: SoftRadius.sm,
+    fontSize: 12,
+  },
+  itemActions: {
+    flexDirection: 'row',
+    gap: SoftSpacing.xs,
+  },
+  itemAction: {
+    backgroundColor: SoftColors.accent,
+    borderRadius: SoftRadius.sm,
+    paddingHorizontal: SoftSpacing.sm,
+    paddingVertical: 4,
+  },
+  itemActionText: {
+    color: SoftColors.textInverse,
+    fontWeight: '600',
     fontSize: 12,
   },
   empty: {
