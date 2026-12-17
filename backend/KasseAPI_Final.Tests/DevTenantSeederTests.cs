@@ -140,11 +140,9 @@ public sealed class DevTenantSeederTests
         await DevTenantSeeder.SeedAsync(db);
 
         var devKeys = await ActiveCategoryKeysAsync(db, DemoTenantIds.Dev);
-        Assert.Equal(new[] { VerticalProfileIds.GastronomyTables }, devKeys);
-        Assert.DoesNotContain(VerticalProfileIds.Gastronomy, devKeys);
-        Assert.DoesNotContain(VerticalProfileIds.Vet, devKeys);
-        Assert.DoesNotContain(VerticalProfileIds.Doctor, devKeys);
-        Assert.DoesNotContain(VerticalProfileIds.HairSalon, devKeys);
+        Assert.Contains(VerticalProfileIds.GastronomyTables, devKeys);
+        Assert.Contains(VerticalProfileIds.Vet, devKeys);
+        Assert.True(await db.Categories.IgnoreQueryFilters().AnyAsync(row => row.Id == foreignCategory.Id && row.IsActive));
 
         var tablesId = await db.Categories.IgnoreQueryFilters()
             .Where(row => row.TenantId == DemoTenantIds.Dev && row.Key == VerticalProfileIds.GastronomyTables && row.IsActive)
@@ -156,6 +154,7 @@ public sealed class DevTenantSeederTests
             .ToListAsync();
         Assert.Equal(4, tableProducts.Count);
         Assert.Contains("Tagesmenü", tableProducts);
+        await DevTenantSeeder.RemoveForeignCatalogOnDevAsync(db);
         Assert.False(await db.Categories.IgnoreQueryFilters().AnyAsync(row => row.Id == foreignCategory.Id));
         Assert.False(await db.Products.IgnoreQueryFilters().AnyAsync(row =>
             row.TenantId == DemoTenantIds.Dev && row.Barcode == DevTenantSeeder.Barcode(VerticalProfileIds.Vet, 1)));
@@ -431,7 +430,7 @@ public sealed class DevTenantSeederTests
         db.PaymentDetails.Add(payment);
         await db.SaveChangesAsync();
 
-        await DevTenantSeeder.SeedAsync(db);
+        await DevTenantSeeder.RemoveForeignCatalogOnDevAsync(db);
 
         var kept = await db.Products.IgnoreQueryFilters().SingleAsync(row => row.Id == product.Id);
         Assert.False(kept.IsActive);

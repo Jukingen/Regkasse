@@ -5,6 +5,17 @@
 // singleton during OpenAPI export). Concrete LicenseService is always singleton; optional synthetic licensing via IDevelopmentModeService.
 // IDevelopmentModeService: singleton in ApplicationHost with DB-backed settings and a 30-second in-memory cache (see DevelopmentModeService).
 // NTP: Configure<NtpSettings> + AddScoped<INtpEffectiveSettingsProvider, NtpEffectiveSettingsProvider> in ApplicationHost.
+if (KasseAPI_Final.Data.Seed.DevSeedCli.TryParse(args, out var seedCommand, out var seedConfirm))
+{
+    var seedApp = KasseAPI_Final.ApplicationHost.CreateWebApplication(args);
+    Environment.ExitCode = await KasseAPI_Final.Data.Seed.DevSeedCli.ExecuteAsync(
+        seedApp.Services,
+        seedCommand!,
+        seedConfirm);
+    await seedApp.DisposeAsync();
+    return;
+}
+
 var app = KasseAPI_Final.ApplicationHost.CreateWebApplication(args);
 app.Lifetime.ApplicationStopping.Register(() =>
 {

@@ -82,9 +82,6 @@ public static class DevTenantSeeder
 
     public static async Task<DevTenantSeedReport> SeedAsync(AppDbContext db, CancellationToken cancellationToken = default)
     {
-        var (foreignCategories, foreignProducts, foreignProtected) = await RemoveForeignCatalogOnDevAsync(db, cancellationToken)
-            .ConfigureAwait(false);
-
         var tenants = await db.Tenants
             .IgnoreQueryFilters()
             .Where(row => row.IsActive && row.DeletedAtUtc == null && row.Slug != null
@@ -117,21 +114,22 @@ public static class DevTenantSeeder
         }
 
         return new DevTenantSeedReport(
-            foreignCategories,
-            foreignProducts,
+            0,
+            0,
             genericCategories,
             genericProducts,
             tenantsSeeded,
-            foreignProtected + genericProtected);
+            genericProtected);
     }
 
     /// <summary>
-    /// On slug <c>dev</c>, delete demo rows from the old all-vertical seed.
+    /// Manual cleanup of seed-authored categories on slug <c>dev</c> that are not gastronomy-tables.
     /// A product named in <c>payment_details</c> is deactivated instead. Fiscal tables are not updated.
+    /// Startup does not call this.
     /// </summary>
-    private static async Task<(int Categories, int Products, int Protected)> RemoveForeignCatalogOnDevAsync(
+    public static async Task<(int Categories, int Products, int Protected)> RemoveForeignCatalogOnDevAsync(
         AppDbContext db,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var devId = await db.Tenants
             .IgnoreQueryFilters()
@@ -389,8 +387,8 @@ public static class DevTenantSeeder
     }
 
     /// <summary>
-    /// Writes <c>company_settings.vertical_profile_id</c> so POS <c>GET /pos/vertical-profile</c>
-    /// matches the catalog just seeded. Existing rows are updated in place.
+    /// Inserts <c>company_settings</c> when the tenant has none, so POS can read a vertical profile.
+    /// An existing row, including <c>vertical_profile_id</c>, is left unchanged.
     /// </summary>
     private static async Task PersistVerticalProfileAsync(
         AppDbContext db,
@@ -427,16 +425,7 @@ public static class DevTenantSeeder
                 CreatedBy = CreatedBy,
             });
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return;
         }
-
-        if (string.Equals(settings.VerticalProfileId, profileId, StringComparison.Ordinal))
-            return;
-
-        settings.VerticalProfileId = profileId;
-        settings.UpdatedAt = DateTime.UtcNow;
-        settings.UpdatedBy = CreatedBy;
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -486,19 +475,10 @@ public static class DevTenantSeeder
                     string.Join("; ", created.Errors.Select(error => error.Description)));
                 return;
             }
-        }
 
-        if (!string.Equals(user.Role, Roles.Kitchen, StringComparison.Ordinal))
-        {
-            user.Role = Roles.Kitchen;
-            user.IsActive = true;
-            user.MustChangePasswordOnNextLogin = false;
-            user.UpdatedAt = now;
-            await userManager.UpdateAsync(user).ConfigureAwait(false);
+            if (!await userManager.IsInRoleAsync(user, Roles.Kitchen).ConfigureAwait(false))
+                await userManager.AddToRoleAsync(user, Roles.Kitchen).ConfigureAwait(false);
         }
-
-        if (!await userManager.IsInRoleAsync(user, Roles.Kitchen).ConfigureAwait(false))
-            await userManager.AddToRoleAsync(user, Roles.Kitchen).ConfigureAwait(false);
 
         await membershipProvisioner
             .ProvisionActiveMembershipAsync(user.Id, tenant.Id, isOwner: false, cancellationToken)
@@ -536,7 +516,7 @@ public static class DevTenantSeeder
             settings.UpdatedAt = now;
         }
 
-        if (user.CashRegisterId != assignedRegister)
+        if (user.CashRegisterId is null || user.CashRegisterId == Guid.Empty)
         {
             user.CashRegisterId = assignedRegister;
             user.UpdatedAt = now;
@@ -1073,25 +1053,10 @@ public static class DevTenantSeeder
                     string.Join("; ", created.Errors.Select(error => error.Description)));
                 return;
             }
-        }
 
-        var corrected = CorrectedDemoUserEmail(user.UserName, user.Email, tenantSlug);
-        if (corrected != null)
-        {
-            var taken = await userManager.FindByEmailAsync(corrected).ConfigureAwait(false);
-            if (taken == null || taken.Id == user.Id)
-                await userManager.SetEmailAsync(user, corrected).ConfigureAwait(false);
+            if (!await userManager.IsInRoleAsync(user, role).ConfigureAwait(false))
+                await userManager.AddToRoleAsync(user, role).ConfigureAwait(false);
         }
-
-        if (string.IsNullOrWhiteSpace(user.Role))
-        {
-            user.Role = role;
-            user.UpdatedAt = now;
-            await userManager.UpdateAsync(user).ConfigureAwait(false);
-        }
-
-        if (!await userManager.IsInRoleAsync(user, user.Role ?? role).ConfigureAwait(false))
-            await userManager.AddToRoleAsync(user, user.Role ?? role).ConfigureAwait(false);
 
         await membershipProvisioner
             .ProvisionActiveMembershipAsync(user.Id, tenant.Id, isOwner: false, cancellationToken)

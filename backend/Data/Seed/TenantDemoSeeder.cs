@@ -937,11 +937,6 @@ public sealed class TenantDemoSeeder : ITenantDemoSeeder
                 PasswordGenerator.GenerateSecurePassword(16));
             db.Users.Add(user);
         }
-        else if (!user.MustChangePasswordOnNextLogin)
-        {
-            user.MustChangePasswordOnNextLogin = true;
-            user.UpdatedAt = now;
-        }
 
         var member = await db.UserTenantMemberships
             .IgnoreQueryFilters()
