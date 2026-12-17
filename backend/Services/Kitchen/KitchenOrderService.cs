@@ -25,6 +25,7 @@ public interface IKitchenOrderService
         KitchenOrderStatus status,
         string? actorUserId,
         string? actorRole,
+        KitchenActorAuthorization actor,
         CancellationToken cancellationToken);
 
     Task<KitchenOrderWriteResult> UpdateItemStatusAsync(
@@ -33,6 +34,7 @@ public interface IKitchenOrderService
         KitchenOrderItemStatus status,
         string? actorUserId,
         string? actorRole,
+        KitchenActorAuthorization actor,
         CancellationToken cancellationToken);
 
     Task<KitchenOrderWriteResult> CancelAsync(
@@ -188,6 +190,7 @@ public sealed class KitchenOrderService : IKitchenOrderService
         KitchenOrderStatus status,
         string? actorUserId,
         string? actorRole,
+        KitchenActorAuthorization actor,
         CancellationToken cancellationToken)
     {
         var row = await FindAsync(id, cancellationToken).ConfigureAwait(false);
@@ -208,6 +211,10 @@ public sealed class KitchenOrderService : IKitchenOrderService
                 KitchenOrderErrorCodes.InvalidStatus,
                 "Invalid kitchen order status.");
         }
+
+        var transition = RejectTransition(KitchenStatusTransitions.EvaluateOrder(row.Status, status, actor));
+        if (transition is not null)
+            return transition;
 
         var previous = row.Status;
         ApplyOrderStatus(row, status, DateTime.UtcNow);
@@ -234,6 +241,7 @@ public sealed class KitchenOrderService : IKitchenOrderService
         KitchenOrderItemStatus status,
         string? actorUserId,
         string? actorRole,
+        KitchenActorAuthorization actor,
         CancellationToken cancellationToken)
     {
         var row = await FindAsync(id, cancellationToken).ConfigureAwait(false);
@@ -254,6 +262,10 @@ public sealed class KitchenOrderService : IKitchenOrderService
                 KitchenOrderErrorCodes.InvalidStatus,
                 "Invalid kitchen item status.");
         }
+
+        var transition = RejectTransition(KitchenStatusTransitions.EvaluateItem(item.Status, status, actor));
+        if (transition is not null)
+            return transition;
 
         var previous = item.Status;
         item.Status = status;
@@ -395,6 +407,19 @@ public sealed class KitchenOrderService : IKitchenOrderService
 
         return null;
     }
+
+    private static KitchenOrderWriteResult? RejectTransition(KitchenTransitionKind kind) => kind switch
+    {
+        KitchenTransitionKind.Allow => null,
+        KitchenTransitionKind.Forbidden => new KitchenOrderWriteResult.Error(
+            StatusCodes.Status403Forbidden,
+            KitchenOrderErrorCodes.Forbidden,
+            "Kitchen status change is not allowed."),
+        _ => new KitchenOrderWriteResult.Error(
+            StatusCodes.Status400BadRequest,
+            KitchenOrderErrorCodes.InvalidStatus,
+            "Invalid kitchen status transition."),
+    };
 
     private static void ApplyOrderStatus(KitchenOrder row, KitchenOrderStatus status, DateTime now)
     {

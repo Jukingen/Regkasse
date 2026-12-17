@@ -40,7 +40,8 @@
       "statusServed": "Servis edildi",
       "markReady": "Hazır",
       "markPreparing": "Hazırla",
-      "markServed": "Servis"
+      "markServed": "Servis",
+      "recall": "Geri al"
     },
     "patientRecord": {
       "title": "Hasta kaydı",

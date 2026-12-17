@@ -171,7 +171,7 @@ public static class RolePermissionMatrix
                 // online-payments.manage stays SuperAdmin-only (synthetic webhook test console).
                 AppPermissions.DigitalOrdersManage,
                 AppPermissions.LicenseManage,
-                AppPermissions.KitchenView, AppPermissions.KitchenUpdate,
+                AppPermissions.KitchenView, AppPermissions.KitchenUpdate, AppPermissions.KitchenServe,
                 AppPermissions.OfflineRead,
                 AppPermissions.RoomView, AppPermissions.RoomManage,
                 AppPermissions.TicketView, AppPermissions.TicketManage,
@@ -229,7 +229,7 @@ public static class RolePermissionMatrix
                 AppPermissions.CashRegisterView,
                 AppPermissions.ShiftView, AppPermissions.ShiftClose,
                 AppPermissions.CustomerView, AppPermissions.CustomerManage,
-                AppPermissions.KitchenView,
+                AppPermissions.KitchenView, AppPermissions.KitchenServe,
                 AppPermissions.OfflineRead,
             }.ToFrozenSet(StringComparer.OrdinalIgnoreCase),
 

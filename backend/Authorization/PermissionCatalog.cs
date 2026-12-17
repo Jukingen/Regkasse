@@ -155,6 +155,7 @@ public static class PermissionCatalog
         // Kitchen
         AppPermissions.KitchenView,
         AppPermissions.KitchenUpdate,
+        AppPermissions.KitchenServe,
         AppPermissions.OfflineRead,
         // Vertical profile actions
         AppPermissions.RoomView,

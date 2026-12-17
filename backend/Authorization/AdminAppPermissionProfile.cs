@@ -42,6 +42,7 @@ public static class AdminAppPermissionProfile
         AppPermissions.ShiftOpen,
         AppPermissions.ShiftClose,
         AppPermissions.KitchenUpdate,
+        AppPermissions.KitchenServe,
         AppPermissions.VoucherIssue,
         AppPermissions.SaleCreate,
         AppPermissions.SaleCancel,

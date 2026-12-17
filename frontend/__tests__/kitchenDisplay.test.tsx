@@ -22,14 +22,16 @@ jest.mock('../contexts/VerticalProfileContext', () => ({
   useVerticalFeatures: () => verticalProfile.current,
 }));
 
+const mockAuthUser = {
+  current: {
+    id: 'user-1',
+    role: 'Kitchen',
+    permissions: ['kitchen.view', 'kitchen.update'] as string[],
+  },
+};
+
 jest.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({
-    user: {
-      id: 'user-1',
-      role: 'Kitchen',
-      permissions: ['kitchen.view', 'kitchen.update'],
-    },
-  }),
+  useAuth: () => ({ user: mockAuthUser.current }),
 }));
 
 jest.mock('../hooks/useKitchenHub', () => ({
@@ -79,6 +81,11 @@ describe('kitchen display screen', () => {
     mockUpdateOrder.mockReset();
     mockUpdateItem.mockReset();
     hubOnCreated = undefined;
+    mockAuthUser.current = {
+      id: 'user-1',
+      role: 'Kitchen',
+      permissions: ['kitchen.view', 'kitchen.update'],
+    };
     verticalProfile.current.posFeatures = { kitchenDisplay: true };
     mockList.mockResolvedValue([pendingOrder()]);
     mockUpdateItem.mockImplementation(async (_id, _itemId, status) =>
@@ -185,6 +192,69 @@ describe('kitchen display screen', () => {
     expect(readyCard.getByText('1 × Salat')).toBeTruthy();
     expect(readyCard.getByText('Fertig')).toBeTruthy();
     expect(ready.queryByText(/Suppe/)).toBeNull();
+  });
+
+  function readySplitOrder(): KitchenOrder {
+    return pendingOrder({
+      id: 'ord-ready',
+      status: 'InPreparation',
+      items: [
+        { id: 'ready-item', productName: 'Salat', quantity: 1, status: 'Ready' },
+        { id: 'prep-item', productName: 'Suppe', quantity: 1, status: 'Preparing' },
+      ],
+    });
+  }
+
+  it('shows Serviert to a waiter and hides recall', async () => {
+    mockAuthUser.current = {
+      id: 'waiter-1',
+      role: 'Waiter',
+      permissions: ['kitchen.view', 'kitchen.serve'],
+    };
+    mockList.mockResolvedValue([readySplitOrder()]);
+    await render(<KitchenDisplayScreen />);
+
+    const ready = within(await screen.findByTestId('kds-card-Ready-ord-ready'));
+    expect(ready.getByTestId('kds-serve-ready-item')).toBeTruthy();
+    expect(ready.queryByTestId('kds-recall-ready-item')).toBeNull();
+    const preparing = within(screen.getByTestId('kds-card-InPreparation-ord-ready'));
+    expect(preparing.queryByTestId('kds-serve-prep-item')).toBeNull();
+    expect(preparing.queryByTestId('kds-recall-prep-item')).toBeNull();
+  });
+
+  it('shows Zurück to the kitchen and recalls one step', async () => {
+    mockAuthUser.current = {
+      id: 'chef-1',
+      role: 'Kitchen',
+      permissions: ['kitchen.view', 'kitchen.update'],
+    };
+    mockList.mockResolvedValue([readySplitOrder()]);
+    await render(<KitchenDisplayScreen />);
+
+    const ready = within(await screen.findByTestId('kds-card-Ready-ord-ready'));
+    expect(ready.getByTestId('kds-recall-ready-item')).toBeTruthy();
+    expect(ready.queryByTestId('kds-serve-ready-item')).toBeNull();
+    expect(screen.getByTestId('kds-recall-prep-item')).toBeTruthy();
+
+    await fireEvent.press(ready.getByTestId('kds-recall-ready-item'));
+    await waitFor(() => {
+      expect(mockUpdateItem).toHaveBeenCalledWith('ord-ready', 'ready-item', 'Preparing');
+    });
+  });
+
+  it('hides Serviert and Zurück from a cashier', async () => {
+    mockAuthUser.current = {
+      id: 'cashier-1',
+      role: 'Cashier',
+      permissions: ['kitchen.view'],
+    };
+    mockList.mockResolvedValue([readySplitOrder()]);
+    await render(<KitchenDisplayScreen />);
+
+    await screen.findByTestId('kds-card-Ready-ord-ready');
+    expect(screen.queryByTestId('kds-serve-ready-item')).toBeNull();
+    expect(screen.queryByTestId('kds-recall-ready-item')).toBeNull();
+    expect(screen.queryByTestId('kds-recall-prep-item')).toBeNull();
   });
 
   it('shows elapsed time from the order timestamp', async () => {

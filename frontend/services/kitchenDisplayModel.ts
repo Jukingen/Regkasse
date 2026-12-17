@@ -50,6 +50,15 @@ export function nextKitchenItemStatus(
   return null;
 }
 
+export function previousKitchenItemStatus(
+  status: KitchenOrderItemStatus
+): KitchenOrderItemStatus | null {
+  if (status === 'Preparing') return 'Pending';
+  if (status === 'Ready') return 'Preparing';
+  if (status === 'Served') return 'Ready';
+  return null;
+}
+
 export function applyKitchenOrderEvent(
   orders: KitchenOrder[],
   order: KitchenOrder

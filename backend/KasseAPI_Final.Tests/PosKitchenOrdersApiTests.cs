@@ -150,7 +150,7 @@ public sealed class PosKitchenOrdersApiTests
         await db.SaveChangesAsync();
 
         var audit = CreateAuditMock();
-        var controller = CreateController(db, "cashier-1", tenantId, audit.Object);
+        var controller = CreateController(db, "cashier-1", tenantId, audit.Object, role: Roles.Manager);
         var created = await controller.Create(
             new CreateKitchenOrderRequest
             {
@@ -173,6 +173,10 @@ public sealed class PosKitchenOrdersApiTests
             },
             CancellationToken.None);
         var servedDto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(servedCreate.Result).Value);
+        await controller.UpdateStatus(
+            servedDto.Id,
+            new UpdateKitchenOrderStatusRequest { Status = KitchenOrderStatus.Ready },
+            CancellationToken.None);
         await controller.UpdateStatus(
             servedDto.Id,
             new UpdateKitchenOrderStatusRequest { Status = KitchenOrderStatus.Served },
@@ -230,12 +234,69 @@ public sealed class PosKitchenOrdersApiTests
         return db;
     }
 
+    [Fact]
+    public async Task ItemTransitions_WaiterServes_KitchenRecalls_CashierForbidden()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        var registerId = SeedRegister(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var kitchen = CreateController(db, "chef-1", tenantId, role: Roles.Kitchen);
+        var created = await kitchen.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Salat", Quantity = 1 }],
+            },
+            CancellationToken.None);
+        var dto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(created.Result).Value);
+        var itemId = Assert.Single(dto.Items).Id;
+
+        Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Preparing));
+        Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Ready));
+        Assert.Equal(StatusCodes.Status403Forbidden, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Served));
+        Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Preparing));
+        Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Ready));
+
+        var waiter = CreateController(db, "waiter-1", tenantId, role: Roles.Waiter);
+        Assert.Equal(StatusCodes.Status403Forbidden, await ItemStatusCode(waiter, dto.Id, itemId, KitchenOrderItemStatus.Preparing));
+        Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(waiter, dto.Id, itemId, KitchenOrderItemStatus.Served));
+        Assert.Equal(StatusCodes.Status403Forbidden, await ItemStatusCode(waiter, dto.Id, itemId, KitchenOrderItemStatus.Ready));
+
+        Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Ready));
+
+        var cashier = CreateController(db, "cashier-1", tenantId, role: Roles.Cashier);
+        Assert.Equal(StatusCodes.Status403Forbidden, await ItemStatusCode(cashier, dto.Id, itemId, KitchenOrderItemStatus.Preparing));
+        Assert.Equal(StatusCodes.Status403Forbidden, await ItemStatusCode(cashier, dto.Id, itemId, KitchenOrderItemStatus.Served));
+    }
+
+    private static async Task<int> ItemStatusCode(
+        PosKitchenOrdersController controller,
+        Guid orderId,
+        Guid itemId,
+        KitchenOrderItemStatus status)
+    {
+        var result = await controller.UpdateItemStatus(
+            orderId,
+            itemId,
+            new UpdateKitchenOrderItemStatusRequest { Status = status },
+            CancellationToken.None);
+        return result.Result switch
+        {
+            OkObjectResult ok => ok.StatusCode ?? StatusCodes.Status200OK,
+            ObjectResult problem => problem.StatusCode ?? 0,
+            _ => 0,
+        };
+    }
+
     private static PosKitchenOrdersController CreateController(
         AppDbContext db,
         string actorId,
         Guid? tenantId = null,
         IAuditLogService? audit = null,
-        IKitchenOrderBroadcaster? hub = null)
+        IKitchenOrderBroadcaster? hub = null,
+        string role = Roles.Kitchen)
     {
         var accessor = Accessors.GetValue(
             db,
@@ -258,7 +319,7 @@ public sealed class PosKitchenOrdersApiTests
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [
                             new Claim(ClaimTypes.NameIdentifier, actorId),
-                            new Claim(ClaimTypes.Role, Roles.Cashier),
+                            new Claim(ClaimTypes.Role, role),
                         ],
                         authenticationType: "test")),
                 },

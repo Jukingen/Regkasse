@@ -4,6 +4,7 @@ import type { KitchenOrder } from '../services/api/kitchenOrderService';
 import {
   formatKitchenOrderAge,
   ordersInColumn,
+  previousKitchenItemStatus,
 } from '../services/kitchenDisplayModel';
 
 const createdAt = '2026-12-17T12:00:00.000Z';
@@ -47,6 +48,15 @@ describe('formatKitchenOrderAge', () => {
   it('marks an order overdue after 15 minutes', () => {
     expect(formatKitchenOrderAge(createdAt, createdMs + 14 * 60 * 1000).overdue).toBe(false);
     expect(formatKitchenOrderAge(createdAt, createdMs + 15 * 60 * 1000).overdue).toBe(true);
+  });
+});
+
+describe('previousKitchenItemStatus', () => {
+  it('steps back one status and stops at Offen', () => {
+    expect(previousKitchenItemStatus('Ready')).toBe('Preparing');
+    expect(previousKitchenItemStatus('Preparing')).toBe('Pending');
+    expect(previousKitchenItemStatus('Served')).toBe('Ready');
+    expect(previousKitchenItemStatus('Pending')).toBeNull();
   });
 });
 
