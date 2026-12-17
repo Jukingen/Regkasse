@@ -105,12 +105,21 @@ export default function KitchenDisplayScreen() {
 
   const markColumnReady = useCallback(
     async (status: KitchenOrderStatus) => {
-      const rows = ordersInColumn(orders, status).filter((row) => row.status !== 'Ready');
+      const rows = ordersInColumn(orders, status);
       for (const row of rows) {
-        await setOrderStatus(row.id, 'Ready');
+        for (const item of row.items) {
+          if (item.status === 'Ready' || item.status === 'Served') continue;
+          setBusyId(`${row.id}:${item.id}`);
+          try {
+            const updated = await updateKitchenOrderItemStatus(row.id, item.id, 'Ready');
+            applyOrder(updated);
+          } finally {
+            setBusyId(null);
+          }
+        }
       }
     },
-    [orders, setOrderStatus]
+    [applyOrder, orders]
   );
 
   const connectionColor =
@@ -177,6 +186,7 @@ export default function KitchenDisplayScreen() {
                     rows.map((order) => (
                       <KitchenOrderCard
                         key={order.id}
+                        column={status}
                         order={order}
                         nowMs={nowMs}
                         canUpdate={canUpdate}
@@ -273,6 +283,7 @@ export default function KitchenDisplayScreen() {
 }
 
 function KitchenOrderCard({
+  column,
   order,
   nowMs,
   canUpdate,
@@ -281,6 +292,7 @@ function KitchenOrderCard({
   onToggleItem,
   t,
 }: {
+  column: KitchenOrderStatus;
   order: KitchenOrder;
   nowMs: number;
   canUpdate: boolean;
@@ -290,13 +302,18 @@ function KitchenOrderCard({
   t: (key: string, options?: Record<string, string>) => string;
 }) {
   return (
-    <View testID={`kds-card-${order.id}`} style={styles.card}>
+    <View testID={`kds-card-${column}-${order.id}`} style={styles.card}>
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel={tableLabel(t, order)}>
         <Text style={styles.cardTitle}>{tableLabel(t, order)}</Text>
-        <OrderAge createdAtUtc={order.createdAtUtc} nowMs={nowMs} t={t} />
+        <OrderAge
+          createdAtUtc={order.createdAtUtc}
+          nowMs={nowMs}
+          t={t}
+          testID={`kds-age-${column}-${order.id}`}
+        />
         {order.notes ? <Text style={styles.notes}>{order.notes}</Text> : null}
       </Pressable>
       {order.items.map((item) => (
@@ -323,15 +340,17 @@ function OrderAge({
   createdAtUtc,
   nowMs,
   t,
+  testID = 'kds-age',
 }: {
   createdAtUtc: string;
   nowMs: number;
   t: (key: string) => string;
+  testID?: string;
 }) {
   const age = formatKitchenOrderAge(createdAtUtc, nowMs);
   return (
     <Text
-      testID="kds-age"
+      testID={testID}
       style={[styles.age, age.overdue && styles.ageOverdue]}
       accessibilityLabel={age.overdue ? t('screens.kitchen.ageOverdue') : age.text}>
       {age.text}

@@ -1,0 +1,78 @@
+import { describe, expect, it } from '@jest/globals';
+
+import type { KitchenOrder } from '../services/api/kitchenOrderService';
+import {
+  formatKitchenOrderAge,
+  ordersInColumn,
+} from '../services/kitchenDisplayModel';
+
+const createdAt = '2026-12-17T12:00:00.000Z';
+const createdMs = Date.parse(createdAt);
+
+function order(overrides: Partial<KitchenOrder> = {}): KitchenOrder {
+  return {
+    id: 'ord-1',
+    tableNumber: '4',
+    cashRegisterId: 'reg-1',
+    status: 'InPreparation',
+    priority: 0,
+    createdAtUtc: createdAt,
+    items: [
+      { id: 'open-item', productName: 'Suppe', quantity: 1, status: 'Pending' },
+      { id: 'prep-item', productName: 'Schnitzel', quantity: 2, status: 'Preparing' },
+      { id: 'ready-item', productName: 'Salat', quantity: 1, status: 'Ready' },
+    ],
+    ...overrides,
+  };
+}
+
+describe('formatKitchenOrderAge', () => {
+  it('renders a clock that advances every second', () => {
+    expect(formatKitchenOrderAge(createdAt, createdMs).text).toBe('00:00');
+    expect(formatKitchenOrderAge(createdAt, createdMs + 1000).text).toBe('00:01');
+    expect(formatKitchenOrderAge(createdAt, createdMs + 5000).text).toBe('00:05');
+    expect(formatKitchenOrderAge(createdAt, createdMs + 65_000).text).toBe('01:05');
+  });
+
+  it('rolls minutes into hours instead of an unbounded minute count', () => {
+    const elapsedMs = 60_761 * 60 * 1000 + 58 * 1000;
+    expect(formatKitchenOrderAge(createdAt, createdMs + elapsedMs).text).toBe('1012:41:58');
+    expect(formatKitchenOrderAge(createdAt, createdMs + 3_605_000).text).toBe('1:00:05');
+  });
+
+  it('treats a timezone-less UTC timestamp as UTC', () => {
+    expect(formatKitchenOrderAge('2026-12-17T12:00:00', createdMs + 5000).text).toBe('00:05');
+  });
+
+  it('marks an order overdue after 15 minutes', () => {
+    expect(formatKitchenOrderAge(createdAt, createdMs + 14 * 60 * 1000).overdue).toBe(false);
+    expect(formatKitchenOrderAge(createdAt, createdMs + 15 * 60 * 1000).overdue).toBe(true);
+  });
+});
+
+describe('ordersInColumn', () => {
+  it('places each item in the column that matches its own status', () => {
+    const rows = [order()];
+
+    const pending = ordersInColumn(rows, 'Pending');
+    const preparing = ordersInColumn(rows, 'InPreparation');
+    const ready = ordersInColumn(rows, 'Ready');
+
+    expect(pending.map((row) => row.items.map((item) => item.status))).toEqual([['Pending']]);
+    expect(preparing.map((row) => row.items.map((item) => item.productName))).toEqual([['Schnitzel']]);
+    expect(ready.map((row) => row.items.map((item) => item.status))).toEqual([['Ready']]);
+    expect(preparing[0]?.items.some((item) => item.status === 'Pending')).toBe(false);
+  });
+
+  it('omits a column when the order has no item in that status', () => {
+    const rows = [
+      order({
+        status: 'Pending',
+        items: [{ id: 'open-item', productName: 'Suppe', quantity: 1, status: 'Pending' }],
+      }),
+    ];
+
+    expect(ordersInColumn(rows, 'InPreparation')).toEqual([]);
+    expect(ordersInColumn(rows, 'Pending')).toHaveLength(1);
+  });
+});
