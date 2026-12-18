@@ -174,7 +174,7 @@ interface CartContextType {
   getCartForTable: (tableNumber: number) => Cart;
   updateItemQuantity: (productId: string, quantity: number) => Promise<void>;
   updateItemQuantityByItemId: (itemId: string, quantity: number) => Promise<void>;
-  fetchTableCart: (tableNumber: number, forceRefresh?: boolean) => Promise<void>;
+  fetchTableCart: (tableNumber: number, forceRefresh?: boolean) => Promise<Cart | null>;
   /** Modifier miktarı bağımsız: ekle (qty 1 veya mevcutsa +1), artır, azalt, kaldır. cartItemId = itemId ?? clientId */
   addModifier: (
     cartItemId: string,
@@ -283,7 +283,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         safeLog(
           `🛡️ [CartContext] Skipping fetch for Table ${tableNumber} (Already fetched/In-progress)`
         );
-        return;
+        return null;
       }
 
       if (forceRefresh) lastFetchedTableIdRef.current = null;
@@ -301,14 +301,16 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
         // Empty table / no order: [] is truthy in JS — must not reuse the "has items" branch with stale totals.
         if (!response || backendItems.length === 0) {
+          const empty = createEmptyCart();
           setCartsByTable((prev) => ({
             ...prev,
-            [tableNumber]: createEmptyCart(),
+            [tableNumber]: empty,
           }));
           safeLog(`✅ [CartContext] Table ${tableNumber} is empty — totals reset to 0`);
-          return;
+          return empty;
         }
 
+        let loaded = createEmptyCart();
         setCartsByTable((prev) => {
           const currentItems = prev[tableNumber]?.items ?? [];
           const localItems: CartItem[] = backendItems.map((item: any) => {
@@ -371,33 +373,37 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           });
 
           const grandTotalGross = localItems.reduce((s, i) => s + (i.totalPrice ?? 0), 0);
+          loaded = {
+            items: localItems,
+            updatedAt: Date.now(),
+            cartRowId: response.Id ?? response.id,
+            cartId: response.CartId || response.cartId,
+            subtotalGross: response.SubtotalGross ?? response.subtotalGross ?? grandTotalGross,
+            subtotalNet: response.SubtotalNet ?? response.subtotalNet,
+            includedTaxTotal: response.IncludedTaxTotal ?? response.includedTaxTotal,
+            grandTotalGross:
+              response.GrandTotalGross ?? response.grandTotalGross ?? grandTotalGross,
+            taxSummary: response.TaxSummary ?? response.taxSummary,
+          };
           return {
             ...prev,
-            [tableNumber]: {
-              items: localItems,
-              updatedAt: Date.now(),
-              cartRowId: response.Id ?? response.id,
-              cartId: response.CartId || response.cartId,
-              subtotalGross: response.SubtotalGross ?? response.subtotalGross ?? grandTotalGross,
-              subtotalNet: response.SubtotalNet ?? response.subtotalNet,
-              includedTaxTotal: response.IncludedTaxTotal ?? response.includedTaxTotal,
-              grandTotalGross:
-                response.GrandTotalGross ?? response.grandTotalGross ?? grandTotalGross,
-              taxSummary: response.TaxSummary ?? response.taxSummary,
-            },
+            [tableNumber]: loaded,
           };
         });
         safeLog(
           `✅ [CartContext] Table ${tableNumber} updated with ${backendItems.length} items`
         );
-      } catch (err: any) {
+        return loaded;
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
         console.error(`❌ [CartContext] Failed to fetch table ${tableNumber}:`, err);
         // setError causes global error state which might block UI.
         // Better to show toast or just log? User asked for English error message.
-        setError(`Failed to load table ${tableNumber}: ${err.message || 'Unknown error'}`);
+        setError(`Failed to load table ${tableNumber}: ${message}`);
 
         // Allow retry if failed
         lastFetchedTableIdRef.current = null;
+        return null;
       } finally {
         setLoading(false);
       }

@@ -87,6 +87,11 @@ export async function listKitchenOrders(params?: {
   return rows.map(mapKitchenOrder);
 }
 
+export async function cancelKitchenOrder(id: string): Promise<KitchenOrder> {
+  const response = await apiClient.delete<unknown>(`/pos/kitchen-orders/${encodeURIComponent(id)}`);
+  return mapKitchenOrder(response);
+}
+
 export async function updateKitchenOrderStatus(
   id: string,
   status: KitchenOrderStatus

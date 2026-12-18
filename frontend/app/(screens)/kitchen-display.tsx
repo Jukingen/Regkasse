@@ -14,8 +14,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IfVerticalFeature } from '../../components/IfVerticalFeature';
 import { SoftColors, SoftRadius, SoftSpacing } from '../../constants/SoftTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCart } from '../../contexts/CartContext';
 import { useKitchenHub } from '../../hooks/useKitchenHub';
 import {
+  cancelKitchenOrder,
   listKitchenOrders,
   updateKitchenOrderItemStatus,
   updateKitchenOrderStatus,
@@ -34,6 +36,7 @@ import {
   shouldShowKitchenBill,
 } from '../../services/kitchenDisplayModel';
 import { syncKitchenPendingFromOrders } from '../../services/kitchenPendingStore';
+import { showAlert, showConfirm } from '../../utils/alert';
 import { hasPermission, resolvePosPermissions } from '../../utils/posPermissions';
 
 const COLUMNS: KitchenOrderStatus[] = ['Pending', 'InPreparation', 'Ready', 'Served'];
@@ -46,6 +49,9 @@ export default function KitchenDisplayScreen() {
   const canServe = hasPermission(user, 'kitchen.serve');
   const canRecall = canUpdate && isKitchenRecallRole(user);
   const canBill = resolvePosPermissions(user).canMakePayment;
+  const canCancel =
+    hasPermission(user, 'payment.cancel') || hasPermission(user, 'order.cancel');
+  const { clearCart } = useCart();
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -144,6 +150,39 @@ export default function KitchenDisplayScreen() {
     [applyOrder, orders]
   );
 
+  const cancelOrder = useCallback(
+    (order: KitchenOrder) => {
+      if (!canCancel || order.status === 'Served') return;
+      showConfirm(t('screens.kitchen.cancel'), t('screens.kitchen.cancelConfirm'), [
+        { text: t('screens.kitchen.close'), style: 'cancel' },
+        {
+          text: t('screens.kitchen.cancel'),
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              setBusyId(order.id);
+              try {
+                const updated = await cancelKitchenOrder(order.id);
+                const tableNumber = kitchenTableNumber(order);
+                if (tableNumber != null) {
+                  await clearCart(tableNumber);
+                }
+                applyOrder(updated);
+                setSelectedId((current) => (current === order.id ? null : current));
+              } catch (error) {
+                console.error('Kitchen order cancel failed', error);
+                showAlert(t('screens.kitchen.cancelFailed'));
+              } finally {
+                setBusyId(null);
+              }
+            })();
+          },
+        },
+      ]);
+    },
+    [applyOrder, canCancel, clearCart, t]
+  );
+
   const settleBill = useCallback(
     (order: KitchenOrder) => {
       const tableNumber = kitchenTableNumber(order);
@@ -227,6 +266,7 @@ export default function KitchenDisplayScreen() {
                         canUpdate={canUpdate}
                         canServe={canServe}
                         canRecall={canRecall}
+                        canCancel={canCancel && order.status !== 'Served'}
                         busy={busyId !== null}
                         onOpen={() => setSelectedId(order.id)}
                         onToggleItem={(itemId, itemStatus) =>
@@ -238,6 +278,11 @@ export default function KitchenDisplayScreen() {
                         onBill={
                           shouldShowKitchenBill(user, order)
                             ? () => settleBill(order)
+                            : undefined
+                        }
+                        onCancel={
+                          canCancel && order.status !== 'Served'
+                            ? () => cancelOrder(order)
                             : undefined
                         }
                         t={t}
@@ -324,6 +369,17 @@ export default function KitchenDisplayScreen() {
                       ) : null}
                     </View>
                   ) : null}
+                  {canCancel && selected.status !== 'Served' ? (
+                    <Pressable
+                      testID={`kds-cancel-modal-${selected.id}`}
+                      style={styles.action}
+                      disabled={busyId !== null}
+                      onPress={() => cancelOrder(selected)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('screens.kitchen.cancel')}>
+                      <Text style={styles.actionText}>{t('screens.kitchen.cancel')}</Text>
+                    </Pressable>
+                  ) : null}
                   {shouldShowKitchenBill(user, selected) ? (
                     <Pressable
                       testID={`kds-bill-modal-${selected.id}`}
@@ -358,11 +414,13 @@ function KitchenOrderCard({
   canUpdate,
   canServe,
   canRecall,
+  canCancel,
   busy,
   onOpen,
   onToggleItem,
   onSetItemStatus,
   onBill,
+  onCancel,
   t,
 }: {
   column: KitchenOrderStatus;
@@ -371,11 +429,13 @@ function KitchenOrderCard({
   canUpdate: boolean;
   canServe: boolean;
   canRecall: boolean;
+  canCancel: boolean;
   busy: boolean;
   onOpen: () => void;
   onToggleItem: (itemId: string, status: KitchenOrder['items'][number]['status']) => void;
   onSetItemStatus: (itemId: string, status: KitchenOrder['items'][number]['status']) => void;
   onBill?: () => void;
+  onCancel?: () => void;
   t: (key: string, options?: Record<string, string>) => string;
 }) {
   return (
@@ -430,6 +490,17 @@ function KitchenOrderCard({
           accessibilityRole="button"
           accessibilityLabel={t('screens.kitchen.bill')}>
           <Text style={styles.actionText}>{t('screens.kitchen.bill')}</Text>
+        </Pressable>
+      ) : null}
+      {canCancel && onCancel ? (
+        <Pressable
+          testID={`kds-cancel-${order.id}`}
+          style={styles.action}
+          disabled={busy}
+          onPress={onCancel}
+          accessibilityRole="button"
+          accessibilityLabel={t('screens.kitchen.cancel')}>
+          <Text style={styles.actionText}>{t('screens.kitchen.cancel')}</Text>
         </Pressable>
       ) : null}
     </View>

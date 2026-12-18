@@ -53,7 +53,11 @@ import { VariantPickerModal } from '../../components/VariantPickerModal';
 import { MobileServiceRoutePanel } from '../../components/MobileServiceRoutePanel';
 import { FolioChargeBar } from '../../components/FolioChargeBar';
 import { consumeOpenPayment } from '../../components/lodging/folioCheckoutHandoff';
-import { consumeKitchenBill } from '../../services/kitchenBillHandoff';
+import {
+  consumeKitchenBill,
+  openKitchenBillPayment,
+  peekKitchenBill,
+} from '../../services/kitchenBillHandoff';
 import { RoomPicker } from '../../components/RoomPicker';
 import { TaxiSalePanel } from '../../components/TaxiSalePanel';
 import { TicketSeatBoard } from '../../components/TicketSeatBoard';
@@ -592,22 +596,33 @@ export default function CashRegisterScreen() {
     }, [])
   );
 
+  const kitchenBillInFlightRef = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      const bill = consumeKitchenBill();
-      if (!bill) return undefined;
-      let cancelled = false;
+      const bill = peekKitchenBill();
+      if (!bill || kitchenBillInFlightRef.current) return undefined;
+      kitchenBillInFlightRef.current = true;
       void (async () => {
-        if (activeTableId !== bill.tableNumber) {
-          await switchTable(bill.tableNumber);
+        try {
+          await openKitchenBillPayment({
+            tableNumber: bill.tableNumber,
+            activeTableId,
+            switchTable,
+            fetchTableCart,
+            openModal: () => setIsPaymentModalVisible(true),
+            onEmpty: () => addToast('info', t('verticalProfiles:screens.kitchen.noOpenItems'), 3000),
+            onError: (error) => {
+              console.error('Kitchen bill cart load failed', error);
+              addToast('error', t('verticalProfiles:screens.kitchen.billLoadFailed'), 3500);
+            },
+          });
+        } finally {
+          consumeKitchenBill();
+          kitchenBillInFlightRef.current = false;
         }
-        await fetchTableCart(bill.tableNumber, true);
-        if (!cancelled) setIsPaymentModalVisible(true);
       })();
-      return () => {
-        cancelled = true;
-      };
-    }, [activeTableId, fetchTableCart, setIsPaymentModalVisible, switchTable])
+      return undefined;
+    }, [activeTableId, addToast, fetchTableCart, setIsPaymentModalVisible, switchTable, t])
   );
 
   useFocusEffect(

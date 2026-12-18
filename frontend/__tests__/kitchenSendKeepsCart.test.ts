@@ -19,8 +19,8 @@ describe('send to kitchen keeps the table cart', () => {
   });
 
   it('Rechnung still loads that table cart into the payment modal', () => {
+    expect(source).toContain('peekKitchenBill');
+    expect(source).toContain('openKitchenBillPayment');
     expect(source).toContain('consumeKitchenBill');
-    expect(source).toContain('fetchTableCart(bill.tableNumber, true)');
-    expect(source).toContain('setIsPaymentModalVisible(true)');
   });
 });
