@@ -14,10 +14,11 @@ const config = getDefaultConfig(projectRoot);
 
 config.maxWorkers = 2;
 
-// Watchman is not installed on the Windows dev machines. Metro selects the
-// watcher from resolver.useWatchman (metro/src/node-haste/DependencyGraph/createFileMap.js).
+// Metro selects the watcher from resolver.useWatchman
+// (metro/src/node-haste/DependencyGraph/createFileMap.js).
+// Expo SDK 58 rewrites `true` to null and then treats it as false, so use 1.
 // Do not set watcher.watchman to a boolean: Metro always reads watcher.watchman.deferStates.
-config.resolver.useWatchman = false;
+config.resolver.useWatchman = 1;
 
 // Explicit project root only (no parent monorepo crawl). Add sibling package roots here
 // if the app starts importing them via Metro (today POS code stays under frontend/).
@@ -36,8 +37,8 @@ function escapePathForRegex(filePath) {
 }
 
 // Only block project-local trees — never `node_modules/**/dist` (breaks react-native-web etc.).
-// `.expo` and `web-build` match .watchmanconfig. On Windows Metro uses the
-// per-directory fallback watcher, which does not read .watchmanconfig.
+// `.expo` and `web-build` match .watchmanconfig. The blockList still applies
+// when Watchman is unavailable and Metro falls back to the Node watcher.
 const projectLocalBlock = new RegExp(
   `^${escapePathForRegex(projectRoot)}[/\\\\](\\.expo|dist|web-build|archive|examples|coverage)([/\\\\]|$)`
 );
