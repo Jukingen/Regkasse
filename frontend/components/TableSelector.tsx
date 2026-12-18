@@ -151,6 +151,8 @@ interface TableSelectorProps {
   onClearAllTables: () => void;
   /** scroll: phone strip. wrap: tiles flow in the desktop order column (≤10). */
   layout?: 'scroll' | 'wrap';
+  /** Wide cash register: fill the catalog table band and scroll the floor inside it. */
+  fill?: boolean;
 }
 
 export const TableSelector: React.FC<TableSelectorProps> = ({
@@ -161,6 +163,7 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   tableSelectionLoading,
   onClearAllTables,
   layout = 'scroll',
+  fill = false,
 }) => {
   const { t } = useTranslation(['checkout']);
   const { user } = useAuth();
@@ -327,6 +330,10 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   const stripContentWidth =
     Math.ceil((numbers.length + 1) / TABLE_STRIP_ROWS) *
     (TABLE_STRIP_TILE_WIDTH + TABLE_STRIP_TILE_GAP);
+  const canvasWidth =
+    Math.max(320, ...canvasTables.map((table) => table.x + table.width)) + SoftSpacing.md;
+  const canvasHeight =
+    Math.max(160, ...canvasTables.map((table) => table.y + table.height)) + SoftSpacing.md;
 
   const tableTiles = (compact: boolean, dense: boolean) => (
     <>
@@ -375,7 +382,11 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
 
   return (
     <View
-      style={[styles.tableSection, (useWrap || useStrip) && styles.tableSectionCompact]}
+      style={[
+        styles.tableSection,
+        (useWrap || useStrip) && styles.tableSectionCompact,
+        fill && styles.tableSectionFill,
+      ]}
       pointerEvents="box-none"
       accessibilityRole="none"
       collapsable={false}
@@ -452,13 +463,12 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
         </Text>
       ) : null}
       {useCanvas ? (
-        <ScrollView testID="pos-table-canvas" nestedScrollEnabled style={styles.canvasScroll}>
+        <ScrollView
+          testID="pos-table-canvas"
+          nestedScrollEnabled
+          style={[styles.canvasScroll, fill && styles.canvasScrollFill]}>
           <ScrollView horizontal nestedScrollEnabled>
-            <View
-              style={{
-                width: Math.max(320, ...canvasTables.map((table) => table.x + table.width)) + SoftSpacing.md,
-                height: Math.max(160, ...canvasTables.map((table) => table.y + table.height)) + SoftSpacing.md,
-              }}>
+            <View testID="pos-table-canvas-board" style={{ width: canvasWidth, height: canvasHeight }}>
               {canvasTables.map((table) => (
                 <CanvasTableTile
                   key={table.id}
@@ -551,6 +561,11 @@ const styles = StyleSheet.create({
   },
   tableSectionCompact: {
     paddingVertical: SoftSpacing.sm,
+    marginBottom: 0,
+  },
+  tableSectionFill: {
+    flex: 1,
+    minHeight: 0,
     marginBottom: 0,
   },
   sectionTitleRow: {
@@ -687,6 +702,11 @@ const styles = StyleSheet.create({
   },
   canvasScroll: {
     maxHeight: 480,
+  },
+  canvasScrollFill: {
+    flex: 1,
+    minHeight: 160,
+    maxHeight: undefined,
   },
   canvasTile: {
     position: 'absolute',

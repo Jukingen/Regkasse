@@ -46,8 +46,15 @@ export function isPosSplitLayout(width: number, height: number = Number.POSITIVE
   return width >= Breakpoints.lg && height >= POS_SPLIT_MIN_HEIGHT;
 }
 
-/** Max height for the tables pane inside the split cart column. */
-export function posSplitTablesPaneMaxHeight(tableCount: number): number {
+/**
+ * Height of the table band above the product grid on a wide cash register.
+ * A short cart-column cap (128/168) clips the floor canvas; the band keeps about 38% of the window.
+ */
+export function posSplitTablesPaneMaxHeight(tableCount: number, windowHeight = 0): number {
+  if (windowHeight >= POS_SPLIT_MIN_HEIGHT) {
+    const share = Math.round(windowHeight * 0.38);
+    return Math.min(440, Math.max(280, share));
+  }
   return tableCount > 10 ? POS_SPLIT_TABLES_STRIP_PANE_MAX_HEIGHT : POS_SPLIT_TABLES_PANE_MAX_HEIGHT;
 }
 

@@ -56,6 +56,13 @@ export function catalogGridItemWidth(
   return Math.floor(inner / columns);
 }
 
+/** More columns on a wide catalog so square product photos stay near 220px. */
+export function catalogGridColumns(paneWidth: number, isTablet: boolean): number {
+  if (!isTablet) return 2;
+  if (paneWidth <= 0) return 3;
+  return Math.min(6, Math.max(3, Math.floor(paneWidth / 220)));
+}
+
 function gridCellLayout(paneWidth: number, columns: number, horizontalPadding: number) {
   const measured = catalogGridItemWidth(paneWidth, columns, horizontalPadding);
   if (measured > 0) {
@@ -143,8 +150,7 @@ export const ProductList: React.FC<ProductListProps> = ({
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [paneWidth, setPaneWidth] = useState(0);
 
-  const getGridColumns = () => (isTablet ? 3 : 2);
-  const gridColumns = getGridColumns();
+  const gridColumns = catalogGridColumns(paneWidth, isTablet);
   const gridCellStyle = gridCellLayout(paneWidth, gridColumns, contentPaddingH);
 
   const loadProducts = useCallback(async () => {

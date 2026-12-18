@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { Text } from 'react-native';
 
-import { catalogGridItemWidth, ProductList } from '../components/ProductList';
+import { catalogGridColumns, catalogGridItemWidth, ProductList } from '../components/ProductList';
 import { changeLanguage } from '../i18n';
 
 jest.mock('../components/ProductGridCard', () => ({
@@ -57,6 +57,14 @@ describe('catalogGridItemWidth', () => {
     expect(catalogGridItemWidth(900, 3, 16)).toBe(289);
     expect(catalogGridItemWidth(0, 3, 16)).toBe(0);
     expect(catalogGridItemWidth(300, 2, 16)).toBe(134);
+  });
+
+  it('adds columns on a wide catalog so product photos stay near 220px', () => {
+    expect(catalogGridColumns(0, true)).toBe(3);
+    expect(catalogGridColumns(500, false)).toBe(2);
+    expect(catalogGridColumns(700, true)).toBe(3);
+    expect(catalogGridColumns(1100, true)).toBe(5);
+    expect(catalogGridColumns(1600, true)).toBe(6);
   });
 });
 
