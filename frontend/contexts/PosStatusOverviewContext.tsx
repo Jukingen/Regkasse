@@ -1,3 +1,4 @@
+import { useSegments } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from './AuthContext';
@@ -24,6 +25,7 @@ import {
   applyPersistedLicenseOverride,
   persistPosLicenseLocalOverride,
 } from '../utils/posLicenseLocalOverride';
+import { shouldLoadPosStatusOverview } from '../utils/posStatusOverviewAccess';
 
 type PosStatusOverviewContextValue = {
   overview: PosStatusOverviewDto | null;
@@ -92,6 +94,10 @@ async function licenseFromAnonymousStatus(): Promise<LicenseStatus | null> {
  */
 export function PosStatusOverviewProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, user } = useAuth();
+  const segments = useSegments();
+  const segmentKey = segments.join('/');
+  const permissionKey = (user?.permissions ?? []).join('|');
+  const roleKey = `${user?.role ?? ''}|${(user?.roles ?? []).join('|')}`;
   const [overview, setOverview] = useState<PosStatusOverviewDto | null>(cachedOverview);
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(() =>
     getCachedLicenseStatus()
@@ -123,6 +129,10 @@ export function PosStatusOverviewProvider({ children }: { children: React.ReactN
         return;
       }
 
+      if (!shouldLoadPosStatusOverview(user, segments)) {
+        return;
+      }
+
       setLoading(true);
       try {
         const next = await fetchPosStatusOverview();
@@ -135,7 +145,15 @@ export function PosStatusOverviewProvider({ children }: { children: React.ReactN
         setLoading(false);
       }
     },
-    [applyOverview, isAuthenticated, user?.id, user?.tenantId, user?.mustChangePasswordOnNextLogin]
+    [
+      applyOverview,
+      isAuthenticated,
+      permissionKey,
+      roleKey,
+      segmentKey,
+      user?.id,
+      user?.mustChangePasswordOnNextLogin,
+    ]
   );
 
   const applyLicenseActivation = useCallback(
