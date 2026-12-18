@@ -1796,7 +1796,8 @@
       "InPreparation": "In Zubereitung",
       "Ready": "Fertig",
       "Served": "Serviert",
-      "Cancelled": "Storniert"
+      "Cancelled": "Storniert",
+      "Completed": "Abgeschlossen"
     }
   },
   "demoRequests": {

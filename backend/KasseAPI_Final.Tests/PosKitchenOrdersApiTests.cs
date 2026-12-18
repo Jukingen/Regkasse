@@ -188,6 +188,68 @@ public sealed class PosKitchenOrdersApiTests
     }
 
     [Fact]
+    public async Task List_OmitsCompletedAndCancelled_UnlessStatusIsRequested()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        var registerId = SeedRegister(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, "cashier-1", tenantId, role: Roles.Manager);
+        var open = await controller.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                TableNumber = "3",
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Suppe", Quantity = 1 }],
+            },
+            CancellationToken.None);
+        var openDto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(open.Result).Value);
+
+        var cancelled = await controller.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Pizza", Quantity = 1 }],
+            },
+            CancellationToken.None);
+        var cancelledDto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(cancelled.Result).Value);
+        await controller.Cancel(cancelledDto.Id, CancellationToken.None);
+
+        var paid = await controller.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                TableNumber = "4",
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Salat", Quantity = 1 }],
+            },
+            CancellationToken.None);
+        var paidDto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(paid.Result).Value);
+        var paidRow = await db.KitchenOrders.SingleAsync(row => row.Id == paidDto.Id);
+        paidRow.Status = KitchenOrderStatus.Completed;
+        await db.SaveChangesAsync();
+
+        var rejectCompleted = await controller.UpdateStatus(
+            openDto.Id,
+            new UpdateKitchenOrderStatusRequest { Status = KitchenOrderStatus.Completed },
+            CancellationToken.None);
+        var bad = Assert.IsType<ObjectResult>(rejectCompleted.Result);
+        Assert.Equal(StatusCodes.Status400BadRequest, bad.StatusCode);
+        Assert.Equal(KitchenOrderErrorCodes.InvalidStatus, Assert.IsType<KitchenOrderErrorDto>(bad.Value).Code);
+
+        var list = await controller.List(status: null, from: null, to: null, CancellationToken.None);
+        var items = Assert.IsAssignableFrom<IReadOnlyList<KitchenOrderDto>>(Assert.IsType<OkObjectResult>(list.Result).Value);
+        Assert.Single(items);
+        Assert.Equal(openDto.Id, items[0].Id);
+
+        var completedOnly = await controller.List(status: "Completed", from: null, to: null, CancellationToken.None);
+        var completedItems = Assert.IsAssignableFrom<IReadOnlyList<KitchenOrderDto>>(
+            Assert.IsType<OkObjectResult>(completedOnly.Result).Value);
+        Assert.Single(completedItems);
+        Assert.Equal(paidDto.Id, completedItems[0].Id);
+    }
+
+    [Fact]
     public async Task MissingTenant_Returns404()
     {
         await using var db = await CreateDbAsync(null);

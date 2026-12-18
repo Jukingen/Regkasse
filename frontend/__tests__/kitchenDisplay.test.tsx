@@ -295,6 +295,51 @@ describe('kitchen display screen', () => {
     expect(consumeKitchenBill()).toEqual({ tableNumber: 7 });
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/cash-register');
     expect(mockUpdateOrder).not.toHaveBeenCalled();
+    expect(
+      within(screen.getByTestId('kds-column-Served')).getByTestId('kds-card-Served-ord-served')
+    ).toBeTruthy();
+  });
+
+  it('hides a Completed order from the kitchen display', async () => {
+    mockAuthUser.current = {
+      id: 'cashier-1',
+      role: 'Cashier',
+      permissions: ['kitchen.view', 'payment.take'],
+    };
+    mockList.mockResolvedValue([
+      pendingOrder({
+        id: 'ord-paid',
+        tableNumber: '7',
+        status: 'Completed',
+        items: [
+          {
+            id: 'item-paid',
+            productName: 'Schnitzel',
+            quantity: 1,
+            status: 'Served',
+          },
+        ],
+      }),
+      pendingOrder({
+        id: 'ord-served',
+        tableNumber: '8',
+        status: 'Served',
+        items: [
+          {
+            id: 'item-served',
+            productName: 'Salat',
+            quantity: 1,
+            status: 'Served',
+          },
+        ],
+      }),
+    ]);
+
+    await render(<KitchenDisplayScreen />);
+
+    expect(await screen.findByTestId('kds-card-Served-ord-served')).toBeTruthy();
+    expect(screen.queryByTestId('kds-card-Served-ord-paid')).toBeNull();
+    expect(screen.queryByText('Schnitzel')).toBeNull();
   });
 
   it('shows elapsed time from the order timestamp', async () => {

@@ -9,7 +9,8 @@ export type KitchenAdminOrderStatus =
   | 'InPreparation'
   | 'Ready'
   | 'Served'
-  | 'Cancelled';
+  | 'Cancelled'
+  | 'Completed';
 
 export interface KitchenSettings {
   autoClearMinutes: number;

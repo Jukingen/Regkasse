@@ -1796,7 +1796,8 @@
       "InPreparation": "Hazırlanıyor",
       "Ready": "Hazır",
       "Served": "Servis edildi",
-      "Cancelled": "İptal"
+      "Cancelled": "İptal",
+      "Completed": "Tamamlandı"
     }
   },
   "demoRequests": {

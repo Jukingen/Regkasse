@@ -10,6 +10,7 @@ public enum KitchenOrderStatus
     Ready = 2,
     Served = 3,
     Cancelled = 4,
+    Completed = 5,
 }
 
 public enum KitchenOrderItemStatus

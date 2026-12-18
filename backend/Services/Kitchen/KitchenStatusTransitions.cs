@@ -56,7 +56,10 @@ public static class KitchenStatusTransitions
         KitchenOrderStatus to,
         KitchenActorAuthorization actor)
     {
-        if (from == to || to == KitchenOrderStatus.Cancelled)
+        if (from == to
+            || to == KitchenOrderStatus.Cancelled
+            || to == KitchenOrderStatus.Completed
+            || from == KitchenOrderStatus.Completed)
             return KitchenTransitionKind.Invalid;
 
         if (to == KitchenOrderStatus.Served)

@@ -83,6 +83,7 @@ namespace KasseAPI_Final.Services
                     if (inTxReplay != null)
                     {
                         await transaction.RollbackAsync();
+                        _paidKitchenOrders.Clear();
                         return inTxReplay;
                     }
 
@@ -91,6 +92,7 @@ namespace KasseAPI_Final.Services
                     {
                         await transaction.RollbackAsync();
                         _context.ChangeTracker.Clear();
+                        _paidKitchenOrders.Clear();
                         return registerGate.Stop;
                     }
 
@@ -113,6 +115,7 @@ namespace KasseAPI_Final.Services
                             _context.ChangeTracker.Clear();
                         }
 
+                        _paidKitchenOrders.Clear();
                         return totals.Stop;
                     }
 
@@ -130,6 +133,7 @@ namespace KasseAPI_Final.Services
                     {
                         await transaction.RollbackAsync();
                         _context.ChangeTracker.Clear();
+                        _paidKitchenOrders.Clear();
                         return settlement.Stop;
                     }
 
@@ -153,6 +157,7 @@ namespace KasseAPI_Final.Services
                     {
                         await transaction.RollbackAsync();
                         _context.ChangeTracker.Clear();
+                        _paidKitchenOrders.Clear();
                         return docs.Stop;
                     }
 
@@ -164,6 +169,7 @@ namespace KasseAPI_Final.Services
                         docs.Value.Payment.TotalAmount,
                         docs.Value.Payment.ReceiptNumber);
                     await transaction.CommitAsync();
+                    await BroadcastPaidKitchenOrdersAsync().ConfigureAwait(false);
 
                     committedPayment = docs.Value.Payment;
                     committedInvoice = docs.Value.Invoice;
@@ -173,6 +179,7 @@ namespace KasseAPI_Final.Services
                 {
                     await transaction.RollbackAsync();
                     _context.ChangeTracker.Clear();
+                    _paidKitchenOrders.Clear();
                     var mapped = await _commitFailures.MapFiscalCommitFailureAsync(ex, idempotencyKey, request.CustomerId).ConfigureAwait(false);
                     if (mapped.Rethrow)
                         throw;
