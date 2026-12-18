@@ -1,4 +1,5 @@
 import type { KitchenOrder, KitchenOrderItemStatus, KitchenOrderStatus } from './api/kitchenOrderService';
+import { resolvePosPermissions, type PosPermissionUser } from '../utils/posPermissions';
 
 export const KDS_ACTIVE_STATUSES: KitchenOrderStatus[] = ['Pending', 'InPreparation', 'Ready'];
 export const KDS_OVERDUE_MS = 15 * 60 * 1000;
@@ -59,12 +60,39 @@ export function previousKitchenItemStatus(
   return null;
 }
 
+export function kitchenTableNumber(order: KitchenOrder): number | null {
+  const table = Number(order.tableNumber?.trim());
+  if (!Number.isInteger(table) || table < 1) return null;
+  return table;
+}
+
+/** Served table tickets can be settled. Take-away tickets have no table cart to pay. */
+export function isKitchenOrderReadyToBill(order: KitchenOrder): boolean {
+  if (order.status === 'Cancelled') return false;
+  if (kitchenTableNumber(order) == null) return false;
+  if (order.status === 'Served') return order.items.length > 0;
+  return order.items.length > 0 && order.items.every((item) => item.status === 'Served');
+}
+
+export function shouldShowKitchenBill(
+  user: PosPermissionUser | null | undefined,
+  order: KitchenOrder
+): boolean {
+  return resolvePosPermissions(user).canMakePayment && isKitchenOrderReadyToBill(order);
+}
+
+export function retainKitchenOrderForDisplay(order: KitchenOrder, canBill: boolean): boolean {
+  if (isKdsActiveStatus(order.status)) return true;
+  return canBill && order.status === 'Served' && isKitchenOrderReadyToBill(order);
+}
+
 export function applyKitchenOrderEvent(
   orders: KitchenOrder[],
-  order: KitchenOrder
+  order: KitchenOrder,
+  keepServed = false
 ): KitchenOrder[] {
   const without = orders.filter((row) => row.id !== order.id);
-  if (!isKdsActiveStatus(order.status)) {
+  if (!retainKitchenOrderForDisplay(order, keepServed)) {
     return without;
   }
   return [...without, order].sort((a, b) => a.createdAtUtc.localeCompare(b.createdAtUtc));

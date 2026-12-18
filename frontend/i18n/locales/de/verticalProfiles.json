@@ -18,6 +18,8 @@
       "columnPending": "Offen",
       "columnPreparing": "In Zubereitung",
       "columnReady": "Fertig",
+      "columnServed": "Serviert",
+      "bill": "Rechnung",
       "markAllReady": "Alle fertig",
       "close": "Schließen",
       "connectionConnected": "Küche verbunden",

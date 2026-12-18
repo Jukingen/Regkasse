@@ -53,6 +53,7 @@ import { VariantPickerModal } from '../../components/VariantPickerModal';
 import { MobileServiceRoutePanel } from '../../components/MobileServiceRoutePanel';
 import { FolioChargeBar } from '../../components/FolioChargeBar';
 import { consumeOpenPayment } from '../../components/lodging/folioCheckoutHandoff';
+import { consumeKitchenBill } from '../../services/kitchenBillHandoff';
 import { RoomPicker } from '../../components/RoomPicker';
 import { TaxiSalePanel } from '../../components/TaxiSalePanel';
 import { TicketSeatBoard } from '../../components/TicketSeatBoard';
@@ -589,6 +590,24 @@ export default function CashRegisterScreen() {
         setSplitMergeVisible(true);
       }
     }, [])
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const bill = consumeKitchenBill();
+      if (!bill) return undefined;
+      let cancelled = false;
+      void (async () => {
+        if (activeTableId !== bill.tableNumber) {
+          await switchTable(bill.tableNumber);
+        }
+        await fetchTableCart(bill.tableNumber, true);
+        if (!cancelled) setIsPaymentModalVisible(true);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [activeTableId, fetchTableCart, setIsPaymentModalVisible, switchTable])
   );
 
   useFocusEffect(
