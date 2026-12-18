@@ -16,6 +16,8 @@ jest.mock('expo-router', () => ({
 const mockList = jest.fn<(...args: unknown[]) => Promise<KitchenOrder[]>>();
 const mockUpdateOrder = jest.fn<(...args: unknown[]) => Promise<KitchenOrder>>();
 const mockUpdateItem = jest.fn<(...args: unknown[]) => Promise<KitchenOrder>>();
+const mockCancel = jest.fn<(...args: unknown[]) => Promise<KitchenOrder>>();
+const mockClearCart = jest.fn<(tableNumber?: number) => Promise<void>>();
 
 let hubOnCreated: ((order: KitchenOrder) => void) | undefined;
 
@@ -53,6 +55,23 @@ jest.mock('../services/api/kitchenOrderService', () => ({
   listKitchenOrders: (...args: unknown[]) => mockList(...args),
   updateKitchenOrderStatus: (...args: unknown[]) => mockUpdateOrder(...args),
   updateKitchenOrderItemStatus: (...args: unknown[]) => mockUpdateItem(...args),
+  cancelKitchenOrder: (...args: unknown[]) => mockCancel(...args),
+}));
+
+jest.mock('../contexts/CartContext', () => ({
+  useCart: () => ({ clearCart: mockClearCart }),
+}));
+
+jest.mock('../utils/alert', () => ({
+  showAlert: jest.fn(),
+  showConfirm: (
+    _title: string,
+    _message: string | undefined,
+    buttons: Array<{ style?: string; onPress?: () => void }>
+  ) => {
+    const confirm = [...buttons].reverse().find((button) => button.style !== 'cancel');
+    confirm?.onPress?.();
+  },
 }));
 
 function pendingOrder(overrides: Partial<KitchenOrder> = {}): KitchenOrder {
@@ -88,6 +107,9 @@ describe('kitchen display screen', () => {
     mockList.mockReset();
     mockUpdateOrder.mockReset();
     mockUpdateItem.mockReset();
+    mockCancel.mockReset();
+    mockClearCart.mockReset();
+    mockClearCart.mockResolvedValue(undefined);
     hubOnCreated = undefined;
     mockAuthUser.current = {
       id: 'user-1',
@@ -355,5 +377,55 @@ describe('kitchen display screen', () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+
+  it('shows Stornieren for a cashier and removes the cancelled order', async () => {
+    mockAuthUser.current = {
+      id: 'cashier-1',
+      role: 'Cashier',
+      permissions: ['kitchen.view', 'payment.cancel'],
+    };
+    mockCancel.mockResolvedValue(pendingOrder({ status: 'Cancelled' }));
+
+    await render(<KitchenDisplayScreen />);
+
+    await fireEvent.press(await screen.findByTestId('kds-cancel-ord-1'));
+    await waitFor(() => {
+      expect(mockCancel).toHaveBeenCalledWith('ord-1');
+      expect(mockClearCart).toHaveBeenCalledWith(12);
+      expect(screen.queryByTestId('kds-card-Pending-ord-1')).toBeNull();
+    });
+  });
+
+  it('hides Stornieren from kitchen staff', async () => {
+    await render(<KitchenDisplayScreen />);
+    expect(await screen.findByTestId('kds-card-Pending-ord-1')).toBeTruthy();
+    expect(screen.queryByTestId('kds-cancel-ord-1')).toBeNull();
+  });
+
+  it('hides Stornieren on a served order', async () => {
+    mockAuthUser.current = {
+      id: 'cashier-1',
+      role: 'Cashier',
+      permissions: ['kitchen.view', 'payment.take', 'payment.cancel'],
+    };
+    mockList.mockResolvedValue([
+      pendingOrder({
+        id: 'ord-served',
+        tableNumber: '7',
+        status: 'Served',
+        items: [
+          {
+            id: 'item-served',
+            productName: 'Schnitzel',
+            quantity: 1,
+            status: 'Served',
+          },
+        ],
+      }),
+    ]);
+    await render(<KitchenDisplayScreen />);
+    expect(await screen.findByTestId('kds-card-Served-ord-served')).toBeTruthy();
+    expect(screen.queryByTestId('kds-cancel-ord-served')).toBeNull();
   });
 });

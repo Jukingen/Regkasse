@@ -45,7 +45,11 @@ namespace KasseAPI_Final.Controllers
             _cartTableOps = cartTableOps;
         }
 
-        /// <summary>Returns the active POS cart for the given table.</summary>
+        /// <summary>
+        /// Returns the active POS cart for the given table.
+        /// Callers with <c>payment.take</c> may read the table cart created by another user so the cashier can settle it.
+        /// Other callers still see only their own cart.
+        /// </summary>
         [HttpGet("current")]
         public async Task<IActionResult> GetCurrentUserCart([FromQuery] int? tableNumber = 1)
         {
@@ -58,15 +62,34 @@ namespace KasseAPI_Final.Controllers
                 // 🔍 DEBUG: Masa numarasını logla
                 _logger.LogInformation("GetCurrentUserCart called - TableNumber: {TableNumber}, UserId: {UserId}", tableNumber, userId);
 
-                // 🔒 GÜVENLİK: SADECE KULLANICININ KENDİ SEPETİNİ GÖRMESİ
-                var cart = await _context.Carts
-                    .Include(c => c.Items)
-                    .ThenInclude(i => i.Modifiers)
-                    .Include(c => c.Customer)
-                    .Where(c => c.TableNumber == tableNumber &&
-                               c.Status == CartStatus.Active &&
-                               c.UserId == userId) // 🔒 Güvenlik: UserId kontrolü eklendi
-                    .FirstOrDefaultAsync();
+                var canSettleTable = User.HasPermissionClaim(AppPermissions.PaymentTake);
+                Cart? cart;
+                if (canSettleTable)
+                {
+                    var tableCarts = await _context.Carts
+                        .Include(c => c.Items)
+                        .ThenInclude(i => i.Modifiers)
+                        .Include(c => c.Customer)
+                        .Where(c => c.TableNumber == tableNumber && c.Status == CartStatus.Active)
+                        .ToListAsync();
+                    cart = tableCarts
+                        .Where(c => c.Items.Count > 0)
+                        .OrderByDescending(c => c.UpdatedAt ?? c.CreatedAt)
+                        .FirstOrDefault()
+                        ?? tableCarts.FirstOrDefault(c => c.UserId == userId);
+                }
+                else
+                {
+                    // Other cart endpoints stay scoped to the signed-in user.
+                    cart = await _context.Carts
+                        .Include(c => c.Items)
+                        .ThenInclude(i => i.Modifiers)
+                        .Include(c => c.Customer)
+                        .Where(c => c.TableNumber == tableNumber &&
+                                   c.Status == CartStatus.Active &&
+                                   c.UserId == userId)
+                        .FirstOrDefaultAsync();
+                }
 
                 if (cart == null)
                 {

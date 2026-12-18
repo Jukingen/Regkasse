@@ -1119,10 +1119,7 @@ namespace KasseAPI_Final.Services
             if (items == null || items.Count == 0)
                 return null;
 
-            var active = await _context.Carts.AsNoTracking()
-                .Include(c => c.Items)
-                .FirstOrDefaultAsync(c => c.UserId == userId && c.TableNumber == tableNumber && c.Status == CartStatus.Active)
-                .ConfigureAwait(false);
+            var active = await FindPayableCartAsync(userId, tableNumber).ConfigureAwait(false);
             if (active != null && CartLinesMatch(active, items))
             {
                 var provider = _context.Database.ProviderName ?? string.Empty;
@@ -1137,7 +1134,7 @@ namespace KasseAPI_Final.Services
                         .ConfigureAwait(false);
                     if (claimed == 0)
                         return CartAlreadyPaid();
-                    await CloseOpenTableOrdersAsync(userId, tableNumber).ConfigureAwait(false);
+                    await CloseOpenTableOrdersAsync(userId, tableNumber, active.UserId).ConfigureAwait(false);
                     await CompleteKitchenOrdersForPaidCartAsync(active.Id).ConfigureAwait(false);
                     return null;
                 }
@@ -1149,7 +1146,7 @@ namespace KasseAPI_Final.Services
                     return CartAlreadyPaid();
                 tracked.Status = CartStatus.Completed;
                 tracked.UpdatedAt = DateTime.UtcNow;
-                await CloseOpenTableOrdersAsync(userId, tableNumber).ConfigureAwait(false);
+                await CloseOpenTableOrdersAsync(userId, tableNumber, active.UserId).ConfigureAwait(false);
                 await CompleteKitchenOrdersForPaidCartAsync(tracked.Id).ConfigureAwait(false);
                 return null;
             }
@@ -1170,12 +1167,34 @@ namespace KasseAPI_Final.Services
         }
 
         /// <summary>
+        /// Cashier settlement reads the table cart even when another user opened it.
+        /// An empty cart owned by the payer does not hide a table cart that still has items.
+        /// </summary>
+        private async Task<Cart?> FindPayableCartAsync(string userId, int tableNumber)
+        {
+            var own = await _context.Carts.AsNoTracking()
+                .Include(c => c.Items)
+                .FirstOrDefaultAsync(c => c.UserId == userId && c.TableNumber == tableNumber && c.Status == CartStatus.Active)
+                .ConfigureAwait(false);
+            if (own?.Items.Count > 0)
+                return own;
+
+            return await _context.Carts.AsNoTracking()
+                .Include(c => c.Items)
+                .Where(c => c.TableNumber == tableNumber && c.Status == CartStatus.Active && c.Items.Any())
+                .OrderByDescending(c => c.UpdatedAt ?? c.CreatedAt)
+                .FirstOrDefaultAsync()
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Payment claimed the table cart. Open table orders for that table are closed in the same transaction.
         /// </summary>
-        private async Task CloseOpenTableOrdersAsync(string userId, int tableNumber)
+        private async Task CloseOpenTableOrdersAsync(string userId, int tableNumber, string? cartOwnerUserId = null)
         {
+            var ownerId = string.IsNullOrWhiteSpace(cartOwnerUserId) ? userId : cartOwnerUserId;
             var open = await _context.TableOrders
-                .Where(order => order.UserId == userId
+                .Where(order => (order.UserId == userId || order.UserId == ownerId)
                     && order.TableNumber == tableNumber
                     && order.Status != TableOrderStatus.Completed
                     && order.Status != TableOrderStatus.Cancelled)
@@ -1301,10 +1320,7 @@ namespace KasseAPI_Final.Services
             int tableNumber,
             IReadOnlyList<PaymentItemRequest> items)
         {
-            var cart = await _context.Carts
-                .AsNoTracking()
-                .Include(c => c.Items)
-                .FirstOrDefaultAsync(c => c.UserId == userId && c.TableNumber == tableNumber && c.Status == CartStatus.Active);
+            var cart = await FindPayableCartAsync(userId, tableNumber).ConfigureAwait(false);
             if (cart?.Items == null || cart.Items.Count == 0)
                 return null;
 

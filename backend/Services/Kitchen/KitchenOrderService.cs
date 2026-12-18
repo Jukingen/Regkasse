@@ -316,6 +316,7 @@ public sealed class KitchenOrderService : IKitchenOrderService
         var previous = row.Status;
         row.Status = KitchenOrderStatus.Cancelled;
         row.UpdatedAtUtc = DateTime.UtcNow;
+        await ClearCartForCancelledOrderAsync(row, cancellationToken).ConfigureAwait(false);
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         var dto = Map(row);
@@ -331,6 +332,52 @@ public sealed class KitchenOrderService : IKitchenOrderService
             .ConfigureAwait(false);
         await _hub.OrderStatusChangedAsync(dto, cancellationToken).ConfigureAwait(false);
         return new KitchenOrderWriteResult.Ok(dto, StatusCodes.Status200OK);
+    }
+
+    /// <summary>
+    /// Removes the unpaid table cart for a cancelled kitchen ticket when no other open ticket still uses it.
+    /// The cart may belong to the waiter who sent the order, not to the cashier who cancelled it.
+    /// </summary>
+    private async Task ClearCartForCancelledOrderAsync(KitchenOrder row, CancellationToken cancellationToken)
+    {
+        Cart? cart = null;
+        if (row.CartId is Guid cartRowId)
+        {
+            cart = await _db.Carts
+                .Include(c => c.Items)
+                .FirstOrDefaultAsync(c => c.Id == cartRowId && c.Status == CartStatus.Active, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (cart is null && int.TryParse(row.TableNumber, out var tableNumber) && tableNumber >= 1)
+        {
+            cart = await _db.Carts
+                .Include(c => c.Items)
+                .Where(c => c.TableNumber == tableNumber && c.Status == CartStatus.Active && c.Items.Any())
+                .OrderByDescending(c => c.UpdatedAt ?? c.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (cart is null)
+            return;
+
+        var cartRow = cart.Id;
+        var table = cart.TableNumber;
+        var otherOpen = await _db.KitchenOrders.AnyAsync(
+                order => order.Id != row.Id
+                    && order.Status != KitchenOrderStatus.Cancelled
+                    && order.Status != KitchenOrderStatus.Completed
+                    && (order.CartId == cartRow
+                        || (table != null && order.TableNumber == table.Value.ToString())),
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (otherOpen)
+            return;
+
+        if (cart.Items.Count > 0)
+            _db.CartItems.RemoveRange(cart.Items);
+        _db.Carts.Remove(cart);
     }
 
     private async Task<KitchenOrder?> FindAsync(Guid id, CancellationToken cancellationToken)
