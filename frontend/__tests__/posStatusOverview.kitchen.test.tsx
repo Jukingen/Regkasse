@@ -39,7 +39,9 @@ jest.mock('../services/api/posStatusOverviewService', () => ({
   fetchPosStatusOverview: jest.fn(),
 }));
 
-const fetchOverview = fetchPosStatusOverview as unknown as jest.Mock;
+const fetchOverview = fetchPosStatusOverview as unknown as jest.MockedFunction<
+  typeof fetchPosStatusOverview
+>;
 
 describe('PosStatusOverviewProvider on the kitchen display', () => {
   beforeEach(() => {
