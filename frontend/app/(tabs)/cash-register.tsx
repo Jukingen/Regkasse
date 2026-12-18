@@ -945,7 +945,6 @@ export default function CashRegisterScreen() {
           notes: item.notes,
         })),
       });
-      await clearCart(activeTableId);
       addToast('success', t('verticalProfiles:screens.kitchen.sendSuccess'), 2000);
     } catch (err) {
       console.error('Kitchen order create failed', err);
@@ -953,7 +952,7 @@ export default function CashRegisterScreen() {
     } finally {
       setSendingToKitchen(false);
     }
-  }, [activeTableId, addToast, clearCart, currentCart, posReadiness.data?.effectiveRegisterId, t]);
+  }, [activeTableId, addToast, currentCart, posReadiness.data?.effectiveRegisterId, t]);
 
   const handleClearAllTables = useCallback(() => {
     const openTables = collectOpenTableNumbers(cartsByTable, recoveryData);

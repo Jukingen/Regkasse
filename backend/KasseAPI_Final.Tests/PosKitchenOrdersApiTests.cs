@@ -197,6 +197,78 @@ public sealed class PosKitchenOrdersApiTests
     }
 
     [Fact]
+    public async Task Served_LeavesTableCartActive_SoRechnungCanLoadItems()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        var registerId = SeedRegister(db, tenantId);
+        var productId = Guid.NewGuid();
+        var cart = new Cart
+        {
+            CartId = "cart-served-1",
+            TableNumber = 7,
+            UserId = "cashier-1",
+            Status = CartStatus.Active,
+            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.UtcNow.AddHours(2),
+        };
+        db.Carts.Add(cart);
+        db.CartItems.Add(new CartItem
+        {
+            CartId = cart.CartId,
+            ProductId = productId,
+            Quantity = 2,
+            UnitPrice = 10m,
+        });
+        await db.SaveChangesAsync();
+
+        var kitchen = CreateController(db, "chef-1", tenantId, role: Roles.Kitchen);
+        var created = await kitchen.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                CartId = cart.Id,
+                TableNumber = "7",
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Schnitzel", Quantity = 2, ProductId = productId }],
+            },
+            CancellationToken.None);
+        var dto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(created.Result).Value);
+
+        Assert.Equal(StatusCodes.Status200OK, await OrderStatusCode(kitchen, dto.Id, KitchenOrderStatus.InPreparation));
+        Assert.Equal(StatusCodes.Status200OK, await OrderStatusCode(kitchen, dto.Id, KitchenOrderStatus.Ready));
+
+        var waiter = CreateController(db, "waiter-1", tenantId, role: Roles.Waiter);
+        var served = await waiter.UpdateStatus(
+            dto.Id,
+            new UpdateKitchenOrderStatusRequest { Status = KitchenOrderStatus.Served },
+            CancellationToken.None);
+        Assert.Equal(
+            KitchenOrderStatus.Served,
+            Assert.IsType<KitchenOrderDto>(Assert.IsType<OkObjectResult>(served.Result).Value).Status);
+
+        var stored = await db.Carts.Include(row => row.Items).SingleAsync(row => row.CartId == cart.CartId);
+        Assert.Equal(CartStatus.Active, stored.Status);
+        Assert.Equal(2, Assert.Single(stored.Items).Quantity);
+    }
+
+    private static async Task<int> OrderStatusCode(
+        PosKitchenOrdersController controller,
+        Guid orderId,
+        KitchenOrderStatus status)
+    {
+        var result = await controller.UpdateStatus(
+            orderId,
+            new UpdateKitchenOrderStatusRequest { Status = status },
+            CancellationToken.None);
+        return result.Result switch
+        {
+            OkObjectResult ok => ok.StatusCode ?? StatusCodes.Status200OK,
+            ObjectResult problem => problem.StatusCode ?? 0,
+            _ => 0,
+        };
+    }
+
+    [Fact]
     public void CreateRequiresCartView_ListRequiresKitchenView()
     {
         var create = typeof(PosKitchenOrdersController)
