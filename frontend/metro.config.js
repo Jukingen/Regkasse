@@ -14,18 +14,32 @@ const config = getDefaultConfig(projectRoot);
 
 config.maxWorkers = 2;
 
+// Watchman is not installed on the Windows dev machines. Metro selects the
+// watcher from resolver.useWatchman (metro/src/node-haste/DependencyGraph/createFileMap.js).
+// Do not set watcher.watchman to a boolean: Metro always reads watcher.watchman.deferStates.
+config.resolver.useWatchman = false;
+
 // Explicit project root only (no parent monorepo crawl). Add sibling package roots here
 // if the app starts importing them via Metro (today POS code stays under frontend/).
 config.watchFolders = [projectRoot];
 
-/** Escape a filesystem path for use inside a RegExp (Windows-safe). */
+/**
+ * Escape a filesystem path for a RegExp that matches both separators.
+ * Metro's Windows watcher tests patterns against forward-slash paths
+ * (`posixPathMatchesPattern`); the resolver still sees backslashes.
+ */
 function escapePathForRegex(filePath) {
-  return filePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return filePath
+    .replace(/\\/g, '/')
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\//g, '[/\\\\]');
 }
 
 // Only block project-local trees — never `node_modules/**/dist` (breaks react-native-web etc.).
+// `.expo` and `web-build` match .watchmanconfig. On Windows Metro uses the
+// per-directory fallback watcher, which does not read .watchmanconfig.
 const projectLocalBlock = new RegExp(
-  `^${escapePathForRegex(projectRoot)}[/\\\\](dist|archive|examples|coverage)([/\\\\]|$)`
+  `^${escapePathForRegex(projectRoot)}[/\\\\](\\.expo|dist|web-build|archive|examples|coverage)([/\\\\]|$)`
 );
 
 const defaultBlockList = config.resolver.blockList;
@@ -47,5 +61,62 @@ config.transformer.minifierConfig = {
     keep_fnames: true,
   },
 };
+
+// Expo SDK 58 clears the shared SSR module registry from the loader-graph
+// listener on every watched-file event, including files that are not in that
+// graph. An in-flight static render then throws "Requiring unknown module".
+// https://github.com/expo/expo/issues/55246
+function patchExpoLoaderGraphInvalidation() {
+  if (process.env.JEST_WORKER_ID || process.env.NODE_ENV === 'test') {
+    return;
+  }
+  let MetroBundlerDevServer;
+  try {
+    ({
+      MetroBundlerDevServer,
+    } = require('@expo/cli/build/src/start/server/metro/MetroBundlerDevServer'));
+  } catch {
+    return;
+  }
+  const proto = MetroBundlerDevServer?.prototype;
+  if (
+    !proto ||
+    proto.__regkasseLoaderGraphPatched ||
+    typeof proto.setupLoaderGraphListener !== 'function'
+  ) {
+    return;
+  }
+  const original = proto.setupLoaderGraphListener;
+  proto.setupLoaderGraphListener = function setupLoaderGraphListener(
+    graphId,
+    resolvedEntryFilePath,
+    graph,
+  ) {
+    if (this.loaderGraphListeners?.has(graphId) || !this.metro) {
+      return original.call(this, graphId, resolvedEntryFilePath, graph);
+    }
+    const deltaBundler = this.metro.getBundler().getDeltaBundler();
+    const originalListen = deltaBundler.listen;
+    deltaBundler.listen = function listenWithoutModuleClear(listenGraph, onChange) {
+      return originalListen.call(this, listenGraph, (changeEvent) => {
+        const clearModules = globalThis.__c;
+        globalThis.__c = undefined;
+        try {
+          return onChange(changeEvent);
+        } finally {
+          globalThis.__c = clearModules;
+        }
+      });
+    };
+    try {
+      return original.call(this, graphId, resolvedEntryFilePath, graph);
+    } finally {
+      deltaBundler.listen = originalListen;
+    }
+  };
+  proto.__regkasseLoaderGraphPatched = true;
+}
+
+patchExpoLoaderGraphInvalidation();
 
 module.exports = config;
