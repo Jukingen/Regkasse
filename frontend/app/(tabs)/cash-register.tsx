@@ -1207,6 +1207,7 @@ export default function CashRegisterScreen() {
         tableSelectionLoading={tableSelectionLoading}
         onClearAllTables={handleClearAllTables}
         layout={splitLayout ? 'wrap' : 'scroll'}
+        fill={splitLayout}
       />
       {shiftOpenUx ? (
         <View style={styles.tableNotice}>
@@ -1437,18 +1438,20 @@ export default function CashRegisterScreen() {
               },
               cartOnRight ? styles.splitCartColumnOnRight : null,
             ]}>
-            {tablePane ? (
-              <ScrollView
-                style={[styles.splitTablesPane, { maxHeight: posSplitTablesPaneMaxHeight(tableCount) }]}
-                nestedScrollEnabled
-                keyboardShouldPersistTaps="handled">
-                {tablePane}
-              </ScrollView>
-            ) : null}
             <View style={styles.splitOrderPane}>{orderPane}</View>
           </View>
         ) : null}
         <View style={splitLayout ? styles.splitCatalogColumn : styles.stackFill}>
+          {splitLayout && tablePane ? (
+            <View
+              testID="pos-split-tables"
+              style={[
+                styles.splitTablesBand,
+                { height: posSplitTablesPaneMaxHeight(tableCount, windowHeight) },
+              ]}>
+              {tablePane}
+            </View>
+          ) : null}
       <ProductList
         categoryFilterId={selectedCategoryId}
         pendingModifiersByProduct={selectedModifiersForProduct}
@@ -1640,9 +1643,13 @@ const styles = StyleSheet.create({
     borderLeftWidth: 1,
     borderLeftColor: SoftColors.borderLight,
   },
-  splitTablesPane: {
+  splitTablesBand: {
     flexGrow: 0,
-    flexShrink: 1,
+    flexShrink: 0,
+    minHeight: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: SoftColors.borderLight,
+    backgroundColor: SoftColors.bgCard,
   },
   splitOrderPane: {
     flex: 1,

@@ -41,6 +41,12 @@ describe('posSplitTablesPaneMaxHeight', () => {
     expect(posSplitTablesPaneMaxHeight(11)).toBe(168);
     expect(posSplitTablesPaneMaxHeight(50)).toBe(168);
   });
+
+  it('gives the wide cash register a table band of about 38% of the window', () => {
+    expect(posSplitTablesPaneMaxHeight(10, 600)).toBe(280);
+    expect(posSplitTablesPaneMaxHeight(10, 1000)).toBe(380);
+    expect(posSplitTablesPaneMaxHeight(10, 1400)).toBe(440);
+  });
 });
 
 describe('posSplitCartColumnSize', () => {

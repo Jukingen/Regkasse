@@ -190,6 +190,9 @@ describe('TableSelector effective layout', () => {
     await renderSelector(onTableSelect);
 
     expect(await screen.findByTestId('pos-table-canvas')).toBeTruthy();
+    const board = StyleSheet.flatten(screen.getByTestId('pos-table-canvas-board').props.style);
+    expect(board.width).toBe(336);
+    expect(board.height).toBe(176);
     expect(screen.getByText('Terrasse')).toBeTruthy();
     expect(screen.getByText('Bar')).toBeTruthy();
     expect(screen.getByText('Layout bearbeiten')).toBeTruthy();
