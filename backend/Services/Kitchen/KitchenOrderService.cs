@@ -81,6 +81,10 @@ public sealed class KitchenOrderService : IKitchenOrderService
             .Where(row => row.TenantId == tenantId);
         if (status is KitchenOrderStatus filter)
             query = query.Where(row => row.Status == filter);
+        else
+            query = query.Where(row =>
+                row.Status != KitchenOrderStatus.Cancelled
+                && row.Status != KitchenOrderStatus.Completed);
         if (fromUtc is DateTime from)
             query = query.Where(row => row.CreatedAtUtc >= from.ToUniversalTime());
         if (toUtc is DateTime to)
@@ -204,7 +208,9 @@ public sealed class KitchenOrderService : IKitchenOrderService
         if (status == KitchenOrderStatus.Cancelled)
             return await CancelAsync(id, actorUserId, actorRole, cancellationToken).ConfigureAwait(false);
 
-        if (!Enum.IsDefined(status) || status == KitchenOrderStatus.Cancelled)
+        if (!Enum.IsDefined(status)
+            || status == KitchenOrderStatus.Cancelled
+            || status == KitchenOrderStatus.Completed)
         {
             return new KitchenOrderWriteResult.Error(
                 StatusCodes.Status400BadRequest,
@@ -395,6 +401,14 @@ public sealed class KitchenOrderService : IKitchenOrderService
                 StatusCodes.Status400BadRequest,
                 KitchenOrderErrorCodes.AlreadyServed,
                 "Served kitchen orders cannot change status.");
+        }
+
+        if (row.Status == KitchenOrderStatus.Completed)
+        {
+            return new KitchenOrderWriteResult.Error(
+                StatusCodes.Status400BadRequest,
+                KitchenOrderErrorCodes.InvalidStatus,
+                "Completed kitchen orders cannot change status.");
         }
 
         if (row.Status == KitchenOrderStatus.Cancelled)

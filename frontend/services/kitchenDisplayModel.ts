@@ -68,7 +68,7 @@ export function kitchenTableNumber(order: KitchenOrder): number | null {
 
 /** Served table tickets can be settled. Take-away tickets have no table cart to pay. */
 export function isKitchenOrderReadyToBill(order: KitchenOrder): boolean {
-  if (order.status === 'Cancelled') return false;
+  if (order.status === 'Cancelled' || order.status === 'Completed') return false;
   if (kitchenTableNumber(order) == null) return false;
   if (order.status === 'Served') return order.items.length > 0;
   return order.items.length > 0 && order.items.every((item) => item.status === 'Served');
@@ -81,9 +81,20 @@ export function shouldShowKitchenBill(
   return resolvePosPermissions(user).canMakePayment && isKitchenOrderReadyToBill(order);
 }
 
+const KDS_VISIBLE_STATUSES: KitchenOrderStatus[] = ['Pending', 'InPreparation', 'Ready', 'Served'];
+
+/** Offen, in preparation, ready, and unpaid served tickets. Paid and cancelled tickets stay off the board. */
+export function isKitchenDisplayStatus(status: KitchenOrderStatus): boolean {
+  return KDS_VISIBLE_STATUSES.includes(status);
+}
+
 export function retainKitchenOrderForDisplay(order: KitchenOrder, canBill: boolean): boolean {
-  if (isKdsActiveStatus(order.status)) return true;
-  return canBill && order.status === 'Served' && isKitchenOrderReadyToBill(order);
+  if (order.status === 'Completed' || order.status === 'Cancelled') return false;
+  if (!isKitchenDisplayStatus(order.status)) return false;
+  if (order.status === 'Served') {
+    return canBill && isKitchenOrderReadyToBill(order);
+  }
+  return true;
 }
 
 export function applyKitchenOrderEvent(

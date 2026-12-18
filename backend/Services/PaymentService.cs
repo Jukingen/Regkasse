@@ -107,6 +107,8 @@ namespace KasseAPI_Final.Services
         private readonly IPaymentPostCommitService _postCommit;
         private readonly IPaymentCommitFailureHandler _commitFailures;
         private readonly IPaymentStornoRefundGate _stornoRefundGate;
+        private readonly Kitchen.IKitchenOrderBroadcaster? _kitchenBroadcaster;
+        private readonly List<Kitchen.KitchenOrderDto> _paidKitchenOrders = [];
 
         private static readonly IDataProtectionProvider FallbackOfflinePayloadProtection =
             DataProtectionProvider.Create(new DirectoryInfo(Path.Combine(Path.GetTempPath(), "regkasse-offline-intent-dp")));
@@ -176,7 +178,8 @@ namespace KasseAPI_Final.Services
             IPaymentDocumentPersistenceService? documents = null,
             IPaymentPostCommitService? postCommit = null,
             IPaymentCommitFailureHandler? commitFailures = null,
-            IPaymentStornoRefundGate? stornoRefundGate = null)
+            IPaymentStornoRefundGate? stornoRefundGate = null,
+            Kitchen.IKitchenOrderBroadcaster? kitchenBroadcaster = null)
         {
             _context = context;
             _paymentRepository = paymentRepository;
@@ -365,6 +368,7 @@ namespace KasseAPI_Final.Services
                 _context,
                 _logger,
                 BuildQrPayloadAndFlagsAsync);
+            _kitchenBroadcaster = kitchenBroadcaster;
             _stornoRefundGate = stornoRefundGate ?? new PaymentStornoRefundGate(
                 _context,
                 _logger,
@@ -1134,6 +1138,7 @@ namespace KasseAPI_Final.Services
                     if (claimed == 0)
                         return CartAlreadyPaid();
                     await CloseOpenTableOrdersAsync(userId, tableNumber).ConfigureAwait(false);
+                    await CompleteKitchenOrdersForPaidCartAsync(active.Id).ConfigureAwait(false);
                     return null;
                 }
 
@@ -1145,6 +1150,7 @@ namespace KasseAPI_Final.Services
                 tracked.Status = CartStatus.Completed;
                 tracked.UpdatedAt = DateTime.UtcNow;
                 await CloseOpenTableOrdersAsync(userId, tableNumber).ConfigureAwait(false);
+                await CompleteKitchenOrdersForPaidCartAsync(tracked.Id).ConfigureAwait(false);
                 return null;
             }
 
@@ -1185,6 +1191,74 @@ namespace KasseAPI_Final.Services
                 order.CompletedTime = now;
                 order.LastModifiedTime = now;
                 order.UpdatedAt = now;
+            }
+        }
+
+        /// <summary>
+        /// Paid table carts close their kitchen tickets so the Serviert column drops them.
+        /// </summary>
+        private async Task CompleteKitchenOrdersForPaidCartAsync(Guid cartRowId)
+        {
+            var open = await _context.KitchenOrders
+                .Include(order => order.Items)
+                .Where(order => order.CartId == cartRowId
+                    && order.Status != KitchenOrderStatus.Cancelled
+                    && order.Status != KitchenOrderStatus.Completed)
+                .ToListAsync()
+                .ConfigureAwait(false);
+            if (open.Count == 0)
+                return;
+
+            var now = DateTime.UtcNow;
+            foreach (var order in open)
+            {
+                order.Status = KitchenOrderStatus.Completed;
+                order.UpdatedAtUtc = now;
+                _paidKitchenOrders.Add(new Kitchen.KitchenOrderDto
+                {
+                    Id = order.Id,
+                    TenantId = order.TenantId,
+                    CartId = order.CartId,
+                    TableNumber = order.TableNumber,
+                    CashRegisterId = order.CashRegisterId,
+                    CreatedByUserId = order.CreatedByUserId,
+                    Status = order.Status,
+                    Priority = order.Priority,
+                    Notes = order.Notes,
+                    CreatedAtUtc = order.CreatedAtUtc,
+                    UpdatedAtUtc = order.UpdatedAtUtc,
+                    ReadyAtUtc = order.ReadyAtUtc,
+                    ServedAtUtc = order.ServedAtUtc,
+                    Items = order.Items.Select(item => new Kitchen.KitchenOrderItemDto
+                    {
+                        Id = item.Id,
+                        ProductId = item.ProductId,
+                        ProductName = item.ProductName,
+                        Quantity = item.Quantity,
+                        Notes = item.Notes,
+                        Status = item.Status,
+                        CreatedAtUtc = item.CreatedAtUtc,
+                        UpdatedAtUtc = item.UpdatedAtUtc,
+                    }).ToList(),
+                });
+            }
+        }
+
+        private async Task BroadcastPaidKitchenOrdersAsync()
+        {
+            if (_kitchenBroadcaster == null || _paidKitchenOrders.Count == 0)
+            {
+                _paidKitchenOrders.Clear();
+                return;
+            }
+
+            var orders = _paidKitchenOrders.ToList();
+            _paidKitchenOrders.Clear();
+            foreach (var order in orders)
+            {
+                await _kitchenBroadcaster
+                    .OrderStatusChangedAsync(order, CancellationToken.None)
+                    .ConfigureAwait(false);
             }
         }
 

@@ -2,9 +2,11 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { KitchenOrder } from '../services/api/kitchenOrderService';
 import {
+  applyKitchenOrderEvent,
   formatKitchenOrderAge,
   ordersInColumn,
   previousKitchenItemStatus,
+  retainKitchenOrderForDisplay,
   shouldShowKitchenBill,
 } from '../services/kitchenDisplayModel';
 
@@ -85,6 +87,33 @@ describe('shouldShowKitchenBill', () => {
         order({ status: 'Ready' })
       )
     ).toBe(false);
+  });
+});
+
+describe('kitchen display visibility', () => {
+  const served = order({
+    status: 'Served',
+    items: [{ id: 'served-item', productName: 'Schnitzel', quantity: 1, status: 'Served' }],
+  });
+  const cashier = { role: 'Cashier', permissions: ['payment.take'] };
+
+  it('keeps an unpaid Served order in the Serviert column', () => {
+    expect(retainKitchenOrderForDisplay(served, true)).toBe(true);
+    expect(ordersInColumn([served], 'Served').map((row) => row.id)).toEqual(['ord-1']);
+  });
+
+  it('hides Completed and Cancelled orders', () => {
+    expect(retainKitchenOrderForDisplay({ ...served, status: 'Completed' }, true)).toBe(false);
+    expect(retainKitchenOrderForDisplay({ ...served, status: 'Cancelled' }, true)).toBe(false);
+    expect(ordersInColumn([{ ...served, status: 'Completed' }], 'Served')).toEqual([]);
+    expect(
+      applyKitchenOrderEvent([served], { ...served, status: 'Completed' }, true)
+    ).toEqual([]);
+  });
+
+  it('hides Served from a session that cannot take payment', () => {
+    expect(retainKitchenOrderForDisplay(served, false)).toBe(false);
+    expect(shouldShowKitchenBill(cashier, { ...served, status: 'Completed' })).toBe(false);
   });
 });
 

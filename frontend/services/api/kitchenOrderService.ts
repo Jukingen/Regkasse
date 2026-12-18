@@ -5,7 +5,8 @@ export type KitchenOrderStatus =
   | 'InPreparation'
   | 'Ready'
   | 'Served'
-  | 'Cancelled';
+  | 'Cancelled'
+  | 'Completed';
 
 export type KitchenOrderItemStatus = 'Pending' | 'Preparing' | 'Ready' | 'Served';
 

@@ -1796,7 +1796,8 @@
       "InPreparation": "In preparation",
       "Ready": "Ready",
       "Served": "Served",
-      "Cancelled": "Cancelled"
+      "Cancelled": "Cancelled",
+      "Completed": "Completed"
     }
   },
   "demoRequests": {

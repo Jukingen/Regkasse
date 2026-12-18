@@ -13095,6 +13095,7 @@ export const ADMIN_TRANSLATION_KEYS = [
   'tenants.kitchen.sound',
   'tenants.kitchen.soundHelp',
   'tenants.kitchen.status.Cancelled',
+  'tenants.kitchen.status.Completed',
   'tenants.kitchen.status.InPreparation',
   'tenants.kitchen.status.Pending',
   'tenants.kitchen.status.Ready',

@@ -82257,7 +82257,8 @@
           1,
           2,
           3,
-          4
+          4,
+          5
         ],
         "type": "integer",
         "format": "int32",
@@ -82266,14 +82267,16 @@
           "InPreparation",
           "Ready",
           "Served",
-          "Cancelled"
+          "Cancelled",
+          "Completed"
         ],
         "x-enumNames": [
           "Pending",
           "InPreparation",
           "Ready",
           "Served",
-          "Cancelled"
+          "Cancelled",
+          "Completed"
         ]
       },
       "KitchenSettingsDto": {
