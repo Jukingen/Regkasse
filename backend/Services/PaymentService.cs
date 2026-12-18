@@ -1133,6 +1133,7 @@ namespace KasseAPI_Final.Services
                         .ConfigureAwait(false);
                     if (claimed == 0)
                         return CartAlreadyPaid();
+                    await CloseOpenTableOrdersAsync(userId, tableNumber).ConfigureAwait(false);
                     return null;
                 }
 
@@ -1143,6 +1144,7 @@ namespace KasseAPI_Final.Services
                     return CartAlreadyPaid();
                 tracked.Status = CartStatus.Completed;
                 tracked.UpdatedAt = DateTime.UtcNow;
+                await CloseOpenTableOrdersAsync(userId, tableNumber).ConfigureAwait(false);
                 return null;
             }
 
@@ -1159,6 +1161,31 @@ namespace KasseAPI_Final.Services
                 return CartAlreadyPaid();
 
             return null;
+        }
+
+        /// <summary>
+        /// Payment claimed the table cart. Open table orders for that table are closed in the same transaction.
+        /// </summary>
+        private async Task CloseOpenTableOrdersAsync(string userId, int tableNumber)
+        {
+            var open = await _context.TableOrders
+                .Where(order => order.UserId == userId
+                    && order.TableNumber == tableNumber
+                    && order.Status != TableOrderStatus.Completed
+                    && order.Status != TableOrderStatus.Cancelled)
+                .ToListAsync()
+                .ConfigureAwait(false);
+            if (open.Count == 0)
+                return;
+
+            var now = DateTime.UtcNow;
+            foreach (var order in open)
+            {
+                order.Status = TableOrderStatus.Completed;
+                order.CompletedTime = now;
+                order.LastModifiedTime = now;
+                order.UpdatedAt = now;
+            }
         }
 
         private static PaymentResult CartAlreadyPaid() => new()

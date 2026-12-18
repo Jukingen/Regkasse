@@ -3,8 +3,15 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import React from 'react';
 
 import KitchenDisplayScreen from '../app/(screens)/kitchen-display';
+import { consumeKitchenBill } from '../services/kitchenBillHandoff';
 import { changeLanguage, i18nReady } from '../i18n';
 import type { KitchenOrder } from '../services/api/kitchenOrderService';
+
+const mockPush = jest.fn();
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
 
 const mockList = jest.fn<(...args: unknown[]) => Promise<KitchenOrder[]>>();
 const mockUpdateOrder = jest.fn<(...args: unknown[]) => Promise<KitchenOrder>>();
@@ -77,6 +84,7 @@ describe('kitchen display screen', () => {
     jest.spyOn(global, 'clearInterval').mockImplementation(() => undefined);
     await i18nReady;
     await changeLanguage('de');
+    mockPush.mockReset();
     mockList.mockReset();
     mockUpdateOrder.mockReset();
     mockUpdateItem.mockReset();
@@ -255,6 +263,38 @@ describe('kitchen display screen', () => {
     expect(screen.queryByTestId('kds-serve-ready-item')).toBeNull();
     expect(screen.queryByTestId('kds-recall-ready-item')).toBeNull();
     expect(screen.queryByTestId('kds-recall-prep-item')).toBeNull();
+  });
+
+  it('offers Rechnung for a served table and opens payment for the cashier', async () => {
+    mockAuthUser.current = {
+      id: 'cashier-1',
+      role: 'Cashier',
+      permissions: ['kitchen.view', 'payment.take'],
+    };
+    mockList.mockResolvedValue([
+      pendingOrder({
+        id: 'ord-served',
+        tableNumber: '7',
+        status: 'Served',
+        items: [
+          {
+            id: 'item-served',
+            productName: 'Schnitzel',
+            quantity: 1,
+            status: 'Served',
+          },
+        ],
+      }),
+    ]);
+
+    await render(<KitchenDisplayScreen />);
+
+    expect(await screen.findByTestId('kds-column-Served')).toBeTruthy();
+    fireEvent.press(await screen.findByTestId('kds-bill-ord-served'));
+
+    expect(consumeKitchenBill()).toEqual({ tableNumber: 7 });
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/cash-register');
+    expect(mockUpdateOrder).not.toHaveBeenCalled();
   });
 
   it('shows elapsed time from the order timestamp', async () => {

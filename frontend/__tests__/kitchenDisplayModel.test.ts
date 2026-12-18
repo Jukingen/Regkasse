@@ -5,6 +5,7 @@ import {
   formatKitchenOrderAge,
   ordersInColumn,
   previousKitchenItemStatus,
+  shouldShowKitchenBill,
 } from '../services/kitchenDisplayModel';
 
 const createdAt = '2026-12-17T12:00:00.000Z';
@@ -57,6 +58,33 @@ describe('previousKitchenItemStatus', () => {
     expect(previousKitchenItemStatus('Preparing')).toBe('Pending');
     expect(previousKitchenItemStatus('Served')).toBe('Ready');
     expect(previousKitchenItemStatus('Pending')).toBeNull();
+  });
+});
+
+describe('shouldShowKitchenBill', () => {
+  it('lets a cashier settle a served table and hides the action from kitchen staff', () => {
+    const served = order({
+      status: 'Served',
+      items: [{ id: 'served-item', productName: 'Schnitzel', quantity: 1, status: 'Served' }],
+    });
+    expect(
+      shouldShowKitchenBill(
+        { role: 'Cashier', permissions: ['payment.take'] },
+        served
+      )
+    ).toBe(true);
+    expect(
+      shouldShowKitchenBill(
+        { role: 'Kitchen', permissions: ['kitchen.view', 'kitchen.update'] },
+        served
+      )
+    ).toBe(false);
+    expect(
+      shouldShowKitchenBill(
+        { role: 'Cashier', permissions: ['payment.take'] },
+        order({ status: 'Ready' })
+      )
+    ).toBe(false);
   });
 });
 

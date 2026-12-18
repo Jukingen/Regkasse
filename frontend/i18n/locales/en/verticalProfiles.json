@@ -18,6 +18,8 @@
       "columnPending": "Pending",
       "columnPreparing": "In preparation",
       "columnReady": "Ready",
+      "columnServed": "Served",
+      "bill": "Bill",
       "markAllReady": "Mark all ready",
       "close": "Close",
       "connectionConnected": "Kitchen connected",

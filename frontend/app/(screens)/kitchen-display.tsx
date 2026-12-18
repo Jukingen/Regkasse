@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,33 +22,38 @@ import {
   type KitchenOrder,
   type KitchenOrderStatus,
 } from '../../services/api/kitchenOrderService';
+import { beginKitchenBill } from '../../services/kitchenBillHandoff';
 import {
   applyKitchenOrderEvent,
   formatKitchenOrderAge,
-  isKdsActiveStatus,
+  kitchenTableNumber,
   nextKitchenItemStatus,
   ordersInColumn,
   previousKitchenItemStatus,
+  retainKitchenOrderForDisplay,
+  shouldShowKitchenBill,
 } from '../../services/kitchenDisplayModel';
 import { syncKitchenPendingFromOrders } from '../../services/kitchenPendingStore';
-import { hasPermission } from '../../utils/posPermissions';
+import { hasPermission, resolvePosPermissions } from '../../utils/posPermissions';
 
-const COLUMNS: KitchenOrderStatus[] = ['Pending', 'InPreparation', 'Ready'];
+const COLUMNS: KitchenOrderStatus[] = ['Pending', 'InPreparation', 'Ready', 'Served'];
 
 export default function KitchenDisplayScreen() {
   const { t } = useTranslation('verticalProfiles');
+  const router = useRouter();
   const { user } = useAuth();
   const canUpdate = hasPermission(user, 'kitchen.update');
   const canServe = hasPermission(user, 'kitchen.serve');
   const canRecall = canUpdate && isKitchenRecallRole(user);
+  const canBill = resolvePosPermissions(user).canMakePayment;
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const applyOrder = useCallback((order: KitchenOrder) => {
-    setOrders((current) => applyKitchenOrderEvent(current, order));
-  }, []);
+    setOrders((current) => applyKitchenOrderEvent(current, order, canBill));
+  }, [canBill]);
 
   const connectionState = useKitchenHub({
     onCreated: applyOrder,
@@ -56,10 +62,10 @@ export default function KitchenDisplayScreen() {
 
   const reload = useCallback(async () => {
     const rows = await listKitchenOrders();
-    const active = rows.filter((row) => isKdsActiveStatus(row.status));
+    const active = rows.filter((row) => retainKitchenOrderForDisplay(row, canBill));
     setOrders(active);
     syncKitchenPendingFromOrders(active);
-  }, []);
+  }, [canBill]);
 
   useEffect(() => {
     void reload().catch(() => {
@@ -138,6 +144,19 @@ export default function KitchenDisplayScreen() {
     [applyOrder, orders]
   );
 
+  const settleBill = useCallback(
+    (order: KitchenOrder) => {
+      const tableNumber = kitchenTableNumber(order);
+      if (tableNumber == null || !shouldShowKitchenBill(user, order)) return;
+      beginKitchenBill(tableNumber);
+      setSelectedId(null);
+      router.push('/(tabs)/cash-register');
+    },
+    [router, user]
+  );
+
+  const visibleColumns = canBill ? COLUMNS : COLUMNS.filter((status) => status !== 'Served');
+
   const connectionColor =
     connectionState === 'connected'
       ? SoftColors.success
@@ -175,7 +194,7 @@ export default function KitchenDisplayScreen() {
         </View>
 
         <View style={styles.columns} testID="kds-columns">
-          {COLUMNS.map((status) => {
+          {visibleColumns.map((status) => {
             const rows = ordersInColumn(orders, status);
             return (
               <View
@@ -215,6 +234,11 @@ export default function KitchenDisplayScreen() {
                         }
                         onSetItemStatus={(itemId, itemStatus) =>
                           void setItemStatus(order.id, itemId, itemStatus)
+                        }
+                        onBill={
+                          shouldShowKitchenBill(user, order)
+                            ? () => settleBill(order)
+                            : undefined
                         }
                         t={t}
                       />
@@ -300,6 +324,16 @@ export default function KitchenDisplayScreen() {
                       ) : null}
                     </View>
                   ) : null}
+                  {shouldShowKitchenBill(user, selected) ? (
+                    <Pressable
+                      testID={`kds-bill-modal-${selected.id}`}
+                      style={styles.action}
+                      onPress={() => settleBill(selected)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('screens.kitchen.bill')}>
+                      <Text style={styles.actionText}>{t('screens.kitchen.bill')}</Text>
+                    </Pressable>
+                  ) : null}
                   <Pressable
                     style={styles.closeButton}
                     onPress={() => setSelectedId(null)}
@@ -328,6 +362,7 @@ function KitchenOrderCard({
   onOpen,
   onToggleItem,
   onSetItemStatus,
+  onBill,
   t,
 }: {
   column: KitchenOrderStatus;
@@ -340,6 +375,7 @@ function KitchenOrderCard({
   onOpen: () => void;
   onToggleItem: (itemId: string, status: KitchenOrder['items'][number]['status']) => void;
   onSetItemStatus: (itemId: string, status: KitchenOrder['items'][number]['status']) => void;
+  onBill?: () => void;
   t: (key: string, options?: Record<string, string>) => string;
 }) {
   return (
@@ -386,6 +422,16 @@ function KitchenOrderCard({
           />
         </View>
       ))}
+      {onBill ? (
+        <Pressable
+          testID={`kds-bill-${order.id}`}
+          style={styles.action}
+          onPress={onBill}
+          accessibilityRole="button"
+          accessibilityLabel={t('screens.kitchen.bill')}>
+          <Text style={styles.actionText}>{t('screens.kitchen.bill')}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -496,6 +542,7 @@ function tableLabel(t: (key: string, options?: Record<string, string>) => string
 function columnTitle(t: (key: string) => string, status: KitchenOrderStatus): string {
   if (status === 'InPreparation') return t('screens.kitchen.columnPreparing');
   if (status === 'Ready') return t('screens.kitchen.columnReady');
+  if (status === 'Served') return t('screens.kitchen.columnServed');
   return t('screens.kitchen.columnPending');
 }
 

@@ -18,6 +18,8 @@
       "columnPending": "Bekliyor",
       "columnPreparing": "Hazırlanıyor",
       "columnReady": "Hazır",
+      "columnServed": "Servis edildi",
+      "bill": "Hesap",
       "markAllReady": "Tümünü hazır işaretle",
       "close": "Kapat",
       "connectionConnected": "Mutfak bağlı",
