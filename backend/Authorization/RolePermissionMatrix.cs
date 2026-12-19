@@ -237,7 +237,7 @@ public static class RolePermissionMatrix
             {
                 AppPermissions.OrderView, AppPermissions.OrderUpdate,
                 AppPermissions.ProductView, AppPermissions.CategoryView,
-                AppPermissions.KitchenView, AppPermissions.KitchenUpdate,
+                AppPermissions.KitchenView, AppPermissions.KitchenUpdate, AppPermissions.KitchenServe,
                 // POS shell polls offline health/limit on every login, including KDS.
                 AppPermissions.OfflineRead,
                 // POS login calls GET /api/license/status before the shell opens.

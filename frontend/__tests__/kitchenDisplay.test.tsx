@@ -138,6 +138,14 @@ describe('kitchen display screen', () => {
     expect(screen.getByLabelText('Offen')).toBeTruthy();
     expect(screen.getByLabelText('In Zubereitung')).toBeTruthy();
     expect(screen.getByLabelText('Fertig')).toBeTruthy();
+    expect(screen.getByText('Offen (1)')).toBeTruthy();
+    expect(screen.getByText('In Zubereitung (0)')).toBeTruthy();
+    expect(screen.getByText('Fertig (0)')).toBeTruthy();
+    expect(screen.getByTestId('kds-scroll-prev')).toBeTruthy();
+    expect(screen.getByTestId('kds-scroll-next')).toBeTruthy();
+    expect(screen.getByLabelText('Vorherige Spalte')).toBeTruthy();
+    expect(screen.getByLabelText('Nächste Spalte')).toBeTruthy();
+    expect(screen.getByText('← Spalten scrollen →')).toBeTruthy();
     expect(screen.getByText('Bestellungen älter als 30 Minuten werden ausgeblendet.')).toBeTruthy();
   });
 
@@ -251,7 +259,7 @@ describe('kitchen display screen', () => {
     mockAuthUser.current = {
       id: 'chef-1',
       role: 'Kitchen',
-      permissions: ['kitchen.view', 'kitchen.update'],
+      permissions: ['kitchen.view', 'kitchen.update', 'kitchen.serve'],
     };
     mockList.mockResolvedValue([readySplitOrder()]);
     await render(<KitchenDisplayScreen />);
@@ -259,12 +267,44 @@ describe('kitchen display screen', () => {
     const card = within(await screen.findByTestId('kds-card-InPreparation-ord-ready'));
     expect(screen.queryByTestId('kds-card-Ready-ord-ready')).toBeNull();
     expect(card.getByTestId('kds-recall-ready-item')).toBeTruthy();
-    expect(card.queryByTestId('kds-serve-ready-item')).toBeNull();
+    expect(card.getByTestId('kds-serve-ready-item')).toBeTruthy();
     expect(card.getByTestId('kds-recall-prep-item')).toBeTruthy();
 
     await fireEvent.press(card.getByTestId('kds-recall-ready-item'));
     await waitFor(() => {
       expect(mockUpdateItem).toHaveBeenCalledWith('ord-ready', 'ready-item', 'Preparing');
+    });
+  });
+
+  it('lets chef1 mark Ready items as Serviert', async () => {
+    mockAuthUser.current = {
+      id: 'chef1',
+      role: 'Kitchen',
+      permissions: ['kitchen.view', 'kitchen.update', 'kitchen.serve'],
+    };
+    mockList.mockResolvedValue([
+      pendingOrder({
+        id: 'ord-ready-only',
+        status: 'Ready',
+        items: [{ id: 'ready-only-item', productName: 'Salat', quantity: 1, status: 'Ready' }],
+      }),
+    ]);
+    mockUpdateItem.mockImplementation(async () =>
+      pendingOrder({
+        id: 'ord-ready-only',
+        status: 'Served',
+        items: [{ id: 'ready-only-item', productName: 'Salat', quantity: 1, status: 'Served' }],
+      })
+    );
+
+    await render(<KitchenDisplayScreen />);
+    const card = within(await screen.findByTestId('kds-card-Ready-ord-ready-only'));
+    expect(card.getByTestId('kds-serve-ready-only-item')).toBeTruthy();
+    expect(card.getByText('Serviert')).toBeTruthy();
+
+    await fireEvent.press(card.getByTestId('kds-serve-ready-only-item'));
+    await waitFor(() => {
+      expect(mockUpdateItem).toHaveBeenCalledWith('ord-ready-only', 'ready-only-item', 'Served');
     });
   });
 
