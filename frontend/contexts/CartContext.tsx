@@ -274,6 +274,10 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   React.useEffect(() => {
     activeTableIdRef.current = activeTableId;
   }, [activeTableId]);
+  const cartsByTableRef = React.useRef(cartsByTable);
+  React.useEffect(() => {
+    cartsByTableRef.current = cartsByTable;
+  }, [cartsByTable]);
 
   // ✅ Helper: Fetch fresh cart data from backend for a specific table
   const fetchTableCart = useCallback(
@@ -310,86 +314,83 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           return empty;
         }
 
-        let loaded = createEmptyCart();
-        setCartsByTable((prev) => {
-          const currentItems = prev[tableNumber]?.items ?? [];
-          const localItems: CartItem[] = backendItems.map((item: any) => {
-            const pName = item.ProductName || item.productName;
-            if (!pName) {
-              console.error('[Cart] ❌ Missing ProductName for item:', item);
+        const currentItems = cartsByTableRef.current[tableNumber]?.items ?? [];
+        const localItems: CartItem[] = backendItems.map((item: any) => {
+          const pName = item.ProductName || item.productName;
+          if (!pName) {
+            console.error('[Cart] ❌ Missing ProductName for item:', item);
+          }
+          const backendItemId = item.Id ?? item.id;
+          const existing = currentItems.find(
+            (e: CartItem) => (e.itemId ?? e.clientId) === backendItemId
+          );
+          const backendMods =
+            item.SelectedModifiers ??
+            item.selectedModifiers ??
+            item.Modifiers ??
+            item.modifiers;
+          let modifierList: CartItemModifier[] | undefined;
+          if (Array.isArray(backendMods) && backendMods.length) {
+            const byId = new Map<string, CartItemModifier>();
+            for (const m of backendMods) {
+              const id = m.Id ?? m.id;
+              const qty = Number(m.Quantity ?? m.quantity ?? 1);
+              const existingMod = byId.get(id);
+              if (existingMod) existingMod.quantity += qty;
+              else
+                byId.set(id, {
+                  id,
+                  name: m.Name ?? m.name,
+                  price: Number(m.Price ?? m.price ?? 0),
+                  quantity: qty,
+                  groupId: m.GroupId ?? m.groupId,
+                });
             }
-            const backendItemId = item.Id ?? item.id;
-            const existing = currentItems.find(
-              (e: CartItem) => (e.itemId ?? e.clientId) === backendItemId
-            );
-            const backendMods =
-              item.SelectedModifiers ??
-              item.selectedModifiers ??
-              item.Modifiers ??
-              item.modifiers;
-            let modifierList: CartItemModifier[] | undefined;
-            if (Array.isArray(backendMods) && backendMods.length) {
-              const byId = new Map<string, CartItemModifier>();
-              for (const m of backendMods) {
-                const id = m.Id ?? m.id;
-                const qty = Number(m.Quantity ?? m.quantity ?? 1);
-                const existingMod = byId.get(id);
-                if (existingMod) existingMod.quantity += qty;
-                else
-                  byId.set(id, {
-                    id,
-                    name: m.Name ?? m.name,
-                    price: Number(m.Price ?? m.price ?? 0),
-                    quantity: qty,
-                    groupId: m.GroupId ?? m.groupId,
-                  });
-              }
-              modifierList = Array.from(byId.values());
-            } else if (existing?.modifiers?.length) {
-              modifierList = existing.modifiers;
-            }
-            const basePrice = item.UnitPrice ?? item.unitPrice ?? 0;
-            const qty = item.Quantity ?? item.quantity ?? 0;
-            const modTotal = (modifierList ?? []).reduce(
-              (s, m) => s + m.price * (m.quantity ?? 1),
-              0
-            );
-            const totalPrice = basePrice * qty + modTotal;
+            modifierList = Array.from(byId.values());
+          } else if (existing?.modifiers?.length) {
+            modifierList = existing.modifiers;
+          }
+          const basePrice = item.UnitPrice ?? item.unitPrice ?? 0;
+          const qty = item.Quantity ?? item.quantity ?? 0;
+          const modTotal = (modifierList ?? []).reduce(
+            (s, m) => s + m.price * (m.quantity ?? 1),
+            0
+          );
+          const totalPrice = basePrice * qty + modTotal;
 
-            return {
-              productId: item.ProductId || item.productId,
-              productName: pName || 'Unknown Product',
-              price: basePrice,
-              qty,
-              unitPrice: basePrice,
-              totalPrice,
-              notes: item.Notes ?? item.notes,
-              itemId: backendItemId,
-              clientId: existing?.clientId,
-              taxRate: item.TaxRate ?? item.taxRate,
-              taxType: item.TaxType ?? item.taxType,
-              modifiers: modifierList,
-            };
-          });
-
-          const grandTotalGross = localItems.reduce((s, i) => s + (i.totalPrice ?? 0), 0);
-          loaded = {
-            items: localItems,
-            updatedAt: Date.now(),
-            cartRowId: response.Id ?? response.id,
-            cartId: response.CartId || response.cartId,
-            subtotalGross: response.SubtotalGross ?? response.subtotalGross ?? grandTotalGross,
-            subtotalNet: response.SubtotalNet ?? response.subtotalNet,
-            includedTaxTotal: response.IncludedTaxTotal ?? response.includedTaxTotal,
-            grandTotalGross:
-              response.GrandTotalGross ?? response.grandTotalGross ?? grandTotalGross,
-            taxSummary: response.TaxSummary ?? response.taxSummary,
-          };
           return {
-            ...prev,
-            [tableNumber]: loaded,
+            productId: item.ProductId || item.productId,
+            productName: pName || 'Unknown Product',
+            price: basePrice,
+            qty,
+            unitPrice: basePrice,
+            totalPrice,
+            notes: item.Notes ?? item.notes,
+            itemId: backendItemId,
+            clientId: existing?.clientId,
+            taxRate: item.TaxRate ?? item.taxRate,
+            taxType: item.TaxType ?? item.taxType,
+            modifiers: modifierList,
           };
         });
+
+        const grandTotalGross = localItems.reduce((s, i) => s + (i.totalPrice ?? 0), 0);
+        const loaded: Cart = {
+          items: localItems,
+          updatedAt: Date.now(),
+          cartRowId: response.Id ?? response.id,
+          cartId: response.CartId || response.cartId,
+          subtotalGross: response.SubtotalGross ?? response.subtotalGross ?? grandTotalGross,
+          subtotalNet: response.SubtotalNet ?? response.subtotalNet,
+          includedTaxTotal: response.IncludedTaxTotal ?? response.includedTaxTotal,
+          grandTotalGross:
+            response.GrandTotalGross ?? response.grandTotalGross ?? grandTotalGross,
+          taxSummary: response.TaxSummary ?? response.taxSummary,
+        };
+        setCartsByTable((prev) => ({
+          ...prev,
+          [tableNumber]: loaded,
+        }));
         safeLog(
           `✅ [CartContext] Table ${tableNumber} updated with ${backendItems.length} items`
         );
@@ -585,6 +586,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             [activeTableId]: {
               items,
               updatedAt: Date.now(),
+              cartRowId: backendCart.Id ?? backendCart.id,
               cartId: backendCart.CartId || backendCart.cartId,
               subtotalGross: variantLineGross ?? backendCart.SubtotalGross ?? backendCart.subtotalGross,
               subtotalNet: backendCart.SubtotalNet ?? backendCart.subtotalNet,

@@ -1218,11 +1218,20 @@ namespace KasseAPI_Final.Services
         /// </summary>
         private async Task CompleteKitchenOrdersForPaidCartAsync(Guid cartRowId)
         {
+            var paidCart = await _context.Carts
+                .AsNoTracking()
+                .FirstOrDefaultAsync(cart => cart.Id == cartRowId)
+                .ConfigureAwait(false);
+            var tableKey = paidCart?.TableNumber?.ToString();
+
             var open = await _context.KitchenOrders
                 .Include(order => order.Items)
-                .Where(order => order.CartId == cartRowId
-                    && order.Status != KitchenOrderStatus.Cancelled
-                    && order.Status != KitchenOrderStatus.Completed)
+                .Where(order => order.Status != KitchenOrderStatus.Cancelled
+                    && order.Status != KitchenOrderStatus.Completed
+                    && (order.CartId == cartRowId
+                        || (order.CartId == null
+                            && tableKey != null
+                            && order.TableNumber == tableKey)))
                 .ToListAsync()
                 .ConfigureAwait(false);
             if (open.Count == 0)

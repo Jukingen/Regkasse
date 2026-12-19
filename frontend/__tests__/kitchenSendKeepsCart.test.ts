@@ -23,4 +23,16 @@ describe('send to kitchen keeps the table cart', () => {
     expect(source).toContain('openKitchenBillPayment');
     expect(source).toContain('consumeKitchenBill');
   });
+
+  it('loads the table cart before send when cartRowId is missing', () => {
+    const send = sendToKitchenSource();
+    expect(send).toContain('currentCart?.cartRowId');
+    expect(send).toContain('fetchTableCart(activeTableId, true)');
+    expect(send).toContain('cartId: cartRowId');
+  });
+
+  it('shows the empty-cart and load-failed messages after Rechnung', () => {
+    expect(source).toContain("t('verticalProfiles:screens.kitchen.noOpenItems')");
+    expect(source).toContain("t('verticalProfiles:screens.kitchen.billLoadFailed')");
+  });
 });

@@ -64,14 +64,6 @@ jest.mock('../contexts/CartContext', () => ({
 
 jest.mock('../utils/alert', () => ({
   showAlert: jest.fn(),
-  showConfirm: (
-    _title: string,
-    _message: string | undefined,
-    buttons: Array<{ style?: string; onPress?: () => void }>
-  ) => {
-    const confirm = [...buttons].reverse().find((button) => button.style !== 'cancel');
-    confirm?.onPress?.();
-  },
 }));
 
 function pendingOrder(overrides: Partial<KitchenOrder> = {}): KitchenOrder {
@@ -379,7 +371,7 @@ describe('kitchen display screen', () => {
     }
   });
 
-  it('shows Stornieren for a cashier and removes the cancelled order', async () => {
+  it('cancels immediately on Stornieren without a confirmation dialog', async () => {
     mockAuthUser.current = {
       id: 'cashier-1',
       role: 'Cashier',

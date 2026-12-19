@@ -34,10 +34,18 @@ export function formatKitchenOrderAge(
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  const clock =
-    hours > 0 ? `${hours}:${pad2(minutes)}:${pad2(seconds)}` : `${pad2(minutes)}:${pad2(seconds)}`;
+  let text: string;
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    const remainHours = hours % 24;
+    text = `${days} Tage ${remainHours} Std.`;
+  } else if (hours > 0) {
+    text = `${hours}:${pad2(minutes)}:${pad2(seconds)}`;
+  } else {
+    text = `${pad2(minutes)}:${pad2(seconds)}`;
+  }
   return {
-    text: clock,
+    text,
     overdue: elapsed >= KDS_OVERDUE_MS,
     totalSeconds,
   };

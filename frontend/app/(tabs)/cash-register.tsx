@@ -949,8 +949,13 @@ export default function CashRegisterScreen() {
     }
     setSendingToKitchen(true);
     try {
+      let cartRowId = currentCart?.cartRowId ?? null;
+      if (!cartRowId && activeTableId) {
+        const loaded = await fetchTableCart(activeTableId, true);
+        cartRowId = loaded?.cartRowId ?? null;
+      }
       await createKitchenOrder({
-        cartId: currentCart?.cartRowId ?? null,
+        cartId: cartRowId,
         tableNumber: activeTableId ? String(activeTableId) : null,
         cashRegisterId: registerId,
         items: items.map((item) => ({
@@ -967,7 +972,7 @@ export default function CashRegisterScreen() {
     } finally {
       setSendingToKitchen(false);
     }
-  }, [activeTableId, addToast, currentCart, posReadiness.data?.effectiveRegisterId, t]);
+  }, [activeTableId, addToast, currentCart, fetchTableCart, posReadiness.data?.effectiveRegisterId, t]);
 
   const handleClearAllTables = useCallback(() => {
     const openTables = collectOpenTableNumbers(cartsByTable, recoveryData);
