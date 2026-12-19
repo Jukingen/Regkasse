@@ -14,17 +14,24 @@ public enum KitchenTransitionKind
 /// <summary>
 /// Caller rights for one kitchen status patch. Built from the POS principal.
 /// </summary>
-public readonly record struct KitchenActorAuthorization(bool CanUpdate, bool CanServe, bool CanRecallServed)
+public readonly record struct KitchenActorAuthorization(
+    bool CanUpdate,
+    bool CanServe,
+    bool CanRecallServed,
+    bool CanCancel)
 {
     public static KitchenActorAuthorization FromPrincipal(ClaimsPrincipal user)
     {
         var super = PermissionClaimHelper.IsSuperAdminPrincipal(user);
         var canUpdate = super || PermissionClaimHelper.PrincipalHasAppPermission(user, AppPermissions.KitchenUpdate);
         var canServe = super || PermissionClaimHelper.PrincipalHasAppPermission(user, AppPermissions.KitchenServe);
+        var canCancel = super
+            || PermissionClaimHelper.PrincipalHasAppPermission(user, AppPermissions.PaymentCancel)
+            || PermissionClaimHelper.PrincipalHasAppPermission(user, AppPermissions.OrderCancel);
         var recallRole = super || PermissionClaimHelper.GetRolesFromPrincipal(user).Any(role =>
             string.Equals(role, Roles.Kitchen, StringComparison.OrdinalIgnoreCase)
             || string.Equals(role, Roles.Manager, StringComparison.OrdinalIgnoreCase));
-        return new KitchenActorAuthorization(canUpdate, canServe, canUpdate && recallRole);
+        return new KitchenActorAuthorization(canUpdate, canServe, canUpdate && recallRole, canCancel);
     }
 }
 

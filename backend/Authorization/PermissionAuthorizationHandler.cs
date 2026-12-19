@@ -62,7 +62,8 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
                 if (await permissionService.HasPermissionAsync(
                         userId,
                         requirement.Permission,
-                        tenantAccessor.TenantId))
+                        tenantAccessor.TenantId)
+                    && AdminAppAllowsPermission(user, requirement.Permission))
                 {
                     context.Succeed(requirement);
                     return;
@@ -80,6 +81,22 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
             RolePermissionMatrix.GetPermissionsForRoles(roles));
         if (PermissionImplication.IsSatisfied(requirement.Permission, permissions))
             context.Succeed(requirement);
+    }
+
+    /// <summary>
+    /// Compact admin JWTs omit the permission catalog. DB grants still go through
+    /// <see cref="AdminAppPermissionProfile"/> so POS writes such as <c>payment.take</c>
+    /// stay stripped for admin sessions.
+    /// </summary>
+    private static bool AdminAppAllowsPermission(ClaimsPrincipal user, string permission)
+    {
+        var roles = GetRolesFromContext(user);
+        var granted = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { permission };
+        var filtered = AdminAppPermissionProfile.Filter(
+            user.FindFirst(ClientAppPolicy.AppContextClaimType)?.Value,
+            roles,
+            granted);
+        return PermissionImplication.IsSatisfied(permission, filtered);
     }
 
     private static bool IsSuperAdmin(ClaimsPrincipal user)

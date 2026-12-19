@@ -43,6 +43,19 @@ public sealed class PosKitchenOrdersController : ControllerBase
         return ToActionResult(result);
     }
 
+    [HttpGet("settings")]
+    [HasPermission(AppPermissions.KitchenView)]
+    [ProducesResponseType(typeof(KitchenSettingsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<KitchenSettingsDto>> GetSettings(CancellationToken cancellationToken)
+    {
+        if (_tenantAccessor.TenantId is not Guid tenantId || tenantId == Guid.Empty)
+            return NotFound();
+
+        var settings = await _orders.GetDisplaySettingsAsync(cancellationToken).ConfigureAwait(false);
+        return Ok(settings);
+    }
+
     [HttpGet]
     [HasPermission(AppPermissions.KitchenView)]
     [ProducesResponseType(typeof(IReadOnlyList<KitchenOrderDto>), StatusCodes.Status200OK)]
@@ -123,6 +136,7 @@ public sealed class PosKitchenOrdersController : ControllerBase
     [HasPermission(AppPermissions.CartView)]
     [ProducesResponseType(typeof(KitchenOrderDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(KitchenOrderErrorDto), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(KitchenOrderErrorDto), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<KitchenOrderDto>> Cancel(
         Guid id,
@@ -131,8 +145,9 @@ public sealed class PosKitchenOrdersController : ControllerBase
         if (_tenantAccessor.TenantId is not Guid tenantId || tenantId == Guid.Empty)
             return NotFound();
 
+        var actor = KitchenActorAuthorization.FromPrincipal(User);
         var result = await _orders
-            .CancelAsync(id, User.GetActorUserId(), User.GetActorRole(), cancellationToken)
+            .CancelAsync(id, User.GetActorUserId(), User.GetActorRole(), actor.CanCancel, cancellationToken)
             .ConfigureAwait(false);
         return ToActionResult(result);
     }

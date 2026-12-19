@@ -18,6 +18,7 @@ import { useCart } from '../../contexts/CartContext';
 import { useKitchenHub } from '../../hooks/useKitchenHub';
 import {
   cancelKitchenOrder,
+  getKitchenDisplaySettings,
   listKitchenOrders,
   updateKitchenOrderItemStatus,
   updateKitchenOrderStatus,
@@ -28,10 +29,12 @@ import { beginKitchenBill } from '../../services/kitchenBillHandoff';
 import {
   applyKitchenOrderEvent,
   formatKitchenOrderAge,
+  KDS_AUTO_CLEAR_MINUTES,
   kitchenTableNumber,
   nextKitchenItemStatus,
   ordersInColumn,
   previousKitchenItemStatus,
+  resolveKitchenAutoClearMinutes,
   retainKitchenOrderForDisplay,
   shouldShowKitchenBill,
 } from '../../services/kitchenDisplayModel';
@@ -54,12 +57,15 @@ export default function KitchenDisplayScreen() {
   const { clearCart } = useCart();
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [autoClearMinutes, setAutoClearMinutes] = useState(KDS_AUTO_CLEAR_MINUTES);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const applyOrder = useCallback((order: KitchenOrder) => {
-    setOrders((current) => applyKitchenOrderEvent(current, order, canBill));
-  }, [canBill]);
+    setOrders((current) =>
+      applyKitchenOrderEvent(current, order, canBill, Date.now(), autoClearMinutes)
+    );
+  }, [autoClearMinutes, canBill]);
 
   const connectionState = useKitchenHub({
     onCreated: applyOrder,
@@ -68,10 +74,28 @@ export default function KitchenDisplayScreen() {
 
   const reload = useCallback(async () => {
     const rows = await listKitchenOrders();
-    const active = rows.filter((row) => retainKitchenOrderForDisplay(row, canBill));
+    const active = rows.filter((row) =>
+      retainKitchenOrderForDisplay(row, canBill, Date.now(), autoClearMinutes)
+    );
     setOrders(active);
     syncKitchenPendingFromOrders(active);
-  }, [canBill]);
+  }, [autoClearMinutes, canBill]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getKitchenDisplaySettings()
+      .then((settings) => {
+        if (!cancelled) {
+          setAutoClearMinutes(resolveKitchenAutoClearMinutes(settings.autoClearMinutes));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAutoClearMinutes(KDS_AUTO_CLEAR_MINUTES);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     void reload().catch(() => {
@@ -165,7 +189,15 @@ export default function KitchenDisplayScreen() {
           setSelectedId((current) => (current === order.id ? null : current));
         } catch (error) {
           console.error('Kitchen order cancel failed', error);
-          showAlert(t('screens.kitchen.cancelFailed'));
+          const status =
+            error && typeof error === 'object' && 'status' in error
+              ? (error as { status?: number }).status
+              : undefined;
+          showAlert(
+            status === 403
+              ? t('screens.kitchen.cancelForbidden')
+              : t('screens.kitchen.cancelFailed')
+          );
         } finally {
           setBusyId(null);
         }
@@ -214,6 +246,9 @@ export default function KitchenDisplayScreen() {
           <View style={styles.headerText}>
             <Text style={styles.title}>{t('screens.kitchen.title')}</Text>
             <Text style={styles.subtitle}>{t('screens.kitchen.subtitle')}</Text>
+            <Text style={styles.subtitle}>
+              {t('screens.kitchen.autoClearHint', { minutes: autoClearMinutes })}
+            </Text>
           </View>
           <View
             testID="kds-connection"

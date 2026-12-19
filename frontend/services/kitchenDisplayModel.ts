@@ -3,6 +3,28 @@ import { resolvePosPermissions, type PosPermissionUser } from '../utils/posPermi
 
 export const KDS_ACTIVE_STATUSES: KitchenOrderStatus[] = ['Pending', 'InPreparation', 'Ready'];
 export const KDS_OVERDUE_MS = 15 * 60 * 1000;
+export const KDS_AUTO_CLEAR_MINUTES = 30;
+export const KDS_AUTO_CLEAR_MINUTES_MIN = 1;
+export const KDS_AUTO_CLEAR_MINUTES_MAX = 240;
+
+export function resolveKitchenAutoClearMinutes(value: unknown): number {
+  const minutes = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(minutes) || minutes <= 0) return KDS_AUTO_CLEAR_MINUTES;
+  return Math.min(
+    KDS_AUTO_CLEAR_MINUTES_MAX,
+    Math.max(KDS_AUTO_CLEAR_MINUTES_MIN, Math.trunc(minutes))
+  );
+}
+
+export function isKitchenOrderWithinAutoClear(
+  createdAtUtc: string,
+  nowMs: number,
+  autoClearMinutes = KDS_AUTO_CLEAR_MINUTES
+): boolean {
+  const created = parseUtcMs(createdAtUtc);
+  if (!Number.isFinite(created)) return false;
+  return nowMs - created < resolveKitchenAutoClearMinutes(autoClearMinutes) * 60 * 1000;
+}
 
 export function isKdsActiveStatus(status: KitchenOrderStatus): boolean {
   return KDS_ACTIVE_STATUSES.includes(status);
@@ -96,9 +118,15 @@ export function isKitchenDisplayStatus(status: KitchenOrderStatus): boolean {
   return KDS_VISIBLE_STATUSES.includes(status);
 }
 
-export function retainKitchenOrderForDisplay(order: KitchenOrder, canBill: boolean): boolean {
+export function retainKitchenOrderForDisplay(
+  order: KitchenOrder,
+  canBill: boolean,
+  nowMs = Date.now(),
+  autoClearMinutes = KDS_AUTO_CLEAR_MINUTES
+): boolean {
   if (order.status === 'Completed' || order.status === 'Cancelled') return false;
   if (!isKitchenDisplayStatus(order.status)) return false;
+  if (!isKitchenOrderWithinAutoClear(order.createdAtUtc, nowMs, autoClearMinutes)) return false;
   if (order.status === 'Served') {
     return canBill && isKitchenOrderReadyToBill(order);
   }
@@ -108,10 +136,12 @@ export function retainKitchenOrderForDisplay(order: KitchenOrder, canBill: boole
 export function applyKitchenOrderEvent(
   orders: KitchenOrder[],
   order: KitchenOrder,
-  keepServed = false
+  keepServed = false,
+  nowMs = Date.now(),
+  autoClearMinutes = KDS_AUTO_CLEAR_MINUTES
 ): KitchenOrder[] {
   const without = orders.filter((row) => row.id !== order.id);
-  if (!retainKitchenOrderForDisplay(order, keepServed)) {
+  if (!retainKitchenOrderForDisplay(order, keepServed, nowMs, autoClearMinutes)) {
     return without;
   }
   return [...without, order].sort((a, b) => a.createdAtUtc.localeCompare(b.createdAtUtc));
@@ -121,27 +151,29 @@ export function countPendingKitchenOrders(orders: Array<{ status: KitchenOrderSt
   return orders.filter((row) => row.status === 'Pending').length;
 }
 
-export function itemStatusForColumn(column: KitchenOrderStatus): KitchenOrderItemStatus | null {
-  if (column === 'Pending') return 'Pending';
-  if (column === 'InPreparation') return 'Preparing';
-  if (column === 'Ready') return 'Ready';
-  return null;
+/**
+ * One board column per order, from the aggregate item status:
+ * all Pending → Offen; any Preparing, or mixed unfinished items → In Zubereitung;
+ * all Ready (Served items ignored) → Fertig; all Served → Serviert.
+ */
+export function kitchenOrderColumn(order: KitchenOrder): KitchenOrderStatus | null {
+  if (order.status === 'Cancelled' || order.status === 'Completed') return null;
+  if (order.status === 'Served') return 'Served';
+  if (order.items.length === 0) {
+    return isKitchenDisplayStatus(order.status) ? order.status : null;
+  }
+  if (order.items.every((item) => item.status === 'Served')) return 'Served';
+  if (order.items.every((item) => item.status === 'Pending')) return 'Pending';
+  if (order.items.some((item) => item.status === 'Preparing')) return 'InPreparation';
+  if (order.items.every((item) => item.status === 'Ready' || item.status === 'Served')) {
+    return 'Ready';
+  }
+  return 'InPreparation';
 }
 
 export function ordersInColumn(
   orders: KitchenOrder[],
   status: KitchenOrderStatus
 ): KitchenOrder[] {
-  const itemStatus = itemStatusForColumn(status);
-  if (!itemStatus) {
-    return orders.filter((row) => row.status === status);
-  }
-
-  const placed: KitchenOrder[] = [];
-  for (const order of orders) {
-    const items = order.items.filter((item) => item.status === itemStatus);
-    if (items.length === 0) continue;
-    placed.push({ ...order, items });
-  }
-  return placed;
+  return orders.filter((row) => kitchenOrderColumn(row) === status);
 }
