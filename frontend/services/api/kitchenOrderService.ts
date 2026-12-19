@@ -76,6 +76,21 @@ export async function createKitchenOrder(payload: {
   return mapKitchenOrder(response);
 }
 
+export interface KitchenDisplaySettings {
+  autoClearMinutes: number;
+  soundEnabled: boolean;
+}
+
+export async function getKitchenDisplaySettings(): Promise<KitchenDisplaySettings> {
+  const body = await apiClient.get<unknown>('/pos/kitchen-orders/settings');
+  const raw = asRecord(body);
+  const minutes = Number(raw.autoClearMinutes ?? raw.AutoClearMinutes ?? 30);
+  return {
+    autoClearMinutes: Number.isFinite(minutes) ? minutes : 30,
+    soundEnabled: raw.soundEnabled !== false && raw.SoundEnabled !== false,
+  };
+}
+
 export async function listKitchenOrders(params?: {
   status?: KitchenOrderStatus;
   from?: string;

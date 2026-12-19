@@ -4,6 +4,7 @@ import type { KitchenOrder } from '../services/api/kitchenOrderService';
 import {
   applyKitchenOrderEvent,
   formatKitchenOrderAge,
+  kitchenOrderColumn,
   ordersInColumn,
   previousKitchenItemStatus,
   retainKitchenOrderForDisplay,
@@ -85,6 +86,18 @@ describe('shouldShowKitchenBill', () => {
     ).toBe(false);
     expect(
       shouldShowKitchenBill(
+        { role: 'Manager', permissions: ['kitchen.view', 'payment.take'] },
+        served
+      )
+    ).toBe(true);
+    expect(
+      shouldShowKitchenBill(
+        { role: 'Waiter', permissions: ['kitchen.view', 'payment.take'] },
+        served
+      )
+    ).toBe(false);
+    expect(
+      shouldShowKitchenBill(
         { role: 'Cashier', permissions: ['payment.take'] },
         order({ status: 'Ready' })
       )
@@ -100,48 +113,68 @@ describe('kitchen display visibility', () => {
   const cashier = { role: 'Cashier', permissions: ['payment.take'] };
 
   it('keeps an unpaid Served order in the Serviert column', () => {
-    expect(retainKitchenOrderForDisplay(served, true)).toBe(true);
+    expect(retainKitchenOrderForDisplay(served, true, createdMs + 1000)).toBe(true);
     expect(ordersInColumn([served], 'Served').map((row) => row.id)).toEqual(['ord-1']);
   });
 
   it('hides Completed and Cancelled orders', () => {
-    expect(retainKitchenOrderForDisplay({ ...served, status: 'Completed' }, true)).toBe(false);
-    expect(retainKitchenOrderForDisplay({ ...served, status: 'Cancelled' }, true)).toBe(false);
+    expect(retainKitchenOrderForDisplay({ ...served, status: 'Completed' }, true, createdMs + 1000)).toBe(false);
+    expect(retainKitchenOrderForDisplay({ ...served, status: 'Cancelled' }, true, createdMs + 1000)).toBe(false);
     expect(ordersInColumn([{ ...served, status: 'Completed' }], 'Served')).toEqual([]);
     expect(
-      applyKitchenOrderEvent([served], { ...served, status: 'Completed' }, true)
+      applyKitchenOrderEvent([served], { ...served, status: 'Completed' }, true, createdMs + 1000)
     ).toEqual([]);
   });
 
   it('hides Served from a session that cannot take payment', () => {
-    expect(retainKitchenOrderForDisplay(served, false)).toBe(false);
+    expect(retainKitchenOrderForDisplay(served, false, createdMs + 1000)).toBe(false);
     expect(shouldShowKitchenBill(cashier, { ...served, status: 'Completed' })).toBe(false);
+  });
+
+  it('hides an order older than the auto-clear threshold', () => {
+    const stale = order({ createdAtUtc: createdAt, status: 'Pending' });
+    expect(retainKitchenOrderForDisplay(stale, true, createdMs + 29 * 60 * 1000, 30)).toBe(true);
+    expect(retainKitchenOrderForDisplay(stale, true, createdMs + 30 * 60 * 1000, 30)).toBe(false);
+    expect(
+      applyKitchenOrderEvent([], stale, true, createdMs + 31 * 60 * 1000, 30)
+    ).toEqual([]);
   });
 });
 
 describe('ordersInColumn', () => {
-  it('places each item in the column that matches its own status', () => {
-    const rows = [order()];
+  it('places a mixed order on one In Zubereitung card with every item', () => {
+    const mixed = order();
+    const rows = [mixed];
 
-    const pending = ordersInColumn(rows, 'Pending');
+    expect(kitchenOrderColumn(mixed)).toBe('InPreparation');
+    expect(ordersInColumn(rows, 'Pending')).toEqual([]);
+    expect(ordersInColumn(rows, 'Ready')).toEqual([]);
     const preparing = ordersInColumn(rows, 'InPreparation');
-    const ready = ordersInColumn(rows, 'Ready');
-
-    expect(pending.map((row) => row.items.map((item) => item.status))).toEqual([['Pending']]);
-    expect(preparing.map((row) => row.items.map((item) => item.productName))).toEqual([['Schnitzel']]);
-    expect(ready.map((row) => row.items.map((item) => item.status))).toEqual([['Ready']]);
-    expect(preparing[0]?.items.some((item) => item.status === 'Pending')).toBe(false);
+    expect(preparing).toHaveLength(1);
+    expect(preparing[0]?.items.map((item) => item.productName)).toEqual([
+      'Suppe',
+      'Schnitzel',
+      'Salat',
+    ]);
   });
 
-  it('omits a column when the order has no item in that status', () => {
-    const rows = [
-      order({
-        status: 'Pending',
-        items: [{ id: 'open-item', productName: 'Suppe', quantity: 1, status: 'Pending' }],
-      }),
-    ];
+  it('uses the aggregate item status for Offen, Fertig, and Serviert', () => {
+    const pending = order({
+      status: 'Pending',
+      items: [{ id: 'open-item', productName: 'Suppe', quantity: 1, status: 'Pending' }],
+    });
+    const ready = order({
+      status: 'Ready',
+      items: [{ id: 'ready-item', productName: 'Salat', quantity: 1, status: 'Ready' }],
+    });
+    const served = order({
+      status: 'Served',
+      items: [{ id: 'served-item', productName: 'Schnitzel', quantity: 1, status: 'Served' }],
+    });
 
-    expect(ordersInColumn(rows, 'InPreparation')).toEqual([]);
-    expect(ordersInColumn(rows, 'Pending')).toHaveLength(1);
+    expect(ordersInColumn([pending], 'Pending')).toHaveLength(1);
+    expect(ordersInColumn([pending], 'InPreparation')).toEqual([]);
+    expect(ordersInColumn([ready], 'Ready')).toHaveLength(1);
+    expect(ordersInColumn([served], 'Served')).toHaveLength(1);
   });
 });

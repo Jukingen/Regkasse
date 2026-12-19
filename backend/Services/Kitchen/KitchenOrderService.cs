@@ -3,6 +3,7 @@ using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace KasseAPI_Final.Services.Kitchen;
 
@@ -13,6 +14,8 @@ public interface IKitchenOrderService
         DateTime? fromUtc,
         DateTime? toUtc,
         CancellationToken cancellationToken);
+
+    Task<KitchenSettingsDto> GetDisplaySettingsAsync(CancellationToken cancellationToken);
 
     Task<KitchenOrderWriteResult> CreateAsync(
         CreateKitchenOrderRequest request,
@@ -41,6 +44,7 @@ public interface IKitchenOrderService
         Guid id,
         string? actorUserId,
         string? actorRole,
+        bool canCancel,
         CancellationToken cancellationToken);
 }
 
@@ -51,19 +55,22 @@ public sealed class KitchenOrderService : IKitchenOrderService
     private readonly IAuditLogService _auditLog;
     private readonly IKitchenOrderBroadcaster _hub;
     private readonly ILogger<KitchenOrderService> _logger;
+    private readonly KitchenListOptions _listOptions;
 
     public KitchenOrderService(
         AppDbContext db,
         ICurrentTenantAccessor tenantAccessor,
         IAuditLogService auditLog,
         IKitchenOrderBroadcaster hub,
-        ILogger<KitchenOrderService> logger)
+        ILogger<KitchenOrderService> logger,
+        IOptions<KitchenListOptions>? listOptions = null)
     {
         _db = db;
         _tenantAccessor = tenantAccessor;
         _auditLog = auditLog;
         _hub = hub;
         _logger = logger;
+        _listOptions = listOptions?.Value ?? new KitchenListOptions();
     }
 
     public async Task<IReadOnlyList<KitchenOrderDto>> ListAsync(
@@ -85,6 +92,11 @@ public sealed class KitchenOrderService : IKitchenOrderService
             query = query.Where(row =>
                 row.Status != KitchenOrderStatus.Cancelled
                 && row.Status != KitchenOrderStatus.Completed);
+        var windowFromUtc = DateTime.UtcNow.AddDays(-ResolveListWindowDays());
+        query = query.Where(row => row.CreatedAtUtc >= windowFromUtc);
+        var autoClearFromUtc = DateTime.UtcNow.AddMinutes(
+            -await ResolveAutoClearMinutesAsync(tenantId, cancellationToken).ConfigureAwait(false));
+        query = query.Where(row => row.CreatedAtUtc >= autoClearFromUtc);
         if (fromUtc is DateTime from)
             query = query.Where(row => row.CreatedAtUtc >= from.ToUniversalTime());
         if (toUtc is DateTime to)
@@ -97,6 +109,49 @@ public sealed class KitchenOrderService : IKitchenOrderService
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         return rows.Select(Map).ToList();
+    }
+
+    public async Task<KitchenSettingsDto> GetDisplaySettingsAsync(CancellationToken cancellationToken)
+    {
+        if (_tenantAccessor.TenantId is not Guid tenantId || tenantId == Guid.Empty)
+            return new KitchenSettingsDto();
+
+        var row = await _db.CompanySettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.TenantId == tenantId, cancellationToken)
+            .ConfigureAwait(false);
+        if (row is null)
+            return new KitchenSettingsDto();
+
+        return new KitchenSettingsDto
+        {
+            AutoClearMinutes = ResolveAutoClearMinutes(row.KitchenOrderAutoClearMinutes),
+            SoundEnabled = row.KitchenOrderSound,
+        };
+    }
+
+    private async Task<int> ResolveAutoClearMinutesAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var minutes = await _db.CompanySettings
+            .AsNoTracking()
+            .Where(item => item.TenantId == tenantId)
+            .Select(item => (int?)item.KitchenOrderAutoClearMinutes)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return ResolveAutoClearMinutes(minutes);
+    }
+
+    private static int ResolveAutoClearMinutes(int? minutes) =>
+        minutes is null or <= 0
+            ? KitchenSettingsDefaults.AutoClearMinutes
+            : minutes.Value;
+
+    private int ResolveListWindowDays()
+    {
+        var days = _listOptions.ListWindowDays;
+        if (days < KitchenListOptions.MinListWindowDays)
+            return KitchenListOptions.DefaultListWindowDays;
+        return Math.Min(days, KitchenListOptions.MaxListWindowDays);
     }
 
     public async Task<KitchenOrderWriteResult> CreateAsync(
@@ -210,7 +265,7 @@ public sealed class KitchenOrderService : IKitchenOrderService
             return blocked;
 
         if (status == KitchenOrderStatus.Cancelled)
-            return await CancelAsync(id, actorUserId, actorRole, cancellationToken).ConfigureAwait(false);
+            return await CancelAsync(id, actorUserId, actorRole, actor.CanCancel, cancellationToken).ConfigureAwait(false);
 
         if (!Enum.IsDefined(status)
             || status == KitchenOrderStatus.Cancelled
@@ -302,11 +357,19 @@ public sealed class KitchenOrderService : IKitchenOrderService
         Guid id,
         string? actorUserId,
         string? actorRole,
+        bool canCancel,
         CancellationToken cancellationToken)
     {
         var row = await FindAsync(id, cancellationToken).ConfigureAwait(false);
         if (row is null)
             return new KitchenOrderWriteResult.NotFound();
+        if (!canCancel)
+        {
+            return new KitchenOrderWriteResult.Error(
+                StatusCodes.Status403Forbidden,
+                KitchenOrderErrorCodes.Forbidden,
+                "You do not have permission to cancel this kitchen order.");
+        }
         if (row.Status == KitchenOrderStatus.Cancelled)
             return new KitchenOrderWriteResult.Ok(Map(row), StatusCodes.Status200OK);
         if (row.Status == KitchenOrderStatus.Served)

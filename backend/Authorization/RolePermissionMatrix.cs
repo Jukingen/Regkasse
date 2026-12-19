@@ -123,7 +123,7 @@ public static class RolePermissionMatrix
                 AppPermissions.TableView, AppPermissions.TableManage,
                 AppPermissions.CartView,
                 AppPermissions.SaleView,
-                AppPermissions.PaymentView, AppPermissions.PaymentCancel,
+                AppPermissions.PaymentView, AppPermissions.PaymentTake, AppPermissions.PaymentCancel,
                 AppPermissions.RefundCreate,
                 AppPermissions.DiscountApply, AppPermissions.PriceOverride,
                 AppPermissions.CashRegisterManage,

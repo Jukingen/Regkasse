@@ -412,6 +412,8 @@ internal static class ApplicationHost
         builder.Services.AddScoped<IVerticalProfileGuard, VerticalProfileGuard>();
         builder.Services.AddScoped<IVerticalProfileCatalogService, VerticalProfileCatalogService>();
         builder.Services.AddScoped<KasseAPI_Final.Services.Appointments.IAppointmentService, KasseAPI_Final.Services.Appointments.AppointmentService>();
+        builder.Services.Configure<KasseAPI_Final.Services.Kitchen.KitchenListOptions>(
+            builder.Configuration.GetSection(KasseAPI_Final.Services.Kitchen.KitchenListOptions.SectionName));
         builder.Services.AddScoped<KasseAPI_Final.Services.Kitchen.IKitchenOrderService, KasseAPI_Final.Services.Kitchen.KitchenOrderService>();
         builder.Services.AddScoped<KasseAPI_Final.Services.Kitchen.IKitchenOrderBroadcaster, KasseAPI_Final.Services.Kitchen.KitchenOrderBroadcaster>();
         builder.Services.AddScoped<KasseAPI_Final.Services.Kitchen.IAdminKitchenService, KasseAPI_Final.Services.Kitchen.AdminKitchenService>();

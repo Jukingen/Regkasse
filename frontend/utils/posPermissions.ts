@@ -3,6 +3,7 @@
  * SuperAdmin (role or compact `system.critical` JWT) bypasses individual checks.
  *
  * Role equality (sketch): Waiter may take/view orders but not pay or open/close shift.
+ * Cashier and Manager may take payment when `payment.take` is granted.
  * Cashier keeps order-taking — the Kassa tab is their order UI (`canTakeOrders` is not Waiter-only).
  */
 
@@ -84,6 +85,7 @@ export function resolvePosPermissions(
 
   const isCashier = hasNamedRole(user, 'Cashier');
   const isWaiter = hasNamedRole(user, 'Waiter');
+  const isManager = hasNamedRole(user, 'Manager');
   const granted = permissionSet(user);
   const isPrivileged = hasNamedRole(user, 'SuperAdmin') || hasClaim(granted, SYSTEM_CRITICAL);
 
@@ -106,7 +108,7 @@ export function resolvePosPermissions(
   return {
     isCashier,
     isWaiter,
-    canMakePayment: isCashier && hasClaim(granted, 'payment.take'),
+    canMakePayment: (isCashier || isManager) && hasClaim(granted, 'payment.take'),
     canOpenShift: isCashier && hasClaim(granted, 'shift.open'),
     canCloseShift: isCashier && hasClaim(granted, 'shift.close'),
     canViewOrders: posFloorStaff && hasClaim(granted, 'order.view'),

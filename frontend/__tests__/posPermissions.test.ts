@@ -91,6 +91,23 @@ describe('resolvePosPermissions', () => {
     });
   });
 
+  it('lets a Manager take payment when payment.take is granted', () => {
+    const flags = resolvePosPermissions({
+      role: 'Manager',
+      permissions: ['payment.take', 'kitchen.view'],
+    });
+    expect(flags.isCashier).toBe(false);
+    expect(flags.canMakePayment).toBe(true);
+  });
+
+  it('denies Manager payment when payment.take is missing', () => {
+    const flags = resolvePosPermissions({
+      role: 'Manager',
+      permissions: ['kitchen.view', 'payment.cancel'],
+    });
+    expect(flags.canMakePayment).toBe(false);
+  });
+
   it('Waiter may take/view orders but cannot pay or open/close shift even with payment.take', () => {
     expect(resolvePosPermissions({ role: 'Waiter', permissions: waiterClaims })).toEqual({
       isCashier: false,

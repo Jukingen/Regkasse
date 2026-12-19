@@ -25,6 +25,8 @@
       "cancel": "Cancel order",
       "cancelConfirm": "Cancel this order? All items will be removed.",
       "cancelFailed": "The order could not be cancelled.",
+      "cancelForbidden": "You do not have permission to cancel this order.",
+      "autoClearHint": "Orders older than {{minutes}} minutes are hidden.",
       "markAllReady": "Mark all ready",
       "close": "Close",
       "connectionConnected": "Kitchen connected",

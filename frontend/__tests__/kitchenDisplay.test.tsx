@@ -6,6 +6,7 @@ import KitchenDisplayScreen from '../app/(screens)/kitchen-display';
 import { consumeKitchenBill } from '../services/kitchenBillHandoff';
 import { changeLanguage, i18nReady } from '../i18n';
 import type { KitchenOrder } from '../services/api/kitchenOrderService';
+import { showAlert } from '../utils/alert';
 
 const mockPush = jest.fn();
 
@@ -14,6 +15,7 @@ jest.mock('expo-router', () => ({
 }));
 
 const mockList = jest.fn<(...args: unknown[]) => Promise<KitchenOrder[]>>();
+const mockSettings = jest.fn<() => Promise<{ autoClearMinutes: number; soundEnabled: boolean }>>();
 const mockUpdateOrder = jest.fn<(...args: unknown[]) => Promise<KitchenOrder>>();
 const mockUpdateItem = jest.fn<(...args: unknown[]) => Promise<KitchenOrder>>();
 const mockCancel = jest.fn<(...args: unknown[]) => Promise<KitchenOrder>>();
@@ -53,6 +55,7 @@ jest.mock('../hooks/useKitchenHub', () => ({
 
 jest.mock('../services/api/kitchenOrderService', () => ({
   listKitchenOrders: (...args: unknown[]) => mockList(...args),
+  getKitchenDisplaySettings: () => mockSettings(),
   updateKitchenOrderStatus: (...args: unknown[]) => mockUpdateOrder(...args),
   updateKitchenOrderItemStatus: (...args: unknown[]) => mockUpdateItem(...args),
   cancelKitchenOrder: (...args: unknown[]) => mockCancel(...args),
@@ -97,6 +100,8 @@ describe('kitchen display screen', () => {
     await changeLanguage('de');
     mockPush.mockReset();
     mockList.mockReset();
+    mockSettings.mockReset();
+    mockSettings.mockResolvedValue({ autoClearMinutes: 30, soundEnabled: true });
     mockUpdateOrder.mockReset();
     mockUpdateItem.mockReset();
     mockCancel.mockReset();
@@ -133,6 +138,7 @@ describe('kitchen display screen', () => {
     expect(screen.getByLabelText('Offen')).toBeTruthy();
     expect(screen.getByLabelText('In Zubereitung')).toBeTruthy();
     expect(screen.getByLabelText('Fertig')).toBeTruthy();
+    expect(screen.getByText('Bestellungen älter als 30 Minuten werden ausgeblendet.')).toBeTruthy();
   });
 
   it('shows table number and order age on the card', async () => {
@@ -177,7 +183,12 @@ describe('kitchen display screen', () => {
     expect(mockList.mock.calls.length).toBe(listed);
   });
 
-  it('keeps an Offen item out of In Zubereitung when the order status differs', async () => {
+  it('keeps a mixed order on one In Zubereitung card with one Stornieren', async () => {
+    mockAuthUser.current = {
+      id: 'cashier-1',
+      role: 'Cashier',
+      permissions: ['kitchen.view', 'kitchen.update', 'payment.cancel'],
+    };
     mockList.mockResolvedValue([
       pendingOrder({
         id: 'ord-mix',
@@ -194,26 +205,18 @@ describe('kitchen display screen', () => {
     await render(<KitchenDisplayScreen />);
     await screen.findByTestId('kds-columns');
 
-    const pending = within(screen.getByTestId('kds-column-Pending'));
+    expect(screen.queryByTestId('kds-card-Pending-ord-mix')).toBeNull();
+    expect(screen.queryByTestId('kds-card-Ready-ord-mix')).toBeNull();
     const preparing = within(screen.getByTestId('kds-column-InPreparation'));
-    const ready = within(screen.getByTestId('kds-column-Ready'));
-    const pendingCard = within(pending.getByTestId('kds-card-Pending-ord-mix'));
-    const preparingCard = within(preparing.getByTestId('kds-card-InPreparation-ord-mix'));
-    const readyCard = within(ready.getByTestId('kds-card-Ready-ord-mix'));
+    const card = within(preparing.getByTestId('kds-card-InPreparation-ord-mix'));
 
-    expect(pendingCard.getByText('1 × Suppe')).toBeTruthy();
-    expect(pendingCard.getByText('Offen')).toBeTruthy();
-    expect(pending.queryByText(/Schnitzel/)).toBeNull();
-    expect(pending.queryByText(/Salat/)).toBeNull();
-
-    expect(preparingCard.getByText('2 × Schnitzel')).toBeTruthy();
-    expect(preparingCard.getByText('In Zubereitung')).toBeTruthy();
-    expect(preparing.queryByText(/Suppe/)).toBeNull();
-    expect(preparing.queryByText(/Salat/)).toBeNull();
-
-    expect(readyCard.getByText('1 × Salat')).toBeTruthy();
-    expect(readyCard.getByText('Fertig')).toBeTruthy();
-    expect(ready.queryByText(/Suppe/)).toBeNull();
+    expect(card.getByText('1 × Suppe')).toBeTruthy();
+    expect(card.getByText('2 × Schnitzel')).toBeTruthy();
+    expect(card.getByText('1 × Salat')).toBeTruthy();
+    expect(card.getByText('Offen')).toBeTruthy();
+    expect(card.getByText('In Zubereitung')).toBeTruthy();
+    expect(card.getByText('Fertig')).toBeTruthy();
+    expect(screen.getAllByTestId('kds-cancel-ord-mix')).toHaveLength(1);
   });
 
   function readySplitOrder(): KitchenOrder {
@@ -236,12 +239,12 @@ describe('kitchen display screen', () => {
     mockList.mockResolvedValue([readySplitOrder()]);
     await render(<KitchenDisplayScreen />);
 
-    const ready = within(await screen.findByTestId('kds-card-Ready-ord-ready'));
-    expect(ready.getByTestId('kds-serve-ready-item')).toBeTruthy();
-    expect(ready.queryByTestId('kds-recall-ready-item')).toBeNull();
-    const preparing = within(screen.getByTestId('kds-card-InPreparation-ord-ready'));
-    expect(preparing.queryByTestId('kds-serve-prep-item')).toBeNull();
-    expect(preparing.queryByTestId('kds-recall-prep-item')).toBeNull();
+    const card = within(await screen.findByTestId('kds-card-InPreparation-ord-ready'));
+    expect(screen.queryByTestId('kds-card-Ready-ord-ready')).toBeNull();
+    expect(card.getByTestId('kds-serve-ready-item')).toBeTruthy();
+    expect(card.queryByTestId('kds-recall-ready-item')).toBeNull();
+    expect(card.queryByTestId('kds-serve-prep-item')).toBeNull();
+    expect(card.queryByTestId('kds-recall-prep-item')).toBeNull();
   });
 
   it('shows Zurück to the kitchen and recalls one step', async () => {
@@ -253,12 +256,13 @@ describe('kitchen display screen', () => {
     mockList.mockResolvedValue([readySplitOrder()]);
     await render(<KitchenDisplayScreen />);
 
-    const ready = within(await screen.findByTestId('kds-card-Ready-ord-ready'));
-    expect(ready.getByTestId('kds-recall-ready-item')).toBeTruthy();
-    expect(ready.queryByTestId('kds-serve-ready-item')).toBeNull();
-    expect(screen.getByTestId('kds-recall-prep-item')).toBeTruthy();
+    const card = within(await screen.findByTestId('kds-card-InPreparation-ord-ready'));
+    expect(screen.queryByTestId('kds-card-Ready-ord-ready')).toBeNull();
+    expect(card.getByTestId('kds-recall-ready-item')).toBeTruthy();
+    expect(card.queryByTestId('kds-serve-ready-item')).toBeNull();
+    expect(card.getByTestId('kds-recall-prep-item')).toBeTruthy();
 
-    await fireEvent.press(ready.getByTestId('kds-recall-ready-item'));
+    await fireEvent.press(card.getByTestId('kds-recall-ready-item'));
     await waitFor(() => {
       expect(mockUpdateItem).toHaveBeenCalledWith('ord-ready', 'ready-item', 'Preparing');
     });
@@ -273,7 +277,7 @@ describe('kitchen display screen', () => {
     mockList.mockResolvedValue([readySplitOrder()]);
     await render(<KitchenDisplayScreen />);
 
-    await screen.findByTestId('kds-card-Ready-ord-ready');
+    await screen.findByTestId('kds-card-InPreparation-ord-ready');
     expect(screen.queryByTestId('kds-serve-ready-item')).toBeNull();
     expect(screen.queryByTestId('kds-recall-ready-item')).toBeNull();
     expect(screen.queryByTestId('kds-recall-prep-item')).toBeNull();
@@ -312,6 +316,82 @@ describe('kitchen display screen', () => {
     expect(
       within(screen.getByTestId('kds-column-Served')).getByTestId('kds-card-Served-ord-served')
     ).toBeTruthy();
+  });
+
+  it('lets a Manager see Rechnung and open payment', async () => {
+    mockAuthUser.current = {
+      id: 'manager-1',
+      role: 'Manager',
+      permissions: ['kitchen.view', 'payment.take'],
+    };
+    mockList.mockResolvedValue([
+      pendingOrder({
+        id: 'ord-served',
+        tableNumber: '7',
+        status: 'Served',
+        items: [
+          {
+            id: 'item-served',
+            productName: 'Schnitzel',
+            quantity: 1,
+            status: 'Served',
+          },
+        ],
+      }),
+    ]);
+
+    await render(<KitchenDisplayScreen />);
+    fireEvent.press(await screen.findByTestId('kds-bill-ord-served'));
+    expect(consumeKitchenBill()).toEqual({ tableNumber: 7 });
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/cash-register');
+  });
+
+  it('hides Rechnung from a Waiter even with payment.take', async () => {
+    mockAuthUser.current = {
+      id: 'waiter-1',
+      role: 'Waiter',
+      permissions: ['kitchen.view', 'kitchen.serve', 'payment.take'],
+    };
+    mockList.mockResolvedValue([
+      pendingOrder({
+        id: 'ord-served',
+        tableNumber: '7',
+        status: 'Served',
+        items: [
+          {
+            id: 'item-served',
+            productName: 'Schnitzel',
+            quantity: 1,
+            status: 'Served',
+          },
+        ],
+      }),
+    ]);
+
+    await render(<KitchenDisplayScreen />);
+    await screen.findByTestId('kds-columns');
+    expect(screen.queryByTestId('kds-bill-ord-served')).toBeNull();
+  });
+
+  it('hides an order older than the auto-clear threshold', async () => {
+    mockList.mockResolvedValue([
+      pendingOrder({
+        id: 'ord-stale',
+        tableNumber: '9',
+        createdAtUtc: new Date(Date.now() - 31 * 60 * 1000).toISOString(),
+      }),
+      pendingOrder({
+        id: 'ord-fresh',
+        tableNumber: '12',
+        createdAtUtc: new Date().toISOString(),
+      }),
+    ]);
+
+    await render(<KitchenDisplayScreen />);
+
+    expect(await screen.findByTestId('kds-card-Pending-ord-fresh')).toBeTruthy();
+    expect(screen.queryByTestId('kds-card-Pending-ord-stale')).toBeNull();
+    expect(screen.queryByLabelText('Tisch 9')).toBeNull();
   });
 
   it('hides a Completed order from the kitchen display', async () => {
@@ -386,6 +466,24 @@ describe('kitchen display screen', () => {
       expect(mockCancel).toHaveBeenCalledWith('ord-1');
       expect(mockClearCart).toHaveBeenCalledWith(12);
       expect(screen.queryByTestId('kds-card-Pending-ord-1')).toBeNull();
+    });
+  });
+
+  it('shows the permission error when cancel returns 403', async () => {
+    mockAuthUser.current = {
+      id: 'cashier-1',
+      role: 'Cashier',
+      permissions: ['kitchen.view', 'payment.cancel'],
+    };
+    mockCancel.mockRejectedValue({ status: 403 });
+
+    await render(<KitchenDisplayScreen />);
+    await fireEvent.press(await screen.findByTestId('kds-cancel-ord-1'));
+
+    await waitFor(() => {
+      expect(showAlert).toHaveBeenCalledWith(
+        'Keine Berechtigung zum Stornieren dieser Bestellung.'
+      );
     });
   });
 

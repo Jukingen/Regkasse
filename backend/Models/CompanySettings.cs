@@ -325,7 +325,7 @@ namespace KasseAPI_Final.Models
         [Column("taxi_tariff_per_km", TypeName = "decimal(8,2)")]
         public decimal? TaxiTariffPerKm { get; set; }
 
-        /// <summary>Minutes after Ready before FA may hide a kitchen ticket. POS does not read this yet.</summary>
+        /// <summary>Minutes after creation before the kitchen display hides a ticket. Default 30.</summary>
         [Range(1, 240)]
         [Column("kitchen_order_auto_clear_minutes")]
         public int KitchenOrderAutoClearMinutes { get; set; } = 30;

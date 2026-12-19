@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
@@ -250,6 +251,134 @@ public sealed class PosKitchenOrdersApiTests
     }
 
     [Fact]
+    public async Task List_OmitsOrdersOlderThanAutoClearMinutes()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        var registerId = SeedRegister(db, tenantId);
+        db.CompanySettings.Add(new CompanySettings
+        {
+            TenantId = tenantId,
+            CompanyName = "Cafe Wien GmbH",
+            CompanyAddress = "Hauptstraße 1, 1010 Wien",
+            CompanyTaxNumber = "ATU12345678",
+            BusinessHours = new Dictionary<string, string>(),
+            Currency = "EUR",
+            Language = "de-DE",
+            TimeZone = "Europe/Vienna",
+            DateFormat = "dd.MM.yyyy",
+            TimeFormat = "HH:mm:ss",
+            TaxCalculationMethod = "Standard",
+            InvoiceNumbering = "Sequential",
+            ReceiptNumbering = "Sequential",
+            DefaultPaymentMethod = "Cash",
+            KitchenOrderAutoClearMinutes = 30,
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, "cashier-1", tenantId, role: Roles.Cashier);
+        var fresh = await controller.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                TableNumber = "1",
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Suppe", Quantity = 1 }],
+            },
+            CancellationToken.None);
+        var freshDto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(fresh.Result).Value);
+
+        var stale = await controller.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                TableNumber = "2",
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Salat", Quantity = 1 }],
+            },
+            CancellationToken.None);
+        var staleDto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(stale.Result).Value);
+        var staleRow = await db.KitchenOrders.SingleAsync(row => row.Id == staleDto.Id);
+        staleRow.CreatedAtUtc = DateTime.UtcNow.AddMinutes(-31);
+        await db.SaveChangesAsync();
+
+        var list = await controller.List(status: null, from: null, to: null, CancellationToken.None);
+        var items = Assert.IsAssignableFrom<IReadOnlyList<KitchenOrderDto>>(
+            Assert.IsType<OkObjectResult>(list.Result).Value);
+        Assert.Single(items);
+        Assert.Equal(freshDto.Id, items[0].Id);
+
+        var settings = await controller.GetSettings(CancellationToken.None);
+        var settingsDto = Assert.IsType<KitchenSettingsDto>(Assert.IsType<OkObjectResult>(settings.Result).Value);
+        Assert.Equal(30, settingsDto.AutoClearMinutes);
+    }
+
+    [Fact]
+    public async Task List_OmitsOrdersOlderThanDateWindow_BeforeRowLimit()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        var registerId = SeedRegister(db, tenantId);
+        db.CompanySettings.Add(new CompanySettings
+        {
+            TenantId = tenantId,
+            CompanyName = "Cafe Wien GmbH",
+            CompanyAddress = "Hauptstraße 1, 1010 Wien",
+            CompanyTaxNumber = "ATU12345678",
+            BusinessHours = new Dictionary<string, string>(),
+            Currency = "EUR",
+            Language = "de-DE",
+            TimeZone = "Europe/Vienna",
+            DateFormat = "dd.MM.yyyy",
+            TimeFormat = "HH:mm:ss",
+            TaxCalculationMethod = "Standard",
+            InvoiceNumbering = "Sequential",
+            ReceiptNumbering = "Sequential",
+            DefaultPaymentMethod = "Cash",
+            // Keep auto-clear wider than the list window so this test isolates the date window.
+            KitchenOrderAutoClearMinutes = 8 * 24 * 60,
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(
+            db,
+            "cashier-1",
+            tenantId,
+            role: Roles.Cashier,
+            listOptions: new KitchenListOptions { ListWindowDays = 7 });
+
+        var recent = await controller.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                TableNumber = "1",
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Suppe", Quantity = 1 }],
+            },
+            CancellationToken.None);
+        var recentDto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(recent.Result).Value);
+        var recentRow = await db.KitchenOrders.SingleAsync(row => row.Id == recentDto.Id);
+        recentRow.CreatedAtUtc = DateTime.UtcNow.AddDays(-6);
+        await db.SaveChangesAsync();
+
+        var stale = await controller.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                TableNumber = "2",
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Salat", Quantity = 1 }],
+            },
+            CancellationToken.None);
+        var staleDto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(stale.Result).Value);
+        var staleRow = await db.KitchenOrders.SingleAsync(row => row.Id == staleDto.Id);
+        staleRow.CreatedAtUtc = DateTime.UtcNow.AddDays(-8);
+        await db.SaveChangesAsync();
+
+        var list = await controller.List(status: null, from: null, to: null, CancellationToken.None);
+        var items = Assert.IsAssignableFrom<IReadOnlyList<KitchenOrderDto>>(
+            Assert.IsType<OkObjectResult>(list.Result).Value);
+        Assert.Single(items);
+        Assert.Equal(recentDto.Id, items[0].Id);
+    }
+
+    [Fact]
     public async Task MissingTenant_Returns404()
     {
         await using var db = await CreateDbAsync(null);
@@ -387,6 +516,56 @@ public sealed class PosKitchenOrdersApiTests
             .Cast<HasPermissionAttribute>()
             .Single();
         Assert.Equal(AppPermissions.KitchenView, list.Permission);
+
+        var cancel = typeof(PosKitchenOrdersController)
+            .GetMethod(nameof(PosKitchenOrdersController.Cancel))!
+            .GetCustomAttributes(typeof(HasPermissionAttribute), inherit: true)
+            .Cast<HasPermissionAttribute>()
+            .Single();
+        Assert.Equal(AppPermissions.CartView, cancel.Permission);
+    }
+
+    [Fact]
+    public async Task Cancel_RequiresPaymentCancelOrOrderCancel()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        var registerId = SeedRegister(db, tenantId);
+        await db.SaveChangesAsync();
+
+        var creator = CreateController(db, "cashier-1", tenantId, role: Roles.Cashier);
+        var created = await creator.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Suppe", Quantity = 1 }],
+            },
+            CancellationToken.None);
+        var dto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(created.Result).Value);
+
+        var cartViewOnly = CreateController(
+            db,
+            "viewer-1",
+            tenantId,
+            role: Roles.Cashier,
+            permissions: [AppPermissions.CartView]);
+        var denied = await cartViewOnly.Cancel(dto.Id, CancellationToken.None);
+        var forbidden = Assert.IsType<ObjectResult>(denied.Result);
+        Assert.Equal(StatusCodes.Status403Forbidden, forbidden.StatusCode);
+        Assert.Equal(KitchenOrderErrorCodes.Forbidden, Assert.IsType<KitchenOrderErrorDto>(forbidden.Value).Code);
+
+        var stillOpen = await db.KitchenOrders.SingleAsync(row => row.Id == dto.Id);
+        Assert.Equal(KitchenOrderStatus.Pending, stillOpen.Status);
+
+        var canceller = CreateController(
+            db,
+            "cashier-2",
+            tenantId,
+            role: Roles.Cashier,
+            permissions: [AppPermissions.CartView, AppPermissions.PaymentCancel]);
+        var cancelled = await canceller.Cancel(dto.Id, CancellationToken.None);
+        var cancelledOk = Assert.IsType<OkObjectResult>(cancelled.Result);
+        Assert.Equal(KitchenOrderStatus.Cancelled, Assert.IsType<KitchenOrderDto>(cancelledOk.Value).Status);
     }
 
     [Fact]
@@ -471,7 +650,9 @@ public sealed class PosKitchenOrdersApiTests
         Guid? tenantId = null,
         IAuditLogService? audit = null,
         IKitchenOrderBroadcaster? hub = null,
-        string role = Roles.Kitchen)
+        string role = Roles.Kitchen,
+        string[]? permissions = null,
+        KitchenListOptions? listOptions = null)
     {
         var accessor = Accessors.GetValue(
             db,
@@ -484,19 +665,26 @@ public sealed class PosKitchenOrdersApiTests
             accessor,
             audit ?? CreateAuditMock().Object,
             hub ?? new KitchenHubTestClient(),
-            Mock.Of<ILogger<KitchenOrderService>>());
+            Mock.Of<ILogger<KitchenOrderService>>(),
+            listOptions is null ? null : Options.Create(listOptions));
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, actorId),
+            new(ClaimTypes.Role, role),
+        };
+        if (permissions is not null)
+        {
+            foreach (var permission in permissions)
+                claims.Add(new Claim(PermissionCatalog.PermissionClaimType, permission));
+        }
+
         return new PosKitchenOrdersController(service, accessor)
         {
             ControllerContext = new ControllerContext
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [
-                            new Claim(ClaimTypes.NameIdentifier, actorId),
-                            new Claim(ClaimTypes.Role, role),
-                        ],
-                        authenticationType: "test")),
+                    User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "test")),
                 },
             },
         };

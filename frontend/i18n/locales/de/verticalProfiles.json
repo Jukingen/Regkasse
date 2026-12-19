@@ -25,6 +25,8 @@
       "cancel": "Stornieren",
       "cancelConfirm": "Bestellung stornieren? Alle Artikel werden entfernt.",
       "cancelFailed": "Bestellung konnte nicht storniert werden.",
+      "cancelForbidden": "Keine Berechtigung zum Stornieren dieser Bestellung.",
+      "autoClearHint": "Bestellungen älter als {{minutes}} Minuten werden ausgeblendet.",
       "markAllReady": "Alle fertig",
       "close": "Schließen",
       "connectionConnected": "Küche verbunden",

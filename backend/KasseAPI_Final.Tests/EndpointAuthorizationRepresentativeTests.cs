@@ -305,11 +305,11 @@ public class EndpointAuthorizationRepresentativeTests
     }
 
     [Fact]
-    public async Task POS_PaymentTake_Manager_Denied()
+    public async Task POS_PaymentTake_Manager_Allowed()
     {
         var auth = BuildServices().GetRequiredService<IAuthorizationService>();
         var result = await auth.AuthorizeAsync(UserWithRole(Roles.Manager), null, Policy(AppPermissions.PaymentTake));
-        Assert.False(result.Succeeded);
+        Assert.True(result.Succeeded);
     }
 
     [Fact]

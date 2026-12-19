@@ -25,6 +25,8 @@
       "cancel": "İptal et",
       "cancelConfirm": "Sipariş iptal edilsin mi? Tüm ürünler kaldırılacak.",
       "cancelFailed": "Sipariş iptal edilemedi.",
+      "cancelForbidden": "Bu siparişi iptal etme yetkiniz yok.",
+      "autoClearHint": "{{minutes}} dakikadan eski siparişler gizlenir.",
       "markAllReady": "Tümünü hazır işaretle",
       "close": "Kapat",
       "connectionConnected": "Mutfak bağlı",

@@ -18,6 +18,12 @@ public class RolePermissionMatrixTests
     }
 
     [Fact]
+    public void RoleHasPermission_Manager_Has_PaymentTake()
+    {
+        Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Manager, AppPermissions.PaymentTake));
+    }
+
+    [Fact]
     public void RoleHasPermission_Manager_Has_PosUiManage_CashierDoesNot()
     {
         Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Manager, AppPermissions.PosUiManage));
