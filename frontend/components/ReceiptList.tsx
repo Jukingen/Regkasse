@@ -39,6 +39,8 @@ import { formatUserDateTime } from '../utils/dateFormatter';
 import { isPrintCancelled } from '../utils/expoPrintShare';
 import { formatPrice } from '../utils/formatPrice';
 import { normalizeReceiptDto } from '../utils/normalizeReceiptDto';
+import { posTwoColumnCount } from '../utils/posResponsiveLayout';
+import { usePosWindowWidth } from '../utils/posWindowWidth';
 
 function receiptStatusLabel(status: string, t: (key: string) => string): string {
   switch (status) {
@@ -79,6 +81,9 @@ export function ReceiptList({
   emptyMessage,
 }: ReceiptListProps) {
   const { t } = useTranslation(['receipts', 'common']);
+  const windowWidth = usePosWindowWidth();
+  const columnCount = posTwoColumnCount(windowWidth);
+  const tabletColumns = columnCount === 2;
   const [detailVisible, setDetailVisible] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [selected, setSelected] = useState<PosReceiptListItem | null>(null);
@@ -228,9 +233,9 @@ export function ReceiptList({
       const busy = reprintingId === item.receiptId || stornoTarget?.receiptId === item.receiptId;
       const canStornoRow = rowAllowsStorno(item);
       return (
-        <View style={styles.row}>
+        <View style={[styles.row, tabletColumns && styles.rowTablet]}>
           <Pressable
-            style={styles.rowMain}
+            style={[styles.rowMain, tabletColumns && styles.rowMainTablet]}
             onPress={() => {
               void openDetail(item);
             }}
@@ -284,7 +289,7 @@ export function ReceiptList({
         </View>
       );
     },
-    [canReprint, formatLocale, handleReprint, openDetail, openStorno, reprintingId, rowAllowsStorno, stornoTarget, t]
+    [canReprint, formatLocale, handleReprint, openDetail, openStorno, reprintingId, rowAllowsStorno, stornoTarget, t, tabletColumns]
   );
 
   if (loading && receipts.length === 0) {
@@ -298,9 +303,12 @@ export function ReceiptList({
   return (
     <View style={styles.root}>
       <FlatList
+        key={`receipt-cols-${columnCount}`}
         data={receipts}
+        numColumns={columnCount}
         keyExtractor={(item) => item.receiptId}
         renderItem={renderItem}
+        columnWrapperStyle={tabletColumns ? styles.columnWrap : undefined}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -310,7 +318,7 @@ export function ReceiptList({
         }
         contentContainerStyle={receipts.length === 0 ? styles.emptyList : styles.listContent}
         ListHeaderComponent={
-          receipts.length === 0 ? undefined : (
+          receipts.length === 0 || tabletColumns ? undefined : (
             <View style={styles.columnHeader} accessibilityRole="header">
               <Text style={[styles.columnHeaderText, styles.colNumber]}>{t('receipts:receiptNumber')}</Text>
               <Text style={[styles.columnHeaderText, styles.colDate]}>{t('receipts:issuedAt')}</Text>
@@ -443,6 +451,9 @@ const styles = StyleSheet.create({
     color: SoftColors.textMuted,
     textAlign: 'center',
   },
+  columnWrap: {
+    gap: SoftSpacing.sm,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -451,13 +462,24 @@ const styles = StyleSheet.create({
     padding: SoftSpacing.md,
     marginBottom: SoftSpacing.sm,
     gap: SoftSpacing.sm,
+    minHeight: 44,
+  },
+  rowTablet: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'stretch',
   },
   rowMain: {
     flex: 1,
     minWidth: 0,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SoftSpacing.sm,
+  },
+  rowMainTablet: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
   },
   receiptNumber: {
     ...SoftTypography.label,
@@ -519,7 +541,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: 6,
     borderRadius: SoftRadius.full,
-    minHeight: 32,
+    minHeight: 44,
     minWidth: 88,
     alignItems: 'center',
     justifyContent: 'center',
@@ -538,7 +560,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: 6,
     borderRadius: SoftRadius.full,
-    minHeight: 32,
+    minHeight: 44,
     minWidth: 88,
     alignItems: 'center',
     justifyContent: 'center',
@@ -593,7 +615,7 @@ const styles = StyleSheet.create({
   modalSecondary: {
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: 8,
-    minHeight: 32,
+    minHeight: 44,
     justifyContent: 'center',
   },
   modalSecondaryText: {

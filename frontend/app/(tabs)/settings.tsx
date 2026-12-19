@@ -35,6 +35,8 @@ import { usePosRegisterSelection } from '../../hooks/usePosRegisterSelection';
 import { useTimeSyncStatus } from '../../hooks/useTimeSyncStatus';
 import { usePosPermissions } from '../../hooks/usePosPermissions';
 import { formatUserDateTime } from '../../utils/dateFormatter';
+import { isPosTabletWidth } from '../../utils/posResponsiveLayout';
+import { usePosWindowWidth } from '../../utils/posWindowWidth';
 
 function formatDeDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -52,6 +54,8 @@ export default function SettingsScreen() {
   const { status: offlineStatus, syncNow } = useOfflineOrderManager();
   const [isSyncing, setIsSyncing] = useState(false);
   const theme = useSoftTheme();
+  const windowWidth = usePosWindowWidth();
+  const tabletColumns = isPosTabletWidth(windowWidth);
   const colorStyles = useMemo(() => createSettingsColorStyles(theme), [theme]);
   const styles = useMemo(() => composeSettingsStyles(colorStyles), [colorStyles]);
 
@@ -190,17 +194,20 @@ export default function SettingsScreen() {
         <Text style={styles.title}>{translations.settings}</Text>
       </View>
 
-      <View style={styles.section}>
+      <View
+        style={[styles.sectionGrid, tabletColumns && styles.sectionGridTablet]}
+        testID={tabletColumns ? 'pos-settings-two-column' : 'pos-settings-one-column'}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <LanguageSelector />
       </View>
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <CashRegisterSelector />
       </View>
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <ShiftManager />
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>{translations.licenseHeading}</Text>
         <LicenseStatusIndicator badgeAlignSelf="stretch" expandedTouchTarget />
         <TouchableOpacity
@@ -214,12 +221,12 @@ export default function SettingsScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>{translations.licenseTransferHeading}</Text>
         <LicenseTransferHelpSection />
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>{translations.adminMenuTitle}</Text>
         <Text style={styles.description}>{translations.adminMenuDescription}</Text>
         <TouchableOpacity
@@ -231,7 +238,7 @@ export default function SettingsScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>{translations.ntpTitle}</Text>
         <Text style={styles.description}>{translations.ntpLastSync}</Text>
         {translations.ntpOffset ? (
@@ -250,7 +257,7 @@ export default function SettingsScreen() {
           <Text style={styles.queueLinkText}>{translations.ntpRefresh}</Text>
         </TouchableOpacity>
       </View>
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>{translations.paymentHistoryTitle}</Text>
         <Text style={styles.description}>{translations.paymentHistoryDescription}</Text>
         <TouchableOpacity style={styles.queueLinkButton} onPress={openPaymentHistory}>
@@ -260,7 +267,7 @@ export default function SettingsScreen() {
           <Text style={styles.descriptionMuted}>{t('settings:paymentHistory.noRegisterHint')}</Text>
         ) : null}
       </View>
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>{translations.receiptListTitle}</Text>
         <Text style={styles.description}>{translations.receiptListDescription}</Text>
         <TouchableOpacity style={styles.queueLinkButton} onPress={openReceiptList}>
@@ -271,7 +278,7 @@ export default function SettingsScreen() {
         ) : null}
       </View>
       {canCreateSonderbeleg ? (
-        <View style={styles.section}>
+        <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
           <Text style={styles.sectionTitle}>{translations.fiskalyOpsTitle}</Text>
           <Text style={styles.description}>{translations.fiskalyOpsDescription}</Text>
           <TouchableOpacity style={styles.queueLinkButton} onPress={openFiskalyOps}>
@@ -279,7 +286,7 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
       ) : null}
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>{translations.offlineSyncTitle}</Text>
         <Text style={styles.description}>{translations.offlineSyncDescription}</Text>
         <TouchableOpacity
@@ -293,7 +300,7 @@ export default function SettingsScreen() {
           <Text style={styles.queueLinkText}>{translations.offlineSyncButton}</Text>
         </TouchableOpacity>
       </View>
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>{translations.offlineQueueTitle}</Text>
         <Text style={styles.description}>{translations.offlineQueueDescription}</Text>
         <TouchableOpacity
@@ -304,22 +311,23 @@ export default function SettingsScreen() {
           <Text style={styles.queueLinkText}>{translations.offlineQueueOpen}</Text>
         </TouchableOpacity>
       </View>
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>
           {t('settings:appUpdate.title', { defaultValue: 'App-Aktualisierung' })}
         </Text>
         <AppUpdateChecker />
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <Text style={styles.sectionTitle}>{translations.otherSettings}</Text>
         <Text style={styles.description}>{translations.comingSoon}</Text>
       </View>
       {/* Çıkış Yap Butonu */}
-      <View style={styles.section}>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <TouchableOpacity style={styles.logoutButton} onPress={logout}>
           <Text style={styles.logoutButtonText}>{translations.logout}</Text>
         </TouchableOpacity>
+      </View>
       </View>
     </ScrollView>
   );
@@ -327,6 +335,19 @@ export default function SettingsScreen() {
 
 const layoutStyles = StyleSheet.create({
   container: { flex: 1 },
+  sectionGrid: {
+    flexDirection: 'column',
+  },
+  sectionGridTablet: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingHorizontal: SoftSpacing.md,
+  },
+  sectionTablet: {
+    width: '48%',
+    marginHorizontal: 0,
+  },
   header: {
     padding: SoftSpacing.lg,
     borderBottomWidth: 1,
@@ -412,6 +433,9 @@ function composeSettingsStyles(colorStyles: SettingsColorStyles) {
     container: [layoutStyles.container, colorStyles.container],
     header: [layoutStyles.header, colorStyles.header],
     title: [layoutStyles.title, colorStyles.title],
+    sectionGrid: layoutStyles.sectionGrid,
+    sectionGridTablet: layoutStyles.sectionGridTablet,
+    sectionTablet: layoutStyles.sectionTablet,
     section: [layoutStyles.section, colorStyles.section],
     sectionTitle: [layoutStyles.sectionTitle, colorStyles.sectionTitle],
     description: [layoutStyles.description, colorStyles.description],

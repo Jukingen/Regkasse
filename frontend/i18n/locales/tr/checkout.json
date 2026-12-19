@@ -33,7 +33,10 @@
     },
     "tableSelector": {
       "statusFree": "Boş",
-      "statusOpen": "Açık",
+      "statusOccupied": "Dolu",
+      "statusReserved": "Rezerve",
+      "statusCleaning": "Temizlik",
+      "legendTitle": "Masa durumu",
       "clearAll": "Tümünü temizle",
       "a11ySelect": "Masa {{number}}, seç",
       "a11ySelected": "Masa {{number}}, seçili",

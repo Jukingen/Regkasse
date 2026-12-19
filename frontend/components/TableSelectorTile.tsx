@@ -1,4 +1,5 @@
 // POS table tile — touch-friendly card; selection uses border + fill, not focus ring.
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet, Platform, type ViewStyle } from 'react-native';
@@ -12,6 +13,12 @@ import {
   SoftTypography,
 } from '../constants/SoftTheme';
 import { WaveLoader } from '../src/components/common/WaveLoader';
+import {
+  POS_TABLE_STATUS_BACKGROUNDS,
+  POS_TABLE_STATUS_COLORS,
+  POS_TABLE_STATUS_ICONS,
+  type PosTableVisualStatus,
+} from '../utils/posTableStatus';
 
 /**
  * Web-only: suppress default browser outline; keyboard focus uses {@link styles.tileKeyboardFocus}.
@@ -32,6 +39,17 @@ export interface TableSelectorTileProps {
   compact?: boolean;
   /** Two-row tablet strip: shorter tiles that still meet the 44dp touch floor. */
   dense?: boolean;
+  status?: PosTableVisualStatus;
+}
+
+function statusLabelFor(
+  status: PosTableVisualStatus,
+  t: (key: string) => string
+): string {
+  if (status === 'occupied') return t('checkout:posFlow.tableSelector.statusOccupied');
+  if (status === 'reserved') return t('checkout:posFlow.tableSelector.statusReserved');
+  if (status === 'cleaning') return t('checkout:posFlow.tableSelector.statusCleaning');
+  return t('checkout:posFlow.tableSelector.statusFree');
 }
 
 export function TableSelectorTile({
@@ -43,12 +61,13 @@ export function TableSelectorTile({
   onPress,
   compact = false,
   dense = false,
+  status,
 }: TableSelectorTileProps) {
   const { t } = useTranslation(['checkout']);
+  const visualStatus: PosTableVisualStatus = status ?? (itemCount > 0 ? 'occupied' : 'empty');
   const hasItems = itemCount > 0;
-  const statusLabel = hasItems
-    ? t('checkout:posFlow.tableSelector.statusOpen')
-    : t('checkout:posFlow.tableSelector.statusFree');
+  const statusLabel = statusLabelFor(visualStatus, (key) => t(key));
+  const statusColor = POS_TABLE_STATUS_COLORS[visualStatus];
 
   const display = label?.trim() && label.trim() !== `Tisch ${tableNumber}` ? label.trim() : String(tableNumber);
   const named = display !== String(tableNumber);
@@ -62,35 +81,41 @@ export function TableSelectorTile({
 
   return (
     <Pressable
+      testID={`pos-table-tile-${tableNumber}`}
       style={(state) => [
         styles.tile,
         compact && styles.tileCompact,
         dense && styles.tileDense,
         webTablePressableOutlineOff,
-        !isSelected && !hasItems && styles.tileFree,
-        !isSelected && hasItems && styles.tileOccupied,
+        !isSelected && {
+          backgroundColor: POS_TABLE_STATUS_BACKGROUNDS[visualStatus],
+          borderWidth: visualStatus === 'empty' ? 1 : 2,
+          borderColor: statusColor,
+        },
         isSelected && styles.tileSelected,
         isLoading && styles.tileDisabled,
         state.pressed && !isLoading && styles.tilePressed,
-        // RN Web: hover affordance for mouse; (state as { focused?: boolean }).focused for Tab keyboard navigation
         Platform.OS === 'web' && (state as { hovered?: boolean }).hovered && !state.pressed && !isLoading && styles.tileHovered,
         Platform.OS === 'web' && (state as { focused?: boolean }).focused && !isLoading && styles.tileKeyboardFocus,
       ]}
       onPress={onPress}
       disabled={isLoading}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={`${accessibilityLabel}, ${statusLabel}`}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected, disabled: isLoading }}>
       <View style={[styles.inner, compact && styles.innerCompact, dense && styles.innerDense]} pointerEvents="none">
+        <Ionicons
+          name={POS_TABLE_STATUS_ICONS[visualStatus]}
+          size={dense ? 12 : 16}
+          color={isSelected ? SoftColors.accentDark : statusColor}
+        />
         <Text
           style={[
             styles.number,
             compact && styles.numberCompact,
             dense && styles.numberDense,
-            !isSelected && !hasItems && styles.numberFree,
-            !isSelected && hasItems && styles.numberOccupied,
-            isSelected && styles.numberSelected,
+            { color: isSelected ? SoftColors.accentDark : statusColor },
           ]}
           numberOfLines={1}
           ellipsizeMode="tail"
@@ -103,10 +128,7 @@ export function TableSelectorTile({
           <Text
             style={[
               styles.status,
-              !isSelected && !hasItems && styles.statusFree,
-              !isSelected && hasItems && styles.statusOccupied,
-              isSelected && hasItems && styles.statusSelectedOccupied,
-              isSelected && !hasItems && styles.statusSelectedFree,
+              { color: isSelected ? SoftColors.accentDark : statusColor },
             ]}
             numberOfLines={1}
             maxFontSizeMultiplier={1.2}>
@@ -137,6 +159,7 @@ const styles = StyleSheet.create({
   tile: {
     width: TILE_W,
     minHeight: TILE_H,
+    minWidth: 44,
     borderRadius: SoftRadius.lg,
     marginRight: SoftSpacing.sm,
     justifyContent: 'center',
@@ -152,18 +175,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginRight: 0,
   },
-  tileFree: {
-    backgroundColor: SoftColors.bgCard,
-    borderWidth: 1,
-    borderColor: SoftColors.border,
-  },
-  tileOccupied: {
-    backgroundColor: SoftColors.successBg,
-    borderWidth: 2,
-    borderColor: SoftColors.success,
-    ...SoftShadows.md,
-  },
-  /** Selected: subtle fill + strong border (not focus-outline). */
   tileSelected: {
     backgroundColor: SoftColors.accentLight,
     borderWidth: 3,
@@ -177,7 +188,6 @@ const styles = StyleSheet.create({
   tileHovered: {
     opacity: 0.92,
   },
-  /** Keyboard focus ring (web) — distinct from selection fill. */
   tileKeyboardFocus: {
     borderWidth: 2,
     borderColor: SoftColors.accent,
@@ -215,33 +225,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 18,
   },
-  numberFree: {
-    color: SoftColors.textPrimary,
-  },
-  numberOccupied: {
-    color: SoftColors.success,
-  },
-  numberSelected: {
-    color: SoftColors.accentDark,
-  },
   status: {
     ...SoftTypography.caption,
     marginTop: 2,
     fontWeight: '600',
     letterSpacing: 0.2,
-  },
-  statusFree: {
-    color: SoftColors.textMuted,
-  },
-  statusOccupied: {
-    color: SoftColors.success,
-  },
-  statusSelectedFree: {
-    color: SoftColors.accentDark,
-    opacity: 0.85,
-  },
-  statusSelectedOccupied: {
-    color: SoftColors.success,
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFill,
