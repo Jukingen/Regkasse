@@ -18,7 +18,7 @@ config.maxWorkers = 2;
 // (metro/src/node-haste/DependencyGraph/createFileMap.js).
 // Expo SDK 58 rewrites `true` to null and then treats it as false, so use 1.
 // Do not set watcher.watchman to a boolean: Metro always reads watcher.watchman.deferStates.
-config.resolver.useWatchman = 1;
+config.resolver.useWatchman = false;
 
 // Explicit project root only (no parent monorepo crawl). Add sibling package roots here
 // if the app starts importing them via Metro (today POS code stays under frontend/).
