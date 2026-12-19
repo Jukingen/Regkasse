@@ -34,6 +34,10 @@
   "advancedFilters": "Gelişmiş Filtreler",
   "apply": "Uygula",
   "reset": "Sıfırla",
+  "trendTitle": "Ciro trendi",
+  "trendDaily": "Günlük",
+  "trendWeekly": "Haftalık",
+  "trendEmpty": "Seçilen dönemde satış yok.",
   "tagesumsatz": {
     "title": "Tagesumsatz",
     "refresh": "Aktualisieren",

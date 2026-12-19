@@ -25,6 +25,7 @@ import { DevelopmentModeProvider } from '../contexts/DevelopmentModeContext';
 import { LicenseStatusProvider } from '../contexts/LicenseStatusContext';
 import { MandantLicenseWarningProvider } from '../contexts/MandantLicenseWarningContext';
 import { MaintenanceProvider } from '../contexts/MaintenanceContext';
+import { NotificationProvider } from '../contexts/NotificationContext';
 import { PosStatusOverviewProvider } from '../contexts/PosStatusOverviewContext';
 import { SystemProvider } from '../contexts/SystemContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
@@ -154,6 +155,7 @@ export default function RootLayout() {
                     <MaintenanceProvider>
                     <SystemProvider>
                       <ThemeProvider>
+                        <NotificationProvider>
                         <AppStateProvider>
                           <CartProvider>
                             <DevelopmentModeProvider>
@@ -177,6 +179,7 @@ export default function RootLayout() {
                             </DevelopmentModeProvider>
                           </CartProvider>
                         </AppStateProvider>
+                        </NotificationProvider>
                       </ThemeProvider>
                     </SystemProvider>
                     </MaintenanceProvider>

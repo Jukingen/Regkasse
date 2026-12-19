@@ -13,7 +13,7 @@ import {
 } from '../constants/SoftTheme';
 
 // Toast notification interface
-interface ToastNotification {
+export interface ToastNotification {
   id: string;
   type: 'success' | 'error' | 'info' | 'warning';
   message: string;
@@ -49,7 +49,7 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({ toast, onR
     // Auto remove after duration
     const timer = setTimeout(() => {
       animateOut();
-    }, toast.duration || 5000);
+    }, toast.duration || 3500);
 
     return () => {
       clearTimeout(timer);

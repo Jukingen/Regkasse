@@ -5,6 +5,13 @@
   "noPayments": "Son 24 saatte işlem yok",
   "total": "Toplam",
   "transactions": "İşlem",
+  "methodChart": "Ödeme türleri",
+  "methods": {
+    "cash": "Nakit",
+    "card": "Kart",
+    "voucher": "Kupon",
+    "other": "Diğer"
+  },
   "filters": {
     "all": "Tümü",
     "storno": "İptaller",

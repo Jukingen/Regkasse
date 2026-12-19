@@ -13,8 +13,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PosSplitBillVisual } from '../../components/charts/PosSplitBillVisual';
 import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../../constants/SoftTheme';
 import { useCart } from '../../contexts/CartContext';
+import { useNotify } from '../../contexts/NotificationContext';
 import {
   splitService,
   type SplitItemDto,
@@ -66,6 +68,7 @@ function buildSeatsFromSession(session: SplitSessionDto): Seat[] {
 
 export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: SplitScreenProps) {
   const router = useRouter();
+  const notify = useNotify();
   const { fetchTableCart } = useCart();
 
   const [session, setSession] = useState<SplitSessionDto | null>(null);
@@ -149,11 +152,11 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
       const trimmed = name.trim() || seatLabel(seatId);
       void Promise.all(seat.itemIds.map((itemId) => syncAssign(itemId, trimmed, seatId))).catch(
         () => {
-          Alert.alert('Fehler', 'Kundenname konnte nicht gespeichert werden.');
+          notify.error('Kundenname konnte nicht gespeichert werden.');
         }
       );
     },
-    [session, seats, syncAssign]
+    [notify, session, seats, syncAssign]
   );
 
   const moveItemToSeat = useCallback(
@@ -178,12 +181,12 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
           })
         );
       } catch {
-        Alert.alert('Fehler', 'Position konnte nicht zugewiesen werden.');
+        notify.error('Position konnte nicht zugewiesen werden.');
       } finally {
         setBusy(false);
       }
     },
-    [session, seats, syncAssign]
+    [notify, session, seats, syncAssign]
   );
 
   const removeItemFromSeat = useCallback(
@@ -200,12 +203,12 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
           )
         );
       } catch {
-        Alert.alert('Fehler', 'Zuweisung konnte nicht entfernt werden.');
+        notify.error('Zuweisung konnte nicht entfernt werden.');
       } finally {
         setBusy(false);
       }
     },
-    [session]
+    [notify, session]
   );
 
   const refreshAllTables = useCallback(async () => {
@@ -215,7 +218,7 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
   const handleCompleteSplit = useCallback(async () => {
     if (!session) return;
     if (unassignedItems.length > 0) {
-      Alert.alert('Hinweis', 'Bitte alle Positionen einem Gast zuweisen.');
+      notify.warning('Bitte alle Positionen einem Gast zuweisen.');
       return;
     }
     setBusy(true);
@@ -225,11 +228,11 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
       onComplete?.('split');
       router.back();
     } catch {
-      Alert.alert('Fehler', 'Separate Rechnungen konnten nicht erstellt werden.');
+      notify.error('Separate Rechnungen konnten nicht erstellt werden.');
     } finally {
       setBusy(false);
     }
-  }, [session, unassignedItems.length, refreshAllTables, onComplete, router]);
+  }, [notify, session, unassignedItems.length, refreshAllTables, onComplete, router]);
 
   const handleMerge = useCallback(() => {
     onComplete?.('merge');
@@ -313,6 +316,28 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
           </Pressable>
         </ScrollView>
       </View>
+
+      <PosSplitBillVisual
+        title="Aufteilung"
+        items={[
+          ...seats.map((seat) => ({
+            key: `seat-${seat.id}`,
+            label: seat.customerName.trim() || seatLabel(seat.id),
+            meta: `${seat.itemIds.length} Positionen`,
+            amount: formatEuro(calculateSeatTotal(seat)),
+            value: calculateSeatTotal(seat),
+          })),
+          {
+            key: 'unassigned',
+            label: 'Offen',
+            meta: `${unassignedItems.length} Positionen`,
+            amount: formatEuro(
+              unassignedItems.reduce((sum, item) => sum + (item.lineTotal ?? 0), 0)
+            ),
+            value: unassignedItems.reduce((sum, item) => sum + (item.lineTotal ?? 0), 0),
+          },
+        ]}
+      />
 
       <View style={styles.itemsList}>
         <Text style={styles.sectionLabel}>Offene Positionen</Text>

@@ -29,10 +29,9 @@
     "syncSummarySuccess": "{{processed}} Zahlung(en) erfolgreich synchronisiert.",
     "syncSummaryAllFailed": "Keine Zahlung synchronisiert. {{failed}} fehlgeschlagen — bitte Offline-Warteschlange in den Einstellungen prüfen und ggf. erneut senden.",
     "indicator": {
-      "onlineEmpty": "Online, Warteschlange leer",
-      "syncing": "Online, {{count}} Einträge werden synchronisiert",
-      "offlineQueued": "Offline, {{count}} Einträge in der Warteschlange",
-      "syncFailed": "Synchronisation fehlgeschlagen, {{count}} Einträge blockiert"
+      "online": "Online",
+      "offlineEmpty": "Offline, Warteschlange leer",
+      "offlineQueued": "Offline, {{count}} Einträge in der Warteschlange"
     }
   },
   "cartAccessibility": {

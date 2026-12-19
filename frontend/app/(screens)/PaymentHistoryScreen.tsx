@@ -3,7 +3,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -15,7 +14,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PosPieChart } from '../../components/charts/PosPieChart';
 import { PosListSkeleton } from '../../components/PosListSkeleton';
+import { useNotify } from '../../contexts/NotificationContext';
 import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessContext';
 import { usePosStatusOverview } from '../../contexts/PosStatusOverviewContext';
 import {
@@ -37,6 +38,7 @@ import {
   filterPaymentHistoryItems,
   type PaymentHistoryFilterType,
 } from '../../utils/paymentHistoryFilter';
+import { aggregatePaymentMethodSlices } from '../../utils/posChartData';
 import { isValidPosCashRegisterId } from '../../utils/posCashRegister';
 
 const FILTER_OPTIONS: PaymentHistoryFilterType[] = ['all', 'storno', 'refund'];
@@ -67,6 +69,7 @@ function resolveEffectiveRegisterId(
 export default function PaymentHistoryScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation(['paymentHistory', 'common']);
+  const notify = useNotify();
   const {
     data: registerData,
     loading: registerLoading,
@@ -131,6 +134,27 @@ export default function PaymentHistoryScreen() {
     [filteredPayments]
   );
 
+  const methodSlices = useMemo(() => {
+    const colors = {
+      cash: '#2F6B3A',
+      card: '#1D4E89',
+      voucher: '#7A5420',
+      other: '#6B625A',
+    } as const;
+    const labels = {
+      cash: t('paymentHistory:methods.cash'),
+      card: t('paymentHistory:methods.card'),
+      voucher: t('paymentHistory:methods.voucher'),
+      other: t('paymentHistory:methods.other'),
+    } as const;
+    return aggregatePaymentMethodSlices(filteredPayments).map((slice) => ({
+      key: slice.key,
+      label: labels[slice.key],
+      value: slice.value,
+      color: colors[slice.key],
+    }));
+  }, [filteredPayments, t]);
+
   const closeModal = useCallback(() => {
     setModalVisible(false);
     setSelectedPayment(null);
@@ -172,11 +196,11 @@ export default function PaymentHistoryScreen() {
         );
       } catch (err) {
         if (!isPrintCancelled(err)) {
-          Alert.alert(t('common:error'), t('paymentHistory:print.stornoFailed'));
+          notify.error(t('paymentHistory:print.stornoFailed'));
         }
       }
     },
-    [reasonText, selectedPayment, t]
+    [notify, reasonText, selectedPayment, t]
   );
 
   const printRefundReceipt = useCallback(
@@ -200,11 +224,11 @@ export default function PaymentHistoryScreen() {
         );
       } catch (err) {
         if (!isPrintCancelled(err)) {
-          Alert.alert(t('common:error'), t('paymentHistory:print.refundFailed'));
+          notify.error(t('paymentHistory:print.refundFailed'));
         }
       }
     },
-    [refundAmount, reasonText, selectedPayment, selectedReasonCode, t]
+    [notify, refundAmount, reasonText, selectedPayment, selectedReasonCode, t]
   );
 
   const showStornoResult = useCallback(
@@ -214,32 +238,32 @@ export default function PaymentHistoryScreen() {
         if (result.stornoPaymentId) {
           void printStornoReceipt(result.stornoPaymentId);
         }
-        Alert.alert(t('common:success'), t('paymentHistory:messages.stornoSuccess'));
+        notify.success(t('paymentHistory:messages.stornoSuccess'));
         return;
       }
       if (result.requiresApproval) {
-        Alert.alert(t('common:error'), t('paymentHistory:errors.approvalRequired'));
+        notify.error(t('paymentHistory:errors.approvalRequired'));
         return;
       }
       const message = stornoMutation.translateBackendKey(
         result.errorKey,
         t('paymentHistory:errors.stornoFailed')
       );
-      Alert.alert(t('common:error'), message);
+      notify.error(message);
     },
-    [closeModal, printStornoReceipt, stornoMutation, t]
+    [closeModal, notify, printStornoReceipt, stornoMutation, t]
   );
 
   const handleSubmit = useCallback(async () => {
     if (!selectedPayment || !selectedAction) return;
 
     if (selectedAction.requiresReason && !selectedReasonCode) {
-      Alert.alert(t('common:error'), t('paymentHistory:errors.reasonRequired'));
+      notify.error(t('paymentHistory:errors.reasonRequired'));
       return;
     }
 
     if (selectedAction.action === 'storno' && reasonText.trim().length < 5) {
-      Alert.alert(t('common:error'), t('paymentHistory:errors.reasonTooShort'));
+      notify.error(t('paymentHistory:errors.reasonTooShort'));
       return;
     }
 
@@ -256,7 +280,7 @@ export default function PaymentHistoryScreen() {
     if (selectedAction.action === 'refund') {
       const amount = parseLocaleDecimal(refundAmount);
       if (!Number.isFinite(amount) || amount <= 0) {
-        Alert.alert(t('common:error'), t('paymentHistory:errors.refundAmountInvalid'));
+        notify.error(t('paymentHistory:errors.refundAmountInvalid'));
         return;
       }
 
@@ -271,16 +295,17 @@ export default function PaymentHistoryScreen() {
         if (result.paymentId) {
           void printRefundReceipt(result.paymentId);
         }
-        Alert.alert(t('common:success'), t('paymentHistory:messages.refundSuccess'));
+        notify.success(t('paymentHistory:messages.refundSuccess'));
       } else {
         const message = refundMutation.translateBackendKey(
           result.errorKey,
           t('paymentHistory:errors.stornoFailed')
         );
-        Alert.alert(t('common:error'), message);
+        notify.error(message);
       }
     }
   }, [
+    notify,
     closeModal,
     printRefundReceipt,
     refundAmount,
@@ -480,6 +505,13 @@ export default function PaymentHistoryScreen() {
           <Text style={styles.statLabel}>{t('paymentHistory:total')}</Text>
         </View>
       </View>
+
+      {methodSlices.length > 0 ? (
+        <View style={styles.chartCard}>
+          <Text style={styles.chartTitle}>{t('paymentHistory:methodChart')}</Text>
+          <PosPieChart slices={methodSlices} testID="pos-payment-method-pie" />
+        </View>
+      ) : null}
 
       <FlatList
         data={filteredPayments}
@@ -733,6 +765,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     marginBottom: 8,
     gap: 12,
+  },
+  chartCard: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginBottom: 8,
+    padding: 12,
+    borderRadius: 8,
+  },
+  chartTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 8,
   },
   statBox: {
     flex: 1,

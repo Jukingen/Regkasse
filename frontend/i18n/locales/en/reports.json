@@ -34,6 +34,10 @@
   "advancedFilters": "Advanced filters",
   "apply": "Apply",
   "reset": "Reset",
+  "trendTitle": "Sales trend",
+  "trendDaily": "Daily",
+  "trendWeekly": "Weekly",
+  "trendEmpty": "No sales in the selected period.",
   "tagesumsatz": {
     "title": "Tagesumsatz",
     "refresh": "Aktualisieren",

@@ -24,12 +24,10 @@ export function OfflineQueueIndicator({
 
   const labelKey =
     color === 'green'
-      ? 'navigation:offlineQueue.indicator.onlineEmpty'
+      ? 'navigation:offlineQueue.indicator.online'
       : color === 'yellow'
-        ? 'navigation:offlineQueue.indicator.syncing'
-        : color === 'orange'
-          ? 'navigation:offlineQueue.indicator.offlineQueued'
-          : 'navigation:offlineQueue.indicator.syncFailed';
+        ? 'navigation:offlineQueue.indicator.offlineEmpty'
+        : 'navigation:offlineQueue.indicator.offlineQueued';
 
   return (
     <OfflineQueueIndicatorView
