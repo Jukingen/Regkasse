@@ -1,13 +1,17 @@
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Modal,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
+  type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -43,6 +47,9 @@ import { showAlert } from '../../utils/alert';
 import { hasPermission, resolvePosPermissions } from '../../utils/posPermissions';
 
 const COLUMNS: KitchenOrderStatus[] = ['Pending', 'InPreparation', 'Ready', 'Served'];
+const COLUMN_MIN_WIDTH = 260;
+const COLUMN_GAP = SoftSpacing.sm;
+const ARROW_SIZE = 44;
 
 export default function KitchenDisplayScreen() {
   const { t } = useTranslation('verticalProfiles');
@@ -60,6 +67,10 @@ export default function KitchenDisplayScreen() {
   const [autoClearMinutes, setAutoClearMinutes] = useState(KDS_AUTO_CLEAR_MINUTES);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const columnsScrollRef = useRef<ScrollViewInstance>(null);
+  const [boardWidth, setBoardWidth] = useState(0);
+  const [scrollX, setScrollX] = useState(0);
+  const { width: windowWidth } = useWindowDimensions();
 
   const applyOrder = useCallback((order: KitchenOrder) => {
     setOrders((current) =>
@@ -218,6 +229,32 @@ export default function KitchenDisplayScreen() {
   );
 
   const visibleColumns = canBill ? COLUMNS : COLUMNS.filter((status) => status !== 'Served');
+  const columnCount = visibleColumns.length;
+  const usableWidth = boardWidth || windowWidth;
+  const columnWidth = Math.max(
+    COLUMN_MIN_WIDTH,
+    (usableWidth - SoftSpacing.md * 2 - COLUMN_GAP * Math.max(columnCount - 1, 0)) /
+      Math.max(columnCount, 1)
+  );
+  const snapInterval = columnWidth + COLUMN_GAP;
+  const activeColumnIndex = Math.min(
+    Math.max(columnCount - 1, 0),
+    Math.max(0, Math.round(scrollX / Math.max(snapInterval, 1)))
+  );
+
+  const scrollToColumn = useCallback(
+    (index: number) => {
+      const next = Math.min(Math.max(columnCount - 1, 0), Math.max(0, index));
+      const x = next * snapInterval;
+      columnsScrollRef.current?.scrollTo({ x, animated: true });
+      setScrollX(x);
+    },
+    [columnCount, snapInterval]
+  );
+
+  const onColumnsScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setScrollX(event.nativeEvent.contentOffset.x);
+  }, []);
 
   const connectionColor =
     connectionState === 'connected'
@@ -258,17 +295,70 @@ export default function KitchenDisplayScreen() {
           />
         </View>
 
-        <View style={styles.columns} testID="kds-columns">
-          {visibleColumns.map((status) => {
+        <View style={styles.columnNav} testID="kds-column-nav">
+          <Pressable
+            testID="kds-scroll-prev"
+            style={[styles.arrowButton, activeColumnIndex === 0 && styles.arrowButtonDisabled]}
+            disabled={activeColumnIndex === 0}
+            onPress={() => scrollToColumn(activeColumnIndex - 1)}
+            accessibilityRole="button"
+            accessibilityLabel={t('screens.kitchen.previousColumn')}
+            accessibilityHint={t('screens.kitchen.previousColumn')}>
+            <Text style={styles.arrowButtonText}>‹</Text>
+          </Pressable>
+          <Text style={styles.scrollHint} testID="kds-scroll-hint">
+            {t('screens.kitchen.scrollHint')}
+          </Text>
+          <Pressable
+            testID="kds-scroll-next"
+            style={[
+              styles.arrowButton,
+              activeColumnIndex >= columnCount - 1 && styles.arrowButtonDisabled,
+            ]}
+            disabled={activeColumnIndex >= columnCount - 1}
+            onPress={() => scrollToColumn(activeColumnIndex + 1)}
+            accessibilityRole="button"
+            accessibilityLabel={t('screens.kitchen.nextColumn')}
+            accessibilityHint={t('screens.kitchen.nextColumn')}>
+            <Text style={styles.arrowButtonText}>›</Text>
+          </Pressable>
+        </View>
+
+        <ScrollView
+          ref={columnsScrollRef}
+          horizontal
+          testID="kds-columns"
+          style={styles.columnsScroll}
+          contentContainerStyle={styles.columns}
+          showsHorizontalScrollIndicator
+          snapToInterval={snapInterval}
+          decelerationRate="fast"
+          onLayout={(event) => setBoardWidth(event.nativeEvent.layout.width)}
+          onScroll={onColumnsScroll}
+          scrollEventThrottle={16}>
+          {visibleColumns.map((status, index) => {
             const rows = ordersInColumn(orders, status);
+            const active = index === activeColumnIndex;
             return (
               <View
                 key={status}
-                style={styles.column}
+                style={[
+                  styles.column,
+                  { width: columnWidth },
+                  active && styles.columnActive,
+                  index < columnCount - 1 && styles.columnDivider,
+                ]}
                 testID={`kds-column-${status}`}
                 accessibilityLabel={columnTitle(t, status)}>
-                <Text style={styles.columnTitle}>{columnTitle(t, status)}</Text>
-                <Text style={styles.columnCount}>{rows.length}</Text>
+                <View style={styles.columnHeader}>
+                  <View
+                    testID={`kds-column-dot-${status}`}
+                    style={[styles.statusDot, { backgroundColor: columnStatusColor(status) }]}
+                  />
+                  <Text style={styles.columnTitle}>
+                    {columnTitle(t, status)} ({rows.length})
+                  </Text>
+                </View>
                 {canUpdate && status === 'InPreparation' ? (
                   <Pressable
                     style={styles.bulkButton}
@@ -319,7 +409,7 @@ export default function KitchenDisplayScreen() {
               </View>
             );
           })}
-        </View>
+        </ScrollView>
 
         <Modal
           visible={selected !== null}
@@ -352,7 +442,7 @@ export default function KitchenDisplayScreen() {
                         <Text style={styles.item}>
                           {item.quantity} × {item.productName}
                         </Text>
-                        <Text style={styles.itemStatus}>{itemStatusLabel(t, item.status)}</Text>
+                        <StatusBadge status={item.status} t={t} />
                         {item.notes ? <Text style={styles.itemNotes}>{item.notes}</Text> : null}
                       </Pressable>
                       <KitchenItemActions
@@ -490,7 +580,7 @@ function KitchenOrderCard({
             <Text style={styles.item}>
               {item.quantity} × {item.productName}
             </Text>
-            <Text style={styles.itemStatus}>{itemStatusLabel(t, item.status)}</Text>
+            <StatusBadge status={item.status} t={t} testID={`kds-item-status-${item.id}`} />
             {item.notes ? <Text style={styles.itemNotes}>{item.notes}</Text> : null}
           </Pressable>
           <KitchenItemActions
@@ -650,6 +740,43 @@ function itemStatusLabel(t: (key: string) => string, status: string): string {
   return t('screens.kitchen.itemPending');
 }
 
+function columnStatusColor(status: KitchenOrderStatus): string {
+  if (status === 'InPreparation') return SoftColors.info;
+  if (status === 'Ready') return SoftColors.success;
+  if (status === 'Served') return SoftColors.accentDark;
+  return SoftColors.warning;
+}
+
+function itemStatusTone(status: string): { backgroundColor: string; color: string } {
+  if (status === 'Preparing') {
+    return { backgroundColor: SoftColors.infoBg, color: SoftColors.infoText };
+  }
+  if (status === 'Ready') {
+    return { backgroundColor: SoftColors.successBg, color: SoftColors.successText };
+  }
+  if (status === 'Served') {
+    return { backgroundColor: SoftColors.bgAccent, color: SoftColors.accentDark };
+  }
+  return { backgroundColor: SoftColors.warningBg, color: SoftColors.warningText };
+}
+
+function StatusBadge({
+  status,
+  t,
+  testID,
+}: {
+  status: string;
+  t: (key: string) => string;
+  testID?: string;
+}) {
+  const tone = itemStatusTone(status);
+  return (
+    <View testID={testID} style={[styles.statusBadge, { backgroundColor: tone.backgroundColor }]}>
+      <Text style={[styles.statusBadgeText, { color: tone.color }]}>{itemStatusLabel(t, status)}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -682,28 +809,78 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     marginLeft: SoftSpacing.md,
   },
-  columns: {
-    flex: 1,
+  columnNav: {
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SoftSpacing.md,
+    paddingBottom: SoftSpacing.sm,
     gap: SoftSpacing.sm,
+  },
+  arrowButton: {
+    width: ARROW_SIZE,
+    height: ARROW_SIZE,
+    minWidth: ARROW_SIZE,
+    minHeight: ARROW_SIZE,
+    borderRadius: SoftRadius.md,
+    backgroundColor: SoftColors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arrowButtonDisabled: {
+    opacity: 0.4,
+  },
+  arrowButtonText: {
+    color: SoftColors.textInverse,
+    fontSize: 28,
+    fontWeight: '700',
+    lineHeight: 32,
+  },
+  scrollHint: {
+    flex: 1,
+    textAlign: 'center',
+    color: SoftColors.textSecondary,
+    fontWeight: '600',
+  },
+  columnsScroll: {
+    flex: 1,
+  },
+  columns: {
+    flexDirection: 'row',
+    gap: COLUMN_GAP,
     paddingHorizontal: SoftSpacing.md,
     paddingBottom: SoftSpacing.md,
   },
   column: {
-    flex: 1,
     backgroundColor: SoftColors.bgSecondary,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.sm,
-    minWidth: 0,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  columnActive: {
+    borderColor: SoftColors.accentDark,
+    backgroundColor: SoftColors.bgAccent,
+  },
+  columnDivider: {
+    borderRightWidth: 1,
+    borderRightColor: SoftColors.divider,
+  },
+  columnHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SoftSpacing.xs,
+    marginBottom: SoftSpacing.sm,
+  },
+  statusDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   columnTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: SoftColors.textPrimary,
-  },
-  columnCount: {
-    color: SoftColors.textMuted,
-    marginBottom: SoftSpacing.sm,
   },
   columnBody: {
     gap: SoftSpacing.sm,
@@ -764,10 +941,16 @@ const styles = StyleSheet.create({
     color: SoftColors.textSecondary,
     fontSize: 14,
   },
-  itemStatus: {
-    color: SoftColors.accentDark,
+  statusBadge: {
+    alignSelf: 'flex-start',
+    borderRadius: SoftRadius.sm,
+    paddingHorizontal: SoftSpacing.xs,
+    paddingVertical: 2,
+    marginTop: 2,
+  },
+  statusBadgeText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   itemNotes: {
     backgroundColor: SoftColors.warningBg,

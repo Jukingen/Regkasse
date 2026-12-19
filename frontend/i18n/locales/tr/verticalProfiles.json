@@ -50,7 +50,10 @@
       "markReady": "Hazır",
       "markPreparing": "Hazırla",
       "markServed": "Servis",
-      "recall": "Geri al"
+      "recall": "Geri al",
+      "previousColumn": "Önceki sütun",
+      "nextColumn": "Sonraki sütun",
+      "scrollHint": "← Sütunları kaydır →"
     },
     "patientRecord": {
       "title": "Hasta kaydı",

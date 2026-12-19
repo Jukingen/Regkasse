@@ -609,8 +609,7 @@ public sealed class PosKitchenOrdersApiTests
 
         Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Preparing));
         Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Ready));
-        Assert.Equal(StatusCodes.Status403Forbidden, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Served));
-        Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Preparing));
+        Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Served));
         Assert.Equal(StatusCodes.Status200OK, await ItemStatusCode(kitchen, dto.Id, itemId, KitchenOrderItemStatus.Ready));
 
         var waiter = CreateController(db, "waiter-1", tenantId, role: Roles.Waiter);

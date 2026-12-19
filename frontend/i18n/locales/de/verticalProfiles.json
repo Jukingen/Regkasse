@@ -50,7 +50,10 @@
       "markReady": "Fertig",
       "markPreparing": "Zubereiten",
       "markServed": "Serviert",
-      "recall": "Zurück"
+      "recall": "Zurück",
+      "previousColumn": "Vorherige Spalte",
+      "nextColumn": "Nächste Spalte",
+      "scrollHint": "← Spalten scrollen →"
     },
     "patientRecord": {
       "title": "Patientenakte",

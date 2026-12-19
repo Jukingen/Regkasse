@@ -50,7 +50,10 @@
       "markReady": "Ready",
       "markPreparing": "Prepare",
       "markServed": "Served",
-      "recall": "Back"
+      "recall": "Back",
+      "previousColumn": "Previous column",
+      "nextColumn": "Next column",
+      "scrollHint": "← Scroll columns →"
     },
     "patientRecord": {
       "title": "Patient record",
