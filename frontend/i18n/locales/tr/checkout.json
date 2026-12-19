@@ -180,12 +180,24 @@
         "receivedLabel": "Alinan tutar",
         "receivedA11y": "Euro cinsinden alinan tutar",
         "changeLabel": "Para üstü:",
+        "exactLabel": "Tam tutar",
         "placeholder": "0,00",
         "optionalHint": "Istege bagli — tam tutar icin bos birakin",
         "belowTotalTitle": "Tutar yetersiz",
         "belowTotalMessage": "Alinan tutar en az {{amount}} olmalidir."
       },
       "remainingAmount": "Kalan tutar",
+      "split": {
+        "toggle": "Kismi odeme",
+        "toggleA11y": "Birden fazla odeme yontemi ile kismi odeme",
+        "add": "Tutar ekle",
+        "amountPlaceholder": "0,00",
+        "remove": "Kaldir",
+        "needTwo": "En az iki odeme yontemi gerekli.",
+        "overpay": "Yalniz nakit kalan tutari asabilir.",
+        "duplicate": "Bu odeme yontemi zaten kayitli.",
+        "invalid": "Gecerli bir tutar girin."
+      },
       "notes": {
         "title": "Notlar",
         "placeholder": "Istege bagli notlar…",

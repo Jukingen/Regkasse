@@ -18,7 +18,7 @@ namespace KasseAPI_Final.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -9120,6 +9120,10 @@ namespace KasseAPI_Final.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("signature_format");
+
+                    b.Property<string>("SplitTendersJson")
+                        .HasColumnType("text")
+                        .HasColumnName("split_tenders_json");
 
                     b.Property<string>("Steuernummer")
                         .IsRequired()

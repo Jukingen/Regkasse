@@ -164,14 +164,12 @@ public sealed class DailyClosingService : IDailyClosingService
 
         decimal SumForMethod(IEnumerable<PaymentDetails> rows, PaymentMethod method)
         {
-            var raw = ((int)method).ToString();
-            return rows.Where(p => p.PaymentMethodRaw == raw).Sum(p => p.TotalAmount);
+            return rows.Sum(p => PaymentSplitPayment.AmountForMethod(p, method));
         }
 
         static int CountForMethod(IEnumerable<PaymentDetails> rows, PaymentMethod method)
         {
-            var raw = ((int)method).ToString();
-            return rows.Count(p => p.PaymentMethodRaw == raw);
+            return rows.Count(p => PaymentSplitPayment.MatchesMethod(p, method));
         }
 
         var cashCount = CountForMethod(saleLike, PaymentMethod.Cash);

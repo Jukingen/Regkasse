@@ -180,12 +180,24 @@
         "receivedLabel": "Erhaltener Betrag",
         "receivedA11y": "Erhaltener Betrag in Euro",
         "changeLabel": "Wechselgeld:",
+        "exactLabel": "Exakt",
         "placeholder": "0,00",
         "optionalHint": "Optional – leer lassen für passenden Betrag",
         "belowTotalTitle": "Betrag zu niedrig",
         "belowTotalMessage": "Erhaltener Betrag muss mindestens {{amount}} betragen."
       },
       "remainingAmount": "Restbetrag",
+      "split": {
+        "toggle": "Teilzahlung",
+        "toggleA11y": "Teilzahlung mit mehreren Zahlungsarten",
+        "add": "Betrag hinzufügen",
+        "amountPlaceholder": "0,00",
+        "remove": "Entfernen",
+        "needTwo": "Mindestens zwei Zahlungsarten erforderlich.",
+        "overpay": "Nur Barzahlung darf den Restbetrag übersteigen.",
+        "duplicate": "Diese Zahlungsart ist bereits erfasst.",
+        "invalid": "Bitte einen gültigen Betrag eingeben."
+      },
       "notes": {
         "title": "Notizen",
         "placeholder": "Optionale Notizen…",

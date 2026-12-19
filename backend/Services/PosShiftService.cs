@@ -624,8 +624,7 @@ public sealed class PosShiftService : IPosShiftService
 
         static decimal SumForMethod(IEnumerable<PaymentDetails> rows, PaymentMethod method)
         {
-            var raw = ((int)method).ToString();
-            return rows.Where(p => p.PaymentMethodRaw == raw).Sum(p => p.TotalAmount);
+            return rows.Sum(p => PaymentSplitPayment.AmountForMethod(p, method));
         }
 
         return new ShiftTotalsDto

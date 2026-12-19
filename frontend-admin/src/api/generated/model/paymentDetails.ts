@@ -51,6 +51,12 @@ export interface PaymentDetails {
    * @nullable
    */
   changeDue?: number | null;
+  /**
+   * JSON split tenders for a multi-method sale. Null on single-method and legacy rows.
+   * Not part of the RKSV/TSE payload.
+   * @nullable
+   */
+  splitTendersJson?: string | null;
   taxAmount: number;
   /**
    * @minLength 1

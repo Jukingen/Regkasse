@@ -148,6 +148,16 @@ import {
 } from '../utils/licenseCriticalActionGuard';
 import { quickCashPresets } from '../utils/posUiChrome';
 import { attachTipToPaymentRequest, resolveTipEuros } from '../utils/posTip';
+import { PaymentCashTender } from './PaymentCashTender';
+import {
+  applySplitTender,
+  canCompleteSplitPayment,
+  cashTenderPresets,
+  parseSplitAmountInput,
+  splitCashChange,
+  splitRemainingAmount,
+  type SplitTender,
+} from '../utils/posSplitPayment';
 
 /**
  * Map backend blocked reason to short UI text. Fail-safe: unknown codes return neutral fallback;
@@ -317,6 +327,11 @@ export default function PaymentModal({
   const { setSelectedPaymentMethodType, setPaymentMethodSubmitAttempted, resetCheckoutPaymentUi } =
     posCheckoutUiActions;
   const [amountReceived, setAmountReceived] = useState<string>('');
+  const [splitEnabled, setSplitEnabled] = useState(false);
+  const [splitTenders, setSplitTenders] = useState<SplitTender[]>([]);
+  const [splitMethod, setSplitMethod] = useState<string>('cash');
+  const [splitAmountStr, setSplitAmountStr] = useState('');
+  const [splitError, setSplitError] = useState<string | null>(null);
   /** Cash (Bar): false only when a typed tender is present and below the rest amount. */
   const [isAmountValid, setIsAmountValid] = useState(true);
   const [notes, setNotes] = useState<string>('');
@@ -617,11 +632,17 @@ export default function PaymentModal({
 
   const voucherRemainingToPay = Math.max(0, totalAmount - voucherRedeemAmountEffective);
   const settlementAmountDue = voucherEnabled ? voucherRemainingToPay : totalAmount;
+  const splitHasCard = splitEnabled && splitTenders.some((tender) => tender.method === 'card');
+  const splitCardAmount = splitTenders.find((tender) => tender.method === 'card')?.amount ?? 0;
   const gatewayChargeAmount = resolveGatewayChargeAmount({
     cartTotal: totalAmount,
-    remainderAfterVoucher: voucherEnabled ? settlementAmountDue : undefined,
+    remainderAfterVoucher: splitHasCard
+      ? splitCardAmount
+      : voucherEnabled
+        ? settlementAmountDue
+        : undefined,
   });
-  const shouldCollectCashAmount = requiresCashAmount && settlementAmountDue > 0;
+  const shouldCollectCashAmount = !splitEnabled && requiresCashAmount && settlementAmountDue > 0;
   const cashTender = resolveOptionalCashTender(amountReceived, settlementAmountDue);
   const changeAmount = cashTender.fieldEmpty
     ? null
@@ -642,7 +663,10 @@ export default function PaymentModal({
 
   const insets = useSafeAreaInsets();
 
-  const cashPresets = quickCashPresets(posChrome.quickCashButtons);
+  const cashPresets = cashTenderPresets(quickCashPresets(posChrome.quickCashButtons));
+  const splitRemaining = splitRemainingAmount(totalAmount, splitTenders);
+  const splitChange = splitCashChange(splitTenders);
+  const splitReady = splitEnabled && canCompleteSplitPayment(totalAmount, splitTenders);
 
   const mixedCoverage = useMemo(
     () =>
@@ -700,7 +724,7 @@ export default function PaymentModal({
 
   const paymentCoverageOk =
     (totalAmount <= PAYMENT_COVERAGE_TOLERANCE_EUR && voucherEnabled && voucherSettlementValid) || // FIX: full voucher coverage
-    mixedCoverage.coversTotal;
+    (splitEnabled ? splitReady : mixedCoverage.coversTotal);
 
   const showPayTrialWarningIcon = useMemo(() => {
     if (areLicenseChecksBypassedInDevelopment()) return false;
@@ -722,7 +746,7 @@ export default function PaymentModal({
     purchaseState === 'processing' ||
     paymentBusy ||
     methodsLoading ||
-    !hasValidSettlementMethod ||
+    (!splitEnabled && !hasValidSettlementMethod) ||
     isRegisterGateBlockingPayment ||
     payGateTseBlocked ||
     offlineBlocksVoucher ||
@@ -834,6 +858,10 @@ export default function PaymentModal({
       resetCheckoutPaymentUi();
       setVoucherEnabled(false);
       setAmountReceived('');
+      setSplitEnabled(false);
+      setSplitTenders([]);
+      setSplitAmountStr('');
+      setSplitError(null);
       setTipPercent(null);
       setTipCustomText('');
       return;
@@ -961,6 +989,33 @@ export default function PaymentModal({
   // Handler for preset buttons
   const handlePresetPress = (amount: number) => {
     setAmountReceived(amount.toString());
+  };
+
+  const handleExactCashPress = () => {
+    setAmountReceived(settlementAmountDue.toFixed(2));
+  };
+
+  const handleAddSplitTender = () => {
+    const entered = parseSplitAmountInput(splitAmountStr);
+    const result = applySplitTender({
+      totalAmount,
+      tenders: splitTenders,
+      method: splitMethod,
+      enteredAmount: entered,
+    });
+    if (!result.ok) {
+      const key =
+        result.reason === 'overpay'
+          ? 'checkout:posFlow.payment.split.overpay'
+          : result.reason === 'duplicate'
+            ? 'checkout:posFlow.payment.split.duplicate'
+            : 'checkout:posFlow.payment.split.invalid';
+      setSplitError(t(key));
+      return;
+    }
+    setSplitTenders(result.tenders);
+    setSplitAmountStr('');
+    setSplitError(null);
   };
 
   const handleVoucherCheck = async () => {
@@ -1149,7 +1204,16 @@ export default function PaymentModal({
       return;
     }
 
-    if (shouldCollectCashAmount && !cashTender.fieldEmpty && cashTender.isInsufficient) {
+    if (splitEnabled && !splitReady) {
+      logPay('Guard exit: split payment incomplete');
+      showAlert(
+        t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
+        t('checkout:posFlow.payment.split.needTwo')
+      );
+      return;
+    }
+
+    if (!splitEnabled && shouldCollectCashAmount && !cashTender.fieldEmpty && cashTender.isInsufficient) {
       debugPosPaymentTrace('submit_blocked_cash_amount', {
         received: cashTender.parsed,
         settlementAmountDue,
@@ -1196,6 +1260,7 @@ export default function PaymentModal({
 
     // Operator confirmations: German copy; log step only (no duplicate Debug Error alert).
     if (
+      !splitEnabled &&
       selectedPaymentMethod === 'cash' &&
       shouldCollectCashAmount &&
       settlementAmountDue >= POS_LARGE_CASH_WARN_THRESHOLD_EUR
@@ -1241,7 +1306,11 @@ export default function PaymentModal({
       );
       return;
     }
-    if (!hostedOnlineSelected && selectedPaymentMethod === 'card' && !effectiveCardIntentId) {
+    if (
+      !hostedOnlineSelected &&
+      (selectedPaymentMethod === 'card' || splitHasCard) &&
+      !effectiveCardIntentId
+    ) {
       setCardSimVisible(true);
       return;
     }
@@ -1358,17 +1427,24 @@ export default function PaymentModal({
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2, 15)}`;
 
-      const settlementPaymentAmountNumeric = voucherEnabled
-        ? settlementAmountDue
-        : requiresCashAmount
-          ? cashTender.effectiveTender
-          : undefined;
+      const settlementPaymentAmountNumeric = splitEnabled
+        ? splitHasCard
+          ? splitCardAmount
+          : splitTenders.find((tender) => tender.method === selectedPaymentMethod)?.amount
+        : voucherEnabled
+          ? settlementAmountDue
+          : requiresCashAmount
+            ? cashTender.effectiveTender
+            : undefined;
 
-      const cashGivenForRequest = resolveCashGivenForRequest({
-        requiresCashAmount,
-        voucherEnabled,
-        tender: cashTender,
-      });
+      const splitCashTender = splitTenders.find((tender) => tender.method === 'cash');
+      const cashGivenForRequest = splitEnabled
+        ? splitCashTender?.tendered
+        : resolveCashGivenForRequest({
+            requiresCashAmount,
+            voucherEnabled,
+            tender: cashTender,
+          });
 
       const tipEuros = tenantTipsEnabled
         ? resolveTipEuros({
@@ -1384,7 +1460,11 @@ export default function PaymentModal({
           customerId: finalCustomerId, // Always send valid customer ID (guest or registered)
           items: paymentItems,
           payment: {
-            method: selectedPaymentMethod,
+            method: splitEnabled
+              ? splitHasCard
+                ? 'card'
+                : (splitTenders[0]?.method ?? selectedPaymentMethod ?? 'cash')
+              : (selectedPaymentMethod ?? 'cash'),
             tseRequired: shouldRequireTse,
             amount:
               settlementPaymentAmountNumeric != null &&
@@ -1401,6 +1481,19 @@ export default function PaymentModal({
             ...(effectiveCardIntentId ? { cardPaymentIntentId: effectiveCardIntentId } : {}),
             ...(hostedOnlinePaymentId ? { onlinePaymentId: hostedOnlinePaymentId } : {}),
           },
+          ...(splitEnabled
+            ? {
+                payments: splitTenders.map((tender) => ({
+                  method: tender.method,
+                  tseRequired: shouldRequireTse,
+                  amount: tender.amount,
+                  tendered: tender.tendered,
+                  ...(tender.method === 'card' && effectiveCardIntentId
+                    ? { cardPaymentIntentId: effectiveCardIntentId }
+                    : {}),
+                })),
+              }
+            : {}),
           tableNumber: resolvedTableNumber,
           totalAmount,
           cashRegisterId,
@@ -1764,6 +1857,10 @@ export default function PaymentModal({
     setVoucherEnabled(false);
     resetCheckoutPaymentUi();
     setAmountReceived('');
+    setSplitEnabled(false);
+    setSplitTenders([]);
+    setSplitAmountStr('');
+    setSplitError(null);
     setNotes('');
     setIsPrescription(false);
     setIsPreorder(false);
@@ -2095,85 +2192,159 @@ export default function PaymentModal({
                   <Text style={styles.sectionTitle}>
                     {t('checkout:posFlow.payment.steps.cash')}
                   </Text>
-
-                  <View style={styles.presetsContainer}>
-                    {cashPresets.map((preset) => {
-                      const isPresetSelected = amountReceived === preset.toString();
-                      return (
-                        <Pressable
-                          key={preset}
-                          style={({ pressed }) => [
-                            styles.presetButton,
-                            isPresetSelected && styles.presetButtonSelected,
-                            pressed && !paymentInteractionsLocked && SoftState.pressedScale,
-                            paymentInteractionsLocked && styles.paymentMethodDisabled,
-                          ]}
-                          disabled={paymentInteractionsLocked}
-                          onPress={() => {
-                            handlePresetPress(preset);
-                          }}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: isPresetSelected }}
-                          accessibilityLabel={`${formatPrice(preset)}${isPresetSelected ? ', ausgewählt' : ''}`}>
-                          <Text
-                            style={[
-                              styles.presetButtonText,
-                              isPresetSelected && styles.presetButtonTextSelected,
-                            ]}>
-                            {formatPrice(preset)}
-                          </Text>
-                        </Pressable>
-                      );
+                  <PaymentCashTender
+                    presets={cashPresets}
+                    exactAmount={settlementAmountDue}
+                    amountReceived={amountReceived}
+                    onAmountChange={setAmountReceived}
+                    onPresetPress={handlePresetPress}
+                    onExactPress={handleExactCashPress}
+                    changeAmount={showCashChange ? changeAmount : null}
+                    insufficient={!cashTender.fieldEmpty && cashTender.isInsufficient}
+                    disabled={paymentInteractionsLocked}
+                    receivedLabel={t('checkout:posFlow.payment.cash.receivedLabel')}
+                    receivedA11y={t('checkout:posFlow.payment.cash.receivedA11y')}
+                    placeholder={t('checkout:posFlow.payment.cash.placeholder')}
+                    optionalHint={t('checkout:posFlow.payment.cash.optionalHint')}
+                    belowTotalMessage={t('checkout:posFlow.payment.cash.belowTotalMessage', {
+                      amount: formatPrice(settlementAmountDue),
                     })}
-                  </View>
-
-                  <View style={styles.inputRow}>
-                    <View style={styles.cashLabelWithHint}>
-                      <Text style={styles.label}>
-                        {t('checkout:posFlow.payment.cash.receivedLabel')}
-                      </Text>
-                      {!isAmountValid ? (
-                        <Text
-                          style={styles.cashAmountWarnIcon}
-                          accessibilityRole="image"
-                          accessibilityLabel="!">
-                          !
-                        </Text>
-                      ) : null}
-                    </View>
-                    <TextInput
-                      style={styles.amountInput}
-                      value={amountReceived}
-                      onChangeText={setAmountReceived}
-                      placeholder={t('checkout:posFlow.payment.cash.placeholder')}
-                      keyboardType="decimal-pad"
-                      editable={!paymentInteractionsLocked}
-                      accessibilityLabel={t('checkout:posFlow.payment.cash.receivedA11y')}
-                      accessibilityHint={t('checkout:posFlow.payment.cash.optionalHint')}
-                    />
-                  </View>
-                  <Text style={styles.cashOptionalHint}>
-                    {t('checkout:posFlow.payment.cash.optionalHint')}
-                  </Text>
-                  {!cashTender.fieldEmpty && cashTender.isInsufficient ? (
-                    <Text style={styles.cashBelowTotalHint} accessibilityRole="alert">
-                      {t('checkout:posFlow.payment.cash.belowTotalMessage', {
-                        amount: formatPrice(settlementAmountDue),
-                      })}
-                    </Text>
-                  ) : null}
-                  {showCashChange && changeAmount != null ? (
-                    <View style={styles.changeRow}>
-                      <Text
-                        style={styles.changeAmount}
-                        testID="payment-wechselgeld"
-                        accessibilityRole="text">
-                        {`${t('checkout:posFlow.payment.cash.changeLabel')} ${formatPrice(changeAmount)}`}
-                      </Text>
-                    </View>
-                  ) : null}
+                    changeLabel={t('checkout:posFlow.payment.cash.changeLabel')}
+                    exactLabel={t('checkout:posFlow.payment.cash.exactLabel')}
+                  />
                 </View>
               )}
+
+              <View style={styles.section}>
+                <Pressable
+                  testID="payment-split-toggle"
+                  onPress={() => {
+                    if (paymentInteractionsLocked || voucherEnabled) return;
+                    setSplitEnabled((current) => {
+                      const next = !current;
+                      if (!next) {
+                        setSplitTenders([]);
+                        setSplitAmountStr('');
+                        setSplitError(null);
+                      }
+                      return next;
+                    });
+                  }}
+                  style={({ pressed }) => [
+                    styles.paymentMethod,
+                    splitEnabled && styles.selectedPaymentMethod,
+                    paymentInteractionsLocked && styles.paymentMethodDisabled,
+                    pressed && !paymentInteractionsLocked && SoftState.pressedScale,
+                  ]}
+                  disabled={paymentInteractionsLocked}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: splitEnabled }}
+                  accessibilityLabel={t('checkout:posFlow.payment.split.toggleA11y')}>
+                  <Ionicons
+                    name="git-compare-outline"
+                    size={24}
+                    color={splitEnabled ? SoftColors.accent : SoftColors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.paymentMethodText,
+                      splitEnabled && styles.selectedPaymentMethodText,
+                    ]}>
+                    {t('checkout:posFlow.payment.split.toggle')}
+                  </Text>
+                </Pressable>
+                {splitEnabled ? (
+                  <View testID="payment-split-panel">
+                    <Text style={styles.sectionTitle}>
+                      {`${t('checkout:posFlow.payment.remainingAmount')}: ${formatPrice(splitRemaining)}`}
+                    </Text>
+                    {splitTenders.map((tender) => (
+                      <View key={tender.method} style={styles.inputRow}>
+                        <Text style={styles.label}>
+                          {`${tender.method === 'cash' ? 'Bar' : tender.method === 'card' ? 'Karte' : tender.method}: ${formatPrice(tender.amount)}`}
+                        </Text>
+                        <Pressable
+                          onPress={() =>
+                            setSplitTenders((rows) => rows.filter((row) => row.method !== tender.method))
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel={t('checkout:posFlow.payment.split.remove')}>
+                          <Text style={styles.retryLinkText}>
+                            {t('checkout:posFlow.payment.split.remove')}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    ))}
+                    <View style={styles.presetsContainer}>
+                      {(['cash', 'card'] as const).map((method) => (
+                        <Pressable
+                          key={method}
+                          testID={`payment-split-method-${method}`}
+                          onPress={() => setSplitMethod(method)}
+                          style={[
+                            styles.presetButton,
+                            splitMethod === method && styles.presetButtonSelected,
+                          ]}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: splitMethod === method }}>
+                          <Text style={styles.presetButtonText}>
+                            {method === 'cash' ? 'Bar' : 'Karte'}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    {splitMethod === 'cash' ? (
+                      <PaymentCashTender
+                        presets={cashPresets}
+                        exactAmount={splitRemaining}
+                        amountReceived={splitAmountStr}
+                        onAmountChange={setSplitAmountStr}
+                        onPresetPress={(amount) => setSplitAmountStr(amount.toString())}
+                        onExactPress={() => setSplitAmountStr(splitRemaining.toFixed(2))}
+                        changeAmount={null}
+                        insufficient={false}
+                        disabled={paymentInteractionsLocked}
+                        receivedLabel={t('checkout:posFlow.payment.cash.receivedLabel')}
+                        receivedA11y={t('checkout:posFlow.payment.cash.receivedA11y')}
+                        placeholder={t('checkout:posFlow.payment.split.amountPlaceholder')}
+                        optionalHint={t('checkout:posFlow.payment.cash.optionalHint')}
+                        belowTotalMessage=""
+                        changeLabel={t('checkout:posFlow.payment.cash.changeLabel')}
+                        exactLabel={t('checkout:posFlow.payment.cash.exactLabel')}
+                      />
+                    ) : (
+                      <TextInput
+                        testID="payment-split-amount"
+                        style={styles.amountInput}
+                        value={splitAmountStr}
+                        onChangeText={setSplitAmountStr}
+                        placeholder={t('checkout:posFlow.payment.split.amountPlaceholder')}
+                        keyboardType="decimal-pad"
+                        editable={!paymentInteractionsLocked}
+                      />
+                    )}
+                    <Pressable
+                      testID="payment-split-add"
+                      onPress={handleAddSplitTender}
+                      style={styles.retryLink}
+                      accessibilityRole="button">
+                      <Text style={styles.retryLinkText}>
+                        {t('checkout:posFlow.payment.split.add')}
+                      </Text>
+                    </Pressable>
+                    {splitError ? (
+                      <Text style={styles.cashBelowTotalHint} accessibilityRole="alert">
+                        {splitError}
+                      </Text>
+                    ) : null}
+                    {splitChange != null ? (
+                      <Text style={styles.changeAmount} testID="payment-wechselgeld">
+                        {`${t('checkout:posFlow.payment.cash.changeLabel')} ${formatPrice(splitChange)}`}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
 
               {selectedPaymentMethod && tenantVoucherEnabled && (
                 <View style={styles.section}>
