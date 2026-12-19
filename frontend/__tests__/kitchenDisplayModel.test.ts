@@ -38,10 +38,12 @@ describe('formatKitchenOrderAge', () => {
     expect(formatKitchenOrderAge(createdAt, createdMs + 65_000).text).toBe('01:05');
   });
 
-  it('rolls minutes into hours instead of an unbounded minute count', () => {
+  it('rolls minutes into hours and days into a readable age', () => {
     const elapsedMs = 60_761 * 60 * 1000 + 58 * 1000;
-    expect(formatKitchenOrderAge(createdAt, createdMs + elapsedMs).text).toBe('1012:41:58');
+    expect(formatKitchenOrderAge(createdAt, createdMs + elapsedMs).text).toBe('42 Tage 4 Std.');
     expect(formatKitchenOrderAge(createdAt, createdMs + 3_605_000).text).toBe('1:00:05');
+    expect(formatKitchenOrderAge(createdAt, createdMs + 23 * 3600_000 + 59_000).text).toBe('23:00:59');
+    expect(formatKitchenOrderAge(createdAt, createdMs + 24 * 3600_000).text).toBe('1 Tage 0 Std.');
   });
 
   it('treats a timezone-less UTC timestamp as UTC', () => {

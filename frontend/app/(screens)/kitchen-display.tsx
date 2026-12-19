@@ -36,7 +36,7 @@ import {
   shouldShowKitchenBill,
 } from '../../services/kitchenDisplayModel';
 import { syncKitchenPendingFromOrders } from '../../services/kitchenPendingStore';
-import { showAlert, showConfirm } from '../../utils/alert';
+import { showAlert } from '../../utils/alert';
 import { hasPermission, resolvePosPermissions } from '../../utils/posPermissions';
 
 const COLUMNS: KitchenOrderStatus[] = ['Pending', 'InPreparation', 'Ready', 'Served'];
@@ -153,32 +153,23 @@ export default function KitchenDisplayScreen() {
   const cancelOrder = useCallback(
     (order: KitchenOrder) => {
       if (!canCancel || order.status === 'Served') return;
-      showConfirm(t('screens.kitchen.cancel'), t('screens.kitchen.cancelConfirm'), [
-        { text: t('screens.kitchen.close'), style: 'cancel' },
-        {
-          text: t('screens.kitchen.cancel'),
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              setBusyId(order.id);
-              try {
-                const updated = await cancelKitchenOrder(order.id);
-                const tableNumber = kitchenTableNumber(order);
-                if (tableNumber != null) {
-                  await clearCart(tableNumber);
-                }
-                applyOrder(updated);
-                setSelectedId((current) => (current === order.id ? null : current));
-              } catch (error) {
-                console.error('Kitchen order cancel failed', error);
-                showAlert(t('screens.kitchen.cancelFailed'));
-              } finally {
-                setBusyId(null);
-              }
-            })();
-          },
-        },
-      ]);
+      void (async () => {
+        setBusyId(order.id);
+        try {
+          const updated = await cancelKitchenOrder(order.id);
+          const tableNumber = kitchenTableNumber(order);
+          if (tableNumber != null) {
+            await clearCart(tableNumber);
+          }
+          applyOrder(updated);
+          setSelectedId((current) => (current === order.id ? null : current));
+        } catch (error) {
+          console.error('Kitchen order cancel failed', error);
+          showAlert(t('screens.kitchen.cancelFailed'));
+        } finally {
+          setBusyId(null);
+        }
+      })();
     },
     [applyOrder, canCancel, clearCart, t]
   );

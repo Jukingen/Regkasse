@@ -148,4 +148,81 @@ public sealed class ServedTableBillTests
         Assert.Equal(KitchenOrderStatus.Completed, (await ctx.KitchenOrders.SingleAsync(order => order.Id == servedId)).Status);
         Assert.Equal(KitchenOrderStatus.Cancelled, (await ctx.KitchenOrders.SingleAsync(order => order.Id == cancelledId)).Status);
     }
+
+    [Fact]
+    public async Task CreatePayment_CompletesUnlinkedKitchenOrder_ByTableNumber()
+    {
+        await using var ctx = PaymentServiceCoverageHarness.CreateContext();
+        var (customerId, productId, registerId, _) =
+            await PaymentServiceCoverageHarness.SeedCatalogAsync(ctx, unitPrice: 10m);
+        var cartId = Guid.NewGuid().ToString("N")[..12];
+        ctx.Carts.Add(new Cart
+        {
+            CartId = cartId,
+            TableNumber = 1,
+            UserId = PaymentServiceCoverageHarness.CashierId,
+            Status = CartStatus.Active,
+            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.UtcNow.AddHours(2)
+        });
+        ctx.CartItems.Add(new CartItem
+        {
+            CartId = cartId,
+            ProductId = productId,
+            Quantity = 1,
+            UnitPrice = 10m
+        });
+        await ctx.SaveChangesAsync();
+
+        var unlinkedId = Guid.NewGuid();
+        var otherTableId = Guid.NewGuid();
+        ctx.KitchenOrders.Add(new KitchenOrder
+        {
+            Id = unlinkedId,
+            TenantId = SystemTenantIds.Platform,
+            CartId = null,
+            TableNumber = "1",
+            CashRegisterId = registerId,
+            CreatedByUserId = PaymentServiceCoverageHarness.CashierId,
+            Status = KitchenOrderStatus.Served,
+            Items =
+            {
+                new KitchenOrderItem
+                {
+                    ProductName = "Schnitzel",
+                    Quantity = 1,
+                    Status = KitchenOrderItemStatus.Served
+                }
+            }
+        });
+        ctx.KitchenOrders.Add(new KitchenOrder
+        {
+            Id = otherTableId,
+            TenantId = SystemTenantIds.Platform,
+            CartId = null,
+            TableNumber = "2",
+            CashRegisterId = registerId,
+            CreatedByUserId = PaymentServiceCoverageHarness.CashierId,
+            Status = KitchenOrderStatus.Served,
+            Items =
+            {
+                new KitchenOrderItem
+                {
+                    ProductName = "Salat",
+                    Quantity = 1,
+                    Status = KitchenOrderItemStatus.Served
+                }
+            }
+        });
+        await ctx.SaveChangesAsync();
+
+        var sut = PaymentServiceCoverageHarness.CreatePaymentService(ctx);
+        var result = await sut.CreatePaymentAsync(
+            PaymentServiceCoverageHarness.SaleRequest(customerId, productId, registerId, total: 10m),
+            PaymentServiceCoverageHarness.CashierId);
+
+        Assert.True(result.Success, result.Message + ": " + string.Join("; ", result.Errors));
+        Assert.Equal(KitchenOrderStatus.Completed, (await ctx.KitchenOrders.SingleAsync(order => order.Id == unlinkedId)).Status);
+        Assert.Equal(KitchenOrderStatus.Served, (await ctx.KitchenOrders.SingleAsync(order => order.Id == otherTableId)).Status);
+    }
 }

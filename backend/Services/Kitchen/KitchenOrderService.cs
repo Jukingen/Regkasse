@@ -142,6 +142,10 @@ public sealed class KitchenOrderService : IKitchenOrderService
                 cartId = requestedCart;
         }
 
+        if (cartId is null)
+            cartId = await ResolveActiveCartIdByTableAsync(request.TableNumber, cancellationToken)
+                .ConfigureAwait(false);
+
         var now = DateTime.UtcNow;
         var actor = string.IsNullOrWhiteSpace(actorUserId) ? "system" : actorUserId.Trim();
         var row = new KitchenOrder
@@ -501,6 +505,34 @@ public sealed class KitchenOrderService : IKitchenOrderService
         if (string.IsNullOrWhiteSpace(trimmed))
             return null;
         return trimmed.Length <= 16 ? trimmed : trimmed[..16];
+    }
+
+    /// <summary>
+    /// Links a kitchen ticket to the active table cart when the POS omitted CartId.
+    /// Prefers a cart that still has lines so Rechnung can settle the same table.
+    /// </summary>
+    private async Task<Guid?> ResolveActiveCartIdByTableAsync(
+        string? tableNumber,
+        CancellationToken cancellationToken)
+    {
+        var normalized = NormalizeTable(tableNumber);
+        if (normalized is null || !int.TryParse(normalized, out var table) || table < 1)
+            return null;
+
+        var active = await _db.Carts
+            .AsNoTracking()
+            .Include(cart => cart.Items)
+            .Where(cart => cart.TableNumber == table && cart.Status == CartStatus.Active)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var chosen = active
+            .Where(cart => cart.Items.Count > 0)
+            .OrderByDescending(cart => cart.UpdatedAt ?? cart.CreatedAt)
+            .FirstOrDefault()
+            ?? active
+                .OrderByDescending(cart => cart.UpdatedAt ?? cart.CreatedAt)
+                .FirstOrDefault();
+        return chosen?.Id;
     }
 
     private static KitchenOrderDto Map(KitchenOrder row) =>

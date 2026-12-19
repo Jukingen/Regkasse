@@ -259,6 +259,47 @@ public sealed class PosKitchenOrdersApiTests
     }
 
     [Fact]
+    public async Task Create_WithoutCartId_LinksActiveCartByTableNumber()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = await CreateDbAsync(tenantId);
+        var registerId = SeedRegister(db, tenantId);
+        var productId = Guid.NewGuid();
+        var cart = new Cart
+        {
+            CartId = "cart-table-9",
+            TableNumber = 9,
+            UserId = "cashier-1",
+            Status = CartStatus.Active,
+            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.UtcNow.AddHours(2),
+        };
+        db.Carts.Add(cart);
+        db.CartItems.Add(new CartItem
+        {
+            CartId = cart.CartId,
+            ProductId = productId,
+            Quantity = 1,
+            UnitPrice = 12m,
+        });
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, "cashier-1", tenantId, role: Roles.Cashier);
+        var created = await controller.Create(
+            new CreateKitchenOrderRequest
+            {
+                CashRegisterId = registerId,
+                TableNumber = "9",
+                Items = [new CreateKitchenOrderItemRequest { ProductName = "Schnitzel", Quantity = 1, ProductId = productId }],
+            },
+            CancellationToken.None);
+
+        var dto = Assert.IsType<KitchenOrderDto>(Assert.IsType<CreatedResult>(created.Result).Value);
+        Assert.Equal(cart.Id, dto.CartId);
+        Assert.Equal(cart.Id, (await db.KitchenOrders.SingleAsync(row => row.Id == dto.Id)).CartId);
+    }
+
+    [Fact]
     public async Task Served_LeavesTableCartActive_SoRechnungCanLoadItems()
     {
         var tenantId = Guid.NewGuid();

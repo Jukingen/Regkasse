@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, renderHook } from '@testing-library/react-native';
 import React from 'react';
 
-import { CartProvider, useCart } from '../contexts/CartContext';
+import { CartProvider, useCart, type Cart } from '../contexts/CartContext';
 
 // The real API client needs a base URL at import time and would hit the network.
 const mockPost = jest.fn<(url: string, body?: unknown) => Promise<unknown>>();
@@ -27,6 +27,7 @@ function serverCart(lines: { id: string; productId: string; name: string; qty: n
   return {
     message: 'ok',
     cart: {
+      Id: 'cart-row-1',
       CartId: 'cart-1',
       GrandTotalGross: total,
       Items: lines.map((line) => ({
@@ -102,7 +103,38 @@ describe('CartContext addItem: optimistic add with rollback', () => {
     expect(result.current.currentCart.items).toHaveLength(1);
     expect(result.current.currentCart.items[0].itemId).toBe('srv-1');
     expect(result.current.currentCart.grandTotalGross).toBe(3.5);
+    expect(result.current.currentCart.cartRowId).toBe('cart-row-1');
     expect(result.current.error).toBeNull();
+  });
+
+  it('returns the loaded table cart from fetchTableCart instead of an empty placeholder', async () => {
+    mockGet.mockResolvedValueOnce({
+      Id: 'cart-row-7',
+      CartId: 'cart-7',
+      GrandTotalGross: 18.5,
+      Items: [
+        {
+          Id: 'line-1',
+          ProductId: 'p-schnitzel',
+          ProductName: 'Schnitzel',
+          Quantity: 1,
+          UnitPrice: 18.5,
+          TotalPrice: 18.5,
+        },
+      ],
+    });
+
+    const { result } = await renderHook(() => useCart(), { wrapper });
+
+    const box: { cart: Cart | null } = { cart: null };
+    await act(async () => {
+      box.cart = await result.current.fetchTableCart(7, true);
+    });
+
+    expect(box.cart?.items).toHaveLength(1);
+    expect(box.cart?.items[0]?.productName).toBe('Schnitzel');
+    expect(box.cart?.cartRowId).toBe('cart-row-7');
+    expect(box.cart?.grandTotalGross).toBe(18.5);
   });
 
   it('rolls an add to an empty cart back when the request fails, sets the error and rethrows', async () => {

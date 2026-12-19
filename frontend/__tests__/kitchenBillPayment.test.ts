@@ -75,6 +75,20 @@ describe('kitchen bill payment handoff', () => {
     expect(onEmpty).toHaveBeenCalledTimes(1);
   });
 
+  it('asks the cashier that the table has no open items when Rechnung finds an empty cart', async () => {
+    const onEmpty = jest.fn();
+    await openKitchenBillPayment({
+      tableNumber: 1,
+      activeTableId: 1,
+      switchTable: async () => undefined,
+      fetchTableCart: async () => ({ items: [], grandTotalGross: 0 }),
+      openModal: () => undefined,
+      onEmpty,
+      onError: () => undefined,
+    });
+    expect(onEmpty).toHaveBeenCalledTimes(1);
+  });
+
   it('opens the modal with the loaded cart total after another user created the items', async () => {
     const openModal = jest.fn();
     const loaded = cartWithTotal(24.9);
