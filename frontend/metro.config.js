@@ -1,3 +1,4 @@
+const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 /**
@@ -19,6 +20,31 @@ config.maxWorkers = 2;
 // Expo SDK 58 rewrites `true` to null and then treats it as false, so use 1.
 // Do not set watcher.watchman to a boolean: Metro always reads watcher.watchman.deferStates.
 config.resolver.useWatchman = false;
+
+// pretty-format 30 publishes an ESM wrapper (`build/index.mjs`) that does
+// `import cjsModule from './index.js'` and then reads `cjsModule.default`.
+// Metro web interop makes that default undefined, so expo winter/HMR throws
+// during client startup and the POS UI never mounts (SSR loader stays on screen).
+const upstreamResolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const resolve =
+    typeof upstreamResolveRequest === 'function'
+      ? upstreamResolveRequest
+      : context.resolveRequest;
+  const resolved = resolve(context, moduleName, platform);
+  if (
+    resolved &&
+    resolved.type === 'sourceFile' &&
+    typeof resolved.filePath === 'string' &&
+    resolved.filePath.replace(/\\/g, '/').endsWith('/pretty-format/build/index.mjs')
+  ) {
+    return {
+      ...resolved,
+      filePath: path.join(path.dirname(resolved.filePath), 'index.js'),
+    };
+  }
+  return resolved;
+};
 
 // Watch only the POS app folder so the Node watcher opens fewer directory handles.
 config.watchFolders = [__dirname];
