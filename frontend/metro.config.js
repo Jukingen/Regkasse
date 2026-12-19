@@ -20,9 +20,8 @@ config.maxWorkers = 2;
 // Do not set watcher.watchman to a boolean: Metro always reads watcher.watchman.deferStates.
 config.resolver.useWatchman = false;
 
-// Explicit project root only (no parent monorepo crawl). Add sibling package roots here
-// if the app starts importing them via Metro (today POS code stays under frontend/).
-config.watchFolders = [projectRoot];
+// Watch only the POS app folder so the Node watcher opens fewer directory handles.
+config.watchFolders = [__dirname];
 
 /**
  * Escape a filesystem path for a RegExp that matches both separators.
@@ -51,6 +50,9 @@ config.resolver.blockList = [
       ? [defaultBlockList]
       : []),
   projectLocalBlock,
+  // Nested installs and Expo's local cache do not need a watcher handle.
+  /node_modules[/\\].*[/\\]node_modules/,
+  /\.expo[/\\].*/,
 ];
 
 // Keep Error / Hermes stack frames readable in production minify.
