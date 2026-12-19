@@ -87,16 +87,6 @@ export function QrCustomerScanner({
   const scanLive = active && scanning && !lookupBusy;
 
   const renderBody = () => {
-    if (ui === 'web') {
-      return (
-        <View style={styles.fallback}>
-          <Ionicons name="scan-outline" size={48} color={SoftColors.textMuted} />
-          <Text style={styles.fallbackText}>
-            Kamera-Scan ist im Browser nicht verfügbar. Bitte Kundennummer manuell eingeben.
-          </Text>
-        </View>
-      );
-    }
     if (ui === 'loading') {
       return (
         <View style={styles.fallback}>

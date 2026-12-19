@@ -2,7 +2,11 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 
 import { RksvQrCodeSvg } from './RksvQrCodeSvg';
-import { formatTseSignatureDisplay, RKSV_OUTAGE_RECEIPT_NOTICE } from '../services/receiptFormatter';
+import {
+  formatTseSignatureDisplay,
+  RKSV_OUTAGE_RECEIPT_NOTICE,
+  truncateTseSignature,
+} from '../services/receiptFormatter';
 import { ReceiptDTO } from '../types/ReceiptDTO';
 import { formatUserDateTime } from '../utils/dateFormatter';
 import { resolveRksvQrEcl } from '../utils/rksvQrEncode';
@@ -25,7 +29,13 @@ function ReceiptSignatureQr({ payload, size }: { payload?: string; size: number 
 
   return (
     <View style={[styles.qrContainer, { height: size, width: size }]}>
-      <RksvQrCodeSvg value={value} ecl={ecl} size={size - 8} quietZone={4} />
+      <RksvQrCodeSvg
+        value={value}
+        ecl={ecl}
+        size={size - 16}
+        quietZone={8}
+        testID="receipt-preview-qr"
+      />
     </View>
   );
 }
@@ -67,8 +77,12 @@ export const ReceiptTemplate: React.FC<ReceiptTemplateProps> = ({ receipt }) => 
         <Text style={styles.companyUid}>UID: {company?.taxNumber || ''}</Text>
 
         <View style={styles.metaData}>
-          <Text style={styles.metaText}>Beleg-Nr: {receiptNumber}</Text>
-          <Text style={styles.metaText}>Datum: {formatDate(date)}</Text>
+          <Text style={styles.metaText} testID="receipt-preview-number">
+            Beleg-Nr: {receiptNumber}
+          </Text>
+          <Text style={styles.metaText} testID="receipt-preview-datetime">
+            Datum: {formatDate(date)}
+          </Text>
           <Text style={styles.metaText}>Kassen-ID: {kassenID}</Text>
           <Text style={styles.metaText}>Kassierer: {cashierLine}</Text>
         </View>
@@ -132,7 +146,9 @@ export const ReceiptTemplate: React.FC<ReceiptTemplateProps> = ({ receipt }) => 
 
       {/* VAT Breakdown */}
       <View style={styles.vatContainer}>
-        <Text style={styles.vatHeader}>Steueraufschlüsselung</Text>
+        <Text style={styles.vatHeader} testID="receipt-preview-tax">
+          MwSt / Steueraufschlüsselung
+        </Text>
         <View style={styles.vatRow}>
           <Text style={[styles.vatText, styles.bold]}>Satz</Text>
           <Text style={[styles.vatText, styles.bold]}>Netto</Text>
@@ -191,7 +207,9 @@ export const ReceiptTemplate: React.FC<ReceiptTemplateProps> = ({ receipt }) => 
             {signature && (
               <>
                 <ReceiptSignatureQr payload={signature.qrData} size={150} />
-                <Text style={styles.signatureText}>{formatTseSignatureDisplay(signature?.value)}</Text>
+                <Text style={styles.signatureText} testID="receipt-preview-signature">
+                  {truncateTseSignature(signature?.value) || formatTseSignatureDisplay(signature?.value)}
+                </Text>
                 <Text style={styles.signatureMeta}>
                   {signature.serialNumber} | {signature.timestamp}
                 </Text>

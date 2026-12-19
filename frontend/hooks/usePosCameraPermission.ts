@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform } from 'react-native';
+import { Linking } from 'react-native';
 
 import { useNativeCameraPermissions } from './camera/useNativeCameraPermissions';
 
-export type PosCameraPermissionUi = 'loading' | 'web' | 'granted' | 'prompt' | 'blocked';
+export type PosCameraPermissionUi = 'loading' | 'granted' | 'prompt' | 'blocked';
 
 /**
  * Shared camera permission flow for POS scanners (voucher / customer QR / barcode modal).
@@ -15,7 +15,7 @@ export function usePosCameraPermission(enabled: boolean) {
   const [requested, setRequested] = useState(false);
 
   useEffect(() => {
-    if (!enabled || Platform.OS === 'web') return;
+    if (!enabled) return;
     if (!permission) return;
     if (permission.granted || requested) return;
     if (permission.canAskAgain === false) return;
@@ -28,7 +28,6 @@ export function usePosCameraPermission(enabled: boolean) {
   }, [enabled]);
 
   const ui: PosCameraPermissionUi = (() => {
-    if (Platform.OS === 'web') return 'web';
     if (!permission) return 'loading';
     if (permission.granted) return 'granted';
     if (permission.canAskAgain === false) return 'blocked';

@@ -41,5 +41,7 @@
   "variantPickerTitle": "Variante wählen",
   "variantOutOfStock": "Nicht auf Lager",
   "variantAllOutOfStock": "Alle Varianten sind ausverkauft.",
-  "variantRequired": "Bitte wählen Sie eine Variante."
+  "variantRequired": "Bitte wählen Sie eine Variante.",
+  "scanBarcode": "Barcode scannen",
+  "barcodeNotFound": "Produkt nicht gefunden"
 }

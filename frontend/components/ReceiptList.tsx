@@ -12,6 +12,8 @@ import {
   View,
 } from 'react-native';
 
+import { ReceiptPreviewActions } from './ReceiptPreviewActions';
+import { ReceiptTemplate } from './ReceiptTemplate';
 import { StornoModal } from './StornoModal';
 import {
   POS_RECEIPT_REPRINT_REASONS,
@@ -351,13 +353,20 @@ export function ReceiptList({
                 <Text style={styles.modalValue}>
                   {receiptStatusLabel(selected?.status ?? 'Paid', (key) => t(key))}
                 </Text>
-                {detail?.items?.length ? (
-                  <View style={styles.itemsBlock}>
-                    {detail.items.slice(0, 12).map((line, index) => (
-                      <Text key={`${line.name}-${index}`} style={styles.itemLine}>
-                        {line.quantity}× {line.name}
-                      </Text>
-                    ))}
+                {detail ? (
+                  <View style={styles.previewBlock}>
+                    <ReceiptTemplate receipt={detail} />
+                    <ReceiptPreviewActions
+                      qrPayload={detail.signature?.qrData}
+                      onPrint={() => {
+                        if (!selected?.paymentId) return;
+                        void receiptPrinter.print(selected.paymentId);
+                      }}
+                      onDownload={() => {
+                        if (!selected?.paymentId) return;
+                        void receiptPrinter.downloadPdf(selected.paymentId);
+                      }}
+                    />
                   </View>
                 ) : null}
               </>
@@ -560,6 +569,11 @@ const styles = StyleSheet.create({
     borderTopRightRadius: SoftRadius.lg,
     padding: SoftSpacing.lg,
     gap: 4,
+    maxHeight: '90%',
+  },
+  previewBlock: {
+    maxHeight: 420,
+    marginTop: SoftSpacing.sm,
   },
   modalTitle: {
     ...SoftTypography.h3,

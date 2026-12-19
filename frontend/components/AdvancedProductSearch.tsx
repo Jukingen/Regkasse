@@ -21,6 +21,7 @@ import {
   Modal,
 } from 'react-native';
 
+import { ProductSearchBarcodeButton } from './ProductSearchBarcodeButton';
 import { Product } from '../services/api/productService';
 
 interface AdvancedProductSearchProps {
@@ -43,7 +44,7 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
   onSearch,
   onFilterChange,
 }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['products', 'common']);
   const theme = useSoftTheme();
   const styles = useMemo(() => createMigratedStyles(theme), [theme]);
 
@@ -52,6 +53,7 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
   const [filters, setFilters] = useState<ProductFilters>({});
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [barcodeNotFound, setBarcodeNotFound] = useState(false);
 
   // Kategorileri al
   const categories = [...new Set(products.map((p) => p.category))];
@@ -87,7 +89,8 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
         (product) =>
           product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           product.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          product.category?.toLowerCase().includes(searchQuery.toLowerCase())
+          product.category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (product.barcode ?? '').toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
 
@@ -179,6 +182,14 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
           )}
         </View>
 
+        <ProductSearchBarcodeButton
+          products={products}
+          onProduct={(product) => {
+            setBarcodeNotFound(false);
+            onProductSelect(product);
+          }}
+          onNotFound={() => setBarcodeNotFound(true)}
+        />
         <TouchableOpacity
           style={styles.filterButton}
           onPress={() => {
@@ -187,6 +198,11 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
           <Ionicons name="filter" size={20} color={theme.accentDark} />
         </TouchableOpacity>
       </View>
+      {barcodeNotFound ? (
+        <Text style={styles.barcodeNotFound} testID="product-barcode-not-found">
+          {t('products:barcodeNotFound')}
+        </Text>
+      ) : null}
 
       {/* Son Aramalar */}
       {!searchQuery && recentSearches.length > 0 && (
@@ -359,6 +375,11 @@ function createMigratedStyles(theme: SoftPalette) {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: SoftSpacing.md,
+    gap: SoftSpacing.sm,
+  },
+  barcodeNotFound: {
+    color: theme.error,
+    marginBottom: SoftSpacing.sm,
   },
   searchInputContainer: {
     flex: 1,

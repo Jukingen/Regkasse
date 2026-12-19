@@ -41,5 +41,7 @@
   "variantPickerTitle": "Choose a variant",
   "variantOutOfStock": "Out of stock",
   "variantAllOutOfStock": "All variants are sold out.",
-  "variantRequired": "Please choose a variant."
+  "variantRequired": "Please choose a variant.",
+  "scanBarcode": "Scan barcode",
+  "barcodeNotFound": "Product not found"
 }
