@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { useDeepLinkNavigation } from '../hooks/useDeepLinkNavigation';
@@ -32,6 +33,7 @@ import { MobileServiceJobProvider } from '../contexts/MobileServiceJobContext';
 import { TaxiTripProvider } from '../contexts/TaxiTripContext';
 import { ImeiSelectionProvider } from '../contexts/ImeiSelectionContext';
 import { i18nReady } from '../i18n';
+import { WaveLoader } from '../src/components/common/WaveLoader';
 import { OfflineSyncService } from '../services/offline/offlineSyncService';
 import { clearLegacyTenantSwitcherCache } from '../services/tenant/clearLegacyTenantSwitcherCache';
 import { initPosSentry } from '../src/monitoring/initPosSentry';
@@ -132,11 +134,9 @@ export default function RootLayout() {
     };
   }, []);
 
-  if (!isAppReady) {
-    // Native splash still covers the screen; avoid flashing a placeholder UI.
-    return null;
-  }
-
+  // Always mount the navigator + AuthProvider on first render.
+  // Returning null here left web as a blank white screen (no native splash)
+  // and skipped AUTH INIT because AuthProvider never mounted.
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ErrorBoundary>
@@ -188,8 +188,22 @@ export default function RootLayout() {
               </TaxiTripProvider>
             </VerticalProfileProvider>
           </AuthProvider>
+          {!isAppReady ? (
+            <View style={styles.bootOverlay} pointerEvents="none">
+              <WaveLoader size={32} color="#007AFF" />
+            </View>
+          ) : null}
         </SafeAreaProvider>
       </ErrorBoundary>
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  bootOverlay: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F5F5F5',
+  },
+});
