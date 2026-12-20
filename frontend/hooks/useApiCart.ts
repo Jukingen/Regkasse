@@ -1,6 +1,6 @@
 // Bu hook, sepet işlemlerini sadece backend API ile yapar, local state tutmaz.
 // ✅ YENİ: useApiManager ile optimize edildi
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { useApiManager } from './useApiManager'; // ✅ YENİ: API Manager entegrasyonu
@@ -38,11 +38,25 @@ export function useApiCart() {
   // Snackbar için state (kullanıcıya maksimum geri bildirim)
   const [snackbarMsg, setSnackbarMsg] = useState('');
   const [showSnackbar, setShowSnackbar] = useState(false);
+  const snackbarTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (snackbarTimerRef.current) {
+        clearTimeout(snackbarTimerRef.current);
+      }
+    };
+  }, []);
+
   const showSnackbarMsg = (msg: string) => {
     setSnackbarMsg(msg);
     setShowSnackbar(true);
-    setTimeout(() => {
+    if (snackbarTimerRef.current) {
+      clearTimeout(snackbarTimerRef.current);
+    }
+    snackbarTimerRef.current = setTimeout(() => {
       setShowSnackbar(false);
+      snackbarTimerRef.current = null;
     }, 2000);
   };
 

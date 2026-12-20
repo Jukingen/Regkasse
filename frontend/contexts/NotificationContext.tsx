@@ -116,6 +116,16 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     };
   }, [value]);
 
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      pending.forEach((timer) => {
+        clearTimeout(timer);
+      });
+      pending.clear();
+    };
+  }, []);
+
   return (
     <NotificationContext.Provider value={value}>
       {children}

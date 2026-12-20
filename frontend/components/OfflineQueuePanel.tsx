@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { OfflineQueueLimitBar } from './OfflineQueueLimitBar';
 import { type SoftPalette } from '../constants/SoftTheme';
@@ -62,6 +62,60 @@ export function OfflineQueuePanel({
     ? formatUserDateTime(lastSuccessfulSyncAt, { includeSeconds: true })
     : t('settings:offlineQueueScreen.lastSuccessfulSyncNever');
   const retryableCount = items.filter((row) => row.canRetry).length;
+  const renderQueueItem = useCallback(
+    ({ item }: { item: OfflineQueueListItem }) => (
+      <View
+        style={styles.card}
+        accessibilityLabel={`${item.id} ${formatUserDateTime(item.timestamp, { includeSeconds: true })}`}
+      >
+        <View style={styles.row}>
+          <Text style={styles.id} numberOfLines={1}>
+            {item.id}
+          </Text>
+          <Text style={styles.status}>{t(statusKey(item.status))}</Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.meta}>
+            {formatUserDateTime(item.timestamp, { includeSeconds: true })}
+          </Text>
+          <Text style={styles.amount}>€ {item.amount.toFixed(2)}</Text>
+        </View>
+        <Text style={styles.source}>
+          {item.source === 'order'
+            ? t('settings:offlineQueueScreen.sourceOrder')
+            : t('settings:offlineQueueScreen.sourceTransaction')}
+        </Text>
+        {item.lastError ? <Text style={styles.error}>{item.lastError}</Text> : null}
+        <View style={styles.actions}>
+          {item.canRetry ? (
+            <Pressable
+              style={styles.retryBtn}
+              onPress={() => onRetry(item)}
+              accessibilityRole="button"
+              accessibilityLabel={t('settings:offlineQueueScreen.retrySend')}
+            >
+              <Text style={styles.retryBtnText}>
+                {t('settings:offlineQueueScreen.retrySend')}
+              </Text>
+            </Pressable>
+          ) : null}
+          {item.canDelete ? (
+            <Pressable
+              style={styles.deleteBtn}
+              onPress={() => onDelete(item)}
+              accessibilityRole="button"
+              accessibilityLabel={t('settings:offlineQueueScreen.deleteItem')}
+            >
+              <Text style={styles.deleteBtnText}>
+                {t('settings:offlineQueueScreen.deleteItem')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    ),
+    [onDelete, onRetry, styles, t]
+  );
 
   return (
     <View style={styles.wrap} testID="offline-queue-panel">
@@ -95,60 +149,16 @@ export function OfflineQueuePanel({
       {items.length === 0 ? (
         <Text style={styles.empty}>{t('settings:offlineQueueScreen.emptyAll')}</Text>
       ) : (
-        <ScrollView style={styles.list}>
-          {items.map((item) => (
-            <View
-              key={`${item.source}-${item.id}`}
-              style={styles.card}
-              accessibilityLabel={`${item.id} ${formatUserDateTime(item.timestamp, { includeSeconds: true })}`}
-            >
-              <View style={styles.row}>
-                <Text style={styles.id} numberOfLines={1}>
-                  {item.id}
-                </Text>
-                <Text style={styles.status}>{t(statusKey(item.status))}</Text>
-              </View>
-              <View style={styles.row}>
-                <Text style={styles.meta}>
-                  {formatUserDateTime(item.timestamp, { includeSeconds: true })}
-                </Text>
-                <Text style={styles.amount}>€ {item.amount.toFixed(2)}</Text>
-              </View>
-              <Text style={styles.source}>
-                {item.source === 'order'
-                  ? t('settings:offlineQueueScreen.sourceOrder')
-                  : t('settings:offlineQueueScreen.sourceTransaction')}
-              </Text>
-              {item.lastError ? <Text style={styles.error}>{item.lastError}</Text> : null}
-              <View style={styles.actions}>
-                {item.canRetry ? (
-                  <Pressable
-                    style={styles.retryBtn}
-                    onPress={() => onRetry(item)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('settings:offlineQueueScreen.retrySend')}
-                  >
-                    <Text style={styles.retryBtnText}>
-                      {t('settings:offlineQueueScreen.retrySend')}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {item.canDelete ? (
-                  <Pressable
-                    style={styles.deleteBtn}
-                    onPress={() => onDelete(item)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('settings:offlineQueueScreen.deleteItem')}
-                  >
-                    <Text style={styles.deleteBtnText}>
-                      {t('settings:offlineQueueScreen.deleteItem')}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-          ))}
-        </ScrollView>
+        <FlatList
+          style={styles.list}
+          data={items}
+          keyExtractor={(item) => `${item.source}-${item.id}`}
+          renderItem={renderQueueItem}
+          initialNumToRender={12}
+          maxToRenderPerBatch={8}
+          windowSize={7}
+          updateCellsBatchingPeriod={50}
+        />
       )}
     </View>
   );

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeLog } from '../utils/loggingUtils';
 
 import { useCart } from './useCart';
@@ -30,6 +30,17 @@ export const useCashRegisterCart = () => {
   const [activeTableNumber, setActiveTableNumber] = useState<number | null>(null);
 
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
+  const toastTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => {
+    const pending = toastTimersRef.current;
+    return () => {
+      pending.forEach((timer) => {
+        clearTimeout(timer);
+      });
+      pending.length = 0;
+    };
+  }, []);
 
   const addToast = useCallback(
     (type: ToastNotification['type'], message: string, duration: number = 3500) => {
@@ -38,9 +49,10 @@ export const useCashRegisterCart = () => {
 
       setToasts((prev) => [...prev, newToast]);
 
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
       }, duration);
+      toastTimersRef.current.push(timer);
     },
     []
   );

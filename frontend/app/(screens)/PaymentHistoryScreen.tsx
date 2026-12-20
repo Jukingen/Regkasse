@@ -521,6 +521,10 @@ export default function PaymentHistoryScreen() {
         data={filteredPayments}
         renderItem={renderPaymentItem}
         keyExtractor={(item) => item.id}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        updateCellsBatchingPeriod={50}
         contentContainerStyle={
           filteredPayments.length === 0 ? styles.emptyList : styles.listContent
         }
