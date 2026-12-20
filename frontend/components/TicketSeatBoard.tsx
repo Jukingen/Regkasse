@@ -307,7 +307,9 @@ function SeatChip({
   return (
     <Pressable
       testID={`ticket-seat-${seat.row}-${seat.number}`}
+      accessibilityRole="button"
       accessibilityLabel={[`${seat.row}${seat.number}`, label, priceText, companionOfText].filter(Boolean).join(' ')}
+      accessibilityState={{ selected, disabled: seat.status === 'Sold' || busy }}
       disabled={seat.status === 'Sold' || busy}
       onPress={onPress}
       style={[

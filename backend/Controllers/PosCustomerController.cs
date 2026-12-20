@@ -65,6 +65,12 @@ public sealed class PosCustomerController : BaseController
 
         var email = request.Email?.Trim() ?? string.Empty;
         if (email.Length > 0
+            && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
+        {
+            ModelState.AddModelError(nameof(request.Email), "The Email field is not a valid e-mail address.");
+            return ValidationProblem(ModelState);
+        }
+        if (email.Length > 0
             && await _db.Customers.AnyAsync(
                 customer => customer.Email == email && customer.IsActive,
                 cancellationToken))

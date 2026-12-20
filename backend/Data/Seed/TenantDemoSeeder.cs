@@ -186,6 +186,7 @@ public sealed class TenantDemoSeeder : ITenantDemoSeeder
             added => verticalProducts += added,
             added => verticalCustomers += added,
             cancellationToken)).ConfigureAwait(false);
+        await EnsureAppointmentDurationsAsync(db, tenantId, profile.ProfileId, now, cancellationToken).ConfigureAwait(false);
 
         return new TenantDemoSeedResult(
             productsAdded + verticalProducts,
@@ -349,6 +350,63 @@ public sealed class TenantDemoSeeder : ITenantDemoSeeder
         if (added > 0)
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return added;
+    }
+
+    private static async Task EnsureAppointmentDurationsAsync(
+        AppDbContext db,
+        Guid tenantId,
+        string profileId,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        if (profileId is not (VerticalProfileIds.HairSalon or VerticalProfileIds.Doctor or VerticalProfileIds.MobileServices))
+            return;
+
+        var defaults = profileId switch
+        {
+            VerticalProfileIds.HairSalon => new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                ["Haarschnitt"] = 30,
+                ["Färben"] = 90,
+                ["Waschen"] = 20,
+                ["Styling"] = 30,
+                ["Haarschnitt Damen"] = HaircutDurationMinutes,
+            },
+            VerticalProfileIds.Doctor => new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                ["Ordination"] = 20,
+                ["Blutabnahme"] = 15,
+                ["Verband"] = 15,
+                ["Beratung"] = 30,
+            },
+            _ => new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                ["Vor-Ort-Service"] = 60,
+                ["Anfahrt"] = 30,
+                ["Reparatur"] = 45,
+                ["Inspektion"] = 30,
+            },
+        };
+
+        var products = await db.Products
+            .IgnoreQueryFilters()
+            .Where(row => row.TenantId == tenantId && row.IsActive)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var changed = false;
+        foreach (var product in products)
+        {
+            if (product.DurationMinutes is > 0)
+                continue;
+            product.DurationMinutes = defaults.TryGetValue(product.Name, out var minutes) ? minutes : 30;
+            product.UpdatedAt = now;
+            product.UpdatedBy = DevTenantSeeder.CreatedBy;
+            changed = true;
+        }
+
+        if (changed)
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<int> EnsureCustomersAsync(

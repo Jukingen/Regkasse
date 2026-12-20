@@ -90,6 +90,40 @@ public sealed class PosCustomerVerticalProfileTests
     }
 
     [Fact]
+    public async Task CreateCustomer_EmptyEmail_Succeeds()
+    {
+        var tenantId = Guid.NewGuid();
+        await using var db = CreateDb(tenantId);
+        db.Tenants.Add(new Tenant
+        {
+            Id = tenantId,
+            Name = "Doctor Tenant",
+            Slug = "doctor-tenant",
+        });
+        await db.SaveChangesAsync();
+        var controller = CreateController(db, tenantId);
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext(),
+        };
+
+        var result = await controller.CreateCustomer(
+            new CreatePosCustomerRequest
+            {
+                Name = "Eva Beispiel",
+                Email = "",
+                PetData = new PosCustomerPetDataDto { Allergies = "Penicillin" },
+            },
+            CancellationToken.None);
+
+        var created = Assert.IsType<CreatedResult>(result.Result);
+        var dto = Assert.IsType<PosCustomerDto>(created.Value);
+        Assert.Equal("Eva Beispiel", dto.Name);
+        var saved = await db.Customers.SingleAsync(customer => customer.Id == dto.Id);
+        Assert.Equal(string.Empty, saved.Email);
+    }
+
+    [Fact]
     public async Task CreateCustomer_WithoutTenant_Returns404()
     {
         await using var db = CreateDb(null);

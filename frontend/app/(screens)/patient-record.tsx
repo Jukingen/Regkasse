@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,8 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BusyButton } from '../../components/BusyButton';
 import { DynamicField } from '../../components/DynamicField';
 import { IfVerticalFeature } from '../../components/IfVerticalFeature';
-import { SoftColors, SoftRadius, SoftSpacing } from '../../constants/SoftTheme';
+import { SoftRadius, SoftSpacing, type SoftPalette } from '../../constants/SoftTheme';
 import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { customerService } from '../../services/api/customerService';
 import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 
@@ -15,6 +16,8 @@ export default function PatientRecordScreen() {
   const notify = useNotify();
   const { t } = useTranslation('verticalProfiles');
   const { profileId } = useVerticalFeatures();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createPatientRecordStyles(theme), [theme]);
   const isDoctor = profileId === 'doctor';
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -40,8 +43,8 @@ export default function PatientRecordScreen() {
     try {
       await customerService.create({
         name: customerName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
+        email: email.trim() || undefined,
+        phone: phone.trim() || undefined,
         address: '',
         petData: isDoctor
           ? {
@@ -198,19 +201,20 @@ export default function PatientRecordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createPatientRecordStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: SoftColors.bgPrimary },
+    backgroundColor: theme.bgPrimary },
   content: {
     padding: SoftSpacing.lg },
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: SoftSpacing.xs },
   subtitle: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 20,
     marginBottom: SoftSpacing.lg },
   saveButton: {
@@ -219,14 +223,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent },
+    backgroundColor: theme.accent },
   saveButtonText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '700',
     fontSize: 16 },
   disabled: {
     opacity: 0.6 },
   empty: {
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: SoftSpacing.xl } });
+}

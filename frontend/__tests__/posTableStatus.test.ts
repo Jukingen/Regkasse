@@ -10,6 +10,8 @@ describe('resolvePosTableStatus', () => {
     expect(resolvePosTableStatus({ itemCount: 0 })).toBe('empty');
     expect(resolvePosTableStatus({ itemCount: 3 })).toBe('occupied');
     expect(resolvePosTableStatus({ itemCount: 0, customerName: 'Huber' })).toBe('reserved');
+    expect(resolvePosTableStatus({ itemCount: 0, customerName: 'Kasiyer' })).toBe('empty');
+    expect(resolvePosTableStatus({ itemCount: 0, customerName: 'Cashier' })).toBe('empty');
     expect(resolvePosTableStatus({ itemCount: 0, orderStatus: 'OnHold' })).toBe('reserved');
     expect(resolvePosTableStatus({ itemCount: 0, orderStatus: 'Served' })).toBe('cleaning');
     expect(resolvePosTableStatus({ itemCount: 0, orderStatus: 'Cleaning' })).toBe('cleaning');

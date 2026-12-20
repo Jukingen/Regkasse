@@ -109,7 +109,6 @@ public sealed class CreatePosCustomerRequest
     [System.ComponentModel.DataAnnotations.MaxLength(100)]
     public string Name { get; init; } = string.Empty;
 
-    [System.ComponentModel.DataAnnotations.EmailAddress]
     [System.ComponentModel.DataAnnotations.MaxLength(100)]
     public string? Email { get; init; }
 
