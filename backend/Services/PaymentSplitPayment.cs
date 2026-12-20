@@ -208,7 +208,7 @@ public static class PaymentSplitPayment
             [
                 new ReceiptPaymentDTO
                 {
-                    Method = "cash",
+                    Method = "Cash",
                     Amount = grandTotal,
                     Tendered = grandTotal,
                     Change = 0,
@@ -221,7 +221,7 @@ public static class PaymentSplitPayment
         {
             return split.Select(row => new ReceiptPaymentDTO
             {
-                Method = row.Method,
+                Method = ToReceiptMethodName(row.Method),
                 Amount = row.Amount,
                 Tendered = row.Method == "cash" ? row.Tendered : row.Amount,
                 Change = row.Method == "cash"
@@ -230,7 +230,7 @@ public static class PaymentSplitPayment
             }).ToList();
         }
 
-        var method = payment.PaymentMethod.ToString().ToLowerInvariant();
+        var method = payment.PaymentMethod.ToString();
         var tendered = payment.CashGiven ?? grandTotal;
         var change = payment.ChangeDue ?? 0m;
         return
@@ -243,6 +243,25 @@ public static class PaymentSplitPayment
                 Change = change,
             },
         ];
+    }
+
+    /// <summary>
+    /// Receipt disclosures keep the historical enum casing (<c>Cash</c>, <c>Card</c>).
+    /// Split JSON still stores lowercase operational codes.
+    /// </summary>
+    private static string ToReceiptMethodName(string? method)
+    {
+        var normalized = NormalizeMethod(method);
+        return normalized switch
+        {
+            "cash" => "Cash",
+            "card" => "Card",
+            "voucher" => "Voucher",
+            "transfer" or "banktransfer" => "BankTransfer",
+            _ => string.IsNullOrEmpty(normalized)
+                ? "Cash"
+                : char.ToUpperInvariant(normalized[0]) + normalized[1..],
+        };
     }
 
     private static string NormalizeMethod(string? method) =>

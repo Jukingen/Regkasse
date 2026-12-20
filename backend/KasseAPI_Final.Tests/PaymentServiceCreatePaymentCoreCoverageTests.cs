@@ -139,8 +139,8 @@ public sealed class PaymentServiceCreatePaymentCoreCoverageTests
         var receipt = await sut.GetReceiptDataAsync(row.Id, PaymentServiceCoverageHarness.CashierId);
         Assert.NotNull(receipt);
         Assert.Equal(2, receipt.Payments.Count);
-        Assert.Contains(receipt.Payments, p => p.Method == "cash" && p.Amount == 6m && p.Change == 4m);
-        Assert.Contains(receipt.Payments, p => p.Method == "card" && p.Amount == 4m);
+        Assert.Contains(receipt.Payments, p => p.Method == "Cash" && p.Amount == 6m && p.Change == 4m);
+        Assert.Contains(receipt.Payments, p => p.Method == "Card" && p.Amount == 4m);
     }
 
     [Fact]
