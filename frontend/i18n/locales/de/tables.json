@@ -19,13 +19,31 @@
     "noPositions": "Keine Positionen",
     "split": "Teilen",
     "merge": "Zusammenführen",
+    "moveTitle": "Tisch wechseln",
+    "moveSubtitle": "Bestellung von Tisch {{table}} auf einen freien Tisch verschieben",
+    "sourceTable": "Quelltisch",
+    "move": "Verschieben",
+    "mergeAction": "Tische zusammenführen",
+    "moveAction": "Tisch wechseln",
+    "tableSplitTitle": "Auf anderen Tisch teilen",
+    "tableSplitConfirm": "Positionen verschieben",
+    "seatTab": "Plätze",
+    "tableTab": "Tische",
     "alerts": {
       "hintTitle": "Hinweis",
       "errorTitle": "Fehler",
       "selectTargetTable": "Bitte Zieltisch wählen.",
+      "selectSourceTable": "Bitte Quelltisch wählen.",
       "selectAtLeastOne": "Bitte mindestens eine Position auswählen.",
       "splitFailed": "Teilen fehlgeschlagen.",
-      "mergeFailed": "Zusammenführen fehlgeschlagen."
+      "mergeFailed": "Zusammenführen fehlgeschlagen.",
+      "moveFailed": "Tischwechsel fehlgeschlagen.",
+      "targetOccupied": "Zieltisch ist besetzt. Bitte zusammenführen oder einen freien Tisch wählen."
+    },
+    "toasts": {
+      "merged": "Tische zusammengeführt: Tisch {{source}} + Tisch {{target}}",
+      "moved": "Bestellung von Tisch {{source}} nach Tisch {{target}} verschoben",
+      "split": "Positionen von Tisch {{source}} nach Tisch {{target}} verschoben"
     }
   }
 }

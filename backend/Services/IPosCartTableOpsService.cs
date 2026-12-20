@@ -14,4 +14,9 @@ public interface IPosCartTableOpsService
         string userId,
         MergeTableCartsRequest request,
         CancellationToken cancellationToken = default);
+
+    Task<PosCartResponse> MoveTablesAsync(
+        string userId,
+        MoveTableCartsRequest request,
+        CancellationToken cancellationToken = default);
 }

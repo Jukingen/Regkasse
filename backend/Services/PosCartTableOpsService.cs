@@ -91,6 +91,38 @@ public sealed class PosCartTableOpsService : IPosCartTableOpsService
         return await BuildCartResponseAsync(targetCart.CartId, cancellationToken);
     }
 
+    public async Task<PosCartResponse> MoveTablesAsync(
+        string userId,
+        MoveTableCartsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.SourceTableNumber == request.TargetTableNumber)
+            throw new PosCartTableOpsException("Source and target table must differ", 400);
+
+        var sourceCart = await LoadUserCartAsync(userId, request.SourceTableNumber, cancellationToken);
+        if (sourceCart == null || sourceCart.Items.Count == 0)
+            throw new PosCartTableOpsException("Source cart is empty", 400);
+
+        var targetCart = await LoadUserCartAsync(userId, request.TargetTableNumber, cancellationToken);
+        if (targetCart != null && targetCart.Items.Count > 0)
+            throw new PosCartTableOpsException("Target table is occupied", 409);
+
+        _logger.LogInformation(
+            "Moving table {Source} to {Target} for user {UserId}",
+            request.SourceTableNumber,
+            request.TargetTableNumber,
+            userId);
+
+        return await MergeTablesAsync(
+            userId,
+            new MergeTableCartsRequest
+            {
+                SourceTableNumber = request.SourceTableNumber,
+                TargetTableNumber = request.TargetTableNumber,
+            },
+            cancellationToken);
+    }
+
     private async Task<Cart?> LoadUserCartAsync(string userId, int tableNumber, CancellationToken cancellationToken) =>
         await _context.Carts
             .Include(c => c.Items)

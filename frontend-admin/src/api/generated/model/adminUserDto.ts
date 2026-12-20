@@ -5,6 +5,7 @@
  * Registrierkasse API â€” RKSV-compliant POS / Admin / shared Auth surfaces
  * OpenAPI spec version: v1
  */
+import type { AdminUserTenantBriefDto } from './adminUserTenantBriefDto';
 
 /**
  * Safe user projection for GET /api/admin/users.
@@ -52,4 +53,10 @@ export interface AdminUserDto {
    * @nullable
    */
   userType?: string | null;
+  /**
+   * Active business-tenant memberships other than the primary (KasseAPI_Final.Models.DTOs.AdminUserDto.TenantId).
+   * Empty for platform operators and single-tenant users.
+   * @nullable
+   */
+  otherTenants?: AdminUserTenantBriefDto[] | null;
 }

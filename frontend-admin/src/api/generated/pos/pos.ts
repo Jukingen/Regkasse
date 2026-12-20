@@ -100,6 +100,7 @@ import type {
   ManualSaleResponse,
   MergeTableCartsRequest,
   MoveFolioRoomRequest,
+  MoveTableCartsRequest,
   NotifyMonatsbelegManagerRequest,
   NotifyMonatsbelegManagerResult,
   OfflineOrderRequest,
@@ -210,6 +211,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 
 /**
  * @summary Returns the active POS cart for the given table.
+Callers with `payment.take` may read the table cart created by another user so the cashier can settle it.
+Other callers still see only their own cart.
  */
 export const getApiPosCartCurrent = (
   params?: GetApiPosCartCurrentParams,
@@ -257,7 +260,11 @@ export type GetApiPosCartCurrentQueryResult = NonNullable<
 >;
 export type GetApiPosCartCurrentQueryError = unknown;
 
-/** @summary Returns the active POS cart for the given table. */
+/**
+ * @summary Returns the active POS cart for the given table.
+Callers with `payment.take` may read the table cart created by another user so the cashier can settle it.
+Other callers still see only their own cart.
+ */
 export function useGetApiPosCartCurrent<
   TData = Awaited<ReturnType<typeof getApiPosCartCurrent>>,
   TError = unknown,
@@ -279,7 +286,11 @@ export function useGetApiPosCartCurrent<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Returns the active POS cart for the given table. */
+/**
+ * @summary Returns the active POS cart for the given table.
+Callers with `payment.take` may read the table cart created by another user so the cashier can settle it.
+Other callers still see only their own cart.
+ */
 export function useGetApiPosCartCurrent<
   TData = Awaited<ReturnType<typeof getApiPosCartCurrent>>,
   TError = unknown,
@@ -301,7 +312,11 @@ export function useGetApiPosCartCurrent<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Returns the active POS cart for the given table. */
+/**
+ * @summary Returns the active POS cart for the given table.
+Callers with `payment.take` may read the table cart created by another user so the cashier can settle it.
+Other callers still see only their own cart.
+ */
 export function useGetApiPosCartCurrent<
   TData = Awaited<ReturnType<typeof getApiPosCartCurrent>>,
   TError = unknown,
@@ -315,7 +330,11 @@ export function useGetApiPosCartCurrent<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Returns the active POS cart for the given table. */
+/**
+ * @summary Returns the active POS cart for the given table.
+Callers with `payment.take` may read the table cart created by another user so the cashier can settle it.
+Other callers still see only their own cart.
+ */
 export function useGetApiPosCartCurrent<
   TData = Awaited<ReturnType<typeof getApiPosCartCurrent>>,
   TError = unknown,
@@ -1357,6 +1376,91 @@ export const usePostApiPosCartMergeTables = <TError = unknown, TContext = unknow
   TContext
 > => {
   return useMutation(getPostApiPosCartMergeTablesMutationOptions(options), queryClient);
+};
+/**
+ * @summary Move all items from source table cart to an empty target table.
+ */
+export const postApiPosCartMoveTable = (
+  moveTableCartsRequest?: MoveTableCartsRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<void>(
+    {
+      url: `/api/pos/cart/move-table`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: moveTableCartsRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPostApiPosCartMoveTableMutationKey = () => ['postApiPosCartMoveTable'] as const;
+
+export const getPostApiPosCartMoveTableMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postApiPosCartMoveTable>>,
+    TError,
+    PostApiPosCartMoveTableMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postApiPosCartMoveTable>>,
+  TError,
+  PostApiPosCartMoveTableMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostApiPosCartMoveTableMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postApiPosCartMoveTable>>,
+    PostApiPosCartMoveTableMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return postApiPosCartMoveTable(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiPosCartMoveTableMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiPosCartMoveTable>>
+>;
+export type PostApiPosCartMoveTableMutationBody = MoveTableCartsRequest | undefined;
+export type PostApiPosCartMoveTableMutationError = unknown;
+export type PostApiPosCartMoveTableMutationVariables = { data?: MoveTableCartsRequest };
+
+/** @summary Move all items from source table cart to an empty target table. */
+export const usePostApiPosCartMoveTable = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postApiPosCartMoveTable>>,
+      TError,
+      PostApiPosCartMoveTableMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof postApiPosCartMoveTable>>,
+  TError,
+  PostApiPosCartMoveTableMutationVariables,
+  TContext
+> => {
+  return useMutation(getPostApiPosCartMoveTableMutationOptions(options), queryClient);
 };
 export const postApiPosCartClear = (
   params?: PostApiPosCartClearParams,
@@ -7402,122 +7506,6 @@ export const usePutApiPosFavoritesReorder = <TError = unknown, TContext = unknow
 > => {
   return useMutation(getPutApiPosFavoritesReorderMutationOptions(options), queryClient);
 };
-export const getApiPosKitchenOrdersSettings = (
-  options?: SecondParameter<typeof customInstance>,
-  signal?: AbortSignal
-) => {
-  return customInstance<KitchenSettingsDto>(
-    { url: `/api/pos/kitchen-orders/settings`, method: 'GET', signal },
-    options
-  );
-};
-
-export const getGetApiPosKitchenOrdersSettingsQueryKey = () => {
-  return [`/api/pos/kitchen-orders/settings`] as const;
-};
-
-export const getGetApiPosKitchenOrdersSettingsQueryOptions = <
-  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
-  TError = ProblemDetails,
->(options?: {
-  query?: Partial<
-    UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
-  >;
-  request?: SecondParameter<typeof customInstance>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetApiPosKitchenOrdersSettingsQueryKey();
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>> = ({
-    signal,
-  }) => getApiPosKitchenOrdersSettings(requestOptions, signal);
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type GetApiPosKitchenOrdersSettingsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>
->;
-export type GetApiPosKitchenOrdersSettingsQueryError = ProblemDetails;
-
-export function useGetApiPosKitchenOrdersSettings<
-  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
-  TError = ProblemDetails,
->(
-  options: {
-    query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
-          TError,
-          Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof customInstance>;
-  },
-  queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetApiPosKitchenOrdersSettings<
-  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
-  TError = ProblemDetails,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
-          TError,
-          Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof customInstance>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetApiPosKitchenOrdersSettings<
-  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
-  TError = ProblemDetails,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof customInstance>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetApiPosKitchenOrdersSettings<
-  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
-  TError = ProblemDetails,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof customInstance>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetApiPosKitchenOrdersSettingsQueryOptions(options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const postApiPosKitchenOrders = (
   createKitchenOrderRequest?: CreateKitchenOrderRequest,
   options?: SecondParameter<typeof customInstance>,
@@ -7717,6 +7705,122 @@ export function useGetApiPosKitchenOrders<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetApiPosKitchenOrdersQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getApiPosKitchenOrdersSettings = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<KitchenSettingsDto>(
+    { url: `/api/pos/kitchen-orders/settings`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiPosKitchenOrdersSettingsQueryKey = () => {
+  return [`/api/pos/kitchen-orders/settings`] as const;
+};
+
+export const getGetApiPosKitchenOrdersSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
+  TError = ProblemDetails,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiPosKitchenOrdersSettingsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>> = ({
+    signal,
+  }) => getApiPosKitchenOrdersSettings(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiPosKitchenOrdersSettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>
+>;
+export type GetApiPosKitchenOrdersSettingsQueryError = ProblemDetails;
+
+export function useGetApiPosKitchenOrdersSettings<
+  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
+  TError = ProblemDetails,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiPosKitchenOrdersSettings<
+  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiPosKitchenOrdersSettings<
+  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiPosKitchenOrdersSettings<
+  TData = Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosKitchenOrdersSettings>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiPosKitchenOrdersSettingsQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

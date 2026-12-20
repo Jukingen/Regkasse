@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
 import type { CartItem } from '../contexts/CartContext';
@@ -9,16 +9,18 @@ import { WaveLoader } from '../src/components/common/WaveLoader';
 import { VALID_TABLE_NUMBERS } from '../utils/tableCartUtils';
 import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
-type Mode = 'split' | 'merge';
+type Mode = 'split' | 'merge' | 'move';
 
 export type BillSplitMergeSheetProps = {
   visible: boolean;
   mode: Mode;
   activeTableId: number;
   cartItems: CartItem[];
+  occupiedTables?: number[];
   onClose: () => void;
   onSplitItems: (targetTable: number, itemIds: string[]) => Promise<void>;
   onMergeTables: (sourceTable: number, targetTable: number) => Promise<void>;
+  onMoveTable?: (sourceTable: number, targetTable: number) => Promise<void>;
 };
 
 export function BillSplitMergeSheet({
@@ -26,18 +28,36 @@ export function BillSplitMergeSheet({
   mode,
   activeTableId,
   cartItems,
+  occupiedTables = [],
   onClose,
   onSplitItems,
-  onMergeTables }: BillSplitMergeSheetProps) {
+  onMergeTables,
+  onMoveTable,
+}: BillSplitMergeSheetProps) {
   const notify = useNotify();
   const { t } = useTranslation(['tables', 'common']);
+  const [sourceTable, setSourceTable] = useState<number>(activeTableId);
   const [targetTable, setTargetTable] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(visible);
 
+  if (visible !== sheetOpen) {
+    setSheetOpen(visible);
+    if (visible) {
+      setSourceTable(activeTableId);
+      setTargetTable(null);
+      setSelectedIds(new Set());
+      setBusy(false);
+    }
+  }
+
+  const occupied = useMemo(() => new Set(occupiedTables), [occupiedTables]);
+
+  const sourceOptions = useMemo(() => [...VALID_TABLE_NUMBERS], []);
   const tableOptions = useMemo(
-    () => VALID_TABLE_NUMBERS.filter((n) => n !== activeTableId),
-    [activeTableId]
+    () => VALID_TABLE_NUMBERS.filter((n) => n !== sourceTable),
+    [sourceTable]
   );
 
   const toggleItem = useCallback((itemId: string) => {
@@ -52,8 +72,22 @@ export function BillSplitMergeSheet({
   const resolveItemId = (item: CartItem) => item.itemId ?? item.clientId ?? item.productId;
 
   const handleConfirm = useCallback(async () => {
+    if (sourceTable == null) {
+      Alert.alert(
+        t('tables:billSplitMerge.alerts.hintTitle'),
+        t('tables:billSplitMerge.alerts.selectSourceTable')
+      );
+      return;
+    }
     if (targetTable == null) {
       notify.warning(notifyMessage(t('tables:billSplitMerge.alerts.hintTitle'), t('tables:billSplitMerge.alerts.selectTargetTable')));
+      return;
+    }
+    if (mode === 'move' && occupied.has(targetTable)) {
+      Alert.alert(
+        t('tables:billSplitMerge.alerts.hintTitle'),
+        t('tables:billSplitMerge.alerts.targetOccupied')
+      );
       return;
     }
     setBusy(true);
@@ -64,27 +98,48 @@ export function BillSplitMergeSheet({
           return;
         }
         await onSplitItems(targetTable, Array.from(selectedIds));
+      } else if (mode === 'move') {
+        await onMoveTable?.(sourceTable, targetTable);
       } else {
-        await onMergeTables(activeTableId, targetTable);
+        await onMergeTables(sourceTable, targetTable);
       }
       onClose();
     } catch {
       notify.error(notifyMessage(t('tables:billSplitMerge.alerts.errorTitle'), mode === 'split'
           ? t('tables:billSplitMerge.alerts.splitFailed')
-          : t('tables:billSplitMerge.alerts.mergeFailed')));
+          : mode === 'move'
+            ? t('tables:billSplitMerge.alerts.moveFailed')
+            : t('tables:billSplitMerge.alerts.mergeFailed')
+      ));
     } finally {
       setBusy(false);
     }
-  }, [targetTable, mode, selectedIds, onSplitItems, onMergeTables, activeTableId, onClose, t]);
+  }, [
+    targetTable,
+    sourceTable,
+    mode,
+    selectedIds,
+    occupied,
+    onSplitItems,
+    onMergeTables,
+    onMoveTable,
+    onClose,
+    notify,
+    t,
+  ]);
 
   const title =
     mode === 'split'
       ? t('tables:billSplitMerge.splitTitle')
-      : t('tables:billSplitMerge.mergeTitle');
+      : mode === 'move'
+        ? t('tables:billSplitMerge.moveTitle')
+        : t('tables:billSplitMerge.mergeTitle');
   const subtitle =
     mode === 'split'
-      ? t('tables:billSplitMerge.splitSubtitle', { table: activeTableId })
-      : t('tables:billSplitMerge.mergeSubtitle', { table: activeTableId });
+      ? t('tables:billSplitMerge.splitSubtitle', { table: sourceTable })
+      : mode === 'move'
+        ? t('tables:billSplitMerge.moveSubtitle', { table: sourceTable })
+        : t('tables:billSplitMerge.mergeSubtitle', { table: sourceTable });
 
   return (
     <Modal
@@ -92,7 +147,7 @@ export function BillSplitMergeSheet({
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={onClose}>
-      <View style={styles.container}>
+      <View style={styles.container} testID="pos-bill-split-merge-sheet">
         <View style={styles.header}>
           <Pressable onPress={onClose} style={styles.iconBtn}>
             <Ionicons name="close" size={24} color={SoftColors.textPrimary} />
@@ -103,11 +158,38 @@ export function BillSplitMergeSheet({
           </View>
         </View>
 
+        {mode !== 'split' ? (
+          <>
+            <Text style={styles.sectionLabel}>{t('tables:billSplitMerge.sourceTable')}</Text>
+            <View style={styles.tableRow}>
+              {sourceOptions.map((n) => (
+                <Pressable
+                  key={`source-${n}`}
+                  testID={`pos-table-op-source-${n}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: sourceTable === n }}
+                  style={[styles.tableChip, sourceTable === n && styles.tableChipActive]}
+                  onPress={() => {
+                    setSourceTable(n);
+                    if (targetTable === n) setTargetTable(null);
+                  }}>
+                  <Text style={[styles.tableChipText, sourceTable === n && styles.tableChipTextActive]}>
+                    {n}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
+
         <Text style={styles.sectionLabel}>{t('tables:billSplitMerge.targetTable')}</Text>
         <View style={styles.tableRow}>
           {tableOptions.map((n) => (
             <Pressable
               key={n}
+              testID={`pos-table-op-target-${n}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: targetTable === n }}
               style={[styles.tableChip, targetTable === n && styles.tableChipActive]}
               onPress={() => {
                 setTargetTable(n);
@@ -122,38 +204,39 @@ export function BillSplitMergeSheet({
         {mode === 'split' ? (
           <>
             <Text style={styles.sectionLabel}>{t('tables:billSplitMerge.positions')}</Text>
-            <FlatList
-              data={cartItems}
-              keyExtractor={(item) => resolveItemId(item)}
-              style={styles.list}
-              renderItem={({ item }) => {
-                const id = resolveItemId(item);
-                const checked = selectedIds.has(id);
-                return (
-                  <Pressable
-                    style={styles.lineRow}
-                    onPress={() => {
-                      toggleItem(id);
-                    }}>
-                    <Ionicons
-                      name={checked ? 'checkbox' : 'square-outline'}
-                      size={22}
-                      color={checked ? SoftColors.accent : SoftColors.textMuted}
-                    />
-                    <Text style={styles.lineName} numberOfLines={1}>
-                      {item.productName} ×{item.qty}
-                    </Text>
-                  </Pressable>
-                );
-              }}
-              ListEmptyComponent={
+            <View style={styles.list}>
+              {cartItems.length === 0 ? (
                 <Text style={styles.empty}>{t('tables:billSplitMerge.noPositions')}</Text>
-              }
-            />
+              ) : (
+                cartItems.map((item) => {
+                  const id = resolveItemId(item);
+                  const checked = selectedIds.has(id);
+                  return (
+                    <Pressable
+                      key={id}
+                      testID={`pos-table-op-item-${id}`}
+                      style={styles.lineRow}
+                      onPress={() => {
+                        toggleItem(id);
+                      }}>
+                      <Ionicons
+                        name={checked ? 'checkbox' : 'square-outline'}
+                        size={22}
+                        color={checked ? SoftColors.accent : SoftColors.textMuted}
+                      />
+                      <Text style={styles.lineName} numberOfLines={1}>
+                        {item.productName} ×{item.qty}
+                      </Text>
+                    </Pressable>
+                  );
+                })
+              )}
+            </View>
           </>
         ) : null}
 
         <Pressable
+          testID="pos-table-op-confirm"
           style={[styles.confirmBtn, busy && styles.confirmBtnDisabled]}
           onPress={() => void handleConfirm()}
           disabled={busy}>
@@ -163,7 +246,9 @@ export function BillSplitMergeSheet({
             <Text style={styles.confirmText}>
               {mode === 'split'
                 ? t('tables:billSplitMerge.split')
-                : t('tables:billSplitMerge.merge')}
+                : mode === 'move'
+                  ? t('tables:billSplitMerge.move')
+                  : t('tables:billSplitMerge.merge')}
             </Text>
           )}
         </Pressable>

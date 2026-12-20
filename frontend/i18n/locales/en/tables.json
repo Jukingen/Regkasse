@@ -19,13 +19,31 @@
     "noPositions": "No items",
     "split": "Split",
     "merge": "Merge",
+    "moveTitle": "Move table",
+    "moveSubtitle": "Move the order from table {{table}} to a free table",
+    "sourceTable": "Source table",
+    "move": "Move",
+    "mergeAction": "Merge tables",
+    "moveAction": "Move table",
+    "tableSplitTitle": "Split to another table",
+    "tableSplitConfirm": "Move items",
+    "seatTab": "Seats",
+    "tableTab": "Tables",
     "alerts": {
       "hintTitle": "Note",
       "errorTitle": "Error",
       "selectTargetTable": "Please select a target table.",
+      "selectSourceTable": "Please select a source table.",
       "selectAtLeastOne": "Please select at least one item.",
       "splitFailed": "Split failed.",
-      "mergeFailed": "Merge failed."
+      "mergeFailed": "Merge failed.",
+      "moveFailed": "Table move failed.",
+      "targetOccupied": "Target table is occupied. Merge tables or choose a free table."
+    },
+    "toasts": {
+      "merged": "Tables merged: Table {{source}} + Table {{target}}",
+      "moved": "Order moved from table {{source}} to table {{target}}",
+      "split": "Items moved from table {{source}} to table {{target}}"
     }
   }
 }

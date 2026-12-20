@@ -4441,7 +4441,6 @@
           {
             "name": "excludeLoadTest",
             "in": "query",
-            "description": "When true, omit registers whose number starts with LT- or K6- (load-test inventory).",
             "schema": {
               "type": "boolean",
               "default": false
@@ -35844,7 +35843,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "List users. type = `platform` | `tenant` (alias: `scope`).\r\nTenant rows include membership metadata; optional tenantId filters one mandant.\r\nRequires `user.view`. Non–Super Admin actors only receive users with an active membership in the\r\nambient business tenant (platform operators and other mandants are omitted). `platform` and the\r\ncross-tenant default listing stay Super Admin only.",
+        "summary": "List users. type = `platform` | `tenant` (alias: `scope`).\r\nTenant rows include membership metadata; optional tenantId filters one mandant.\r\nRequires `user.view`. Non–Super Admin actors only receive users with an active membership in the\r\nambient business tenant (platform operators and other mandants are omitted). `platform` and the\r\ncross-tenant default listing stay Super Admin only.\r\nThe cross-tenant default listing is paged (page, pageSize,\r\nmax KasseAPI_Final.Controllers.AdminUsersController.MaxAdminUserListPageSize) and returns KasseAPI_Final.Models.DTOs.AdminUserListPageDto.",
         "parameters": [
           {
             "name": "role",
@@ -35887,6 +35886,24 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
             }
           }
         ],
@@ -39127,7 +39144,7 @@
         "tags": [
           "POS"
         ],
-        "summary": "Returns the active POS cart for the given table.",
+        "summary": "Returns the active POS cart for the given table.\r\nCallers with `payment.take` may read the table cart created by another user so the cashier can settle it.\r\nOther callers still see only their own cart.",
         "parameters": [
           {
             "name": "tableNumber",
@@ -39440,6 +39457,28 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MergeTableCartsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/pos/cart/move-table": {
+      "post": {
+        "tags": [
+          "POS"
+        ],
+        "summary": "Move all items from source table cart to an empty target table.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveTableCartsRequest"
               }
             }
           }
@@ -40428,7 +40467,7 @@
         "tags": [
           "Customer"
         ],
-        "summary": "List customers. System customers are hidden from non–Super Admin users.",
+        "summary": "List customers. System customers are hidden from non–Super Admin users.\r\nSuper Admin may pass optional query `tenantId` to filter one mandant;\r\ntenant name/slug are loaded only for Super Admin list rows.",
         "parameters": [
           {
             "name": "pageNumber",
@@ -40697,7 +40736,7 @@
         "tags": [
           "Customer"
         ],
-        "summary": "Search customers by name, email, or phone.",
+        "summary": "Search customers by name, email, or phone.\r\nSuper Admin may pass optional tenantId; tenant name/slug loaded only for Super Admin.",
         "parameters": [
           {
             "name": "name",
@@ -40718,6 +40757,14 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "tenantId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -48659,35 +48706,6 @@
         }
       }
     },
-    "/api/pos/kitchen-orders/settings": {
-      "get": {
-        "tags": [
-          "POS"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KitchenSettingsDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/pos/kitchen-orders": {
       "post": {
         "tags": [
@@ -48791,6 +48809,35 @@
         }
       }
     },
+    "/api/pos/kitchen-orders/settings": {
+      "get": {
+        "tags": [
+          "POS"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenSettingsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pos/kitchen-orders/{id}/status": {
       "patch": {
         "tags": [
@@ -48829,6 +48876,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenOrderErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -48897,6 +48954,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenOrderErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -60384,10 +60451,37 @@
             "type": "string",
             "description": "`Platform` or `Tenant`.",
             "nullable": true
+          },
+          "otherTenants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserTenantBriefDto"
+            },
+            "description": "Active business-tenant memberships other than the primary (KasseAPI_Final.Models.DTOs.AdminUserDto.TenantId).\r\nEmpty for platform operators and single-tenant users.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
         "description": "Safe user projection for GET /api/admin/users."
+      },
+      "AdminUserTenantBriefDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenantName": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenantSlug": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Brief tenant membership for multi-tenant users on the global admin list."
       },
       "AdminUsersController_AdminDeactivateRequest": {
         "required": [
@@ -68822,7 +68916,7 @@
             "maximum": 240,
             "minimum": 1,
             "type": "integer",
-            "description": "Minutes after Ready before FA may hide a kitchen ticket. POS does not read this yet.",
+            "description": "Minutes after creation before the kitchen display hides a ticket. Default 30.",
             "format": "int32"
           },
           "kitchenOrderSound": {
@@ -86061,6 +86155,24 @@
           "newRoomId": {
             "type": "string",
             "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MoveTableCartsRequest": {
+        "type": "object",
+        "properties": {
+          "sourceTableNumber": {
+            "maximum": 99,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "targetTableNumber": {
+            "maximum": 99,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

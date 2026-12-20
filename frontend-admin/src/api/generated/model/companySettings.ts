@@ -335,7 +335,7 @@ export interface CompanySettings {
    */
   taxiTariffPerKm?: number | null;
   /**
-   * Minutes after Ready before FA may hide a kitchen ticket. POS does not read this yet.
+   * Minutes after creation before the kitchen display hides a ticket. Default 30.
    * @minimum 1
    * @maximum 240
    */

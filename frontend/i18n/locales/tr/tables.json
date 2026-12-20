@@ -19,13 +19,31 @@
     "noPositions": "Kalem yok",
     "split": "Böl",
     "merge": "Birleştir",
+    "moveTitle": "Masa değiştir",
+    "moveSubtitle": "Masa {{table}} siparişini boş bir masaya taşı",
+    "sourceTable": "Kaynak masa",
+    "move": "Taşı",
+    "mergeAction": "Masaları birleştir",
+    "moveAction": "Masa değiştir",
+    "tableSplitTitle": "Başka masaya böl",
+    "tableSplitConfirm": "Kalemleri taşı",
+    "seatTab": "Koltuklar",
+    "tableTab": "Masalar",
     "alerts": {
       "hintTitle": "Bilgi",
       "errorTitle": "Hata",
       "selectTargetTable": "Lütfen hedef masa seçin.",
+      "selectSourceTable": "Lütfen kaynak masa seçin.",
       "selectAtLeastOne": "Lütfen en az bir kalem seçin.",
       "splitFailed": "Bölme başarısız.",
-      "mergeFailed": "Birleştirme başarısız."
+      "mergeFailed": "Birleştirme başarısız.",
+      "moveFailed": "Masa taşıma başarısız.",
+      "targetOccupied": "Hedef masa dolu. Masaları birleştirin veya boş bir masa seçin."
+    },
+    "toasts": {
+      "merged": "Masalar birleştirildi: Masa {{source}} + Masa {{target}}",
+      "moved": "Sipariş masa {{source}} masasından masa {{target}} masasına taşındı",
+      "split": "Kalemler masa {{source}} masasından masa {{target}} masasına taşındı"
     }
   }
 }

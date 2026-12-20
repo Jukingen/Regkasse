@@ -181,6 +181,8 @@ export function useGetApiCustomerExport<
 
 /**
  * @summary List customers. System customers are hidden from non–Super Admin users.
+Super Admin may pass optional query `tenantId` to filter one mandant;
+tenant name/slug are loaded only for Super Admin list rows.
  */
 export const getApiCustomer = (
   params?: GetApiCustomerParams,
@@ -221,7 +223,11 @@ export const getGetApiCustomerQueryOptions = <
 export type GetApiCustomerQueryResult = NonNullable<Awaited<ReturnType<typeof getApiCustomer>>>;
 export type GetApiCustomerQueryError = unknown;
 
-/** @summary List customers. System customers are hidden from non–Super Admin users. */
+/**
+ * @summary List customers. System customers are hidden from non–Super Admin users.
+Super Admin may pass optional query `tenantId` to filter one mandant;
+tenant name/slug are loaded only for Super Admin list rows.
+ */
 export function useGetApiCustomer<
   TData = Awaited<ReturnType<typeof getApiCustomer>>,
   TError = unknown,
@@ -241,7 +247,11 @@ export function useGetApiCustomer<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary List customers. System customers are hidden from non–Super Admin users. */
+/**
+ * @summary List customers. System customers are hidden from non–Super Admin users.
+Super Admin may pass optional query `tenantId` to filter one mandant;
+tenant name/slug are loaded only for Super Admin list rows.
+ */
 export function useGetApiCustomer<
   TData = Awaited<ReturnType<typeof getApiCustomer>>,
   TError = unknown,
@@ -261,7 +271,11 @@ export function useGetApiCustomer<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary List customers. System customers are hidden from non–Super Admin users. */
+/**
+ * @summary List customers. System customers are hidden from non–Super Admin users.
+Super Admin may pass optional query `tenantId` to filter one mandant;
+tenant name/slug are loaded only for Super Admin list rows.
+ */
 export function useGetApiCustomer<
   TData = Awaited<ReturnType<typeof getApiCustomer>>,
   TError = unknown,
@@ -273,7 +287,11 @@ export function useGetApiCustomer<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary List customers. System customers are hidden from non–Super Admin users. */
+/**
+ * @summary List customers. System customers are hidden from non–Super Admin users.
+Super Admin may pass optional query `tenantId` to filter one mandant;
+tenant name/slug are loaded only for Super Admin list rows.
+ */
 export function useGetApiCustomer<
   TData = Awaited<ReturnType<typeof getApiCustomer>>,
   TError = unknown,
@@ -1434,6 +1452,7 @@ export const usePostApiCustomerIdBenefitEligibilityPreview = <TError = unknown, 
 };
 /**
  * @summary Search customers by name, email, or phone.
+Super Admin may pass optional tenantId; tenant name/slug loaded only for Super Admin.
  */
 export const getApiCustomerSearch = (
   params?: GetApiCustomerSearchParams,
@@ -1481,7 +1500,10 @@ export type GetApiCustomerSearchQueryResult = NonNullable<
 >;
 export type GetApiCustomerSearchQueryError = unknown;
 
-/** @summary Search customers by name, email, or phone. */
+/**
+ * @summary Search customers by name, email, or phone.
+Super Admin may pass optional tenantId; tenant name/slug loaded only for Super Admin.
+ */
 export function useGetApiCustomerSearch<
   TData = Awaited<ReturnType<typeof getApiCustomerSearch>>,
   TError = unknown,
@@ -1503,7 +1525,10 @@ export function useGetApiCustomerSearch<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Search customers by name, email, or phone. */
+/**
+ * @summary Search customers by name, email, or phone.
+Super Admin may pass optional tenantId; tenant name/slug loaded only for Super Admin.
+ */
 export function useGetApiCustomerSearch<
   TData = Awaited<ReturnType<typeof getApiCustomerSearch>>,
   TError = unknown,
@@ -1525,7 +1550,10 @@ export function useGetApiCustomerSearch<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Search customers by name, email, or phone. */
+/**
+ * @summary Search customers by name, email, or phone.
+Super Admin may pass optional tenantId; tenant name/slug loaded only for Super Admin.
+ */
 export function useGetApiCustomerSearch<
   TData = Awaited<ReturnType<typeof getApiCustomerSearch>>,
   TError = unknown,
@@ -1539,7 +1567,10 @@ export function useGetApiCustomerSearch<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Search customers by name, email, or phone. */
+/**
+ * @summary Search customers by name, email, or phone.
+Super Admin may pass optional tenantId; tenant name/slug loaded only for Super Admin.
+ */
 export function useGetApiCustomerSearch<
   TData = Awaited<ReturnType<typeof getApiCustomerSearch>>,
   TError = unknown,
