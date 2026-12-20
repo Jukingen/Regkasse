@@ -106,16 +106,6 @@ export function VoucherScanner({ visible, onClose, onVoucherValidated }: Voucher
   );
 
   const renderCameraBody = () => {
-    if (ui === 'web') {
-      return (
-        <View style={styles.fallback}>
-          <Ionicons name="scan-outline" size={48} color={SoftColors.textMuted} />
-          <Text style={styles.fallbackText}>
-            {t('checkout:posFlow.payment.voucher.scanner.webFallback')}
-          </Text>
-        </View>
-      );
-    }
     if (ui === 'loading') {
       return (
         <View style={styles.fallback}>

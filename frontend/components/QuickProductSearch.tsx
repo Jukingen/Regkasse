@@ -24,6 +24,7 @@ import {
   ScrollView,
 } from 'react-native';
 
+import { ProductSearchBarcodeButton } from './ProductSearchBarcodeButton';
 import { Product } from '../services/api/productService';
 
 interface QuickProductSearchProps {
@@ -34,7 +35,7 @@ interface QuickProductSearchProps {
 const { width: screenWidth } = Dimensions.get('window');
 
 const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onProductSelect }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['products', 'common']);
   const theme = useSoftTheme();
   const styles = useMemo(() => createMigratedStyles(theme), [theme]);
 
@@ -44,6 +45,7 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [favoriteProducts, setFavoriteProducts] = useState<Product[]>([]);
+  const [barcodeNotFound, setBarcodeNotFound] = useState(false);
 
   const searchInputRef = useRef<TextInputInstance>(null);
 
@@ -67,7 +69,8 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
       (product) =>
         product.name.toLowerCase().includes(query.toLowerCase()) ||
         product.description?.toLowerCase().includes(query.toLowerCase()) ||
-        product.category.toLowerCase().includes(query.toLowerCase())
+        product.category.toLowerCase().includes(query.toLowerCase()) ||
+        (product.barcode ?? '').toLowerCase().includes(query.toLowerCase())
     );
 
     // Kategori filtresi
@@ -96,8 +99,10 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
     searchInputRef.current?.blur();
   };
 
-  // Barkod tarama
-  // Türkçe Açıklama: Barcode scanner ile ilgili tüm fonksiyon, buton ve UI elementleri kaldırıldı.
+  const handleBarcodeProduct = (product: Product) => {
+    setBarcodeNotFound(false);
+    handleProductSelect(product);
+  };
 
   // Favori ürünleri yükle (AsyncStorage'dan)
   useEffect(() => {
@@ -181,8 +186,17 @@ const QuickProductSearch: React.FC<QuickProductSearchProps> = ({ products, onPro
           )}
         </View>
 
-        {/* Barkod tarama butonu kaldırıldı */}
+        <ProductSearchBarcodeButton
+          products={products}
+          onProduct={handleBarcodeProduct}
+          onNotFound={() => setBarcodeNotFound(true)}
+        />
       </View>
+      {barcodeNotFound ? (
+        <Text style={styles.barcodeNotFound} testID="product-barcode-not-found">
+          {t('products:barcodeNotFound')}
+        </Text>
+      ) : null}
 
       {/* Kategori Filtreleri */}
       <View style={styles.categoriesContainer}>
@@ -308,6 +322,11 @@ function createMigratedStyles(theme: SoftPalette) {
     borderRadius: SoftRadius.md,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  barcodeNotFound: {
+    color: theme.error,
+    paddingHorizontal: SoftSpacing.md,
+    paddingBottom: SoftSpacing.sm,
   },
   categoriesContainer: {
     paddingHorizontal: SoftSpacing.md,

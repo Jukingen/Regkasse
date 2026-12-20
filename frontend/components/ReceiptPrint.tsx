@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 
+import { RksvQrCodeSvg } from './RksvQrCodeSvg';
 import { RECEIPT_FONT_FAMILY } from '../constants/fonts';
 import {
   DEFAULT_THANK_YOU_MESSAGE,
@@ -8,7 +9,9 @@ import {
   RECEIPT_SEP_SINGLE,
   formatPaymentMethodLabel,
   formatTseSignatureDisplay,
+  truncateTseSignature,
 } from '../services/receiptFormatter';
+import { resolveRksvQrEcl } from '../utils/rksvQrEncode';
 import { Invoice, InvoiceItem } from '../types/invoice';
 import { formatUserDate, formatUserTime } from '../utils/dateFormatter';
 
@@ -83,6 +86,8 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({ invoice, items, isPreview =
   const companyDescription = invoice.companyDescription?.trim();
   const showCompanyDescription =
     !!companyDescription && companyDescription !== thankYou;
+  const qrPayload = invoice.qrCode?.trim() || '';
+  const qrEcl = qrPayload ? resolveRksvQrEcl(qrPayload) : null;
   return (
     <ScrollView
       style={[styles.container, !isPreview && styles.printContainer]}
@@ -99,8 +104,10 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({ invoice, items, isPreview =
         <Text style={styles.sep}>{RECEIPT_SEP_DOUBLE}</Text>
 
         <View style={styles.metaBlock}>
-          <Text style={styles.metaText}>Beleg: {invoice.receiptNumber}</Text>
-          <Text style={styles.metaText}>
+          <Text style={styles.metaText} testID="receipt-preview-number">
+            Beleg: {invoice.receiptNumber}
+          </Text>
+          <Text style={styles.metaText} testID="receipt-preview-datetime">
             Datum:{' '}
             {invoice.createdAt
               ? `${formatUserDate(new Date(invoice.createdAt))} ${formatUserTime(new Date(invoice.createdAt), { includeSeconds: true })}`
@@ -138,7 +145,9 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({ invoice, items, isPreview =
           <Text style={styles.summaryValue}>{formatMoney(netto)}</Text>
         </View>
         <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>MwSt:</Text>
+          <Text style={styles.summaryLabel} testID="receipt-preview-tax">
+            MwSt:
+          </Text>
           <Text style={styles.summaryValue}>{formatMoney(mwst)}</Text>
         </View>
         <View style={styles.summaryRow}>
@@ -182,8 +191,23 @@ const ReceiptPrint: React.FC<ReceiptPrintProps> = ({ invoice, items, isPreview =
 
         <Text style={styles.sep}>{RECEIPT_SEP_SINGLE}</Text>
         <Text style={styles.sectionTitle}>Registrierkassensicherheitsverordnung</Text>
+        {qrPayload && qrEcl ? (
+          <View style={styles.qrWrap}>
+            <RksvQrCodeSvg
+              value={qrPayload}
+              ecl={qrEcl}
+              size={140}
+              quietZone={8}
+              testID="receipt-preview-qr"
+            />
+          </View>
+        ) : (
+          <Text style={styles.tseInfo}>QR Code nicht verfügbar</Text>
+        )}
         <Text style={styles.tseInfo}>TSE-Seriennummer: {invoice.tseSerialNumber || '—'}</Text>
-        <Text style={styles.tseInfo}>{formatTseSignatureDisplay(invoice.tseSignature)}</Text>
+        <Text style={styles.tseInfo} testID="receipt-preview-signature">
+          {truncateTseSignature(invoice.tseSignature) || formatTseSignatureDisplay(invoice.tseSignature)}
+        </Text>
         <Text style={styles.tseInfo}>
           TSE-Zeitstempel:{' '}
           {invoice.tseTime
@@ -311,6 +335,11 @@ const styles = StyleSheet.create({
     fontSize: 9,
     lineHeight: 13,
     marginBottom: 4,
+  },
+  qrWrap: {
+    alignItems: 'center',
+    marginVertical: 8,
+    backgroundColor: '#fff',
   },
   footerText: {
     fontFamily: RECEIPT_FONT_FAMILY,

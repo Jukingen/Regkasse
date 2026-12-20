@@ -41,5 +41,7 @@
   "variantPickerTitle": "Varyant seçin",
   "variantOutOfStock": "Stokta yok",
   "variantAllOutOfStock": "Tüm varyantlar tükendi.",
-  "variantRequired": "Lütfen bir varyant seçin."
+  "variantRequired": "Lütfen bir varyant seçin.",
+  "scanBarcode": "Barkod tara",
+  "barcodeNotFound": "Ürün bulunamadı"
 }

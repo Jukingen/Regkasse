@@ -109,6 +109,14 @@ export function formatTseSignatureDisplay(signatureValue: string | undefined | n
   return `TSE-Signatur:\n${wrapAtWidth(signature).join('\n')}`;
 }
 
+/** Preview helper: keep short signatures intact, otherwise show head and tail. */
+export function truncateTseSignature(signatureValue: string | undefined | null, max = 48): string {
+  const signature = signatureValue?.trim() ?? '';
+  if (!signature) return '';
+  if (signature.length <= max) return signature;
+  return `${signature.slice(0, 24)}…${signature.slice(-8)}`;
+}
+
 export const DEFAULT_THANK_YOU_MESSAGE = 'Vielen Dank für Ihren Einkauf!';
 
 function resolveThankYouMessage(data: ReceiptDTO): string {

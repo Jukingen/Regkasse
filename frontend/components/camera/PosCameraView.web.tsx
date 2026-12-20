@@ -1,11 +1,11 @@
+import { CameraView } from 'expo-camera';
 import React from 'react';
-import { View } from 'react-native';
 
 import type { PosCameraViewProps } from './posCameraViewTypes';
 
 export type { PosCameraViewProps } from './posCameraViewTypes';
 
-/** Web stub — expo-camera is not loaded on web. */
-export function PosCameraView({ style, children }: PosCameraViewProps) {
-  return <View style={style}>{children}</View>;
+/** Web camera view. expo-camera scans via BarcodeDetector with a barcode-detector fallback. */
+export function PosCameraView(props: PosCameraViewProps) {
+  return <CameraView {...(props as React.ComponentProps<typeof CameraView>)} />;
 }

@@ -23,7 +23,7 @@ export type BarcodeScannerModalProps = {
 
 /**
  * Full-screen QR/barcode scanner for POS (customer card, voucher code, product codes).
- * Uses expo-camera native barcode pipeline (no separate barcode-detector package).
+ * Uses expo-camera on native and web (web BarcodeDetector, with barcode-detector fallback).
  */
 export function BarcodeScannerModal({
   visible,
@@ -58,14 +58,6 @@ export function BarcodeScannerModal({
   );
 
   const renderBody = () => {
-    if (ui === 'web') {
-      return (
-        <View style={styles.fallback}>
-          <Ionicons name="scan-outline" size={48} color={SoftColors.textMuted} />
-          <Text style={styles.fallbackText}>{t('common:barcodeScanner.webFallback')}</Text>
-        </View>
-      );
-    }
     if (ui === 'loading') {
       return (
         <View style={styles.fallback}>

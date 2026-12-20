@@ -1,3 +1,4 @@
+import * as Print from 'expo-print';
 import { Platform } from 'react-native';
 
 import printerService from './PrinterService';
@@ -10,7 +11,11 @@ import {
 } from './reversalReceiptFormatter';
 import { ReceiptDTO } from '../types/ReceiptDTO';
 import { formatUserDate, formatUserTime } from '../utils/dateFormatter';
-import { printHtmlAsync } from '../utils/expoPrintShare';
+import {
+  printHtmlAsync,
+  shareDocumentAsync,
+  THERMAL_RECEIPT_PRINT_WIDTH,
+} from '../utils/expoPrintShare';
 import { normalizeReceiptDto } from '../utils/normalizeReceiptDto';
 
 export type { ReversalReceiptSnapshot } from './reversalReceiptFormatter';
@@ -32,26 +37,7 @@ class ReceiptPrinter {
    */
   async print(paymentId: string, _options?: ReceiptPrintOptions): Promise<void> {
     try {
-      const receiptData = (await paymentService.getReceipt(paymentId)) as ReceiptDTO;
-
-      if (!receiptData) {
-        throw new Error('Failed to fetch receipt data');
-      }
-
-      // QR'ı backend'den al, cache'le (aynı paymentId için tekrar fetch etme)
-      let qrBase64: string | undefined = qrCache.get(paymentId);
-      if (!qrBase64) {
-        const fetched = await paymentService.getQrPngAsBase64(paymentId);
-        qrBase64 = fetched ?? undefined;
-        if (qrBase64) qrCache.set(paymentId, qrBase64);
-      }
-
-      const normalizedData = this.normalizeReceiptDTO(receiptData);
-      const html = formatReceiptHtml(normalizedData, {
-        qrBase64: qrBase64 ?? undefined,
-        verificationUrl: normalizedData.verificationUrl,
-      });
-
+      const html = await this.buildReceiptHtml(paymentId);
       if (Platform.OS === 'web') {
         await this.printWeb(html);
       } else {
@@ -61,6 +47,51 @@ class ReceiptPrinter {
       console.error('Receipt print failed:', error);
       throw error;
     }
+  }
+
+  /** Build the same fiscal HTML used for print, including the RKSV QR PNG. */
+  private async buildReceiptHtml(paymentId: string): Promise<string> {
+    const receiptData = (await paymentService.getReceipt(paymentId)) as ReceiptDTO;
+    if (!receiptData) {
+      throw new Error('Failed to fetch receipt data');
+    }
+
+    let qrBase64: string | undefined = qrCache.get(paymentId);
+    if (!qrBase64) {
+      const fetched = await paymentService.getQrPngAsBase64(paymentId);
+      qrBase64 = fetched ?? undefined;
+      if (qrBase64) qrCache.set(paymentId, qrBase64);
+    }
+
+    const normalizedData = this.normalizeReceiptDTO(receiptData);
+    return formatReceiptHtml(normalizedData, {
+      qrBase64: qrBase64 ?? undefined,
+      verificationUrl: normalizedData.verificationUrl,
+    });
+  }
+
+  /** Download / share the fiscal receipt as PDF. */
+  async downloadPdf(paymentId: string): Promise<void> {
+    const html = await this.buildReceiptHtml(paymentId);
+    const file = await Print.printToFileAsync({
+      html,
+      width: THERMAL_RECEIPT_PRINT_WIDTH,
+    });
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const link = document.createElement('a');
+      link.href = file.uri;
+      link.download = `beleg-${paymentId}.pdf`;
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+    await shareDocumentAsync(file.uri, {
+      mimeType: 'application/pdf',
+      dialogTitle: 'PDF herunterladen',
+      UTI: 'com.adobe.pdf',
+    });
   }
 
   /**
@@ -213,6 +244,10 @@ export async function fetchQrAsBase64(paymentId: string): Promise<string | null>
 
 export const receiptPrinter = new ReceiptPrinter();
 export default receiptPrinter;
+
+export async function downloadReceiptPdf(paymentId: string): Promise<void> {
+  await receiptPrinter.downloadPdf(paymentId);
+}
 
 /** Convenience export matching POS call sites. */
 export async function printStornoReceipt(
