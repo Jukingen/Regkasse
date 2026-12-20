@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import PaymentHistoryScreen from '../app/(screens)/PaymentHistoryScreen';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import { changeLanguage } from '../i18n';
 
 const mockHistory = {
@@ -56,7 +57,11 @@ describe('PaymentHistoryScreen loading state', () => {
   });
 
   it('shows skeleton rows with German loading text while the first page loads', async () => {
-    await render(<PaymentHistoryScreen />);
+    await render(
+      <ThemeProvider>
+        <PaymentHistoryScreen />
+      </ThemeProvider>
+    );
 
     expect(await screen.findByTestId('pos-payment-history-skeleton')).toBeTruthy();
     expect(screen.getByText('Wird geladen…')).toBeTruthy();
@@ -65,7 +70,11 @@ describe('PaymentHistoryScreen loading state', () => {
   it('drops the skeleton once the first page has loaded', async () => {
     mockHistory.isLoading = false;
 
-    await render(<PaymentHistoryScreen />);
+    await render(
+      <ThemeProvider>
+        <PaymentHistoryScreen />
+      </ThemeProvider>
+    );
 
     expect(screen.queryByTestId('pos-payment-history-skeleton')).toBeNull();
     expect(screen.queryByText('Wird geladen…')).toBeNull();

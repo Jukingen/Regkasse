@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import { OfflineQueuePanel } from '../components/OfflineQueuePanel';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import { changeLanguage } from '../i18n';
 import type { OfflineQueueListItem } from '../services/offline/offlineQueueSnapshot';
 
@@ -36,15 +37,17 @@ describe('OfflineQueuePanel', () => {
     const onRetryAll = jest.fn();
 
     await render(
-      <OfflineQueuePanel
-        items={items}
-        lastSuccessfulSyncAt={new Date('2026-09-30T09:00:00.000Z')}
-        nextRetryAt={new Date('2026-09-30T10:10:00.000Z')}
-        now={new Date('2026-09-30T10:09:30.000Z')}
-        onRetry={onRetry}
-        onDelete={onDelete}
-        onRetryAll={onRetryAll}
-      />
+      <ThemeProvider>
+        <OfflineQueuePanel
+          items={items}
+          lastSuccessfulSyncAt={new Date('2026-09-30T09:00:00.000Z')}
+          nextRetryAt={new Date('2026-09-30T10:10:00.000Z')}
+          now={new Date('2026-09-30T10:09:30.000Z')}
+          onRetry={onRetry}
+          onDelete={onDelete}
+          onRetryAll={onRetryAll}
+        />
+      </ThemeProvider>
     );
 
     expect(await screen.findByTestId('offline-queue-panel')).toBeTruthy();
@@ -71,16 +74,18 @@ describe('OfflineQueuePanel', () => {
     async ({ current, tone }) => {
       await changeLanguage('de');
       await render(
-        <OfflineQueuePanel
-          items={[]}
-          lastSuccessfulSyncAt={null}
-          nextRetryAt={null}
-          offlineUsed={current}
-          offlineLimit={50}
-          onRetry={jest.fn()}
-          onDelete={jest.fn()}
-          onRetryAll={jest.fn()}
-        />
+        <ThemeProvider>
+          <OfflineQueuePanel
+            items={[]}
+            lastSuccessfulSyncAt={null}
+            nextRetryAt={null}
+            offlineUsed={current}
+            offlineLimit={50}
+            onRetry={jest.fn()}
+            onDelete={jest.fn()}
+            onRetryAll={jest.fn()}
+          />
+        </ThemeProvider>
       );
 
       expect(

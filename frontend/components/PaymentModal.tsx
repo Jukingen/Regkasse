@@ -117,13 +117,14 @@ import StornoRefundSelection from './StornoRefundSelection';
 import { TipSelection } from './TipSelection';
 import { paymentKeyboardAvoidingBehavior } from '../utils/paymentKeyboard';
 import {
-  SoftColors,
   SoftRadius,
   SoftShadows,
   SoftSpacing,
   SoftState,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { POS_ENSURE_READY_ON_ENTRY } from '../constants/posFeatureFlags';
 import {
   POS_LARGE_CASH_WARN_THRESHOLD_EUR,
@@ -295,6 +296,8 @@ export default function PaymentModal({
   tableNumber,
   onPosToast,
 }: PaymentModalProps) {
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createPaymentModalStyles(theme), [theme]);
   const { t, i18n } = useTranslation([
     'checkout',
     'common',
@@ -1906,7 +1909,7 @@ export default function PaymentModal({
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 accessibilityLabel={t('common:close')}
                 accessibilityRole="button">
-                <Ionicons name="close" size={24} color={SoftColors.textPrimary} />
+                <Ionicons name="close" size={24} color={theme.textPrimary} />
               </Pressable>
             </View>
 
@@ -1978,7 +1981,7 @@ export default function PaymentModal({
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}>
-                      <WaveLoader size={28} color={SoftColors.accent} />
+                      <WaveLoader size={28} color={theme.accentText} />
                     </View>
                   ) : registerPicklist.length > 0 ? (
                     <View style={styles.registerChipRow}>
@@ -2062,7 +2065,7 @@ export default function PaymentModal({
                     )}
                   {eligibilityPreviewLoading ? (
                     <View style={styles.benefitPreviewLoading}>
-                      <WaveLoader size={22} color={SoftColors.accent} />
+                      <WaveLoader size={22} color={theme.accentText} />
                       <Text style={[styles.benefitPreviewMuted, styles.benefitPreviewLoadingLabel]}>
                         {t('checkout:posFlow.payment.benefits.loading')}
                       </Text>
@@ -2113,7 +2116,7 @@ export default function PaymentModal({
                   <View style={styles.paymentMethodsContainer}>
                     {methodsLoading || !cashRegisterResolved ? (
                       <View style={styles.paymentMethodsLoading}>
-                        <WaveLoader color={SoftColors.accent} />
+                        <WaveLoader color={theme.accentText} />
                         <Text style={styles.paymentMethodsLoadingLabel}>{t('common:loading')}</Text>
                       </View>
                     ) : settlementPaymentMethods && settlementPaymentMethods.length > 0 ? (
@@ -2160,7 +2163,7 @@ export default function PaymentModal({
                             <Ionicons
                               name={method.icon as any}
                               size={24}
-                              color={isSelected ? SoftColors.accent : SoftColors.textSecondary}
+                              color={isSelected ? theme.accentText : theme.textSecondary}
                             />
                             <Text
                               style={[
@@ -2251,7 +2254,7 @@ export default function PaymentModal({
                   <Ionicons
                     name="git-compare-outline"
                     size={24}
-                    color={splitEnabled ? SoftColors.accent : SoftColors.textSecondary}
+                    color={splitEnabled ? theme.accentText : theme.textSecondary}
                   />
                   <Text
                     style={[
@@ -2395,7 +2398,7 @@ export default function PaymentModal({
                       <Ionicons
                         name="gift-outline"
                         size={24}
-                        color={voucherEnabled ? SoftColors.accent : SoftColors.textSecondary}
+                        color={voucherEnabled ? theme.accentText : theme.textSecondary}
                       />
                       <Text
                         style={[
@@ -2468,7 +2471,7 @@ export default function PaymentModal({
                           ]}
                           accessibilityRole="button"
                           accessibilityLabel={t('checkout:posFlow.payment.voucherToggle.scanA11y')}>
-                          <Ionicons name="scan-outline" size={22} color={SoftColors.accent} />
+                          <Ionicons name="scan-outline" size={22} color={theme.accentText} />
                         </Pressable>
                       </View>
                       <Pressable
@@ -2488,7 +2491,7 @@ export default function PaymentModal({
                         accessibilityLabel={t('checkout:posFlow.payment.voucher.checkButton')}>
                         {voucherCheckLoading ? (
                           <View style={styles.voucherCheckButtonInner}>
-                            <WaveLoader size={18} color={SoftColors.accent} />
+                            <WaveLoader size={18} color={theme.accentText} />
                             <Text style={styles.voucherCheckButtonText}>
                               {t('checkout:posFlow.payment.voucher.checking')}
                             </Text>
@@ -2803,7 +2806,7 @@ export default function PaymentModal({
                         <View style={styles.payButtonContent}>
                           <ActivityIndicator
                             size="small"
-                            color={SoftColors.textInverse}
+                            color={theme.textInverse}
                             testID="pay-button-spinner"
                           />
                           <Text style={styles.payButtonText}>
@@ -2818,7 +2821,7 @@ export default function PaymentModal({
                             <Ionicons
                               name="warning"
                               size={18}
-                              color="#FFB300"
+                              color={theme.warningText}
                               accessibilityLabel={t(
                                 'checkout:posFlow.payment.footer.licenseHintA11y'
                               )}
@@ -2875,7 +2878,7 @@ export default function PaymentModal({
                 ]}>
                 {purchaseState === 'printing' && (
                   <View style={styles.statusBlock}>
-                    <WaveLoader size={36} color={SoftColors.accent} />
+                    <WaveLoader size={36} color={theme.accentText} />
                     <Text style={styles.statusText}>
                       {t('checkout:posFlow.payment.print.printing')}
                     </Text>
@@ -2884,7 +2887,7 @@ export default function PaymentModal({
 
                 {purchaseState === 'completed' && (
                   <View style={styles.statusBlock}>
-                    <Ionicons name="checkmark-circle" size={48} color={SoftColors.success} />
+                    <Ionicons name="checkmark-circle" size={48} color={theme.successText} />
                     <Text style={styles.successTitle}>
                       {t('checkout:posFlow.payment.success.title')}
                     </Text>
@@ -3061,10 +3064,11 @@ export default function PaymentModal({
   );
 }
 
-const styles = StyleSheet.create({
+function createPaymentModalStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: SoftColors.overlay,
+    backgroundColor: theme.overlay,
     justifyContent: 'flex-end',
     // Web: tab bar / custom tab buttons use overflow:visible and can sit above a low stacking context;
     // fixed + high z-index keeps the payment sheet and Zahlen hit-target above the tab UI.
@@ -3088,7 +3092,7 @@ const styles = StyleSheet.create({
     padding: SoftSpacing.lg,
   },
   modal: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderTopLeftRadius: SoftRadius.xl,
     borderTopRightRadius: SoftRadius.xl,
     maxHeight: '90%',
@@ -3115,11 +3119,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: SoftSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
+    borderBottomColor: theme.borderLight,
   },
   title: {
     ...SoftTypography.h2,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   closeButton: {
     padding: SoftSpacing.sm,
@@ -3136,12 +3140,12 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     marginBottom: SoftSpacing.xs,
   },
   sectionTitle: {
     ...SoftTypography.h3,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: SoftSpacing.sm,
   },
   cartItem: {
@@ -3150,16 +3154,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
+    borderBottomColor: theme.borderLight,
   },
   itemName: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     flex: 1,
   },
   itemDetails: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   totalRow: {
     flexDirection: 'row',
@@ -3167,55 +3171,55 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: SoftSpacing.sm,
     borderTopWidth: 1,
-    borderTopColor: SoftColors.borderLight,
+    borderTopColor: theme.borderLight,
     marginTop: SoftSpacing.xs,
   },
   totalLabel: {
     ...SoftTypography.label,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   totalAmount: {
     ...SoftTypography.priceTotal,
-    color: SoftColors.accent,
+    color: theme.accentText,
   },
   benefitPreviewSection: {
     marginBottom: SoftSpacing.lg,
     paddingVertical: SoftSpacing.sm,
     paddingHorizontal: SoftSpacing.sm,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     borderRadius: SoftRadius.md,
   },
   benefitPreviewTitle: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     marginBottom: SoftSpacing.xs,
     fontWeight: '600',
   },
   savingsIndicatorText: {
     ...SoftTypography.caption,
-    color: SoftColors.accent,
+    color: theme.accentText,
     marginBottom: SoftSpacing.xs,
   },
   benefitPreviewMuted: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
   },
   benefitList: {
     marginTop: SoftSpacing.xs,
   },
   benefitApplicable: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 2,
   },
   benefitBlocked: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     marginBottom: 2,
   },
   benefitPreviewDisclaimer: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     marginTop: SoftSpacing.xs,
     fontStyle: 'italic',
   },
@@ -3235,11 +3239,11 @@ const styles = StyleSheet.create({
   },
   paymentMethodsSectionWrapInvalid: {
     borderWidth: 2,
-    borderColor: SoftColors.error,
+    borderColor: theme.error,
   },
   paymentMethodRequiredHint: {
     ...SoftTypography.caption,
-    color: SoftColors.error,
+    color: theme.errorText,
     marginTop: SoftSpacing.sm,
   },
   paymentMethodsContainer: {
@@ -3256,13 +3260,13 @@ const styles = StyleSheet.create({
   },
   paymentMethodsLoadingLabel: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     marginTop: SoftSpacing.sm,
   },
   paymentMethodsGateHint: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     paddingHorizontal: SoftSpacing.sm,
     width: '100%',
@@ -3272,20 +3276,20 @@ const styles = StyleSheet.create({
     padding: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
     borderWidth: 2,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
     minWidth: 80,
   },
   selectedPaymentMethod: {
-    borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.accentLight,
+    borderColor: theme.accent,
+    backgroundColor: theme.accentLight,
   },
   paymentMethodText: {
     marginTop: SoftSpacing.xs,
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   selectedPaymentMethodText: {
-    color: SoftColors.accentDark,
+    color: theme.accentText,
     fontWeight: '600',
   },
   paymentMethodDisabled: {
@@ -3296,19 +3300,19 @@ const styles = StyleSheet.create({
     marginBottom: SoftSpacing.md,
     padding: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.errorBg,
+    backgroundColor: theme.errorBg,
     borderWidth: 1,
-    borderColor: 'rgba(220, 38, 38, 0.35)',
+    borderColor: theme.error,
   },
   registerHardStopBannerText: {
     ...SoftTypography.body,
     fontWeight: '700',
-    color: SoftColors.error,
+    color: theme.errorText,
     textAlign: 'center',
   },
   startbelegBlockBackdrop: {
     flex: 1,
-    backgroundColor: SoftColors.overlay,
+    backgroundColor: theme.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: SoftSpacing.lg,
@@ -3316,7 +3320,7 @@ const styles = StyleSheet.create({
   startbelegBlockCard: {
     width: '100%',
     maxWidth: 420,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.lg,
     ...SoftShadows.md,
@@ -3324,13 +3328,13 @@ const styles = StyleSheet.create({
   startbelegBlockTitle: {
     ...SoftTypography.h2,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: SoftSpacing.sm,
     textAlign: 'center',
   },
   startbelegBlockBody: {
     ...SoftTypography.body,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     marginBottom: SoftSpacing.lg,
     textAlign: 'center',
   },
@@ -3340,13 +3344,13 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     paddingHorizontal: SoftSpacing.lg,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     alignItems: 'center',
   },
   startbelegBlockBtnText: {
     ...SoftTypography.label,
     fontWeight: '600',
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
   },
   inputRow: {
     flexDirection: 'row',
@@ -3367,25 +3371,25 @@ const styles = StyleSheet.create({
   },
   cashOptionalHint: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     marginTop: 4,
   },
   cashBelowTotalHint: {
     ...SoftTypography.caption,
-    color: SoftColors.error,
+    color: theme.errorText,
     marginTop: 4,
   },
   label: {
     ...SoftTypography.label,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   amountInput: {
     borderWidth: 2,
-    borderColor: SoftColors.accent,
+    borderColor: theme.accent,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.sm,
     ...SoftTypography.priceTotal,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     textAlign: 'right',
     minWidth: 120,
   },
@@ -3396,30 +3400,31 @@ const styles = StyleSheet.create({
     paddingTop: SoftSpacing.sm,
     marginTop: SoftSpacing.xs,
     borderTopWidth: 1,
-    borderTopColor: SoftColors.borderLight,
+    borderTopColor: theme.borderLight,
   },
   changeAmount: {
     ...SoftTypography.priceTotal,
-    color: SoftColors.success,
+    color: theme.successText,
   },
   notesInput: {
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.sm,
     ...SoftTypography.bodySmall,
+    color: theme.textPrimary,
     minHeight: 64,
     textAlignVertical: 'top',
   },
   errorContainer: {
-    backgroundColor: SoftColors.errorBg,
+    backgroundColor: theme.errorBg,
     padding: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
     marginTop: SoftSpacing.sm,
   },
   errorText: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.error,
+    color: theme.errorText,
   },
   errorBlock: {
     width: '100%',
@@ -3431,15 +3436,15 @@ const styles = StyleSheet.create({
   },
   retryLinkText: {
     ...SoftTypography.label,
-    color: SoftColors.accent,
+    color: theme.accentText,
   },
   footer: {
     flexDirection: 'column',
     gap: SoftSpacing.sm,
     padding: SoftSpacing.md,
     borderTopWidth: 1,
-    borderTopColor: SoftColors.borderLight,
-    backgroundColor: SoftColors.bgCard,
+    borderTopColor: theme.borderLight,
+    backgroundColor: theme.bgCard,
   },
   timeSyncCriticalBanner: {
     marginHorizontal: SoftSpacing.md,
@@ -3447,27 +3452,29 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    backgroundColor: '#b71c1c',
+    backgroundColor: theme.errorBg,
     borderWidth: 1,
-    borderColor: '#7f0000',
+    borderColor: theme.errorText,
     gap: SoftSpacing.sm,
   },
   timeSyncCriticalText: {
     ...SoftTypography.caption,
-    color: SoftColors.textInverse,
+    color: theme.errorText,
     textAlign: 'center',
     fontWeight: '700',
   },
   timeSyncAdminButton: {
     alignSelf: 'center',
-    backgroundColor: SoftColors.textInverse,
+    backgroundColor: theme.bgCard,
     paddingVertical: SoftSpacing.sm,
     paddingHorizontal: SoftSpacing.lg,
     borderRadius: SoftRadius.md,
+    borderWidth: 1,
+    borderColor: theme.errorText,
   },
   timeSyncAdminButtonText: {
     ...SoftTypography.label,
-    color: '#b71c1c',
+    color: theme.errorText,
     fontWeight: '700',
   },
   operatorWarnBanner: {
@@ -3476,13 +3483,13 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    backgroundColor: 'rgba(255, 193, 7, 0.22)',
+    backgroundColor: theme.warningBg,
     borderWidth: 1,
-    borderColor: 'rgba(245, 124, 0, 0.45)',
+    borderColor: theme.warning,
   },
   operatorWarnBannerText: {
     ...SoftTypography.caption,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     textAlign: 'center',
   },
   footerButtonRow: {
@@ -3492,7 +3499,7 @@ const styles = StyleSheet.create({
   },
   footerBlockedHint: {
     ...SoftTypography.caption,
-    color: SoftColors.error,
+    color: theme.errorText,
     textAlign: 'center',
     paddingHorizontal: SoftSpacing.sm,
   },
@@ -3502,16 +3509,16 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.errorBg,
+    backgroundColor: theme.errorBg,
     borderWidth: 1,
-    borderColor: 'rgba(220, 38, 38, 0.35)',
+    borderColor: theme.error,
     alignItems: 'center',
     justifyContent: 'center',
   },
   payPermissionBannerText: {
     ...SoftTypography.caption,
     fontWeight: '700',
-    color: SoftColors.error,
+    color: theme.errorText,
     textAlign: 'center',
   },
   cancelButton: {
@@ -3520,14 +3527,14 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-    backgroundColor: SoftColors.bgSecondary,
+    borderColor: theme.border,
+    backgroundColor: theme.bgSecondary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelButtonText: {
     ...SoftTypography.body,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   stornoRefundSideBtn: {
     flex: 1.15,
@@ -3536,15 +3543,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.xs,
     borderRadius: SoftRadius.md,
     borderWidth: 1.5,
-    borderColor: '#c62828',
-    backgroundColor: SoftColors.bgCard,
+    borderColor: theme.errorText,
+    backgroundColor: theme.bgCard,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stornoRefundSideBtnText: {
     ...SoftTypography.caption,
     fontWeight: '700',
-    color: '#c62828',
+    color: theme.errorText,
     textAlign: 'center',
   },
   payButton: {
@@ -3552,7 +3559,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     alignItems: 'center',
     justifyContent: 'center',
     ...SoftShadows.sm,
@@ -3562,7 +3569,7 @@ const styles = StyleSheet.create({
   },
   payButtonDisabled: {
     // Darker than textMuted so white label stays readable (disabled Zahlen was washing out on web).
-    backgroundColor: SoftColors.textSecondary,
+    backgroundColor: theme.textSecondary,
     opacity: 0.85,
   },
   payButtonContent: {
@@ -3574,11 +3581,11 @@ const styles = StyleSheet.create({
   payButtonText: {
     ...SoftTypography.body,
     fontWeight: '700',
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
   },
   loadingText: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
     paddingVertical: SoftSpacing.sm,
   },
@@ -3591,10 +3598,10 @@ const styles = StyleSheet.create({
   presetButton: {
     paddingVertical: SoftSpacing.sm,
     paddingHorizontal: SoftSpacing.md,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     borderRadius: SoftRadius.md,
     borderWidth: 2,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
     minWidth: 72,
     minHeight: 44,
     alignItems: 'center',
@@ -3602,20 +3609,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   presetButtonSelected: {
-    borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.accentLight,
+    borderColor: theme.accent,
+    backgroundColor: theme.accentLight,
   },
   presetButtonText: {
     ...SoftTypography.priceSmall,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   presetButtonTextSelected: {
-    color: SoftColors.accentDark,
+    color: theme.accentText,
     fontWeight: '700',
   },
   voucherFieldLabel: {
     ...SoftTypography.label,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: SoftSpacing.xs,
   },
   voucherCodeRow: {
@@ -3626,18 +3633,18 @@ const styles = StyleSheet.create({
   },
   voucherCodeInput: {
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.sm,
     ...SoftTypography.body,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   voucherCodeInputFlex: {
     flex: 1,
   },
   voucherScanBtn: {
     borderWidth: 1,
-    borderColor: SoftColors.accent,
+    borderColor: theme.accent,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.sm,
     justifyContent: 'center',
@@ -3652,8 +3659,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.md,
     borderWidth: 2,
-    borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.accentLight,
+    borderColor: theme.accent,
+    backgroundColor: theme.accentLight,
     marginBottom: SoftSpacing.sm,
   },
   voucherCheckButtonDisabled: {
@@ -3667,7 +3674,7 @@ const styles = StyleSheet.create({
   },
   voucherCheckButtonText: {
     ...SoftTypography.label,
-    color: SoftColors.accentDark,
+    color: theme.accentText,
     fontWeight: '600',
   },
   voucherInfoBlock: {
@@ -3676,16 +3683,16 @@ const styles = StyleSheet.create({
   },
   voucherInfoLine: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   voucherMuted: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     marginTop: 2,
   },
   voucherInlineError: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.error,
+    color: theme.errorText,
     marginTop: SoftSpacing.xs,
   },
   footerSecondary: {
@@ -3693,8 +3700,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: SoftSpacing.md,
     borderTopWidth: 1,
-    borderTopColor: SoftColors.borderLight,
-    backgroundColor: SoftColors.bgCard,
+    borderTopColor: theme.borderLight,
+    backgroundColor: theme.bgCard,
   },
   statusBlock: {
     alignItems: 'center',
@@ -3705,12 +3712,12 @@ const styles = StyleSheet.create({
   statusText: {
     marginTop: SoftSpacing.sm,
     ...SoftTypography.body,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   successTitle: {
     marginTop: SoftSpacing.sm,
     ...SoftTypography.h3,
-    color: SoftColors.success,
+    color: theme.successText,
   },
   successActionsRow: {
     flexDirection: 'row',
@@ -3725,7 +3732,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     alignItems: 'center',
     justifyContent: 'center',
     ...SoftShadows.sm,
@@ -3736,7 +3743,7 @@ const styles = StyleSheet.create({
   printErrorTitle: {
     textAlign: 'center',
     ...SoftTypography.body,
-    color: SoftColors.error,
+    color: theme.errorText,
     marginBottom: SoftSpacing.sm,
     fontWeight: '600',
   },
@@ -3756,37 +3763,37 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.errorBg,
+    backgroundColor: theme.errorBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   printErrorBtnSecondaryText: {
     ...SoftTypography.body,
-    color: SoftColors.error,
+    color: theme.errorText,
   },
   registerBanner: {
     marginHorizontal: SoftSpacing.md,
     marginBottom: SoftSpacing.md,
     padding: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.warningBg,
+    backgroundColor: theme.warningBg,
     borderWidth: 1,
-    borderColor: 'rgba(234, 179, 8, 0.35)',
+    borderColor: theme.warning,
   },
   registerBannerTitle: {
     ...SoftTypography.label,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: SoftSpacing.xs,
   },
   registerBannerText: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     marginBottom: SoftSpacing.sm,
   },
   registerBannerMuted: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     fontStyle: 'italic',
   },
   registerChipRow: {
@@ -3798,9 +3805,9 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.full,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
     maxWidth: '100%',
   },
   registerChipDisabled: {
@@ -3808,6 +3815,7 @@ const styles = StyleSheet.create({
   },
   registerChipText: {
     ...SoftTypography.label,
-    color: SoftColors.accent,
+    color: theme.accentText,
   },
-});
+  });
+}

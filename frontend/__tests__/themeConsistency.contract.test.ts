@@ -1,0 +1,50 @@
+import { describe, expect, it } from '@jest/globals';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const FRONTEND_ROOT = path.join(__dirname, '..');
+
+const AUDITED_FILES = [
+  'app/(screens)/kitchen-display.tsx',
+  'app/(tabs)/kitchen-display.tsx',
+  'components/PaymentModal.tsx',
+  'components/ReceiptList.tsx',
+  'app/(tabs)/settings.tsx',
+  'app/(screens)/offline-queue.tsx',
+  'components/OfflineQueuePanel.tsx',
+  'components/OfflineQueueLimitBar.tsx',
+  'app/(screens)/reports.tsx',
+  'app/(screens)/SplitScreen.tsx',
+  'app/(screens)/PaymentHistoryScreen.tsx',
+] as const;
+
+const HEX = /#[0-9a-fA-F]{3,8}\b/;
+
+function readSource(relativePath: string): string {
+  return fs.readFileSync(path.join(FRONTEND_ROOT, relativePath), 'utf8');
+}
+
+describe('POS theme consistency contract', () => {
+  it('does not keep the removed Colors.ts palette', () => {
+    expect(fs.existsSync(path.join(FRONTEND_ROOT, 'constants/Colors.ts'))).toBe(false);
+  });
+
+  it.each(AUDITED_FILES)('keeps %s free of hardcoded hex colors', (relativePath) => {
+    const source = readSource(relativePath);
+    expect(source).not.toMatch(HEX);
+    expect(source).not.toMatch(/constants\/Colors/);
+  });
+
+  it.each([
+    'app/(screens)/kitchen-display.tsx',
+    'components/PaymentModal.tsx',
+    'components/ReceiptList.tsx',
+    'app/(tabs)/settings.tsx',
+    'app/(screens)/offline-queue.tsx',
+    'app/(screens)/reports.tsx',
+    'app/(screens)/SplitScreen.tsx',
+    'app/(screens)/PaymentHistoryScreen.tsx',
+  ] as const)('lets %s read SoftTheme through useSoftTheme', (relativePath) => {
+    expect(readSource(relativePath)).toContain('useSoftTheme');
+  });
+});
