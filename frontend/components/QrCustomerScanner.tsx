@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { PosCameraView } from './camera/PosCameraView';
 
@@ -10,6 +10,7 @@ import { POS_QR_BARCODE_TYPES } from '../constants/posCameraScan';
 import { usePosCameraPermission } from '../hooks/usePosCameraPermission';
 import { customerService, type Customer } from '../services/api/customerService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 const SCAN_COOLDOWN_MS = 3000;
 
@@ -29,8 +30,8 @@ export function QrCustomerScanner({
   onCustomerFound,
   onClose,
   active = true,
-  style,
-}: QrCustomerScannerProps) {
+  style }: QrCustomerScannerProps) {
+  const notify = useNotify();
   const { t } = useTranslation(['common']);
   const { ui, requestPermission, openSettings } = usePosCameraPermission(active);
   const [scanning, setScanning] = useState(true);
@@ -73,11 +74,11 @@ export function QrCustomerScanner({
         if (customer) {
           onCustomerFound(customer);
         } else {
-          Alert.alert('Nicht gefunden', 'Kein Kunde für diesen QR-Code gefunden.');
+          notify.error(notifyMessage('Nicht gefunden', 'Kein Kunde für diesen QR-Code gefunden.'));
           resumeScanning();
         }
       } catch {
-        Alert.alert('Fehler', 'Kundensuche fehlgeschlagen. Bitte erneut versuchen.');
+        notify.error(notifyMessage('Fehler', 'Kundensuche fehlgeschlagen. Bitte erneut versuchen.'));
         resumeScanning();
       }
     },
@@ -164,73 +165,59 @@ export function QrCustomerScanner({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
-  },
+    backgroundColor: '#000' },
   topBar: {
     position: 'absolute',
     top: SoftSpacing.lg,
     right: SoftSpacing.md,
-    zIndex: 2,
-  },
+    zIndex: 2 },
   closeBtn: {
     padding: SoftSpacing.xs,
     backgroundColor: 'rgba(0,0,0,0.45)',
-    borderRadius: SoftRadius.full,
-  },
+    borderRadius: SoftRadius.full },
   camera: {
-    flex: 1,
-  },
+    flex: 1 },
   overlay: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.35)',
     padding: SoftSpacing.lg,
-    gap: SoftSpacing.md,
-  },
+    gap: SoftSpacing.md },
   frame: {
     width: 220,
     height: 220,
     borderWidth: 2,
     borderColor: SoftColors.accent,
     borderRadius: SoftRadius.md,
-    backgroundColor: 'transparent',
-  },
+    backgroundColor: 'transparent' },
   overlayText: {
     ...SoftTypography.body,
     color: SoftColors.textInverse,
     textAlign: 'center',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   busyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   busyText: {
     color: SoftColors.textInverse,
-    fontSize: 14,
-  },
+    fontSize: 14 },
   fallback: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: SoftSpacing.xl,
-    gap: SoftSpacing.md,
-  },
+    gap: SoftSpacing.md },
   fallbackText: {
     ...SoftTypography.body,
     color: SoftColors.textInverse,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   permissionBtn: {
     backgroundColor: SoftColors.accent,
     paddingHorizontal: SoftSpacing.lg,
     paddingVertical: SoftSpacing.sm,
-    borderRadius: SoftRadius.md,
-  },
+    borderRadius: SoftRadius.md },
   permissionBtnText: {
     color: SoftColors.textInverse,
-    fontWeight: '600',
-  },
-});
+    fontWeight: '600' } });

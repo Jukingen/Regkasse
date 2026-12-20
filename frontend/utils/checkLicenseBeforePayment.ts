@@ -1,6 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Alert } from 'react-native';
-
+import { getNotifyApi, notifyMessage } from '../contexts/NotificationContext';
 import i18n from '../i18n';
 import {
   areLicenseChecksBypassedInDevelopment,
@@ -22,9 +21,11 @@ export async function checkLicenseBeforePayment(t: TFunction): Promise<boolean> 
   const status = getCachedLicenseStatus();
 
   if (status && isLicenseExpiredForCriticalActions(status)) {
-    Alert.alert(
-      i18n.t('payment:errors.licenseLockedTitle'),
-      i18n.t('payment:errors.licenseLocked')
+    getNotifyApi().error(
+      notifyMessage(
+        i18n.t('payment:errors.licenseLockedTitle'),
+        i18n.t('payment:errors.licenseLocked')
+      )
     );
     return false;
   }

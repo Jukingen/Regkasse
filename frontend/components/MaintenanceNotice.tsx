@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
 import { useMaintenance } from '../contexts/MaintenanceContext';
 import { useMaintenanceNotifications } from '../hooks/useMaintenanceNotifications';
 import { getFormattingLocaleForTextLocale } from '../i18n/localeUtils';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 /**
  * POS maintenance notice — modal when force-display / within force window;
@@ -16,6 +17,7 @@ import { getFormattingLocaleForTextLocale } from '../i18n/localeUtils';
  * with an optional "end maintenance" action (backend already bypasses write locks).
  */
 export function MaintenanceNotice() {
+  const notify = useNotify();
   const { t, i18n } = useTranslation(['system', 'common']);
   const {
     activeNotification,
@@ -23,8 +25,7 @@ export function MaintenanceNotice() {
     canDismiss,
     countdownLabel,
     dismissNotification,
-    refresh: refreshNotifications,
-  } = useMaintenanceNotifications();
+    refresh: refreshNotifications } = useMaintenanceNotifications();
   const { canBypass, disableMaintenance, isDisabling, status, refresh: refreshMode } =
     useMaintenance();
   const [modalVisible, setModalVisible] = useState(false);
@@ -46,10 +47,7 @@ export function MaintenanceNotice() {
         await disableMaintenance();
         await Promise.all([refreshMode(), refreshNotifications()]);
       } catch {
-        Alert.alert(
-          t('system:maintenanceNotice.modalTitle'),
-          t('system:maintenanceNotice.endFailed')
-        );
+        notify.error(notifyMessage(t('system:maintenanceNotice.modalTitle'), t('system:maintenanceNotice.endFailed')));
       }
     })();
   };
@@ -207,93 +205,77 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: SoftSpacing.md,
-  },
+    padding: SoftSpacing.md },
   modalContent: {
     backgroundColor: SoftColors.bgCard,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.lg,
     width: '100%',
-    maxWidth: 400,
-  },
+    maxWidth: 400 },
   warningHeader: {
-    marginBottom: SoftSpacing.md,
-  },
+    marginBottom: SoftSpacing.md },
   warningTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: SoftColors.error,
-  },
+    color: SoftColors.error },
   messageTitle: {
     fontSize: 16,
     fontWeight: '600',
     marginBottom: SoftSpacing.sm,
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   messageBody: {
     fontSize: 14,
     color: SoftColors.textSecondary,
-    marginBottom: SoftSpacing.md,
-  },
+    marginBottom: SoftSpacing.md },
   timeContainer: {
     backgroundColor: SoftColors.bgSecondary,
     padding: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   timeLabel: {
     fontSize: 12,
-    color: SoftColors.textSecondary,
-  },
+    color: SoftColors.textSecondary },
   timeValue: {
     fontSize: 14,
     fontWeight: '500',
     marginTop: 2,
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   countdownContainer: {
     alignItems: 'center',
     padding: SoftSpacing.md,
     backgroundColor: SoftColors.warningBg,
     borderRadius: SoftRadius.md,
-    marginBottom: SoftSpacing.md,
-  },
+    marginBottom: SoftSpacing.md },
   countdownLabel: {
     fontSize: 12,
-    color: SoftColors.textSecondary,
-  },
+    color: SoftColors.textSecondary },
   countdownValue: {
     marginTop: 4,
     fontSize: 20,
     fontVariant: ['tabular-nums'],
     fontWeight: '700',
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   forceNotice: {
     backgroundColor: SoftColors.errorBg,
     padding: SoftSpacing.md,
-    borderRadius: SoftRadius.md,
-  },
+    borderRadius: SoftRadius.md },
   forceText: {
     fontSize: 13,
     color: SoftColors.error,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   thanksNote: {
     marginTop: SoftSpacing.md,
     fontSize: 13,
     color: SoftColors.textSecondary,
     textAlign: 'center',
-    fontStyle: 'italic',
-  },
+    fontStyle: 'italic' },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: SoftColors.infoBg,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   superAdminBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -302,59 +284,46 @@ const styles = StyleSheet.create({
     borderBottomColor: SoftColors.warning,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   bannerTextWrap: {
-    flex: 1,
-  },
+    flex: 1 },
   bannerTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   bannerBody: {
     fontSize: 13,
     color: SoftColors.textSecondary,
-    marginTop: 2,
-  },
+    marginTop: 2 },
   superAdminTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   superAdminBody: {
     fontSize: 13,
     color: SoftColors.textSecondary,
-    marginTop: 2,
-  },
+    marginTop: 2 },
   bannerMeta: {
     fontSize: 12,
     color: SoftColors.textSecondary,
-    marginTop: 4,
-  },
+    marginTop: 4 },
   dismissChip: {
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
-  },
+    backgroundColor: SoftColors.accent },
   dismissChipText: {
     color: SoftColors.textInverse,
     fontSize: 13,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   endChip: {
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.error,
-  },
+    backgroundColor: SoftColors.error },
   endChipDisabled: {
-    opacity: 0.6,
-  },
+    opacity: 0.6 },
   endChipText: {
     color: SoftColors.textInverse,
     fontSize: 13,
-    fontWeight: '600',
-  },
-});
+    fontWeight: '600' } });

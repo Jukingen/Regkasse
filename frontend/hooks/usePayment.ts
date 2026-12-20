@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect } from 'react';
-import { Alert } from 'react-native';
 import { safeLog } from '../utils/loggingUtils';
 
 import {
@@ -84,16 +83,17 @@ export const usePayment = (cashRegisterId?: string | null) => {
     async (voucherCode: string, amount?: number): Promise<VoucherValidateResult> => {
       const token = await sessionManager.getAccessToken();
       if (!token) {
-        showToast('Fehler', 'Nicht angemeldet.');
+        showToast('Fehler', 'Nicht angemeldet.', 'error');
         return { ok: false, errorCode: 'NO_TOKEN', message: 'Nicht angemeldet.' };
       }
       const result = await paymentService.validateVoucher(voucherCode, amount);
       if (result.ok) {
-        showToast('Gutschein', extractApiMessage(result, 'Gutschein erfolgreich validiert.'));
+        showToast('Gutschein', extractApiMessage(result, 'Gutschein erfolgreich validiert.'), 'success');
       } else {
         showToast(
           'Gutschein',
-          extractApiMessage(result, 'Gutschein konnte nicht validiert werden.')
+          extractApiMessage(result, 'Gutschein konnte nicht validiert werden.'),
+          'error'
         );
       }
       return result;
@@ -127,7 +127,8 @@ export const usePayment = (cashRegisterId?: string | null) => {
           });
           showToast(
             'Zahlung',
-            extractApiMessage(response, 'Zahlung ist in der Warteschlange gespeichert.')
+            extractApiMessage(response, 'Zahlung ist in der Warteschlange gespeichert.'),
+            'warning'
           );
           return response;
         }
@@ -141,19 +142,19 @@ export const usePayment = (cashRegisterId?: string | null) => {
             (typeof response.message === 'string' && response.message.trim()) ||
             response.error ||
             'Zahlung fehlgeschlagen';
-          showToast('Fehler', msg);
+          showToast('Fehler', msg, 'error');
           throw new Error(msg);
         }
 
         debugPosPaymentTrace('use_payment_hook_success', { paymentId: response.paymentId });
-        showToast('Zahlung', extractApiMessage(response, 'Zahlung erfolgreich verarbeitet.'));
+        showToast('Zahlung', extractApiMessage(response, 'Zahlung erfolgreich verarbeitet.'), 'success');
         return response;
       } catch (err) {
         const normalized = normalizePaymentError(err);
         const errorMessage = getPaymentErrorDisplayMessage(normalized);
         setError(errorMessage);
         debugPosPaymentTrace('use_payment_hook_caught', { errorMessage });
-        showToast('Fehler', errorMessage);
+        showToast('Fehler', errorMessage, 'error');
         throw err;
       } finally {
         setLoading(false);
@@ -210,7 +211,7 @@ export const usePayment = (cashRegisterId?: string | null) => {
       setError(null);
 
       const response = await paymentService.refundPayment(paymentId, amount, reason);
-      showToast('Erstattung', extractApiMessage(response, 'Erstattung erfolgreich verarbeitet.'));
+      showToast('Erstattung', extractApiMessage(response, 'Erstattung erfolgreich verarbeitet.'), 'success');
       const responseData = (
         response as unknown as { data?: { receiptNumber?: string }; receiptNumber?: string }
       ).data;
@@ -226,7 +227,7 @@ export const usePayment = (cashRegisterId?: string | null) => {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Ödeme iade edilemedi';
       setError(errorMessage);
-      showToast('Fehler', errorMessage);
+      showToast('Fehler', errorMessage, 'error');
       throw err;
     } finally {
       setLoading(false);

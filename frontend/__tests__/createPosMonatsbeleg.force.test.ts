@@ -119,8 +119,8 @@ describe('postCreateMonatsbeleg force query', () => {
     );
 
     expect(Alert.alert).toHaveBeenCalledWith(
-      'Monatsbeleg',
-      'Monatsbeleg für den Vormonat wird erstellt. Dies ist zulässig.'
+      'Monatsbeleg: Monatsbeleg für den Vormonat wird erstellt. Dies ist zulässig.',
+      undefined
     );
   });
 });

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
 import { createFolio, listRooms, type RoomDto } from '../services/api/lodgingService';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 export function RoomPicker(props: {
   customerId?: string | null;
@@ -19,12 +20,12 @@ export function RoomPicker(props: {
 
 function RoomPickerFields({
   customerId,
-  customerName,
-}: {
+  customerName }: {
   customerId?: string | null;
   customerName?: string;
 }) {
   const { t } = useTranslation('verticalProfiles');
+  const notify = useNotify();
   const [rooms, setRooms] = useState<RoomDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -36,7 +37,7 @@ function RoomPickerFields({
       setRooms(await listRooms());
     } catch {
       setRooms([]);
-      Alert.alert(t('screens.lodging.title'), t('screens.lodging.loadFailed'));
+      notify.error(notifyMessage(t('screens.lodging.title'), t('screens.lodging.loadFailed')));
     } finally {
       setLoading(false);
     }
@@ -50,20 +51,20 @@ function RoomPickerFields({
 
   const checkIn = async () => {
     if (!customerId) {
-      Alert.alert(t('screens.lodging.validationTitle'), t('screens.lodging.customerRequired'));
+      notify.error(notifyMessage(t('screens.lodging.validationTitle'), t('screens.lodging.customerRequired')));
       return;
     }
     if (!selected || selected.occupied) {
-      Alert.alert(t('screens.lodging.validationTitle'), t('screens.lodging.roomOccupied'));
+      notify.error(notifyMessage(t('screens.lodging.validationTitle'), t('screens.lodging.roomOccupied')));
       return;
     }
     setCheckingIn(true);
     try {
       await createFolio({ customerId, roomId: selected.id });
-      Alert.alert(t('screens.lodging.savedTitle'), t('screens.lodging.saved'));
+      notify.success(notifyMessage(t('screens.lodging.savedTitle'), t('screens.lodging.saved')));
       await load();
     } catch {
-      Alert.alert(t('screens.lodging.saveFailedTitle'), t('screens.lodging.saveFailed'));
+      notify.error(notifyMessage(t('screens.lodging.saveFailedTitle'), t('screens.lodging.saveFailed')));
     } finally {
       setCheckingIn(false);
     }
@@ -126,27 +127,22 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.md,
     backgroundColor: SoftColors.bgPrimary,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-  },
+    borderColor: SoftColors.border },
   title: {
     fontSize: 18,
     fontWeight: '700',
     color: SoftColors.textPrimary,
-    marginBottom: SoftSpacing.xs,
-  },
+    marginBottom: SoftSpacing.xs },
   subtitle: {
     color: SoftColors.textSecondary,
-    marginBottom: SoftSpacing.md,
-  },
+    marginBottom: SoftSpacing.md },
   guest: {
     color: SoftColors.textPrimary,
     marginBottom: SoftSpacing.sm,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   empty: {
     color: SoftColors.textSecondary,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   room: {
     minHeight: 48,
     borderWidth: 1,
@@ -154,34 +150,25 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.sm,
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: SoftSpacing.sm,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   roomSelected: {
-    borderColor: SoftColors.accent,
-  },
+    borderColor: SoftColors.accent },
   roomOccupied: {
-    opacity: 0.7,
-  },
+    opacity: 0.7 },
   roomNumber: {
     color: SoftColors.textPrimary,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   roomMeta: {
     color: SoftColors.textSecondary,
-    marginTop: 2,
-  },
+    marginTop: 2 },
   saveButton: {
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SoftRadius.sm,
-    backgroundColor: SoftColors.accent,
-  },
+    backgroundColor: SoftColors.accent },
   saveButtonText: {
     color: SoftColors.textInverse,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   disabled: {
-    opacity: 0.6,
-  },
-});
+    opacity: 0.6 } });

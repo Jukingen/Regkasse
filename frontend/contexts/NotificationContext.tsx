@@ -2,6 +2,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -18,14 +19,26 @@ export type NotifyToastType = ToastItem['type'];
 
 export type NotifyApi = {
   toast: (type: NotifyToastType, message: string, duration?: number) => void;
-  success: (message: string) => void;
-  error: (message: string) => void;
-  info: (message: string) => void;
-  warning: (message: string) => void;
+  success: (message: string, duration?: number) => void;
+  error: (message: string, duration?: number) => void;
+  info: (message: string, duration?: number) => void;
+  warning: (message: string, duration?: number) => void;
   confirm: (title: string, message: string | undefined, buttons: AlertButton[]) => void;
 };
 
 const NotificationContext = createContext<NotifyApi | null>(null);
+
+let registeredNotify: NotifyApi | null = null;
+
+/** Combine title + body without changing the German copy. */
+export function notifyMessage(title: string, message?: string): string {
+  const safeTitle = title.trim();
+  const safeMessage = typeof message === 'string' ? message.trim() : '';
+  if (safeTitle && safeMessage) {
+    return `${safeTitle}: ${safeMessage}`;
+  }
+  return safeTitle || safeMessage;
+}
 
 function fallbackNotify(): NotifyApi {
   return {
@@ -46,6 +59,11 @@ function fallbackNotify(): NotifyApi {
     },
     confirm: showConfirm,
   };
+}
+
+/** Runtime access for hooks and non-React services. Falls back to showAlert outside the provider. */
+export function getNotifyApi(): NotifyApi {
+  return registeredNotify ?? fallbackNotify();
 }
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
@@ -77,14 +95,23 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const value = useMemo<NotifyApi>(
     () => ({
       toast,
-      success: (message) => toast('success', message),
-      error: (message) => toast('error', message),
-      info: (message) => toast('info', message),
-      warning: (message) => toast('warning', message),
+      success: (message, duration) => toast('success', message, duration),
+      error: (message, duration) => toast('error', message, duration),
+      info: (message, duration) => toast('info', message, duration),
+      warning: (message, duration) => toast('warning', message, duration),
       confirm: showConfirm,
     }),
     [toast]
   );
+
+  useEffect(() => {
+    registeredNotify = value;
+    return () => {
+      if (registeredNotify === value) {
+        registeredNotify = null;
+      }
+    };
+  }, [value]);
 
   return (
     <NotificationContext.Provider value={value}>

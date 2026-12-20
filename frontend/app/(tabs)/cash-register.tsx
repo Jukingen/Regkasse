@@ -16,7 +16,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useState, useMemo, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -62,8 +61,8 @@ import { RoomPicker } from '../../components/RoomPicker';
 import { TaxiSalePanel } from '../../components/TaxiSalePanel';
 import { TicketSeatBoard } from '../../components/TicketSeatBoard';
 import { ticketSeatToastMessage } from '../../components/ticketSeatNotice';
-import { ToastContainer } from '../../components/ToastNotification';
 import { useAuth } from '../../contexts/AuthContext';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import { usePosPermissions } from '../../hooks/usePosPermissions';
 import {
   SoftColors,
@@ -85,7 +84,6 @@ import { useCart, getCartDisplayTotals } from '../../contexts/CartContext';
 import { useImeiSelections } from '../../contexts/ImeiSelectionContext';
 import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
 import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessContext';
-import { useCashRegisterCart } from '../../hooks/useCashRegisterCart';
 import { useCashRegisterOutage } from '../../hooks/useCashRegisterOutage';
 import { useFavorites } from '../../hooks/useFavorites';
 import { usePosKeyboardShortcuts, type PosShortcutHandlers } from '../../hooks/usePosKeyboardShortcuts';
@@ -489,7 +487,13 @@ export default function CashRegisterScreen() {
 
   const { categories, products } = useProductsUnified();
   const [taxiProductId, setTaxiProductId] = useState<string | null>(null);
-  const { toasts, addToast, removeToast } = useCashRegisterCart();
+  const notify = useNotify();
+  const addToast = useCallback(
+    (type: 'error' | 'success' | 'info' | 'warning', message: string, _duration?: number) => {
+      notify.toast(type, message);
+    },
+    [notify]
+  );
   const {
     recoveryData,
     isLoading: recoveryLoading,
@@ -646,26 +650,27 @@ export default function CashRegisterScreen() {
   const handleOpenPaymentHistory = useCallback(() => {
     const registerId = posReadiness.data?.effectiveRegisterId?.trim();
     if (!isValidPosCashRegisterId(registerId)) {
-      Alert.alert(
-        'Keine Kasse ausgewählt',
-        'Bitte wählen Sie zuerst unter Einstellungen → Kasse eine Registrierkasse aus oder starten Sie eine Schicht.'
+      notify.warning(
+        notifyMessage(
+          'Keine Kasse ausgewählt',
+          'Bitte wählen Sie zuerst unter Einstellungen → Kasse eine Registrierkasse aus oder starten Sie eine Schicht.'
+        )
       );
       return;
     }
     router.push('/(screens)/PaymentHistoryScreen' as const);
-  }, [posReadiness.data?.effectiveRegisterId, router]);
+  }, [notify, posReadiness.data?.effectiveRegisterId, router]);
 
   const handleOpenReceiptList = useCallback(() => {
     const registerId = posReadiness.data?.effectiveRegisterId?.trim();
     if (!isValidPosCashRegisterId(registerId)) {
-      Alert.alert(
-        t('receipts:noRegister'),
-        t('settings:paymentHistory.noRegisterMessage')
+      notify.warning(
+        notifyMessage(t('receipts:noRegister'), t('settings:paymentHistory.noRegisterMessage'))
       );
       return;
     }
     router.push('/(tabs)/receipt-list' as const);
-  }, [posReadiness.data?.effectiveRegisterId, router, t]);
+  }, [notify, posReadiness.data?.effectiveRegisterId, router, t]);
 
   // Fetch benefit-summary when sale customer changes (skip guest); request guard to avoid race.
   useEffect(() => {
@@ -1048,7 +1053,7 @@ export default function CashRegisterScreen() {
     }
 
     if (isReadinessRegisterDecommissioned(posReadiness.data)) {
-      Alert.alert('Verkauf', POS_DECOMMISSIONED_SALES_BLOCK_MESSAGE_DE);
+      notify.warning(notifyMessage('Verkauf', POS_DECOMMISSIONED_SALES_BLOCK_MESSAGE_DE));
       return;
     }
     if (
@@ -1064,9 +1069,11 @@ export default function CashRegisterScreen() {
         ensureReadyEnabled: POS_ENSURE_READY_ON_ENTRY,
       })
     ) {
-      Alert.alert(
-        'Startbeleg erforderlich',
-        'Bitte zuerst den fiskalischen Startbeleg erstellen, bevor Sie zur Zahlung wechseln.'
+      notify.warning(
+        notifyMessage(
+          'Startbeleg erforderlich',
+          'Bitte zuerst den fiskalischen Startbeleg erstellen, bevor Sie zur Zahlung wechseln.'
+        )
       );
       return;
     }
@@ -1088,7 +1095,7 @@ export default function CashRegisterScreen() {
           registerStatus: posReadiness.data?.registerStatus ?? null,
         },
       });
-      Alert.alert('Kasse geschlossen', registerGateAlertMessage(gateCtx));
+      notify.warning(notifyMessage('Kasse geschlossen', registerGateAlertMessage(gateCtx)));
       return;
     }
 
@@ -1098,6 +1105,7 @@ export default function CashRegisterScreen() {
     activeTableId,
     setIsPaymentModalVisible,
     addToast,
+    notify,
     posReadiness.data,
     t,
   ]);
@@ -1356,9 +1364,6 @@ export default function CashRegisterScreen() {
           void submitManualSale(draft);
         }}
       />
-      {/* Toast Notifications */}
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
-
       <VariantPickerModal
         visible={pendingVariantProduct != null}
         productId={pendingVariantProduct?.id ?? null}

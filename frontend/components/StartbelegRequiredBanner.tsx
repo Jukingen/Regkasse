@@ -1,7 +1,7 @@
 // RKSV: when ensure-ready returns startbeleg_required, offer in-app creation (German operator copy in UI strings).
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
 import { POS_ENSURE_READY_ON_ENTRY } from '../constants/posFeatureFlags';
@@ -12,8 +12,10 @@ import { receiptPrinter } from '../services/receiptPrinter';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { isPrintCancelled } from '../utils/expoPrintShare';
 import { ensureLicenseAllowsCriticalAction } from '../utils/licenseCriticalActionGuard';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 export function StartbelegRequiredBanner() {
+  const notify = useNotify();
   const { data, refreshAsync } = usePosRegisterReadiness();
   const [busy, setBusy] = useState(false);
   const { t } = useTranslation('license');
@@ -34,32 +36,22 @@ export function StartbelegRequiredBanner() {
     try {
       const created = await postCreateStartbeleg({
         cashRegisterId: registerId,
-        reason: 'POS Startbeleg',
-      });
+        reason: 'POS Startbeleg' });
       await refreshAsync();
       try {
         await receiptPrinter.print(String(created.paymentId));
-        Alert.alert(
-          'Startbeleg',
-          'Startbeleg wurde erstellt und gedruckt. Sie können nun mit der Schicht fortfahren.'
-        );
+        notify.success(notifyMessage('Startbeleg', 'Startbeleg wurde erstellt und gedruckt. Sie können nun mit der Schicht fortfahren.'));
       } catch (err) {
         if (isPrintCancelled(err)) {
-          Alert.alert(
-            'Startbeleg',
-            'Startbeleg wurde erstellt und gedruckt. Sie können nun mit der Schicht fortfahren.'
-          );
+          notify.success(notifyMessage('Startbeleg', 'Startbeleg wurde erstellt und gedruckt. Sie können nun mit der Schicht fortfahren.'));
         } else {
-          Alert.alert(
-            'Startbeleg',
-            'Startbeleg wurde erstellt. Der automatische Druck ist fehlgeschlagen — Beleg später erneut drucken. Sie können nun mit der Schicht fortfahren.'
-          );
+          notify.warning(notifyMessage('Startbeleg', 'Startbeleg wurde erstellt. Der automatische Druck ist fehlgeschlagen — Beleg später erneut drucken. Sie können nun mit der Schicht fortfahren.'));
         }
       }
     } catch (e: unknown) {
       const err = e as { data?: { message?: string }; message?: string };
       const msg = err?.data?.message ?? err?.message ?? 'Unbekannter Fehler';
-      Alert.alert('Startbeleg', String(msg));
+      notify.error(notifyMessage('Startbeleg', String(msg)));
     } finally {
       setBusy(false);
     }
@@ -102,33 +94,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: SoftColors.border,
-  },
+    borderBottomColor: SoftColors.border },
   title: {
     fontWeight: '700',
     color: SoftColors.textPrimary,
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   hint: {
     color: SoftColors.textSecondary,
     fontSize: 13,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   btn: {
     alignSelf: 'flex-start',
     backgroundColor: SoftColors.accent,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: SoftRadius.md,
-  },
+    borderRadius: SoftRadius.md },
   btnPressed: {
-    opacity: 0.85,
-  },
+    opacity: 0.85 },
   btnDisabled: {
-    opacity: 0.6,
-  },
+    opacity: 0.6 },
   btnText: {
     color: SoftColors.textInverse,
-    fontWeight: '600',
-  },
-});
+    fontWeight: '600' } });

@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
 
+import { getNotifyApi, notifyMessage } from '../contexts/NotificationContext';
 import { postCreateMonatsbeleg } from '../services/api/rksvSpecialReceiptsService';
 import { receiptPrinter } from '../services/receiptPrinter';
 import { isPrintCancelled } from '../utils/expoPrintShare';
@@ -54,7 +55,7 @@ export function alertPosMonatsbelegCreateSuccess(result: CreatePosMonatsbelegRes
   const failPrint = result.isDecemberAnnual
     ? 'Es wurde ein Jahresbeleg erstellt. Der automatische Druck ist fehlgeschlagen — Beleg später erneut drucken.'
     : 'Es wurde ein Monatsbeleg erstellt. Der automatische Druck ist fehlgeschlagen — Beleg später erneut drucken.';
-  Alert.alert(title, result.printed ? okBody : failPrint);
+  getNotifyApi().success(notifyMessage(title, result.printed ? okBody : failPrint));
 }
 
 export function alertPosMonatsbelegCreateError(error: unknown, isDecemberAnnual: boolean): void {
@@ -67,7 +68,7 @@ export function alertPosMonatsbelegCreateError(error: unknown, isDecemberAnnual:
     data?.requiresForce === true && typeof data.warningMessage === 'string' && data.warningMessage.trim()
       ? data.warningMessage
       : (data?.message ?? err?.message ?? 'Unbekannter Fehler');
-  Alert.alert(isDecemberAnnual ? 'Jahresbeleg' : 'Monatsbeleg', String(msg));
+  getNotifyApi().error(notifyMessage(isDecemberAnnual ? 'Jahresbeleg' : 'Monatsbeleg', String(msg)));
 }
 
 /**

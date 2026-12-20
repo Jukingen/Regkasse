@@ -1,18 +1,18 @@
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   SoftPosUi,
   SoftRadius,
   SoftSpacing,
   SoftTypography,
-  type SoftPalette,
-} from '../constants/SoftTheme';
+  type SoftPalette } from '../constants/SoftTheme';
 import { usePosRegisterSelection } from '../hooks/usePosRegisterSelection';
 import { useSoftTheme } from '../hooks/useSoftTheme';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { isValidPosCashRegisterId } from '../utils/posCashRegister';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 function formatRegisterLabel(registerNumber: string, location?: string): string {
   const num = registerNumber.trim() || '—';
@@ -22,6 +22,7 @@ function formatRegisterLabel(registerNumber: string, location?: string): string 
 
 /** POS settings: pick and persist cash register assignment (German UI). */
 export function CashRegisterSelector() {
+  const notify = useNotify();
   const { t } = useTranslation(['settings']);
   const {
     effectiveRegisterId,
@@ -34,8 +35,7 @@ export function CashRegisterSelector() {
     selectRegister,
     reloadSettings,
     reloadRegisters,
-    refreshReadiness,
-  } = usePosRegisterSelection();
+    refreshReadiness } = usePosRegisterSelection();
   const theme = useSoftTheme();
   const colorStyles = useMemo(() => createRegisterColorStyles(theme), [theme]);
   const styles = useMemo(() => composeRegisterStyles(colorStyles), [colorStyles]);
@@ -44,16 +44,10 @@ export function CashRegisterSelector() {
     async (registerId: string) => {
       const ok = await selectRegister(registerId);
       if (ok) {
-        Alert.alert(
-          t('settings:registerAssignment.savedTitle'),
-          t('settings:registerAssignment.savedMessage')
-        );
+        notify.success(notifyMessage(t('settings:registerAssignment.savedTitle'), t('settings:registerAssignment.savedMessage')));
         return;
       }
-      Alert.alert(
-        t('settings:registerAssignment.saveErrorTitle'),
-        t('settings:registerAssignment.saveErrorMessage')
-      );
+      notify.error(notifyMessage(t('settings:registerAssignment.saveErrorTitle'), t('settings:registerAssignment.saveErrorMessage')));
     },
     [selectRegister, t]
   );
@@ -174,8 +168,7 @@ const layoutStyles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     minHeight: SoftPosUi.touchTargetMin,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   optionRowDisabled: { opacity: 0.55 },
   optionText: { ...SoftTypography.body, fontWeight: '500' },
   optionTextSelected: { fontWeight: '700' },
@@ -185,10 +178,8 @@ const layoutStyles = StyleSheet.create({
   linkButton: {
     marginTop: 10,
     minHeight: SoftPosUi.touchTargetMin,
-    justifyContent: 'center',
-  },
-  linkText: { ...SoftTypography.label, fontWeight: '600' },
-});
+    justifyContent: 'center' },
+  linkText: { ...SoftTypography.label, fontWeight: '600' } });
 
 function createRegisterColorStyles(theme: SoftPalette) {
   return StyleSheet.create({
@@ -202,8 +193,7 @@ function createRegisterColorStyles(theme: SoftPalette) {
     optionTextMuted: { color: theme.textMuted },
     optionHint: { color: theme.textSecondary },
     empty: { color: theme.textMuted },
-    linkText: { color: theme.infoText },
-  });
+    linkText: { color: theme.infoText } });
 }
 
 type RegisterColorStyles = ReturnType<typeof createRegisterColorStyles>;
@@ -225,6 +215,5 @@ function composeRegisterStyles(colorStyles: RegisterColorStyles) {
     optionHint: [layoutStyles.optionHint, colorStyles.optionHint],
     empty: [layoutStyles.empty, colorStyles.empty],
     linkButton: layoutStyles.linkButton,
-    linkText: [layoutStyles.linkText, colorStyles.linkText],
-  };
+    linkText: [layoutStyles.linkText, colorStyles.linkText] };
 }

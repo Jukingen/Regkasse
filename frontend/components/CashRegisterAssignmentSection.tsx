@@ -1,29 +1,29 @@
 // Settings screen: cash register assignment for POS payment (German UI copy).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
 import { usePosRegisterReadiness } from '../contexts/PosRegisterReadinessContext';
 import {
   fetchPosSelectableRegisters,
   type CashRegisterSelectableRow,
-  type PosSelectableEmptyReason,
-} from '../services/api/cashRegisterService';
+  type PosSelectableEmptyReason } from '../services/api/cashRegisterService';
 import { getUserSettings, updateCashRegisterConfig } from '../services/api/userSettingsService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { isValidPosCashRegisterId } from '../utils/posCashRegister';
 import {
   buildPosRegisterGateContext,
   registerGateBannerDetail,
-  registerGateBannerTitle,
-} from '../utils/posRegisterGateCopy';
+  registerGateBannerTitle } from '../utils/posRegisterGateCopy';
 import type { RegisterListFailureKind } from '../utils/registerListError';
 import { classifyRegisterListError } from '../utils/registerListError';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 /**
  * Settings screen: persist POS cash-register assignment (GET settings + optional list + PUT cash-register).
  */
 export function CashRegisterAssignmentSection() {
+  const notify = useNotify();
   const { t } = useTranslation(['settings']);
   const posReadiness = usePosRegisterReadiness();
   const [loadingSettings, setLoadingSettings] = useState(true);
@@ -105,16 +105,10 @@ export function CashRegisterAssignmentSection() {
         setAssignedId(trimmedId);
       }
       await posReadiness.refreshAsync();
-      Alert.alert(
-        t('settings:registerAssignment.savedTitle'),
-        t('settings:registerAssignment.savedMessage')
-      );
+      notify.success(notifyMessage(t('settings:registerAssignment.savedTitle'), t('settings:registerAssignment.savedMessage')));
     } catch (e) {
       console.warn('[CashRegisterAssignmentSection] save failed', e);
-      Alert.alert(
-        t('settings:registerAssignment.saveErrorTitle'),
-        t('settings:registerAssignment.saveErrorMessage')
-      );
+      notify.error(notifyMessage(t('settings:registerAssignment.saveErrorTitle'), t('settings:registerAssignment.saveErrorMessage')));
     } finally {
       setSavingId(null);
     }
@@ -133,9 +127,7 @@ export function CashRegisterAssignmentSection() {
           error: !!posReadiness.error,
           nextAction: posReadiness.data?.nextAction ?? null,
           messageCode: posReadiness.data?.messageCode ?? null,
-          registerStatus: posReadiness.data?.registerStatus ?? null,
-        },
-      }),
+          registerStatus: posReadiness.data?.registerStatus ?? null } }),
     [
       settingsLoadFailed,
       listFailureKind,
@@ -234,8 +226,7 @@ export function CashRegisterAssignmentSection() {
 const styles = StyleSheet.create({
   section: {
     marginTop: 8,
-    paddingVertical: 8,
-  },
+    paddingVertical: 8 },
   sectionTitle: { fontSize: 16, fontWeight: '600', marginBottom: 8, color: '#333' },
   muted: { fontSize: 14, color: '#666', marginBottom: 8, lineHeight: 20 },
   mutedSmall: { fontSize: 13, color: '#666', marginBottom: 4 },
@@ -246,8 +237,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#ffe082',
-  },
+    borderColor: '#ffe082' },
   bannerTitle: { fontSize: 15, fontWeight: '700', color: '#5d4037', marginBottom: 4 },
   bannerDetail: { fontSize: 13, color: '#6d4c41', lineHeight: 18 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
@@ -255,12 +245,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     backgroundColor: '#1976d2',
-    borderRadius: 20,
-  },
+    borderRadius: 20 },
   chipDisabled: { opacity: 0.5 },
   chipText: { color: '#fff', fontWeight: '600' },
   retryBtn: { marginTop: 10 },
   retryText: { color: '#1976d2', fontWeight: '600', marginTop: 8 },
   changeBtn: { marginTop: 8, padding: 10, alignItems: 'center' },
-  changeBtnText: { color: '#1976d2', fontWeight: '600' },
-});
+  changeBtnText: { color: '#1976d2', fontWeight: '600' } });

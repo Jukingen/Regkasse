@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { getNotifyApi, notifyMessage, type NotifyToastType } from '../contexts/NotificationContext';
 
 type ApiMessageCarrier = {
   message?: unknown;
@@ -20,8 +20,30 @@ export function extractApiMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
-export function showToast(title: string, message: string): void {
+function inferToastType(title: string): NotifyToastType {
+  const normalized = title.trim().toLowerCase();
+  if (
+    normalized.includes('fehler') ||
+    normalized.includes('error') ||
+    normalized.includes('hata')
+  ) {
+    return 'error';
+  }
+  if (
+    normalized.includes('erfolg') ||
+    normalized.includes('success') ||
+    normalized.includes('gespeichert')
+  ) {
+    return 'success';
+  }
+  if (normalized.includes('warn')) {
+    return 'warning';
+  }
+  return 'info';
+}
+
+export function showToast(title: string, message: string, type?: NotifyToastType): void {
   const safeTitle = title.trim().length > 0 ? title : 'Hinweis';
   const safeMessage = message.trim().length > 0 ? message : 'Vorgang abgeschlossen.';
-  Alert.alert(safeTitle, safeMessage);
+  getNotifyApi().toast(type ?? inferToastType(safeTitle), notifyMessage(safeTitle, safeMessage));
 }
