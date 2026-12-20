@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PosCameraView } from './camera/PosCameraView';
 
@@ -11,9 +11,9 @@ import { usePosCameraPermission } from '../hooks/usePosCameraPermission';
 import {
   paymentService,
   type VoucherValidateFailure,
-  type VoucherValidateSuccess,
-} from '../services/api/paymentService';
+  type VoucherValidateSuccess } from '../services/api/paymentService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 const SCAN_COOLDOWN_MS = 2000;
 
@@ -45,6 +45,7 @@ function resolveVoucherErrorMessage(
  * QR-only barcode types for faster, more reliable scans.
  */
 export function VoucherScanner({ visible, onClose, onVoucherValidated }: VoucherScannerProps) {
+  const notify = useNotify();
   const { t } = useTranslation(['checkout', 'common']);
   const { ui, requestPermission, openSettings } = usePosCameraPermission(visible);
   const [scanning, setScanning] = useState(true);
@@ -89,16 +90,10 @@ export function VoucherScanner({ visible, onClose, onVoucherValidated }: Voucher
           onClose();
           return;
         }
-        Alert.alert(
-          t('checkout:posFlow.payment.voucher.invalidTitle'),
-          resolveVoucherErrorMessage(t, result)
-        );
+        notify.error(notifyMessage(t('checkout:posFlow.payment.voucher.invalidTitle'), resolveVoucherErrorMessage(t, result)));
         resumeScanning();
       } catch {
-        Alert.alert(
-          t('checkout:posFlow.payment.voucher.invalidTitle'),
-          t('checkout:posFlow.payment.voucher.networkError')
-        );
+        notify.error(notifyMessage(t('checkout:posFlow.payment.voucher.invalidTitle'), t('checkout:posFlow.payment.voucher.networkError')));
         resumeScanning();
       }
     },
@@ -203,8 +198,7 @@ export function VoucherScanner({ visible, onClose, onVoucherValidated }: Voucher
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
-  },
+    backgroundColor: '#000' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -212,15 +206,13 @@ const styles = StyleSheet.create({
     paddingTop: SoftSpacing.lg,
     paddingHorizontal: SoftSpacing.md,
     paddingBottom: SoftSpacing.sm,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-  },
+    backgroundColor: 'rgba(0,0,0,0.6)' },
   closeBtn: { padding: SoftSpacing.xs },
   title: {
     ...SoftTypography.h2,
     color: SoftColors.textInverse,
     flex: 1,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   headerSpacer: { width: 40 },
   camera: { flex: 1 },
   overlay: {
@@ -229,51 +221,41 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.35)',
     padding: SoftSpacing.lg,
-    gap: SoftSpacing.md,
-  },
+    gap: SoftSpacing.md },
   frame: {
     width: 260,
     height: 140,
     borderWidth: 2,
     borderColor: SoftColors.accent,
     borderRadius: SoftRadius.md,
-    backgroundColor: 'transparent',
-  },
+    backgroundColor: 'transparent' },
   overlayText: {
     ...SoftTypography.body,
     color: SoftColors.textInverse,
     textAlign: 'center',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   busyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   busyText: {
     color: SoftColors.textInverse,
-    fontSize: 14,
-  },
+    fontSize: 14 },
   fallback: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: SoftSpacing.xl,
-    gap: SoftSpacing.md,
-  },
+    gap: SoftSpacing.md },
   fallbackText: {
     ...SoftTypography.body,
     color: SoftColors.textInverse,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   permissionBtn: {
     backgroundColor: SoftColors.accent,
     paddingHorizontal: SoftSpacing.lg,
     paddingVertical: SoftSpacing.sm,
-    borderRadius: SoftRadius.md,
-  },
+    borderRadius: SoftRadius.md },
   permissionBtnText: {
     color: SoftColors.textInverse,
-    fontWeight: '600',
-  },
-});
+    fontWeight: '600' } });

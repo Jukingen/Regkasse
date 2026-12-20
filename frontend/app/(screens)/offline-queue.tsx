@@ -14,6 +14,7 @@ import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { useOfflineQueueIndicator } from '../../hooks/useOfflineQueueIndicator';
 import { getOfflineOrderManager } from '../../services/offline/offlineOrderManager';
 import type { OfflineQueueListItem } from '../../services/offline/offlineQueueSnapshot';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import {
   removePendingByQueueId,
   retrySinglePending,
@@ -21,6 +22,7 @@ import {
 } from '../../services/payment/pendingPaymentQueue';
 
 export default function OfflineQueueScreen() {
+  const notify = useNotify();
   const router = useRouter();
   const { t } = useTranslation(['settings', 'common']);
   const { items, lastSuccessfulSyncAt, nextRetryAt, isSyncing, tenantLimit, refresh } =
@@ -42,25 +44,16 @@ export default function OfflineQueueScreen() {
         if (item.source === 'order') {
           const result = await getOfflineOrderManager().retryOrderById(item.id);
           if (!result.success) {
-            Alert.alert(
-              t('settings:offlineQueueScreen.retryFailedTitle'),
-              result.message || t('settings:offlineQueueScreen.retryFailedMessage')
-            );
+            notify.error(notifyMessage(t('settings:offlineQueueScreen.retryFailedTitle'), result.message || t('settings:offlineQueueScreen.retryFailedMessage')));
           }
         } else {
           const { processed, failed } = await retrySinglePending(item.id);
           if (processed === 0 && failed > 0) {
-            Alert.alert(
-              t('settings:offlineQueueScreen.retryFailedTitle'),
-              t('settings:offlineQueueScreen.retryFailedMessage')
-            );
+            notify.error(notifyMessage(t('settings:offlineQueueScreen.retryFailedTitle'), t('settings:offlineQueueScreen.retryFailedMessage')));
           }
         }
       } catch (e) {
-        Alert.alert(
-          t('settings:offlineQueueScreen.syncErrorTitle'),
-          e instanceof Error ? e.message : String(e)
-        );
+        notify.error(notifyMessage(t('settings:offlineQueueScreen.syncErrorTitle'), e instanceof Error ? e.message : String(e)));
       } finally {
         setBusy(false);
         refresh();
@@ -72,10 +65,7 @@ export default function OfflineQueueScreen() {
   const handleDelete = useCallback(
     (item: OfflineQueueListItem) => {
       if (!item.canDelete) {
-        Alert.alert(
-          t('settings:offlineQueueScreen.deleteFiscalBlockedTitle'),
-          t('settings:offlineQueueScreen.deleteFiscalBlocked')
-        );
+        notify.warning(notifyMessage(t('settings:offlineQueueScreen.deleteFiscalBlockedTitle'), t('settings:offlineQueueScreen.deleteFiscalBlocked')));
         return;
       }
       Alert.alert(
@@ -108,19 +98,13 @@ export default function OfflineQueueScreen() {
         (orderResult.details?.filter((row) => !row.success).length ?? 0) + paymentResult.failed;
       const processed =
         (orderResult.details?.filter((row) => row.success).length ?? 0) + paymentResult.processed;
-      Alert.alert(
-        t('settings:offlineQueueScreen.syncTitle'),
-        t('settings:offlineQueueScreen.syncResult', {
+      notify.warning(notifyMessage(t('settings:offlineQueueScreen.syncTitle'), t('settings:offlineQueueScreen.syncResult', {
           processed,
           failedSuffix:
             failed > 0 ? t('settings:offlineQueueScreen.syncFailedSuffix', { failed }) : '',
-        })
-      );
+        })));
     } catch (e) {
-      Alert.alert(
-        t('settings:offlineQueueScreen.syncErrorTitle'),
-        e instanceof Error ? e.message : String(e)
-      );
+      notify.error(notifyMessage(t('settings:offlineQueueScreen.syncErrorTitle'), e instanceof Error ? e.message : String(e)));
     } finally {
       setBusy(false);
       refresh();

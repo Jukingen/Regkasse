@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -12,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 import { ReceiptPreviewActions } from './ReceiptPreviewActions';
 import { ReceiptTemplate } from './ReceiptTemplate';
 import { StornoModal } from './StornoModal';
@@ -86,6 +86,7 @@ export function ReceiptList({
   const { t } = useTranslation(['receipts', 'common']);
   const theme = useSoftTheme();
   const styles = useMemo(() => createReceiptListStyles(theme), [theme]);
+  const notify = useNotify();
   const windowWidth = usePosWindowWidth();
   const columnCount = posTwoColumnCount(windowWidth);
   const tabletColumns = columnCount === 2;
@@ -96,12 +97,12 @@ export function ReceiptList({
   const [reprintingId, setReprintingId] = useState<string | null>(null);
   const [stornoTarget, setStornoTarget] = useState<PosReceiptListItem | null>(null);
   const [stornoSubmitting, setStornoSubmitting] = useState(false);
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-
-  const showToast = useCallback((type: 'success' | 'error', message: string) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 4000);
-  }, []);
+  const showToast = useCallback(
+    (type: 'success' | 'error', message: string) => {
+      notify.toast(type, message);
+    },
+    [notify]
+  );
 
   const rowAllowsStorno = useCallback(
     (row: PosReceiptListItem) =>
@@ -154,18 +155,18 @@ export function ReceiptList({
       });
       setDetailLoading(false);
       if (!dto) {
-        Alert.alert(t('common:error'), t('receipts:detailLoadError'));
+        notify.error(notifyMessage(t('common:error'), t('receipts:detailLoadError')));
         return;
       }
       setDetail(normalizeReceiptDto(dto));
     },
-    [cashRegisterId, t]
+    [cashRegisterId, notify, t]
   );
 
   const handleReprint = useCallback(
     async (row: PosReceiptListItem) => {
       if (!canReprint) {
-        Alert.alert(t('common:error'), t('receipts:reprintNoPermission'));
+        notify.error(notifyMessage(t('common:error'), t('receipts:reprintNoPermission')));
         return;
       }
       setReprintingId(row.receiptId);
@@ -178,28 +179,28 @@ export function ReceiptList({
         await receiptPrinter.print(result.paymentId);
       } catch (err) {
         if (!isPrintCancelled(err)) {
-          Alert.alert(t('common:error'), t('receipts:reprintFailed'));
+          notify.error(notifyMessage(t('common:error'), t('receipts:reprintFailed')));
         }
       } finally {
         setReprintingId(null);
       }
     },
-    [canReprint, cashRegisterId, t]
+    [canReprint, cashRegisterId, notify, t]
   );
 
   const openStorno = useCallback(
     (row: PosReceiptListItem) => {
       if (!canStorno) {
-        Alert.alert(t('common:error'), t('receipts:stornoNoPermission'));
+        notify.error(notifyMessage(t('common:error'), t('receipts:stornoNoPermission')));
         return;
       }
       if (!rowAllowsStorno(row)) {
-        Alert.alert(t('common:error'), t('receipts:stornoNotAvailable'));
+        notify.error(notifyMessage(t('common:error'), t('receipts:stornoNotAvailable')));
         return;
       }
       setStornoTarget(row);
     },
-    [canStorno, rowAllowsStorno, t]
+    [canStorno, notify, rowAllowsStorno, t]
   );
 
   const submitStorno = useCallback(
@@ -426,13 +427,6 @@ export function ReceiptList({
         }}
       />
 
-      {toast ? (
-        <View
-          style={[styles.toast, toast.type === 'error' ? styles.toastError : styles.toastSuccess]}
-          accessibilityLiveRegion="polite">
-          <Text style={styles.toastText}>{toast.message}</Text>
-        </View>
-      ) : null}
     </View>
   );
 }

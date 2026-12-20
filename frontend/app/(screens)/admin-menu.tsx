@@ -3,19 +3,18 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
-} from 'react-native';
+  View } from 'react-native';
 
 import { type AdminTarget, type AdminTargetContext } from '@/constants/adminRoutes';
 import { useAuth } from '@/contexts/AuthContext';
 import { getCurrentTenantSlug } from '@/services/tenant/tenantStorage';
 import { useAdminPermissions } from '@/utils/adminPermissions';
 import { openAdmin } from '@/utils/openAdmin';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 
 type AdminAction = {
   id: string;
@@ -38,8 +37,7 @@ const ADMIN_ACTIONS: AdminAction[] = [
     target: 'licenseOverview',
     icon: 'vpn-key',
     requiresSuperAdmin: false,
-    requiresTenant: false,
-  },
+    requiresTenant: false },
   {
     id: 'cashRegisters',
     title: 'Kassenverwaltung',
@@ -49,8 +47,7 @@ const ADMIN_ACTIONS: AdminAction[] = [
     requiresSuperAdmin: false,
     requiresTenant: true,
     requiredRoles: ['Manager', 'SuperAdmin'],
-    requiredPermissions: ['settings.manage'],
-  },
+    requiredPermissions: ['settings.manage'] },
   {
     id: 'rksv',
     title: 'RKSV Sonderbelege',
@@ -60,8 +57,7 @@ const ADMIN_ACTIONS: AdminAction[] = [
     requiresSuperAdmin: false,
     requiresTenant: true,
     requiredRoles: ['Manager', 'SuperAdmin'],
-    requiredPermissions: ['admin_rksv', 'report.view'],
-  },
+    requiredPermissions: ['admin_rksv', 'report.view'] },
   {
     id: 'users',
     title: 'Benutzerverwaltung',
@@ -71,8 +67,7 @@ const ADMIN_ACTIONS: AdminAction[] = [
     requiresSuperAdmin: false,
     requiresTenant: true,
     requiredRoles: ['SuperAdmin'],
-    requiredPermissions: ['user.view', 'user.manage'],
-  },
+    requiredPermissions: ['user.view', 'user.manage'] },
   {
     id: 'reports',
     title: 'Berichte',
@@ -82,8 +77,7 @@ const ADMIN_ACTIONS: AdminAction[] = [
     requiresSuperAdmin: false,
     requiresTenant: true,
     requiredRoles: ['Manager', 'SuperAdmin'],
-    requiredPermissions: ['report.view'],
-  },
+    requiredPermissions: ['report.view'] },
   {
     id: 'tenants',
     title: 'Mandantenverwaltung',
@@ -92,11 +86,11 @@ const ADMIN_ACTIONS: AdminAction[] = [
     icon: 'domain',
     requiresSuperAdmin: true,
     requiresTenant: false,
-    requiredRoles: ['SuperAdmin'],
-  },
+    requiredRoles: ['SuperAdmin'] },
 ];
 
 export default function AdminMenuScreen() {
+  const notify = useNotify();
   const { user, isLoading } = useAuth();
   const permissions = useAdminPermissions();
   const [tenantSlug, setTenantSlug] = useState<string | null>(null);
@@ -170,11 +164,10 @@ export default function AdminMenuScreen() {
     try {
       const ok = await openAdmin(action.target, action.context, {
         fallbackToMail: action.id === 'license',
-        mailtoSubject: action.id === 'license' ? 'Lizenzverlängerung' : undefined,
-      });
+        mailtoSubject: action.id === 'license' ? 'Lizenzverlängerung' : undefined });
 
       if (!ok) {
-        Alert.alert('Hinweis', 'Der Admin-Bereich konnte nicht geöffnet werden.');
+        notify.error(notifyMessage('Hinweis', 'Der Admin-Bereich konnte nicht geöffnet werden.'));
       }
     } finally {
       setOpeningActionId(null);
@@ -241,47 +234,39 @@ export default function AdminMenuScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
+    backgroundColor: '#f5f5f5' },
   content: {
-    paddingBottom: 24,
-  },
+    paddingBottom: 24 },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#f5f5f5',
-    gap: 12,
-  },
+    gap: 12 },
   loadingText: {
     fontSize: 14,
-    color: '#666',
-  },
+    color: '#666' },
   header: {
     paddingHorizontal: 20,
     paddingVertical: 24,
     backgroundColor: '#fff',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
+    borderBottomColor: '#e5e7eb' },
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#007AFF',
-  },
+    color: '#007AFF' },
   subtitle: {
     fontSize: 14,
     color: '#666',
-    marginTop: 6,
-  },
+    marginTop: 6 },
   section: {
     marginTop: 20,
     marginHorizontal: 20,
     backgroundColor: '#fff',
     borderRadius: 12,
-    overflow: 'hidden',
-  },
+    overflow: 'hidden' },
   listItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -289,40 +274,31 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#e5e7eb',
-    gap: 12,
-  },
+    gap: 12 },
   iconWrap: {
     width: 36,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   textWrap: {
-    flex: 1,
-  },
+    flex: 1 },
   itemTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1f2937',
-  },
+    color: '#1f2937' },
   itemDescription: {
     fontSize: 13,
     color: '#6b7280',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   itemMeta: {
     fontSize: 12,
     color: '#007AFF',
-    marginTop: 4,
-  },
+    marginTop: 4 },
   footer: {
     paddingHorizontal: 24,
     paddingTop: 20,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   footerText: {
     fontSize: 12,
     color: '#999',
     textAlign: 'center',
-    lineHeight: 18,
-  },
-});
+    lineHeight: 18 } });

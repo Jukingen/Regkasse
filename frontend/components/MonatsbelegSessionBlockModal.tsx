@@ -1,14 +1,13 @@
 // RKSV: full-screen blocking modal when Monatsbeleg is overdue (ensure-ready monatsbeleg_required).
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   SoftColors,
   SoftRadius,
   SoftShadows,
   SoftSpacing,
-  SoftTypography,
-} from '../constants/SoftTheme';
+  SoftTypography } from '../constants/SoftTheme';
 import { POS_ENSURE_READY_ON_ENTRY } from '../constants/posFeatureFlags';
 import { useAuth } from '../contexts/AuthContext';
 import { usePosRegisterReadiness } from '../contexts/PosRegisterReadinessContext';
@@ -19,6 +18,7 @@ import { WaveLoader } from '../src/components/common/WaveLoader';
 import { hasPermission } from '../utils/posPermissions';
 import { isReadinessMonatsbelegGateActive } from '../utils/posRegisterGateCopy';
 import { resolvePosMonatsbelegTarget } from '../utils/resolvePosMonatsbelegTarget';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 const RKSV_MONATSBELEG_CREATE = 'rksv.monatsbeleg.create';
 
@@ -30,8 +30,8 @@ export type MonatsbelegSessionBlockModalProps = {
 
 export function MonatsbelegSessionBlockModal({
   forcedVisible,
-  onRequestClose,
-}: MonatsbelegSessionBlockModalProps = {}) {
+  onRequestClose }: MonatsbelegSessionBlockModalProps = {}) {
+  const notify = useNotify();
   const { user } = useAuth();
   const { data, loading, error, refreshAsync } = usePosRegisterReadiness();
   const { data: monatsbelegStatus } = useMonatsbelegStatus();
@@ -67,14 +67,14 @@ export function MonatsbelegSessionBlockModal({
       const result = await notifyPosMonatsbelegManager(registerId);
       await refreshAsync();
       if (result.code === 'ALREADY_NOTIFIED') {
-        Alert.alert('Mandanten-Admin', 'Der Mandanten-Admin wurde heute bereits benachrichtigt.');
+        notify.info(notifyMessage('Mandanten-Admin', 'Der Mandanten-Admin wurde heute bereits benachrichtigt.'));
       } else if (result.ok) {
-        Alert.alert('Mandanten-Admin', 'Der Mandanten-Admin wurde benachrichtigt.');
+        notify.success(notifyMessage('Mandanten-Admin', 'Der Mandanten-Admin wurde benachrichtigt.'));
       } else {
-        Alert.alert('Mandanten-Admin', 'Benachrichtigung fehlgeschlagen. Bitte erneut versuchen.');
+        notify.error(notifyMessage('Mandanten-Admin', 'Benachrichtigung fehlgeschlagen. Bitte erneut versuchen.'));
       }
     } catch {
-      Alert.alert('Mandanten-Admin', 'Benachrichtigung fehlgeschlagen. Bitte erneut versuchen.');
+      notify.error(notifyMessage('Mandanten-Admin', 'Benachrichtigung fehlgeschlagen. Bitte erneut versuchen.'));
     } finally {
       setNotifyBusy(false);
     }
@@ -146,21 +146,18 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: SoftSpacing.lg,
-    backgroundColor: SoftColors.warningBg,
-  },
+    backgroundColor: SoftColors.warningBg },
   title: {
     ...SoftTypography.h2,
     fontWeight: '700',
     color: SoftColors.textPrimary,
     textAlign: 'center',
-    marginBottom: SoftSpacing.md,
-  },
+    marginBottom: SoftSpacing.md },
   body: {
     ...SoftTypography.body,
     color: SoftColors.textSecondary,
     textAlign: 'center',
-    marginBottom: SoftSpacing.xl,
-  },
+    marginBottom: SoftSpacing.xl },
   btn: {
     alignSelf: 'center',
     backgroundColor: SoftColors.accent,
@@ -170,8 +167,7 @@ const styles = StyleSheet.create({
     minWidth: 220,
     alignItems: 'center',
     marginBottom: SoftSpacing.md,
-    ...SoftShadows.sm,
-  },
+    ...SoftShadows.sm },
   btnSecondary: {
     alignSelf: 'center',
     backgroundColor: SoftColors.bgCard,
@@ -179,22 +175,16 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.md,
     borderRadius: SoftRadius.md,
     minWidth: 220,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   btnPressed: {
-    opacity: 0.9,
-  },
+    opacity: 0.9 },
   btnDisabled: {
-    opacity: 0.6,
-  },
+    opacity: 0.6 },
   btnText: {
     ...SoftTypography.label,
     fontWeight: '600',
-    color: SoftColors.textInverse,
-  },
+    color: SoftColors.textInverse },
   btnSecondaryText: {
     ...SoftTypography.label,
     fontWeight: '600',
-    color: SoftColors.accent,
-  },
-});
+    color: SoftColors.accent } });

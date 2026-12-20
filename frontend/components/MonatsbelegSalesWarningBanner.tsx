@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
@@ -13,6 +13,7 @@ import { resolveMonatsbelegBannerState } from '../utils/posMonatsbelegBannerStat
 import { hasPermission } from '../utils/posPermissions';
 import { resolvePosMonatsbelegTarget } from '../utils/resolvePosMonatsbelegTarget';
 import { WaveLoader } from '../src/components/common/WaveLoader';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 const RKSV_MONATSBELEG_CREATE = 'rksv.monatsbeleg.create';
 
@@ -21,6 +22,7 @@ const RKSV_MONATSBELEG_CREATE = 'rksv.monatsbeleg.create';
  * Strict / day-15+ Grace: not dismissible. Grace 1–14 and WarningOnly: session dismiss.
  */
 export function MonatsbelegSalesWarningBanner() {
+  const notify = useNotify();
   const { t } = useTranslation(['checkout']);
   const { user } = useAuth();
   const posReadiness = usePosRegisterReadiness();
@@ -37,8 +39,7 @@ export function MonatsbelegSalesWarningBanner() {
         readiness: posReadiness.data,
         status,
         canCreate,
-        dismissed,
-      }),
+        dismissed }),
     [canCreate, dismissed, posReadiness.data, status]
   );
 
@@ -50,14 +51,14 @@ export function MonatsbelegSalesWarningBanner() {
     try {
       const result = await notifyPosMonatsbelegManager(registerId);
       if (result.code === 'ALREADY_NOTIFIED') {
-        Alert.alert('Mandanten-Admin', t('checkout:posFlow.monatsbelegBanner.notifyAlready'));
+        notify.info(notifyMessage('Mandanten-Admin', t('checkout:posFlow.monatsbelegBanner.notifyAlready')));
       } else if (result.ok) {
-        Alert.alert('Mandanten-Admin', t('checkout:posFlow.monatsbelegBanner.notifySuccess'));
+        notify.success(notifyMessage('Mandanten-Admin', t('checkout:posFlow.monatsbelegBanner.notifySuccess')));
       } else {
-        Alert.alert('Mandanten-Admin', t('checkout:posFlow.monatsbelegBanner.notifyFailed'));
+        notify.error(notifyMessage('Mandanten-Admin', t('checkout:posFlow.monatsbelegBanner.notifyFailed')));
       }
     } catch {
-      Alert.alert('Mandanten-Admin', t('checkout:posFlow.monatsbelegBanner.notifyFailed'));
+      notify.error(notifyMessage('Mandanten-Admin', t('checkout:posFlow.monatsbelegBanner.notifyFailed')));
     } finally {
       setNotifyBusy(false);
     }
@@ -121,54 +122,42 @@ const styles = StyleSheet.create({
     marginHorizontal: SoftSpacing.md,
     marginBottom: SoftSpacing.sm,
     padding: SoftSpacing.md,
-    borderRadius: SoftRadius.md,
-  },
+    borderRadius: SoftRadius.md },
   rootRed: {
-    backgroundColor: SoftColors.errorBg,
-  },
+    backgroundColor: SoftColors.errorBg },
   rootYellow: {
-    backgroundColor: SoftColors.warningBg,
-  },
+    backgroundColor: SoftColors.warningBg },
   title: {
     ...SoftTypography.label,
     fontWeight: '700',
     color: SoftColors.textPrimary,
-    marginBottom: SoftSpacing.xs,
-  },
+    marginBottom: SoftSpacing.xs },
   body: {
     ...SoftTypography.caption,
     color: SoftColors.textSecondary,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   btn: {
     backgroundColor: SoftColors.accent,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
-    borderRadius: SoftRadius.sm,
-  },
+    borderRadius: SoftRadius.sm },
   btnGhost: {
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.sm,
     borderWidth: 1,
-    borderColor: SoftColors.accent,
-  },
+    borderColor: SoftColors.accent },
   btnText: {
     ...SoftTypography.caption,
     fontWeight: '600',
-    color: SoftColors.textInverse,
-  },
+    color: SoftColors.textInverse },
   btnGhostText: {
     ...SoftTypography.caption,
     fontWeight: '600',
-    color: SoftColors.accent,
-  },
+    color: SoftColors.accent },
   pressed: {
-    opacity: 0.85,
-  },
-});
+    opacity: 0.85 } });

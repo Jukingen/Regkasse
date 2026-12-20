@@ -142,6 +142,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ErrorBoundary>
         <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+          <NotificationProvider>
           <AuthProvider>
             <DeepLinkNavigationBridge />
             <VerticalProfileProvider>
@@ -155,7 +156,6 @@ export default function RootLayout() {
                     <MaintenanceProvider>
                     <SystemProvider>
                       <ThemeProvider>
-                        <NotificationProvider>
                         <AppStateProvider>
                           <CartProvider>
                             <DevelopmentModeProvider>
@@ -179,7 +179,6 @@ export default function RootLayout() {
                             </DevelopmentModeProvider>
                           </CartProvider>
                         </AppStateProvider>
-                        </NotificationProvider>
                       </ThemeProvider>
                     </SystemProvider>
                     </MaintenanceProvider>
@@ -191,6 +190,7 @@ export default function RootLayout() {
               </TaxiTripProvider>
             </VerticalProfileProvider>
           </AuthProvider>
+          </NotificationProvider>
           {!isAppReady ? (
             <View style={styles.bootOverlay} pointerEvents="none">
               <WaveLoader size={32} color="#007AFF" />

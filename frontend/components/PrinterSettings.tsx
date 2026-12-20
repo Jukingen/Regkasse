@@ -9,18 +9,16 @@ import {
   TouchableOpacity,
   Switch,
   TextInput,
-  Alert,
-  ScrollView,
-} from 'react-native';
+  ScrollView } from 'react-native';
 
 import {
   SoftPosUi,
   SoftRadius,
   SoftSpacing,
   SoftTypography,
-  type SoftPalette,
-} from '../constants/SoftTheme';
+  type SoftPalette } from '../constants/SoftTheme';
 import { useSoftTheme } from '../hooks/useSoftTheme';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 interface PrinterSettingsProps {
   visible: boolean;
@@ -43,8 +41,8 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
   visible,
   onClose,
   onSave,
-  currentSettings,
-}) => {
+  currentSettings }) => {
+  const notify = useNotify();
   const { t } = useTranslation();
   const theme = useSoftTheme();
   const colorStyles = useMemo(() => createPrinterColorStyles(theme), [theme]);
@@ -61,15 +59,9 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
     try {
       // Simulate printer connection
       await new Promise((resolve) => setTimeout(resolve, 2000));
-      Alert.alert(
-        t('printer.success', 'Success'),
-        t('printer.connected', 'Printer connected successfully!')
-      );
+      notify.success(notifyMessage(t('printer.success', 'Success'), t('printer.connected', 'Printer connected successfully!')));
     } catch (error) {
-      Alert.alert(
-        t('printer.error', 'Error'),
-        t('printer.connectFailed', 'Failed to connect to printer. Please check the connection.')
-      );
+      notify.error(notifyMessage(t('printer.error', 'Error'), t('printer.connectFailed', 'Failed to connect to printer. Please check the connection.')));
     } finally {
       setIsConnecting(false);
     }
@@ -78,17 +70,11 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
   const handleSave = () => {
     onSave(settings);
     onClose();
-    Alert.alert(
-      t('printer.success', 'Success'),
-      t('printer.saved', 'Printer settings saved successfully!')
-    );
+    notify.success(notifyMessage(t('printer.success', 'Success'), t('printer.saved', 'Printer settings saved successfully!')));
   };
 
   const handleTestPrint = () => {
-    Alert.alert(
-      t('printer.testPrint', 'Test Print'),
-      t('printer.testPrintMsg', 'Test receipt will be printed. Please check your printer.')
-    );
+    notify.error(notifyMessage(t('printer.testPrint', 'Test Print'), t('printer.testPrintMsg', 'Test receipt will be printed. Please check your printer.')));
   };
 
   return (
@@ -249,15 +235,13 @@ const layoutStyles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: SoftSpacing.md,
-    borderBottomWidth: 1,
-  },
+    borderBottomWidth: 1 },
   title: { ...SoftTypography.h1 },
   closeButton: {
     minWidth: SoftPosUi.touchTargetMin,
     minHeight: SoftPosUi.touchTargetMin,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   content: { flex: 1, padding: SoftSpacing.md },
   section: { marginBottom: SoftSpacing.lg },
   sectionTitle: { ...SoftTypography.h2, marginBottom: SoftSpacing.sm },
@@ -266,8 +250,7 @@ const layoutStyles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: SoftSpacing.md,
-    borderRadius: SoftRadius.sm,
-  },
+    borderRadius: SoftRadius.sm },
   statusInfo: { flexDirection: 'row', alignItems: 'center' },
   statusText: { ...SoftTypography.body, marginLeft: SoftSpacing.sm },
   connectButton: {
@@ -275,8 +258,7 @@ const layoutStyles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.sm,
     minHeight: SoftPosUi.touchTargetMin,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   connectButtonDisabled: { opacity: 0.5 },
   connectButtonText: { ...SoftTypography.bodySmall, fontWeight: '600' },
   settingItem: {
@@ -285,8 +267,7 @@ const layoutStyles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: SoftSpacing.sm,
     borderBottomWidth: 1,
-    minHeight: SoftPosUi.touchTargetMin,
-  },
+    minHeight: SoftPosUi.touchTargetMin },
   settingLabel: { ...SoftTypography.body, flex: 1 },
   dropdown: {
     flexDirection: 'row',
@@ -295,8 +276,7 @@ const layoutStyles = StyleSheet.create({
     paddingVertical: SoftSpacing.xs,
     borderRadius: SoftRadius.sm,
     minWidth: 120,
-    minHeight: SoftPosUi.touchTargetMin,
-  },
+    minHeight: SoftPosUi.touchTargetMin },
   dropdownText: { ...SoftTypography.bodySmall, marginRight: SoftSpacing.xs },
   textInput: {
     borderWidth: 1,
@@ -304,8 +284,7 @@ const layoutStyles = StyleSheet.create({
     padding: SoftSpacing.sm,
     minHeight: 60,
     textAlignVertical: 'top',
-    ...SoftTypography.bodySmall,
-  },
+    ...SoftTypography.bodySmall },
   testButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -313,8 +292,7 @@ const layoutStyles = StyleSheet.create({
     padding: SoftSpacing.md,
     borderRadius: SoftRadius.sm,
     gap: SoftSpacing.sm,
-    minHeight: SoftPosUi.touchTargetMin,
-  },
+    minHeight: SoftPosUi.touchTargetMin },
   testButtonText: { ...SoftTypography.h3 },
   footer: { padding: SoftSpacing.md, borderTopWidth: 1 },
   saveButton: {
@@ -324,10 +302,8 @@ const layoutStyles = StyleSheet.create({
     padding: SoftSpacing.md,
     borderRadius: SoftRadius.sm,
     gap: SoftSpacing.sm,
-    minHeight: SoftPosUi.touchTargetMin,
-  },
-  saveButtonText: { ...SoftTypography.h3 },
-});
+    minHeight: SoftPosUi.touchTargetMin },
+  saveButtonText: { ...SoftTypography.h3 } });
 
 function createPrinterColorStyles(theme: SoftPalette) {
   return StyleSheet.create({
@@ -346,14 +322,12 @@ function createPrinterColorStyles(theme: SoftPalette) {
     textInput: {
       borderColor: theme.border,
       color: theme.textPrimary,
-      backgroundColor: theme.bgCard,
-    },
+      backgroundColor: theme.bgCard },
     testButton: { backgroundColor: theme.infoBg },
     testButtonText: { color: theme.infoText },
     footer: { borderTopColor: theme.border },
     saveButton: { backgroundColor: theme.successBg },
-    saveButtonText: { color: theme.successText },
-  });
+    saveButtonText: { color: theme.successText } });
 }
 
 type PrinterColorStyles = ReturnType<typeof createPrinterColorStyles>;
@@ -382,8 +356,7 @@ function composePrinterStyles(colorStyles: PrinterColorStyles) {
     testButtonText: [layoutStyles.testButtonText, colorStyles.testButtonText],
     footer: [layoutStyles.footer, colorStyles.footer],
     saveButton: [layoutStyles.saveButton, colorStyles.saveButton],
-    saveButtonText: [layoutStyles.saveButtonText, colorStyles.saveButtonText],
-  };
+    saveButtonText: [layoutStyles.saveButtonText, colorStyles.saveButtonText] };
 }
 
 export default PrinterSettings;

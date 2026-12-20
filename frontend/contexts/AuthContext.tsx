@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { jwtDecode } from 'jwt-decode';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { safeLog } from '../utils/loggingUtils';
 
 import { SessionTimeoutWarning } from '../components/SessionTimeoutWarning';
+import { getNotifyApi, notifyMessage } from './NotificationContext';
 import { AuthAppError } from '../features/auth/authErrors';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
 import i18n, { changeLanguage as persistAndChangeLanguage } from '../i18n';
@@ -936,7 +937,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               } else {
                 publishShiftAutoOpenFailure(parsed.code);
                 const keys = shiftAutoOpenAlertI18nKeys(parsed.code);
-                Alert.alert(i18n.t(keys.titleKey), i18n.t(keys.messageKey));
+                getNotifyApi().error(notifyMessage(i18n.t(keys.titleKey), i18n.t(keys.messageKey)));
               }
             }
 

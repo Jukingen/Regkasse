@@ -44,7 +44,7 @@ import {
   type BenefitEligibilityPreviewResponse,
 } from '../services/api/customerService';
 import { WALK_IN_CUSTOMER_ID_FALLBACK } from '../constants/walkInCustomer';
-import { showAlert } from '../utils/alert';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 import { validateAmount } from '../utils/validation';
 import {
   PAYMENT_COVERAGE_TOLERANCE_EUR,
@@ -310,6 +310,10 @@ export default function PaymentModal({
   ]);
   const { t: tLicense } = useTranslation('license');
   const { user } = useAuth();
+  const notify = useNotify();
+  const notifyPayment = (title: string, message?: string) => {
+    notify.error(notifyMessage(title, message));
+  };
   const { posFeatures, posChrome } = useVerticalFeatures();
   const tenantStornoEnabled = posFeatures.storno !== false;
   const tenantVoucherEnabled = canShowPosVoucherEntry(posFeatures.voucher);
@@ -1116,7 +1120,7 @@ export default function PaymentModal({
     if (paymentBusy || purchaseState === 'processing') {
       debugPosPaymentTrace('submit_blocked_busy', { paymentBusy, purchaseState });
       logPay('Guard exit: busy');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.hintTitle'),
         t('checkout:posFlow.payment.guards.busy')
       );
@@ -1134,7 +1138,7 @@ export default function PaymentModal({
 
     if (offlineBlocksVoucher) {
       logPay('Guard exit: offline blocks voucher');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
         t('checkout:posFlow.payment.guards.voucherOffline')
       );
@@ -1143,7 +1147,7 @@ export default function PaymentModal({
 
     if (offlineBlocksOnlinePayment) {
       logPay('Guard exit: offline blocks online payment');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.onlinePayment.offlineAlertTitle'),
         t('checkout:posFlow.payment.onlinePayment.offlineDisabled')
       );
@@ -1157,7 +1161,7 @@ export default function PaymentModal({
       setPaymentMethodSubmitAttempted(true);
       debugPosPaymentTrace('submit_blocked_no_payment_method', {});
       logPay('Guard exit: no settlement method');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
         t('checkout:posFlow.payment.guards.noMethod')
       );
@@ -1166,7 +1170,7 @@ export default function PaymentModal({
 
     if (needFiscalTseForPay && payGateTseBlocked) {
       logPay('Guard exit: TSE gate');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.errorTitle'),
         resolveTseGateMessage()
       );
@@ -1181,7 +1185,7 @@ export default function PaymentModal({
     if (cartItems.length === 0) {
       debugPosPaymentTrace('submit_blocked_empty_cart', {});
       logPay('Guard exit: empty cart');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
         t('checkout:posFlow.payment.guards.emptyCart')
       );
@@ -1194,7 +1198,7 @@ export default function PaymentModal({
         totalAmount,
       });
       logPay('Guard exit: coverage');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
         t('checkout:posFlow.payment.guards.coverage', {
           paid: formatPrice(submitCoverage.sumPaid),
@@ -1206,7 +1210,7 @@ export default function PaymentModal({
 
     if (voucherEnabled && !voucherSettlementValid) {
       logPay('Guard exit: voucher settlement invalid');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
         t('checkout:posFlow.payment.guards.voucherInvalid')
       );
@@ -1215,7 +1219,7 @@ export default function PaymentModal({
 
     if (splitEnabled && !splitReady) {
       logPay('Guard exit: split payment incomplete');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
         t('checkout:posFlow.payment.split.needTwo')
       );
@@ -1228,7 +1232,7 @@ export default function PaymentModal({
         settlementAmountDue,
       });
       logPay('Guard exit: cash below Restbetrag');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.cash.belowTotalTitle'),
         t('checkout:posFlow.payment.cash.belowTotalMessage', {
           amount: formatPrice(settlementAmountDue),
@@ -1244,7 +1248,7 @@ export default function PaymentModal({
         registerListFailureKind,
       });
       logPay('Guard exit: cash register');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
         t('checkout:posFlow.payment.guards.registerNotReady', {
           reason: registerGateAlertMessage(registerGateCtx),
@@ -1260,7 +1264,7 @@ export default function PaymentModal({
     if (!validateAmount(totalAmount) && !allowZeroTotalWithValidatedVoucher) {
       debugPosPaymentTrace('submit_blocked_invalid_amount', { totalAmount });
       logPay('Guard exit: validateAmount totalAmount');
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
         t('checkout:posFlow.payment.guards.invalidTotal')
       );
@@ -1309,7 +1313,7 @@ export default function PaymentModal({
     const effectiveCardIntentId = confirmedCardIntentId ?? cardPaymentIntentId;
     const hostedOnlineSelected = isHostedOnlinePaymentMethod(selectedPaymentMethod);
     if (hostedOnlineSelected && !isOnline) {
-      showAlert(
+      notifyPayment(
         t('checkout:posFlow.payment.onlinePayment.offlineAlertTitle'),
         t('checkout:posFlow.payment.onlinePayment.offlineDisabled')
       );
@@ -1341,7 +1345,7 @@ export default function PaymentModal({
           message: cartErr instanceof Error ? cartErr.message : String(cartErr),
         });
         logPay('Guard exit: cart fetch');
-        showAlert(
+        notifyPayment(
           t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
           t('checkout:posFlow.payment.guards.cartLoadFailed')
         );
@@ -1390,7 +1394,7 @@ export default function PaymentModal({
                 : code === 'HOSTED_PAGE_OPEN_FAILED'
                   ? t('checkout:posFlow.payment.onlinePayment.openFailed')
                   : t('checkout:posFlow.payment.onlinePayment.failed');
-          showAlert(t('checkout:posFlow.payment.alerts.errorTitle'), message);
+          notifyPayment(t('checkout:posFlow.payment.alerts.errorTitle'), message);
           setPurchaseState('input');
           onlinePaymentStoreActions.reset();
           return;
@@ -1406,7 +1410,7 @@ export default function PaymentModal({
         const reserved = imeiSelections?.peek(item.productId) ?? [];
         if (reserved.length > 0) {
           if (reserved.length < quantity) {
-            showAlert(
+            notifyPayment(
               t('verticalProfiles:screens.imei.title'),
               t('verticalProfiles:screens.imei.missing')
             );
@@ -1563,7 +1567,7 @@ export default function PaymentModal({
           pendingQueueId: response.pendingQueueId,
         });
         setPurchaseState('input');
-        showAlert(
+        notifyPayment(
           t('checkout:posFlow.payment.alerts.hintTitle'),
           t('checkout:posFlow.payment.alerts.fiscalPending')
         );
@@ -1617,7 +1621,7 @@ export default function PaymentModal({
             setTseCheckFailureStreak(streak);
           }
         }
-        showAlert(t('checkout:posFlow.payment.errors.failed'), errorMsg);
+        notifyPayment(t('checkout:posFlow.payment.errors.failed'), errorMsg);
         setPurchaseState('input');
         return;
       }
@@ -1639,7 +1643,7 @@ export default function PaymentModal({
       });
 
       if (response.invoicePersisted === false) {
-        showAlert(
+        notifyPayment(
           t('checkout:posFlow.payment.alerts.hintTitle'),
           t('checkout:posFlow.payment.alerts.invoiceReconcileAttention')
         );
@@ -1652,7 +1656,7 @@ export default function PaymentModal({
         debugPosPaymentTrace('cart_reset_complete', {});
       } catch (resetErr) {
         console.warn('[CART] Reset warning:', resetErr);
-        showAlert(
+        notifyPayment(
           t('checkout:posFlow.payment.alerts.hintTitle'),
           t('checkout:posFlow.payment.errors.completeCartFailed')
         );
@@ -1703,7 +1707,7 @@ export default function PaymentModal({
           : isPaymentError(err) && err.code === 'DEMO_PAYMENT_RESTRICTED'
             ? t('checkout:posFlow.payment.alerts.hintTitle')
             : t('checkout:posFlow.payment.alerts.errorTitle');
-      showAlert(title, message);
+      notifyPayment(title, message);
     } finally {
       setPaymentBusy(false);
     }
@@ -1726,7 +1730,7 @@ export default function PaymentModal({
 
   const handlePayment = async () => {
     if (!canMakePayment) {
-      Alert.alert(
+      notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
         t('checkout:posFlow.payment.blockedHints.noPaymentPermission')
       );
@@ -1742,7 +1746,7 @@ export default function PaymentModal({
       return;
     }
     if (maintenanceBlocksPayment) {
-      Alert.alert(
+      notifyPayment(
         t('system:maintenanceNotice.modalTitle'),
         t('system:maintenanceNotice.paymentBlocked')
       );
@@ -1766,7 +1770,7 @@ export default function PaymentModal({
           scuId: latest?.scuId ?? tseHealth.scuId,
         });
         if (!ok) {
-          Alert.alert(
+          notifyPayment(
             t('checkout:posFlow.payment.alerts.errorTitle'),
             t('checkout:posFlow.payment.tseGate.unavailable')
           );
@@ -1775,7 +1779,7 @@ export default function PaymentModal({
       } catch {
         setFiscalTseGateOk(false);
         registerPosTseStatusCheckOutcome(false);
-        showAlert(
+        notifyPayment(
           t('checkout:posFlow.payment.alerts.errorTitle'),
           t('checkout:posFlow.payment.tseGate.unavailable')
         );
@@ -2147,7 +2151,7 @@ export default function PaymentModal({
                             onPress={() => {
                               if (paymentInteractionsLocked) return;
                               if (onlineOfflineDisabled) {
-                                Alert.alert(
+                                notifyPayment(
                                   t('checkout:posFlow.payment.onlinePayment.offlineAlertTitle'),
                                   t('checkout:posFlow.payment.onlinePayment.offlineDisabled')
                                 );
@@ -2365,7 +2369,7 @@ export default function PaymentModal({
                       onPress={() => {
                         if (paymentInteractionsLocked || tseServerOffline) return;
                         if (!isOnline && !voucherEnabled) {
-                          Alert.alert(
+                          notifyPayment(
                             t('checkout:posFlow.payment.voucherToggle.offlineAlertTitle'),
                             t('checkout:posFlow.payment.voucherToggle.offlineNotPossible')
                           );
@@ -2727,9 +2731,11 @@ export default function PaymentModal({
                     </Text>
                     <Pressable
                       onPress={() => {
-                        Alert.alert(
-                          t('checkout:posFlow.payment.timeSync.contactAdminA11y'),
-                          POS_TIME_SYNC_ADMIN_CONTACT_MESSAGE_DE
+                        notify.info(
+                          notifyMessage(
+                            t('checkout:posFlow.payment.timeSync.contactAdminA11y'),
+                            POS_TIME_SYNC_ADMIN_CONTACT_MESSAGE_DE
+                          )
                         );
                       }}
                       style={({ pressed }) => [

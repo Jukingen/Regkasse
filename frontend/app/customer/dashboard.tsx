@@ -8,18 +8,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
-} from 'react-native';
+  View } from 'react-native';
 
 import { useCustomerDashboard } from '../../hooks/useCustomerDashboard';
 import { getEnvDevTenantSlug } from '../../services/tenant/devTenant';
 import { formatUserDateTime } from '../../utils/dateFormatter';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 
 function money(value: number, currency = 'EUR'): string {
   try {
@@ -34,6 +33,7 @@ function formatDate(iso: string): string {
 }
 
 export default function CustomerDashboardPage() {
+  const notify = useNotify();
   const { t } = useTranslation('orders');
   const { dashboard, isLoading, error, notFound, loadDashboard, reset } = useCustomerDashboard();
   const [tenant, setTenant] = useState('');
@@ -50,7 +50,7 @@ export default function CustomerDashboardPage() {
   }, [loadDashboard, tenant, phone, orderNumber]);
 
   const onRedeemHint = useCallback(() => {
-    Alert.alert(t('dashboard.redeemTitle'), t('dashboard.redeemHint'));
+    notify.error(notifyMessage(t('dashboard.redeemTitle'), t('dashboard.redeemHint')));
   }, [t]);
 
   const statusLabel = (status: string) => {
@@ -173,8 +173,7 @@ export default function CustomerDashboardPage() {
               </Text>
               <Text style={styles.loyaltyDesc}>
                 {t('dashboard.loyaltyRedeemable', {
-                  euro: money(dashboard.redeemableEuro),
-                })}
+                  euro: money(dashboard.redeemableEuro) })}
               </Text>
             </View>
             <TouchableOpacity style={styles.secondaryButton} onPress={onRedeemHint}>
@@ -192,25 +191,21 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
     backgroundColor: '#f8fafc',
-    flexGrow: 1,
-  },
+    flexGrow: 1 },
   title: {
     fontSize: 24,
     fontWeight: '700',
     color: '#0f172a',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   subtitle: {
     fontSize: 14,
     color: '#64748b',
-    marginBottom: 20,
-  },
+    marginBottom: 20 },
   greeting: {
     fontSize: 16,
     fontWeight: '600',
     color: '#0f172a',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   input: {
     backgroundColor: '#fff',
     borderWidth: 1,
@@ -220,23 +215,19 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
     color: '#0f172a',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   button: {
     backgroundColor: '#2563eb',
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   buttonDisabled: {
-    opacity: 0.7,
-  },
+    opacity: 0.7 },
   buttonText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   secondaryButton: {
     backgroundColor: '#ecfdf5',
     borderRadius: 10,
@@ -244,114 +235,91 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#86efac',
-    marginTop: 12,
-  },
+    marginTop: 12 },
   secondaryButtonText: {
     color: '#166534',
     fontSize: 15,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   linkWrap: {
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   link: {
     color: '#2563eb',
-    fontSize: 14,
-  },
+    fontSize: 14 },
   error: {
     color: '#b91c1c',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   statsRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   statCard: {
     flex: 1,
     backgroundColor: '#fff',
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
+    borderColor: '#e2e8f0' },
   statLabel: {
     fontSize: 12,
     color: '#64748b',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   statValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#0f172a',
-  },
+    color: '#0f172a' },
   card: {
     backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: '#0f172a',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   empty: {
     color: '#64748b',
-    fontSize: 14,
-  },
+    fontSize: 14 },
   orderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#e2e8f0',
-  },
+    borderTopColor: '#e2e8f0' },
   orderMain: {
     flex: 1,
-    paddingRight: 8,
-  },
+    paddingRight: 8 },
   orderNumber: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#0f172a',
-  },
+    color: '#0f172a' },
   orderMeta: {
     fontSize: 12,
     color: '#64748b',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   orderRight: {
-    alignItems: 'flex-end',
-  },
+    alignItems: 'flex-end' },
   orderTotal: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#0f172a',
-  },
+    color: '#0f172a' },
   orderStatus: {
     fontSize: 12,
     color: '#64748b',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   loyaltyBanner: {
     backgroundColor: '#f0fdf4',
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#bbf7d0',
-  },
+    borderColor: '#bbf7d0' },
   loyaltyMessage: {
     fontSize: 15,
     fontWeight: '600',
     color: '#166534',
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   loyaltyDesc: {
     fontSize: 13,
-    color: '#15803d',
-  },
-});
+    color: '#15803d' } });

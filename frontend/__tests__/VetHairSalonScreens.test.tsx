@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 
 import AppointmentScreen from '../app/(screens)/appointment';
 import PatientRecordScreen from '../app/(screens)/patient-record';
+import { NotificationProvider } from '../contexts/NotificationContext';
 import { changeLanguage } from '../i18n';
 import { AppointmentConflictError } from '../services/api/appointmentService';
 
@@ -161,7 +162,11 @@ describe('vet and hair-salon vertical screens', () => {
   it('renders hair-salon appointment fields and saves a booking', async () => {
     enableHairSalonProfile();
 
-    await render(<AppointmentScreen />);
+    await render(
+      <NotificationProvider>
+        <AppointmentScreen />
+      </NotificationProvider>
+    );
 
     await fireEvent.press(await screen.findByLabelText('Neuer Termin'));
     const service = await screen.findByLabelText('Haarschnitt');
@@ -207,7 +212,11 @@ describe('vet and hair-salon vertical screens', () => {
       })
     );
 
-    await render(<AppointmentScreen />);
+    await render(
+      <NotificationProvider>
+        <AppointmentScreen />
+      </NotificationProvider>
+    );
 
     await fireEvent.press(await screen.findByLabelText('Neuer Termin'));
     const service = await screen.findByLabelText('Haarschnitt');
@@ -229,7 +238,11 @@ describe('vet and hair-salon vertical screens', () => {
       { id: 'service-2', name: 'Ohne Dauer', durationMinutes: 0 },
     ]);
 
-    await render(<AppointmentScreen />);
+    await render(
+      <NotificationProvider>
+        <AppointmentScreen />
+      </NotificationProvider>
+    );
     await fireEvent.press(await screen.findByLabelText('Neuer Termin'));
 
     expect(await screen.findByLabelText('Haarschnitt')).toBeTruthy();
@@ -243,7 +256,11 @@ describe('vet and hair-salon vertical screens', () => {
       { id: 'service-2', name: 'Ohne Dauer', durationMinutes: null },
     ]);
 
-    await render(<AppointmentScreen />);
+    await render(
+      <NotificationProvider>
+        <AppointmentScreen />
+      </NotificationProvider>
+    );
     await fireEvent.press(await screen.findByLabelText('Neuer Termin'));
 
     expect(await screen.findByLabelText('Ohne Dauer')).toBeTruthy();

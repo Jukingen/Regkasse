@@ -32,7 +32,7 @@ export const useCashRegisterCart = () => {
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
 
   const addToast = useCallback(
-    (type: ToastNotification['type'], message: string, duration: number = 5000) => {
+    (type: ToastNotification['type'], message: string, duration: number = 3500) => {
       const id = Date.now().toString();
       const newToast: ToastNotification = { id, type, message, duration };
 

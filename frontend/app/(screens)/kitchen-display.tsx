@@ -11,8 +11,7 @@ import {
   Text,
   View,
   useWindowDimensions,
-  type ScrollViewInstance,
-} from 'react-native';
+  type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IfVerticalFeature } from '../../components/IfVerticalFeature';
@@ -28,8 +27,7 @@ import {
   updateKitchenOrderItemStatus,
   updateKitchenOrderStatus,
   type KitchenOrder,
-  type KitchenOrderStatus,
-} from '../../services/api/kitchenOrderService';
+  type KitchenOrderStatus } from '../../services/api/kitchenOrderService';
 import { beginKitchenBill } from '../../services/kitchenBillHandoff';
 import {
   applyKitchenOrderEvent,
@@ -41,11 +39,10 @@ import {
   previousKitchenItemStatus,
   resolveKitchenAutoClearMinutes,
   retainKitchenOrderForDisplay,
-  shouldShowKitchenBill,
-} from '../../services/kitchenDisplayModel';
+  shouldShowKitchenBill } from '../../services/kitchenDisplayModel';
 import { syncKitchenPendingFromOrders } from '../../services/kitchenPendingStore';
-import { showAlert } from '../../utils/alert';
 import { hasPermission, resolvePosPermissions } from '../../utils/posPermissions';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 
 const COLUMNS: KitchenOrderStatus[] = ['Pending', 'InPreparation', 'Ready', 'Served'];
 const COLUMN_MIN_WIDTH = 260;
@@ -60,6 +57,7 @@ function useKitchenChrome() {
 
 export default function KitchenDisplayScreen() {
   const { theme, styles } = useKitchenChrome();
+  const notify = useNotify();
   const { t } = useTranslation('verticalProfiles');
   const router = useRouter();
   const { user } = useAuth();
@@ -88,8 +86,7 @@ export default function KitchenDisplayScreen() {
 
   const connectionState = useKitchenHub({
     onCreated: applyOrder,
-    onUpdated: applyOrder,
-  });
+    onUpdated: applyOrder });
 
   const reload = useCallback(async () => {
     const rows = await listKitchenOrders();
@@ -212,11 +209,9 @@ export default function KitchenDisplayScreen() {
             error && typeof error === 'object' && 'status' in error
               ? (error as { status?: number }).status
               : undefined;
-          showAlert(
-            status === 403
+          notify.error(status === 403
               ? t('screens.kitchen.cancelForbidden')
-              : t('screens.kitchen.cancelFailed')
-          );
+              : t('screens.kitchen.cancelFailed'));
         } finally {
           setBusyId(null);
         }
@@ -545,8 +540,7 @@ function KitchenOrderCard({
   onSetItemStatus,
   onBill,
   onCancel,
-  t,
-}: {
+  t }: {
   column: KitchenOrderStatus;
   order: KitchenOrder;
   nowMs: number;
@@ -636,8 +630,7 @@ function OrderAge({
   createdAtUtc,
   nowMs,
   t,
-  testID = 'kds-age',
-}: {
+  testID = 'kds-age' }: {
   createdAtUtc: string;
   nowMs: number;
   t: (key: string) => string;
@@ -663,8 +656,7 @@ function KitchenItemActions({
   disabled,
   onServe,
   onRecall,
-  t,
-}: {
+  t }: {
   itemId: string;
   status: KitchenOrder['items'][number]['status'];
   canServe: boolean;
@@ -714,8 +706,7 @@ function isKitchenRecallRole(user: { role?: string; roles?: string[] } | null | 
 function StatusButton({
   label,
   disabled,
-  onPress,
-}: {
+  onPress }: {
   label: string;
   disabled: boolean;
   onPress: () => void;
@@ -778,8 +769,7 @@ function itemStatusTone(
 function StatusBadge({
   status,
   t,
-  testID,
-}: {
+  testID }: {
   status: string;
   t: (key: string) => string;
   testID?: string;
@@ -805,12 +795,10 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
     justifyContent: 'space-between',
     paddingHorizontal: SoftSpacing.lg,
     paddingTop: SoftSpacing.md,
-    paddingBottom: SoftSpacing.sm,
-  },
+    paddingBottom: SoftSpacing.sm },
   headerText: {
     flex: 1,
-    gap: 4,
-  },
+    gap: 4 },
   title: {
     fontSize: 24,
     fontWeight: '700',
@@ -824,16 +812,14 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
     width: 14,
     height: 14,
     borderRadius: 7,
-    marginLeft: SoftSpacing.md,
-  },
+    marginLeft: SoftSpacing.md },
   columnNav: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SoftSpacing.md,
     paddingBottom: SoftSpacing.sm,
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   arrowButton: {
     width: ARROW_SIZE,
     height: ARROW_SIZE,
@@ -842,17 +828,14 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
     borderRadius: SoftRadius.md,
     backgroundColor: theme.accentDark,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   arrowButtonDisabled: {
-    opacity: 0.4,
-  },
+    opacity: 0.4 },
   arrowButtonText: {
     color: theme.textInverse,
     fontSize: 28,
     fontWeight: '700',
-    lineHeight: 32,
-  },
+    lineHeight: 32 },
   scrollHint: {
     flex: 1,
     textAlign: 'center',
@@ -860,21 +843,18 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
     fontWeight: '600',
   },
   columnsScroll: {
-    flex: 1,
-  },
+    flex: 1 },
   columns: {
     flexDirection: 'row',
     gap: COLUMN_GAP,
     paddingHorizontal: SoftSpacing.md,
-    paddingBottom: SoftSpacing.md,
-  },
+    paddingBottom: SoftSpacing.md },
   column: {
     backgroundColor: theme.bgSecondary,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.sm,
     borderWidth: 2,
-    borderColor: 'transparent',
-  },
+    borderColor: 'transparent' },
   columnActive: {
     borderColor: theme.accentText,
     backgroundColor: theme.bgAccent,
@@ -887,13 +867,11 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SoftSpacing.xs,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   statusDot: {
     width: 10,
     height: 10,
-    borderRadius: 5,
-  },
+    borderRadius: 5 },
   columnTitle: {
     fontSize: 16,
     fontWeight: '700',
@@ -901,26 +879,22 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
   },
   columnBody: {
     gap: SoftSpacing.sm,
-    paddingBottom: SoftSpacing.lg,
-  },
+    paddingBottom: SoftSpacing.lg },
   columnEmpty: {
     color: theme.textMuted,
     textAlign: 'center',
-    marginTop: SoftSpacing.md,
-  },
+    marginTop: SoftSpacing.md },
   bulkButton: {
     backgroundColor: theme.accentDark,
     borderRadius: SoftRadius.sm,
     paddingVertical: 6,
     paddingHorizontal: SoftSpacing.sm,
     marginBottom: SoftSpacing.sm,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   bulkButtonText: {
     color: theme.textInverse,
     fontWeight: '600',
-    fontSize: 13,
-  },
+    fontSize: 13 },
   card: {
     padding: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
@@ -937,8 +911,7 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
   age: {
     color: theme.textSecondary,
     fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
+    fontVariant: ['tabular-nums'] },
   ageOverdue: {
     color: theme.errorText,
     fontWeight: '800',
@@ -948,12 +921,10 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
     color: theme.textPrimary,
     padding: SoftSpacing.xs,
     borderRadius: SoftRadius.sm,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   itemRow: {
     gap: 2,
-    paddingVertical: 2,
-  },
+    paddingVertical: 2 },
   item: {
     color: theme.textSecondary,
     fontSize: 14,
@@ -963,59 +934,49 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
     borderRadius: SoftRadius.sm,
     paddingHorizontal: SoftSpacing.xs,
     paddingVertical: 2,
-    marginTop: 2,
-  },
+    marginTop: 2 },
   statusBadgeText: {
     fontSize: 12,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   itemNotes: {
     backgroundColor: theme.warningBg,
     color: theme.textPrimary,
     paddingHorizontal: SoftSpacing.xs,
     borderRadius: SoftRadius.sm,
-    fontSize: 12,
-  },
+    fontSize: 12 },
   itemActions: {
     flexDirection: 'row',
-    gap: SoftSpacing.xs,
-  },
+    gap: SoftSpacing.xs },
   itemAction: {
     backgroundColor: theme.accentDark,
     borderRadius: SoftRadius.sm,
     paddingHorizontal: SoftSpacing.sm,
-    paddingVertical: 4,
-  },
+    paddingVertical: 4 },
   itemActionText: {
     color: theme.textInverse,
     fontWeight: '600',
-    fontSize: 12,
-  },
+    fontSize: 12 },
   empty: {
     color: theme.textMuted,
     textAlign: 'center',
-    marginTop: SoftSpacing.xl,
-  },
+    marginTop: SoftSpacing.xl },
   modalBackdrop: {
     flex: 1,
     backgroundColor: theme.overlay,
     justifyContent: 'center',
-    padding: SoftSpacing.lg,
-  },
+    padding: SoftSpacing.lg },
   modalDismiss: {
     position: 'absolute',
     top: 0,
     right: 0,
     bottom: 0,
-    left: 0,
-  },
+    left: 0 },
   modalCard: {
     backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.lg,
     gap: SoftSpacing.sm,
-    zIndex: 1,
-  },
+    zIndex: 1 },
   modalTitle: {
     fontSize: 20,
     fontWeight: '700',
@@ -1024,22 +985,19 @@ function createKitchenDisplayStyles(theme: SoftPalette) {
   actions: {
     flexDirection: 'row',
     gap: SoftSpacing.sm,
-    marginTop: SoftSpacing.sm,
-  },
+    marginTop: SoftSpacing.sm },
   action: {
     backgroundColor: theme.accentDark,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
-    paddingVertical: SoftSpacing.sm,
-  },
+    paddingVertical: SoftSpacing.sm },
   actionText: {
     color: theme.textInverse,
     fontWeight: '600',
   },
   closeButton: {
     alignSelf: 'flex-start',
-    paddingVertical: SoftSpacing.sm,
-  },
+    paddingVertical: SoftSpacing.sm },
   closeButtonText: {
     color: theme.textSecondary,
     fontWeight: '600',

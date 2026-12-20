@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BusyButton } from './BusyButton';
 import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
@@ -8,10 +8,10 @@ import {
   formatServiceAddress,
   toAddressPayload,
   useMobileServiceJob,
-  type ServiceAddress,
-} from '../contexts/MobileServiceJobContext';
+  type ServiceAddress } from '../contexts/MobileServiceJobContext';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
 import { customerService } from '../services/api/customerService';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 export function MobileServiceRoutePanel(props: {
   customerName?: string;
@@ -28,20 +28,20 @@ export function MobileServiceRoutePanel(props: {
 function MobileServiceRouteFields({
   customerName,
   customerPhone,
-  customerId,
-}: {
+  customerId }: {
   customerName?: string;
   customerPhone?: string;
   customerId?: string | null;
 }) {
   const { t } = useTranslation('verticalProfiles');
+  const notify = useNotify();
   const job = useMobileServiceJob();
   const [saving, setSaving] = useState(false);
 
   const saveCustomerAddress = async () => {
     const name = customerName?.trim();
     if (!name) {
-      Alert.alert(t('screens.mobileServices.validationTitle'), t('screens.mobileServices.nameRequired'));
+      notify.error(notifyMessage(t('screens.mobileServices.validationTitle'), t('screens.mobileServices.nameRequired')));
       return;
     }
 
@@ -51,20 +51,18 @@ function MobileServiceRouteFields({
       if (customerId) {
         await customerService.updateAddress(customerId, {
           address: formatServiceAddress(job.customerAddress),
-          addressData: payload,
-        });
+          addressData: payload });
       } else {
         await customerService.create({
           name,
           email: '',
           phone: customerPhone?.trim() ?? '',
           address: formatServiceAddress(job.customerAddress),
-          addressData: payload,
-        });
+          addressData: payload });
       }
-      Alert.alert(t('screens.mobileServices.savedTitle'), t('screens.mobileServices.saved'));
+      notify.success(notifyMessage(t('screens.mobileServices.savedTitle'), t('screens.mobileServices.saved')));
     } catch {
-      Alert.alert(t('screens.mobileServices.saveFailedTitle'), t('screens.mobileServices.saveFailed'));
+      notify.error(notifyMessage(t('screens.mobileServices.saveFailedTitle'), t('screens.mobileServices.saveFailed')));
     } finally {
       setSaving(false);
     }
@@ -104,8 +102,7 @@ function MobileServiceRouteFields({
 function AddressFields({
   value,
   onChange,
-  prefix,
-}: {
+  prefix }: {
   value: ServiceAddress;
   onChange: (next: ServiceAddress) => void;
   prefix: 'customer' | 'job';
@@ -158,29 +155,24 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.md,
     backgroundColor: SoftColors.bgPrimary,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-  },
+    borderColor: SoftColors.border },
   title: {
     fontSize: 18,
     fontWeight: '700',
     color: SoftColors.textPrimary,
-    marginBottom: SoftSpacing.xs,
-  },
+    marginBottom: SoftSpacing.xs },
   subtitle: {
     color: SoftColors.textSecondary,
-    marginBottom: SoftSpacing.md,
-  },
+    marginBottom: SoftSpacing.md },
   section: {
     fontSize: 14,
     fontWeight: '700',
     color: SoftColors.textPrimary,
     marginTop: SoftSpacing.sm,
-    marginBottom: SoftSpacing.xs,
-  },
+    marginBottom: SoftSpacing.xs },
   label: {
     color: SoftColors.textSecondary,
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   input: {
     minHeight: 44,
     borderWidth: 1,
@@ -189,21 +181,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.sm,
     marginBottom: SoftSpacing.sm,
     color: SoftColors.textPrimary,
-    backgroundColor: SoftColors.bgPrimary,
-  },
+    backgroundColor: SoftColors.bgPrimary },
   saveButton: {
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SoftRadius.sm,
     backgroundColor: SoftColors.accent,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   saveButtonText: {
     color: SoftColors.textInverse,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   disabled: {
-    opacity: 0.6,
-  },
-});
+    opacity: 0.6 } });

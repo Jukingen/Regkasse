@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BusyButton } from '../../components/BusyButton';
@@ -9,8 +9,10 @@ import { IfVerticalFeature } from '../../components/IfVerticalFeature';
 import { SoftColors, SoftRadius, SoftSpacing } from '../../constants/SoftTheme';
 import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
 import { customerService } from '../../services/api/customerService';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 
 export default function PatientRecordScreen() {
+  const notify = useNotify();
   const { t } = useTranslation('verticalProfiles');
   const { profileId } = useVerticalFeatures();
   const isDoctor = profileId === 'doctor';
@@ -30,10 +32,7 @@ export default function PatientRecordScreen() {
 
   const saveCustomer = async () => {
     if (!customerName.trim() || (!isDoctor && !petName.trim())) {
-      Alert.alert(
-        t('screens.patientRecord.validationTitle'),
-        t(isDoctor ? 'screens.patientRecord.doctorRequired' : 'screens.patientRecord.required')
-      );
+      notify.error(notifyMessage(t('screens.patientRecord.validationTitle'), t(isDoctor ? 'screens.patientRecord.doctorRequired' : 'screens.patientRecord.required')));
       return;
     }
 
@@ -49,20 +48,14 @@ export default function PatientRecordScreen() {
               birthDate: birthDate.trim() || null,
               allergies: allergies.trim() || null,
               chronicConditions: chronicConditions.trim() || null,
-              insurance: insurance.trim() || null,
-            }
+              insurance: insurance.trim() || null }
           : {
               petName: petName.trim(),
               petSpecies: petSpecies.trim() || null,
               petBreed: petBreed.trim() || null,
               petBirthDate: petBirthDate.trim() || null,
-              vaccines: vaccines.trim() || null,
-            },
-      });
-      Alert.alert(
-        t('screens.patientRecord.savedTitle'),
-        t(isDoctor ? 'screens.patientRecord.doctorSaved' : 'screens.patientRecord.saved')
-      );
+              vaccines: vaccines.trim() || null } });
+      notify.success(notifyMessage(t('screens.patientRecord.savedTitle'), t(isDoctor ? 'screens.patientRecord.doctorSaved' : 'screens.patientRecord.saved')));
       setCustomerName('');
       setPhone('');
       setEmail('');
@@ -76,7 +69,7 @@ export default function PatientRecordScreen() {
       setChronicConditions('');
       setInsurance('');
     } catch {
-      Alert.alert(t('screens.patientRecord.saveFailedTitle'), t('screens.patientRecord.saveFailed'));
+      notify.error(notifyMessage(t('screens.patientRecord.saveFailedTitle'), t('screens.patientRecord.saveFailed')));
     } finally {
       setSaving(false);
     }
@@ -208,41 +201,32 @@ export default function PatientRecordScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: SoftColors.bgPrimary,
-  },
+    backgroundColor: SoftColors.bgPrimary },
   content: {
-    padding: SoftSpacing.lg,
-  },
+    padding: SoftSpacing.lg },
   title: {
     fontSize: 24,
     fontWeight: '700',
     color: SoftColors.textPrimary,
-    marginBottom: SoftSpacing.xs,
-  },
+    marginBottom: SoftSpacing.xs },
   subtitle: {
     color: SoftColors.textSecondary,
     lineHeight: 20,
-    marginBottom: SoftSpacing.lg,
-  },
+    marginBottom: SoftSpacing.lg },
   saveButton: {
     marginTop: SoftSpacing.md,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
-  },
+    backgroundColor: SoftColors.accent },
   saveButtonText: {
     color: SoftColors.textInverse,
     fontWeight: '700',
-    fontSize: 16,
-  },
+    fontSize: 16 },
   disabled: {
-    opacity: 0.6,
-  },
+    opacity: 0.6 },
   empty: {
     color: SoftColors.textMuted,
     textAlign: 'center',
-    marginTop: SoftSpacing.xl,
-  },
-});
+    marginTop: SoftSpacing.xl } });
