@@ -214,6 +214,10 @@ public sealed class PaymentSaleGateService : IPaymentSaleGateService
         string userId,
         Customer customer)
     {
+        var splitError = PaymentSplitPayment.TryNormalize(request);
+        if (splitError != null)
+            return SaleGatePhase<PreparedFiscalSale>.Fail(splitError);
+
         var companyProfile = await _companyProfileProvider.GetCompanyProfileAsync().ConfigureAwait(false);
         var countryBinding = await _countryStrategyContext.LoadAsync().ConfigureAwait(false);
         var taxStrategy = _taxStrategyResolver.Resolve(countryBinding.Profile, countryBinding.VatRegime);

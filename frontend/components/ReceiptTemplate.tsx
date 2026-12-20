@@ -156,23 +156,23 @@ export const ReceiptTemplate: React.FC<ReceiptTemplateProps> = ({ receipt }) => 
         {payments.map((payment, index) => (
           <View key={index} style={styles.paymentRow}>
             <Text style={styles.paymentMethod}>
-              {payment.method === 'cash' ? 'Barzahlung' : payment.method}
+              {String(payment.method ?? '').toLowerCase() === 'cash' ? 'Barzahlung' : payment.method}
             </Text>
             <Text style={styles.paymentAmount}>{formatCurrency(payment.amount)} EUR</Text>
           </View>
         ))}
-        {payments.some((p) => p.method === 'cash') && (
+        {payments.some((p) => String(p.method ?? '').toLowerCase() === 'cash') && (
           <>
             <View style={styles.paymentRow}>
               <Text style={styles.paymentMethod}>Gegeben Bar</Text>
               <Text style={styles.paymentAmount}>
-                {formatCurrency(payments.find((p) => p.method === 'cash')?.tendered || 0)} EUR
+                {formatCurrency(payments.find((p) => String(p.method ?? '').toLowerCase() === 'cash')?.tendered || 0)} EUR
               </Text>
             </View>
             <View style={styles.paymentRow}>
               <Text style={styles.paymentMethod}>Rückgeld</Text>
               <Text style={styles.paymentAmount}>
-                {formatCurrency(payments.find((p) => p.method === 'cash')?.change || 0)} EUR
+                {formatCurrency(payments.find((p) => String(p.method ?? '').toLowerCase() === 'cash')?.change || 0)} EUR
               </Text>
             </View>
           </>

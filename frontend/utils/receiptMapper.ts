@@ -50,8 +50,10 @@ export const mapReceiptDtoToInvoice = (dto: ReceiptDTO): Invoice => {
       paymentMethod: dto.payments?.[0]?.method || 'cash',
       amount: dto.payments?.[0]?.amount ?? dto.grandTotal,
       currency: 'EUR',
-      cashAmount: dto.payments?.[0]?.tendered,
-      changeAmount: dto.payments?.[0]?.change,
+      cashAmount: dto.payments?.find((p) => String(p.method ?? '').toLowerCase() === 'cash')?.tendered
+        ?? dto.payments?.[0]?.tendered,
+      changeAmount: dto.payments?.find((p) => String(p.method ?? '').toLowerCase() === 'cash')?.change
+        ?? dto.payments?.[0]?.change,
     },
     // Map DTO items to Invoice items
     items: (dto.items || []).map((item) => ({

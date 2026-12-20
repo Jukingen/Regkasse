@@ -24,6 +24,13 @@ export interface CreatePaymentRequest {
    */
   items?: PaymentItemRequest[] | null;
   payment: PaymentMethodRequest;
+  /**
+   * Optional split tenders. When two or more rows are present, their applied amounts
+   * must equal KasseAPI_Final.DTOs.CreatePaymentRequest.TotalAmount. A single-method KasseAPI_Final.DTOs.CreatePaymentRequest.Payment remains valid.
+   * Not part of the RKSV signature or the TSE payload.
+   * @nullable
+   */
+  payments?: PaymentMethodRequest[] | null;
   tableNumber: number;
   /**
    * Normal sale: client gross hint for parity with server catalog totals.

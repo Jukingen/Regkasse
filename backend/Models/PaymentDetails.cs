@@ -34,6 +34,13 @@ namespace KasseAPI_Final.Models
         [Column("change_due", TypeName = "decimal(18,2)")]
         public decimal? ChangeDue { get; set; }
 
+        /// <summary>
+        /// JSON split tenders for a multi-method sale. Null on single-method and legacy rows.
+        /// Not part of the RKSV/TSE payload.
+        /// </summary>
+        [Column("split_tenders_json", TypeName = "text")]
+        public string? SplitTendersJson { get; set; }
+
         [Required]
         [Column(TypeName = "decimal(18,2)")]
         public decimal TaxAmount { get; set; }

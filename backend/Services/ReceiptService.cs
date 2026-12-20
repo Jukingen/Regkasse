@@ -997,16 +997,7 @@ namespace KasseAPI_Final.Services
                     NetAmount = t.NetAmount
                 }).ToList(),
 
-                Payments = new List<ReceiptPaymentDTO>
-                {
-                    new ReceiptPaymentDTO
-                    {
-                        Method = receipt.Payment?.PaymentMethod.ToString() ?? "Cash",
-                        Amount = receipt.GrandTotal,
-                        Tendered = receipt.GrandTotal,
-                        Change = 0
-                    }
-                },
+                Payments = PaymentSplitPayment.ToReceiptPayments(receipt.Payment, receipt.GrandTotal),
 
                 Signature = signature,
                 FooterText = footerText,

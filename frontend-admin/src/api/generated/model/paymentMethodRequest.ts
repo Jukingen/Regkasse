@@ -21,6 +21,12 @@ export interface PaymentMethodRequest {
   /** @nullable */
   amount?: number | null;
   /**
+   * Cash handed over for this tender. Used by split cash rows; single cash sales still use
+   * KasseAPI_Final.DTOs.CreatePaymentRequest.CashGiven. Not part of the RKSV/TSE payload.
+   * @nullable
+   */
+  tendered?: number | null;
+  /**
    * Plaintext voucher code for single-voucher payment (never stored on KasseAPI_Final.Models.PaymentDetails).
    * @maxLength 128
    * @nullable

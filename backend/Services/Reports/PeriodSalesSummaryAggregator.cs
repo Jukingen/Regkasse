@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
+using KasseAPI_Final.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace KasseAPI_Final.Services.Reports;
@@ -43,7 +44,7 @@ public static class PeriodSalesSummaryAggregator
 
         var entities = await query.ToListAsync(cancellationToken).ConfigureAwait(false);
         var rows = entities
-            .Select(p => new SaleRow(p.TotalAmount, p.TaxAmount, p.PaymentMethodRaw, p.TaxDetails))
+            .Select(p => new SaleRow(p.TotalAmount, p.TaxAmount, p.PaymentMethodRaw, p.TaxDetails, p.SplitTendersJson))
             .ToList();
 
         return Build(periodLabel, rows);
@@ -73,8 +74,26 @@ public static class PeriodSalesSummaryAggregator
             vat13 += buckets.GetValueOrDefault(TaxTypes.Special);
             vat49 += buckets.GetValueOrDefault(TaxTypes.ReducedNew);
 
-            var label = PaymentMethodLabelDe(row.PaymentMethodRaw);
-            methods[label] = methods.GetValueOrDefault(label) + row.TotalAmount;
+            var split = PaymentSplitPayment.Parse(row.SplitTendersJson);
+            if (split.Count >= 2)
+            {
+                foreach (var tender in split)
+                {
+                    var splitLabel = tender.Method switch
+                    {
+                        "cash" => "Bar",
+                        "card" => "Karte",
+                        "voucher" => "Gutschein",
+                        _ => PaymentMethodLabelDe(tender.Method),
+                    };
+                    methods[splitLabel] = methods.GetValueOrDefault(splitLabel) + tender.Amount;
+                }
+            }
+            else
+            {
+                var label = PaymentMethodLabelDe(row.PaymentMethodRaw);
+                methods[label] = methods.GetValueOrDefault(label) + row.TotalAmount;
+            }
         }
 
         EnsureMethod(methods, "Bar");
@@ -184,5 +203,6 @@ public static class PeriodSalesSummaryAggregator
         decimal TotalAmount,
         decimal TaxAmount,
         string PaymentMethodRaw,
-        JsonDocument? TaxDetails);
+        JsonDocument? TaxDetails,
+        string? SplitTendersJson = null);
 }

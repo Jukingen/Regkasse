@@ -177,7 +177,7 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
             <span class="total-value">${safeCurrency(p.amount)}</span>
         </div>
         ${
-          p.method === 'cash'
+          String(p.method ?? '').toLowerCase() === 'cash'
             ? `
           <div class="total-row">
              <span>Gegeben:</span>

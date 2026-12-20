@@ -180,12 +180,24 @@
         "receivedLabel": "Amount received",
         "receivedA11y": "Amount received in euros",
         "changeLabel": "Change:",
+        "exactLabel": "Exact",
         "placeholder": "0.00",
         "optionalHint": "Optional — leave empty for exact payment",
         "belowTotalTitle": "Amount too low",
         "belowTotalMessage": "Amount received must be at least {{amount}}."
       },
       "remainingAmount": "Remaining amount",
+      "split": {
+        "toggle": "Split payment",
+        "toggleA11y": "Split payment across multiple methods",
+        "add": "Add amount",
+        "amountPlaceholder": "0.00",
+        "remove": "Remove",
+        "needTwo": "At least two payment methods are required.",
+        "overpay": "Only cash may exceed the remaining amount.",
+        "duplicate": "This payment method is already recorded.",
+        "invalid": "Enter a valid amount."
+      },
       "notes": {
         "title": "Notes",
         "placeholder": "Optional notes…",

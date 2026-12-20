@@ -93,6 +93,73 @@ public sealed class PaymentServiceCreatePaymentCoreCoverageTests
     }
 
     [Fact]
+    public async Task CreatePayment_CashGiven_AppearsOnReceiptAsTenderAndChange()
+    {
+        await using var ctx = PaymentServiceCoverageHarness.CreateContext();
+        var (customerId, productId, registerId, _) = await PaymentServiceCoverageHarness.SeedCatalogAsync(ctx);
+        var sut = PaymentServiceCoverageHarness.CreatePaymentService(ctx);
+        var request = PaymentServiceCoverageHarness.SaleRequest(customerId, productId, registerId, total: 10m, method: "cash");
+        request.CashGiven = 20m;
+
+        var result = await sut.CreatePaymentAsync(request, PaymentServiceCoverageHarness.CashierId);
+
+        Assert.True(result.Success, result.Message + ": " + string.Join("; ", result.Errors));
+        var receipt = await sut.GetReceiptDataAsync(result.Payment!.Id, PaymentServiceCoverageHarness.CashierId);
+        Assert.NotNull(receipt);
+        Assert.Single(receipt.Payments);
+        Assert.Equal(20m, receipt.Payments[0].Tendered);
+        Assert.Equal(10m, receipt.Payments[0].Change);
+    }
+
+    [Fact]
+    public async Task CreatePayment_SplitCashAndCard_PersistsBothTenders()
+    {
+        await using var ctx = PaymentServiceCoverageHarness.CreateContext();
+        var (customerId, productId, registerId, _) = await PaymentServiceCoverageHarness.SeedCatalogAsync(ctx);
+        var sut = PaymentServiceCoverageHarness.CreatePaymentService(ctx);
+        var request = PaymentServiceCoverageHarness.SaleRequest(customerId, productId, registerId, total: 10m, method: "cash");
+        request.Payments =
+        [
+            new PaymentMethodRequest { Method = "cash", TseRequired = true, Amount = 6m, Tendered = 10m },
+            new PaymentMethodRequest { Method = "card", TseRequired = true, Amount = 4m },
+        ];
+
+        var result = await sut.CreatePaymentAsync(request, PaymentServiceCoverageHarness.CashierId);
+
+        Assert.True(result.Success, result.Message + ": " + string.Join("; ", result.Errors));
+        var row = await ctx.PaymentDetails.SingleAsync();
+        Assert.False(string.IsNullOrWhiteSpace(row.SplitTendersJson));
+        var tenders = PaymentSplitPayment.Parse(row.SplitTendersJson);
+        Assert.Equal(2, tenders.Count);
+        Assert.Contains(tenders, t => t.Method == "cash" && t.Amount == 6m && t.Tendered == 10m);
+        Assert.Contains(tenders, t => t.Method == "card" && t.Amount == 4m);
+        Assert.Equal(10m, row.CashGiven);
+        Assert.Equal(4m, row.ChangeDue);
+
+        var receipt = await sut.GetReceiptDataAsync(row.Id, PaymentServiceCoverageHarness.CashierId);
+        Assert.NotNull(receipt);
+        Assert.Equal(2, receipt.Payments.Count);
+        Assert.Contains(receipt.Payments, p => p.Method == "Cash" && p.Amount == 6m && p.Change == 4m);
+        Assert.Contains(receipt.Payments, p => p.Method == "Card" && p.Amount == 4m);
+    }
+
+    [Fact]
+    public async Task CreatePayment_WithoutPaymentsArray_KeepsSingleMethodFlow()
+    {
+        await using var ctx = PaymentServiceCoverageHarness.CreateContext();
+        var (customerId, productId, registerId, _) = await PaymentServiceCoverageHarness.SeedCatalogAsync(ctx);
+        var sut = PaymentServiceCoverageHarness.CreatePaymentService(ctx);
+        var request = PaymentServiceCoverageHarness.SaleRequest(customerId, productId, registerId, total: 10m, method: "cash");
+
+        var result = await sut.CreatePaymentAsync(request, PaymentServiceCoverageHarness.CashierId);
+
+        Assert.True(result.Success, result.Message + ": " + string.Join("; ", result.Errors));
+        var row = await ctx.PaymentDetails.SingleAsync();
+        Assert.Null(row.SplitTendersJson);
+        Assert.Equal("0", row.PaymentMethodRaw);
+    }
+
+    [Fact]
     public async Task CreatePayment_WhenClientSendsTseRequiredFalse_AndTseModeDevice_StillCreatesSignature()
     {
         await using var ctx = PaymentServiceCoverageHarness.CreateContext();

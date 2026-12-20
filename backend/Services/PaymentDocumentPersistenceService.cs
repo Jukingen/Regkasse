@@ -175,20 +175,14 @@ public sealed class PaymentDocumentPersistenceService : IPaymentDocumentPersiste
         }
 
         // Cash tender is operational only. It is not part of the RKSV signature or the TSE payload.
-        decimal? cashGiven = null;
-        decimal? changeDue = null;
         var isCashSale = !request.IsStorno
             && !request.IsRefund
             && string.Equals(
                 settlement.MethodResolution.LegacyRaw,
                 ((int)PaymentMethod.Cash).ToString(CultureInfo.InvariantCulture),
                 StringComparison.Ordinal);
-        if (isCashSale && request.CashGiven is decimal tendered)
-        {
-            cashGiven = decimal.Round(tendered, 2, MidpointRounding.AwayFromZero);
-            var due = decimal.Round(cashGiven.Value - totalAmount, 2, MidpointRounding.AwayFromZero);
-            changeDue = due < 0m ? 0m : due;
-        }
+        var (cashGiven, changeDue) = PaymentSplitPayment.ResolveCashTender(request, totalAmount, isCashSale);
+        var splitTendersJson = PaymentSplitPayment.Serialize(request);
 
         // Ödeme detayları oluştur (totals = CartMoneyHelper toplamları; optional customer % discount already applied above)
         var payment = new PaymentDetails
@@ -200,6 +194,7 @@ public sealed class PaymentDocumentPersistenceService : IPaymentDocumentPersiste
             TaxAmount = totalTaxAmount,
             CashGiven = cashGiven,
             ChangeDue = changeDue,
+            SplitTendersJson = splitTendersJson,
             TaxDetails = JsonDocument.Parse(JsonSerializer.Serialize(taxDetails)),
             PaymentMethodRaw = settlement.MethodResolution.LegacyRaw,
             Notes = request.Notes,

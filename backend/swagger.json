@@ -70813,6 +70813,14 @@
           "payment": {
             "$ref": "#/components/schemas/PaymentMethodRequest"
           },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethodRequest"
+            },
+            "description": "Optional split tenders. When two or more rows are present, their applied amounts\r\nmust equal KasseAPI_Final.DTOs.CreatePaymentRequest.TotalAmount. A single-method KasseAPI_Final.DTOs.CreatePaymentRequest.Payment remains valid.\r\nNot part of the RKSV signature or the TSE payload.",
+            "nullable": true
+          },
           "tableNumber": {
             "type": "integer",
             "format": "int32"
@@ -89641,6 +89649,11 @@
             "format": "double",
             "nullable": true
           },
+          "splitTendersJson": {
+            "type": "string",
+            "description": "JSON split tenders for a multi-method sale. Null on single-method and legacy rows.\r\nNot part of the RKSV/TSE payload.",
+            "nullable": true
+          },
           "taxAmount": {
             "type": "number",
             "format": "double"
@@ -90536,6 +90549,12 @@
           },
           "amount": {
             "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "tendered": {
+            "type": "number",
+            "description": "Cash handed over for this tender. Used by split cash rows; single cash sales still use\r\nKasseAPI_Final.DTOs.CreatePaymentRequest.CashGiven. Not part of the RKSV/TSE payload.",
             "format": "double",
             "nullable": true
           },

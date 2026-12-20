@@ -22,6 +22,13 @@ namespace KasseAPI_Final.DTOs
         [Required]
         public PaymentMethodRequest Payment { get; set; } = new();
 
+        /// <summary>
+        /// Optional split tenders. When two or more rows are present, their applied amounts
+        /// must equal <see cref="TotalAmount"/>. A single-method <see cref="Payment"/> remains valid.
+        /// Not part of the RKSV signature or the TSE payload.
+        /// </summary>
+        public List<PaymentMethodRequest>? Payments { get; set; }
+
         [Required]
         public int TableNumber { get; set; }
 
@@ -337,6 +344,12 @@ namespace KasseAPI_Final.DTOs
         public bool TseRequired { get; set; } = true;
 
         public decimal? Amount { get; set; }
+
+        /// <summary>
+        /// Cash handed over for this tender. Used by split cash rows; single cash sales still use
+        /// <see cref="CreatePaymentRequest.CashGiven"/>. Not part of the RKSV/TSE payload.
+        /// </summary>
+        public decimal? Tendered { get; set; }
 
         /// <summary>Plaintext voucher code for single-voucher payment (never stored on <see cref="PaymentDetails"/>).</summary>
         [MaxLength(128)]

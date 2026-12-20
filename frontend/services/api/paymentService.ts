@@ -98,7 +98,17 @@ export interface PaymentRequest {
     cardPaymentIntentId?: string;
     /** Hosted online payment id after gateway success (Kreditkarte / PayPal). */
     onlinePaymentId?: string;
+    /** Cash handed over for this split tender. */
+    tendered?: number;
   };
+  /** Optional split tenders. Omit for the existing single-method flow. */
+  payments?: Array<{
+    method: string;
+    tseRequired: boolean;
+    amount: number;
+    tendered?: number;
+    cardPaymentIntentId?: string;
+  }>;
   tableNumber: number;
   totalAmount: number;
 
