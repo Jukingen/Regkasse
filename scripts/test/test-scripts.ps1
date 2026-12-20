@@ -200,7 +200,6 @@ $docs = @(
     'docs\SCRIPTS_QUICK_REF.md',
     'docs\SCRIPTS_ECOSYSTEM.md',
     'docs\SCRIPTS_TEST_PLAN.md',
-    'docs\SCRIPTS_COMPLETION_SUMMARY.md',
     'docs\BATCH_FILES.md',
     'scripts\README.md'
 )

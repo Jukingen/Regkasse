@@ -29,8 +29,6 @@ Human-facing guides for operators and developers.
 | [`DOCKER_TEST_PLAN.md`](DOCKER_TEST_PLAN.md) | Dev | Step-by-step local Docker verification checklist |
 | [`DOCKER_PRODUCTION_READINESS.md`](DOCKER_PRODUCTION_READINESS.md) | Ops | Checklist gate + 4-step production migration plan |
 | [`DOCKER_VS_LEGACY.md`](DOCKER_VS_LEGACY.md) | Dev (Windows) | **Legacy vs Docker mode** comparison + switch guide |
-| [`TEAM_ANNOUNCEMENT_SCRIPTS.md`](TEAM_ANNOUNCEMENT_SCRIPTS.md) | Dev (Windows) | Team announcement (Slack/email) |
-| [`SCRIPTS_FINAL_SUMMARY.md`](SCRIPTS_FINAL_SUMMARY.md) | Dev (Windows) | Final delivery statistics |
 | [`NEXT_STEPS_AFTER_SCRIPTS.md`](NEXT_STEPS_AFTER_SCRIPTS.md) | Dev / ops | Priority matrix + production Docker plan |
 | [`MONITORING.md`](MONITORING.md) | Ops | Health, logs, Prometheus/Grafana/Loki |
 | [`ALERTING.md`](ALERTING.md) | Ops | Slack / on-call / fiscal alerts |
@@ -38,8 +36,6 @@ Human-facing guides for operators and developers.
 | [`CI_CD.md`](CI_CD.md) | Ops | CI/CD pipeline map |
 | [`GITHUB_ACTIONS.md`](GITHUB_ACTIONS.md) | Ops | Actions / Environments / secrets |
 | [`DOCKER_PRODUCTION.md`](DOCKER_PRODUCTION.md) | Ops | Production Compose |
-| [`SCRIPTS_COMPLETION_SUMMARY.md`](SCRIPTS_COMPLETION_SUMMARY.md) | Dev (Windows) | Delivery summary, team checklist, what’s next |
-| [`SCRIPTS_TEAM_ANNOUNCEMENT.md`](SCRIPTS_TEAM_ANNOUNCEMENT.md) | Dev (Windows) | Short team announcement (optional share) |
 | [`SCRIPTS_REFERENCE.md`](SCRIPTS_REFERENCE.md) | Dev (Windows) | `.bat` / `.ps1` catalog, flowchart, troubleshooting |
 | [`SCRIPTS_ECOSYSTEM.md`](SCRIPTS_ECOSYSTEM.md) | Dev (Windows) | Visual decision map (mermaid) |
 | [`SCRIPTS_QUICK_REF.md`](SCRIPTS_QUICK_REF.md) | Dev (Windows) | One-screen icon quick card |
@@ -301,4 +297,6 @@ Engineering / go-live notes (FO reconciliation, offline separation, fiscal expor
 | Fiscal export | [`FISCAL_EXPORT_DIAGNOSTICS.md`](release/FISCAL_EXPORT_DIAGNOSTICS.md), terminology, migration timeline |
 | Go-live / review | [`GO_LIVE_FISCAL_CHECKLIST.md`](release/GO_LIVE_FISCAL_CHECKLIST.md), [`TECH_REVIEW_BACKLOG.md`](release/TECH_REVIEW_BACKLOG.md) |
 
-**Last reviewed:** 2026-07-21 — key hubs aligned with Single POS UI, `/backup` FA routes, and backup auto-delete audit.
+Archived delivery notes live under [`_archive/`](_archive/README.md).
+
+**Last reviewed:** 2026-12-20 — POS cashier UI features listed in the root README; redundant script announcement docs moved to `_archive/`.

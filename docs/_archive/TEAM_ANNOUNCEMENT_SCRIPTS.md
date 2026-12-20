@@ -5,10 +5,10 @@ We've added `.bat` files for all common tasks in the Regkasse project!
 ## What's New?
 
 - **21 `.bat` files** for common tasks (13 root + 8 under `scripts\`)
-- **Full documentation** at [`docs/SCRIPTS_REFERENCE.md`](SCRIPTS_REFERENCE.md)
-- **Quick start guide** at [`docs/GETTING_STARTED_SCRIPTS.md`](GETTING_STARTED_SCRIPTS.md)
-- **Test checklist** at [`docs/SCRIPTS_TEST_CHECKLIST.md`](SCRIPTS_TEST_CHECKLIST.md)
-- **Pocket card** at [`docs/SCRIPTS_QUICK_REF.md`](SCRIPTS_QUICK_REF.md)
+- **Full documentation** at [`docs/SCRIPTS_REFERENCE.md`](../SCRIPTS_REFERENCE.md)
+- **Quick start guide** at [`docs/GETTING_STARTED_SCRIPTS.md`](../GETTING_STARTED_SCRIPTS.md)
+- **Test checklist** at [`docs/SCRIPTS_TEST_CHECKLIST.md`](../SCRIPTS_TEST_CHECKLIST.md)
+- **Pocket card** at [`docs/SCRIPTS_QUICK_REF.md`](../SCRIPTS_QUICK_REF.md)
 
 ## Why?
 
@@ -30,13 +30,13 @@ We've added `.bat` files for all common tasks in the Regkasse project!
 
 ## Where to Start
 
-1. Read [`docs/GETTING_STARTED_SCRIPTS.md`](GETTING_STARTED_SCRIPTS.md)
+1. Read [`docs/GETTING_STARTED_SCRIPTS.md`](../GETTING_STARTED_SCRIPTS.md)
 2. Try `start-dev.bat`
 3. Try `docker-up.bat` → `docker-status.bat` → `docker-down.bat`
 
 ## Questions?
 
-- Check [`docs/SCRIPTS_REFERENCE.md`](SCRIPTS_REFERENCE.md)
+- Check [`docs/SCRIPTS_REFERENCE.md`](../SCRIPTS_REFERENCE.md)
 - Ask in the team chat
 - Contact the DevOps / platform owners
 

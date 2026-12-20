@@ -2,7 +2,7 @@
 
 This file is the GitHub-visible index. Cursor applies [`.cursor/rules/000-core.mdc`](.cursor/rules/000-core.mdc) on every task. Other rules attach by glob, or manually for workflow and deploy. Edit the matching `.mdc` file. Do not paste the full rule set back here.
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-20
 
 ## Stack pins
 
@@ -48,6 +48,7 @@ For medium or large tasks, also read [`REGKASSE_AI_ONBOARDING.md`](REGKASSE_AI_O
 - Detailed sales report: `GET /api/admin/reports/sales-detailed` (`report.view`) and `GET /api/admin/reports/sales-detailed/export?format=csv|xlsx` (`report.export`). Group by `product`, `category`, or `day`. Display rollup only; refunds and stornos are omitted. FA: `/reporting/sales-detailed`. Guide: [`docs/SALES_REPORTS.md`](docs/SALES_REPORTS.md).
 - Accounting booking CSV: `GET /api/admin/accounting/export?format=csv` (`report.export`). Dialect `regkasse-buchungen-v1` for BMD and RZL import assistants. Not a ledger posting. Guide: [`docs/ACCOUNTING_EXPORT.md`](docs/ACCOUNTING_EXPORT.md).
 - Dev demo walkthrough: `npm run seed:demo-polished` on slug `dev` only. Logins, sales report, POS payment, and the website inbox stand-ins: [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
+- POS cashier UI: split payment with cash change, product barcode scan (`barcodeScan`), payment-history and sales charts, header offline indicator, and table merge, move, and split. Responsive layout: [`docs/RESPONSIVE_TESTING.md`](docs/RESPONSIVE_TESTING.md). Barcode gating: [`docs/VERTICAL_PROFILES.md`](docs/VERTICAL_PROFILES.md).
 
 ## Where to read more
 

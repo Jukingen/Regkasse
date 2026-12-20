@@ -128,7 +128,7 @@ Without a known-good production/staging stack, alerts are noisy. Health endpoint
 2. Assign a **staging host** with Docker; run readiness Steps 1–2 (dry run) — **do not** production Step 3 until the gate says YES.  
 3. Walk [`DOCKER_PRODUCTION.md`](DOCKER_PRODUCTION.md) + [`TSE_PRODUCTION_CONFIG_LOCK.md`](TSE_PRODUCTION_CONFIG_LOCK.md).  
 4. Prefer **Deploy Production** (compliance) for fiscal cutover — see [`CI_CD.md`](CI_CD.md).  
-5. Share [`TEAM_ANNOUNCEMENT_SCRIPTS.md`](TEAM_ANNOUNCEMENT_SCRIPTS.md) so DX lands while prod path is verified.
+5. Point operators at [`SCRIPTS_REFERENCE.md`](SCRIPTS_REFERENCE.md) and [`GETTING_STARTED_SCRIPTS.md`](GETTING_STARTED_SCRIPTS.md) so DX lands while the prod path is verified.
 
 **Operator entrypoints:** `docker-up-prod.bat`, `deploy-docker.bat`, `docker-build-prod.bat` · gate: [`DOCKER_PRODUCTION_READINESS.md`](DOCKER_PRODUCTION_READINESS.md) · CD: [`CI_CD.md`](CI_CD.md).
 

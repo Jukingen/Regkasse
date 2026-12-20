@@ -52,26 +52,26 @@
 
 | Doc | Role |
 |-----|------|
-| [`SCRIPTS_REFERENCE.md`](SCRIPTS_REFERENCE.md) | Full catalog |
-| [`SCRIPTS_QUICK_REF.md`](SCRIPTS_QUICK_REF.md) | Pocket card |
-| [`SCRIPTS_ECOSYSTEM.md`](SCRIPTS_ECOSYSTEM.md) | Decision map |
-| [`GETTING_STARTED_SCRIPTS.md`](GETTING_STARTED_SCRIPTS.md) | 5-minute onboarding |
-| [`SCRIPTS_TEST_CHECKLIST.md`](SCRIPTS_TEST_CHECKLIST.md) | Manual PASS/FAIL |
-| [`SCRIPTS_TEST_PLAN.md`](SCRIPTS_TEST_PLAN.md) | Automated + manual plan |
+| [`SCRIPTS_REFERENCE.md`](../SCRIPTS_REFERENCE.md) | Full catalog |
+| [`SCRIPTS_QUICK_REF.md`](../SCRIPTS_QUICK_REF.md) | Pocket card |
+| [`SCRIPTS_ECOSYSTEM.md`](../SCRIPTS_ECOSYSTEM.md) | Decision map |
+| [`GETTING_STARTED_SCRIPTS.md`](../GETTING_STARTED_SCRIPTS.md) | 5-minute onboarding |
+| [`SCRIPTS_TEST_CHECKLIST.md`](../SCRIPTS_TEST_CHECKLIST.md) | Manual PASS/FAIL |
+| [`SCRIPTS_TEST_PLAN.md`](../SCRIPTS_TEST_PLAN.md) | Automated + manual plan |
 | [`TEAM_ANNOUNCEMENT_SCRIPTS.md`](TEAM_ANNOUNCEMENT_SCRIPTS.md) | Team share text |
 | [`SCRIPTS_TEAM_ANNOUNCEMENT.md`](SCRIPTS_TEAM_ANNOUNCEMENT.md) | Shorter share variant |
 | [`SCRIPTS_COMPLETION_SUMMARY.md`](SCRIPTS_COMPLETION_SUMMARY.md) | Delivery checklist |
 | [`SCRIPTS_FINAL_SUMMARY.md`](SCRIPTS_FINAL_SUMMARY.md) | This file |
-| [`BATCH_FILES.md`](BATCH_FILES.md) | Short inventory |
-| [`../scripts/README.md`](../scripts/README.md) | Folder conventions |
+| [`BATCH_FILES.md`](../BATCH_FILES.md) | Short inventory |
+| [`../../scripts/README.md`](../../scripts/README.md) | Folder conventions |
 
 ### Root / process docs updated
 
-- [`../README.md`](../README.md) — Getting Started with Scripts + Scripts section  
-- [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — Scripts section  
-- [`../DEVELOPMENT.md`](../DEVELOPMENT.md) — Prefer scripts table  
-- [`../CHANGELOG.md`](../CHANGELOG.md) — Unreleased entry  
-- CI: [`.github/workflows/scripts-bat-ps1-pairing.yml`](../.github/workflows/scripts-bat-ps1-pairing.yml)  
+- [`../../README.md`](../../README.md) — Getting Started with Scripts + Scripts section  
+- [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md) — Scripts section  
+- [`../../DEVELOPMENT.md`](../../DEVELOPMENT.md) — Prefer scripts table  
+- [`../../CHANGELOG.md`](../../CHANGELOG.md) — Unreleased entry  
+- CI: [`.github/workflows/scripts-bat-ps1-pairing.yml`](../../.github/workflows/scripts-bat-ps1-pairing.yml)  
 
 ---
 
@@ -82,7 +82,7 @@
 - [x] `validate-scripts.ps1` + `test-scripts.ps1`  
 - [x] README / CONTRIBUTING / DEVELOPMENT / CHANGELOG updated  
 - [x] CI pairing + validate + structural dry-run  
-- [x] Session checklist filled ([`SCRIPTS_TEST_CHECKLIST.md`](SCRIPTS_TEST_CHECKLIST.md))  
+- [x] Session checklist filled ([`SCRIPTS_TEST_CHECKLIST.md`](../SCRIPTS_TEST_CHECKLIST.md))  
 
 **Fixes from manual test session**
 
@@ -95,7 +95,7 @@
 
 1. **Share** [`TEAM_ANNOUNCEMENT_SCRIPTS.md`](TEAM_ANNOUNCEMENT_SCRIPTS.md) (Slack / Teams / email)  
 2. **Teammates:** run `start-dev.bat` and Docker up/down on machines with Docker Desktop  
-3. **Onboarding:** point new hires at [`GETTING_STARTED_SCRIPTS.md`](GETTING_STARTED_SCRIPTS.md)  
+3. **Onboarding:** point new hires at [`GETTING_STARTED_SCRIPTS.md`](../GETTING_STARTED_SCRIPTS.md)  
 4. **Feedback:** collect missing wrappers; add via `scripts/README.md` process  
 5. **Product test debt:** backend/Admin suite failures are separate from script DX  
 
