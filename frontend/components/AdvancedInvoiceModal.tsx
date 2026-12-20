@@ -160,7 +160,7 @@ const AdvancedInvoiceModal: React.FC<AdvancedInvoiceModalProps> = ({
       Alert.alert(
         t('invoice.success', 'Success'),
         t('invoice.created', 'Invoice created successfully!'),
-        [{ text: t('common.ok', 'OK'), onPress: handleClose }]
+        [{ text: t('ok', 'OK'), onPress: handleClose }]
       );
     } catch (error) {
       Alert.alert(

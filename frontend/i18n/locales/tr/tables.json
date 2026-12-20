@@ -1,5 +1,7 @@
 {
   "title": "Masalar",
+  "noActiveCart": "Masa {{table}} için aktif sepet yok.",
+  "splitUnavailable": "Hesap bölme bu POS profili için kullanılamaz.",
   "add": "Masa Ekle",
   "edit": "Masa Düzenle",
   "delete": "Masa Sil",

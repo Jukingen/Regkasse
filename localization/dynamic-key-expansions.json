@@ -21,6 +21,12 @@
         "suffixes": ["standard", "reduced", "special", "exempt"]
       },
       {
+        "id": "common.tax.ns",
+        "description": "Product tax type labels with explicit common namespace",
+        "staticPrefix": "common:tax",
+        "suffixes": ["standard", "reduced", "special", "exempt"]
+      },
+      {
         "id": "settings.appUpdate",
         "description": "AppUpdateChecker settings:appUpdate.* keys",
         "staticPrefix": "settings:appUpdate",

@@ -38,9 +38,9 @@ export default function TaskMasterScreen() {
     // Kullanıcı yetki kontrolü
     if (!user) {
       Alert.alert(
-        t('error.title', 'Fehler'),
-        t('error.not_authenticated', 'Sie sind nicht angemeldet'),
-        [{ text: t('common.ok', 'OK') }]
+        t('error', 'Fehler'),
+        t('taskmaster.notAuthenticated', 'Sie sind nicht angemeldet'),
+        [{ text: t('ok', 'OK') }]
       );
       return;
     }

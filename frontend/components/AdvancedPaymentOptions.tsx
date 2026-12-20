@@ -116,7 +116,7 @@ const AdvancedPaymentOptions: React.FC<AdvancedPaymentOptionsProps> = ({
       Alert.alert(
         t('payment.invalidAmount', 'Geçersiz Tutar'),
         t('payment.amountTooLow', 'Ödeme tutarı toplamdan az olamaz.'),
-        [{ text: t('common.ok', 'Tamam') }]
+        [{ text: t('ok', 'Tamam') }]
       );
       return;
     }

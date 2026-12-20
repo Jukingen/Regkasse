@@ -103,6 +103,7 @@
   "addDiscount": "İndirim ekle",
   "display": {
     "tableTitle": "Masa {{table}}",
+    "cartTitle": "Sepet",
     "loading": "Sepet yükleniyor…",
     "emptyBadge": "Boş",
     "itemCount": "{{count}} ürün",

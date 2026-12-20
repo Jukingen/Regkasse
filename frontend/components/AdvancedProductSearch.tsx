@@ -133,14 +133,14 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
           <Text style={styles.productCategory}>{item.category}</Text>
           {/* Stock info intentionally hidden from cashier UI. Stock management is handled in admin panel. Kept in code for potential future POS usage. */}
           {/* <Text style={styles.productStock}>
-            {t('product.stock')}: {item.stockQuantity}
+            {t('stock')}: {item.stockQuantity}
           </Text> */}
         </View>
       </View>
       <View style={styles.productPrice}>
         <Text style={styles.priceText}>€{item.price.toFixed(2)}</Text>
         <Text style={styles.taxText}>
-          {t(`tax.${item.taxType}`)} ({Math.round(getTaxRate(item.taxType) * 100)}%)
+          {t(`common:tax.${item.taxType}`)} ({Math.round(getTaxRate(item.taxType) * 100)}%)
         </Text>
       </View>
     </TouchableOpacity>
@@ -333,7 +333,7 @@ const AdvancedProductSearch: React.FC<AdvancedProductSearchProps> = ({
                           styles.filterOptionText,
                           filters.taxType === taxType && styles.filterOptionTextActive,
                         ]}>
-                        {t(`tax.${taxType}`)} ({Math.round(getTaxRate(taxType) * 100)}%)
+                        {t(`common:tax.${taxType}`)} ({Math.round(getTaxRate(taxType) * 100)}%)
                       </Text>
                     </TouchableOpacity>
                   ))}

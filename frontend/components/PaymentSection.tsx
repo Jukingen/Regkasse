@@ -73,7 +73,7 @@ const PaymentSection: React.FC<PaymentSectionProps> = ({
       Alert.alert(
         t('payment.invalidAmount', 'Geçersiz Tutar'),
         t('payment.amountTooLow', 'Girilen tutar çok düşük.'),
-        [{ text: t('common.ok', 'Tamam') }]
+        [{ text: t('ok', 'Tamam') }]
       );
     }
   };

@@ -54,7 +54,8 @@
     "signature": "TSE İmzası",
     "placeholder": "TSE İmzası",
     "verificationError": "TSE doğrulanamadı",
-    "demoFiscalWarning": "DEMO / FISKAL DEĞİL"
+    "demoFiscalWarning": "DEMO / FISKAL DEĞİL",
+    "qrAccessibilityLabel": "RKSV QR kodu"
   },
   "buttons": {
     "continue": "Devam Et",

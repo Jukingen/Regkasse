@@ -43,5 +43,18 @@
   "variantAllOutOfStock": "Alle Varianten sind ausverkauft.",
   "variantRequired": "Bitte wählen Sie eine Variante.",
   "scanBarcode": "Barcode scannen",
-  "barcodeNotFound": "Produkt nicht gefunden"
+  "barcodeNotFound": "Produkt nicht gefunden",
+  "search": {
+    "applyFilters": "Filter anwenden",
+    "categories": "Kategorien",
+    "clearFilters": "Filter löschen",
+    "filters": "Filter",
+    "inStockOnly": "Nur auf Lager",
+    "noResults": "Keine Ergebnisse gefunden",
+    "placeholder": "Produkte suchen…",
+    "recentSearches": "Letzte Suchen",
+    "startTyping": "Beginnen Sie mit der Eingabe…",
+    "stock": "Lagerbestand",
+    "taxTypes": "Steuerarten"
+  }
 }

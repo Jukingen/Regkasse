@@ -215,7 +215,7 @@ export default function RoleBasedNavigation({
       Alert.alert(
         t('errors.unauthorized', 'Yetkisiz Erişim'),
         t('errors.noAccess', 'Bu ekrana erişim yetkiniz bulunmamaktadır.'),
-        [{ text: t('common.ok', 'Tamam') }]
+        [{ text: t('ok', 'Tamam') }]
       );
       return;
     }
@@ -277,7 +277,7 @@ export default function RoleBasedNavigation({
   if (!userRole) {
     return (
       <View style={styles.loadingContainer}>
-        <Text>{t('loading.roleLoading')}</Text>
+        <Text>{t('roleLoading')}</Text>
       </View>
     );
   }

@@ -54,7 +54,8 @@
     "signature": "TSE Signature",
     "placeholder": "TSE Signature",
     "verificationError": "TSE could not be verified",
-    "demoFiscalWarning": "DEMO / NOT FISCAL"
+    "demoFiscalWarning": "DEMO / NOT FISCAL",
+    "qrAccessibilityLabel": "RKSV QR code"
   },
   "buttons": {
     "continue": "Continue",

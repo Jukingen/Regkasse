@@ -19,6 +19,7 @@
   "demoInfo": "Demo kullanicilar sadece ornek raporlari gorebilir.",
   "cashierInfo": "Sadece kendi gun sonu raporlarinizi gorebilirsiniz.",
   "adminInfo": "Tum kullanicilarin raporlarini gorebilir ve indirebilirsiniz.",
+  "emptyReports": "Gün sonu raporu yok.",
   "creating": "Olusturuluyor...",
   "createBtn": "Gun Sonu (Tagesende) Al",
   "export": "Dışa Aktar",
@@ -53,5 +54,17 @@
     "net": "Netto",
     "vat": "MwSt",
     "rate": "Satz"
+  },
+  "report": {
+    "allCategories": "Tümü",
+    "allMethods": "Tümü",
+    "amountRange": "Tutar aralığı",
+    "category": "Kategori",
+    "maxAmount": "Max",
+    "minAmount": "Min",
+    "paymentMethod": "Ödeme yöntemi",
+    "sortBy": "Sıralama",
+    "sortByAmount": "Tutar",
+    "sortByDate": "Tarih"
   }
 }
