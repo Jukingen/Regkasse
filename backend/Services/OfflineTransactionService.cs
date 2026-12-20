@@ -4,6 +4,7 @@ using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services.Limits;
+using KasseAPI_Final.Services.Offline;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -421,7 +422,7 @@ public class OfflineTransactionService : IOfflineTransactionService
                             GetOfflineVoucherFieldAesKeyBytes());
 
                         var paymentRequest =
-                            JsonSerializer.Deserialize<CreatePaymentRequest>(replayJson);
+                            OfflinePaymentPayloadJson.Deserialize(replayJson);
 
                         if (paymentRequest == null)
                             throw new InvalidOperationException("Offline payload could not be deserialized into CreatePaymentRequest.");

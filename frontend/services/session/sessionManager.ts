@@ -131,6 +131,12 @@ class SessionManager {
       SESSION_KEYS.user,
       SESSION_KEYS.tokenExpiry,
     ]);
+    try {
+      const { clearOfflineSession } = await import('../auth/persistOfflineSession');
+      await clearOfflineSession();
+    } catch {
+      // Offline session cleanup must not block logout.
+    }
   }
 
   async refreshAccessToken(

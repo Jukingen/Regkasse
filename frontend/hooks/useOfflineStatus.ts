@@ -5,6 +5,7 @@ import { OfflineSessionManager } from '@/services/auth/offlineSessionManager';
 import { OfflineConfigService } from '@/services/config/offlineConfigService';
 import { OfflineOrderManager } from '@/services/offline/offlineOrderManager';
 import { OfflineSyncService } from '@/services/offline/offlineSyncService';
+import { getPendingPaymentQueue } from '@/services/payment/pendingPaymentQueue';
 import { eventEmitter } from '@/utils/eventEmitter';
 import { fetchIsNetworkOnline } from '@/utils/isNetworkOnline';
 import { resolveOfflineUiLevel, type OfflineUiLevel } from '@/utils/offlineStatusLevel';
@@ -78,12 +79,19 @@ export function useOfflineStatus(): OfflineStatus & {
       let pendingCount = syncStatus.pendingOrders;
       let hoursRemaining: number = fallbackHours;
 
+      let pendingPayments = 0;
       try {
         pendingCount = await orderManager.getPendingCount();
         hoursRemaining = await orderManager.getHoursRemaining(fallbackHours);
       } catch {
         // Keep syncStatus pending count if local storage read fails.
       }
+      try {
+        pendingPayments = (await getPendingPaymentQueue()).length;
+      } catch {
+        pendingPayments = 0;
+      }
+      pendingCount += pendingPayments;
 
       const remainingCapacity = Math.max(0, limit - pendingCount);
       const statusLevel = resolveOfflineUiLevel({
@@ -103,7 +111,7 @@ export function useOfflineStatus(): OfflineStatus & {
         canWorkOffline: tokenValid || !isOnline,
         pendingOrders: pendingCount,
         pendingCount,
-        pendingPayments: syncStatus.pendingPayments,
+        pendingPayments,
         remainingHours: hoursRemaining,
         hoursRemaining,
         maxLimit: limit,

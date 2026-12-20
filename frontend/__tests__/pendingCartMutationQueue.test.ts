@@ -5,9 +5,21 @@ import {
   getPendingCartMutations,
   countPendingCartMutations,
   clearCartMutationQueueForTests,
+  syncPendingCartMutations,
 } from '../services/cart/pendingCartMutationQueue';
 
 const mockMem = new Map<string, string>();
+const mockPost = jest.fn<(url: string, body?: unknown) => Promise<unknown>>();
+const mockPut = jest.fn<(url: string, body?: unknown) => Promise<unknown>>();
+const mockDelete = jest.fn<(url: string) => Promise<unknown>>();
+
+jest.mock('../services/api/config', () => ({
+  apiClient: {
+    post: (url: string, body?: unknown) => mockPost(url, body),
+    put: (url: string, body?: unknown) => mockPut(url, body),
+    delete: (url: string) => mockDelete(url),
+  },
+}));
 
 jest.mock('../utils/storage', () => ({
   storage: {
@@ -31,6 +43,9 @@ jest.mock('../utils/storage', () => ({
 describe('pendingCartMutationQueue', () => {
   beforeEach(async () => {
     mockMem.clear();
+    mockPost.mockReset();
+    mockPut.mockReset();
+    mockDelete.mockReset();
     await clearCartMutationQueueForTests();
   });
 
@@ -78,5 +93,26 @@ describe('pendingCartMutationQueue', () => {
     const t2 = pending.find((e) => e.tableNumber === 2);
     expect(t1?.clientSequenceNumber).toBe(1);
     expect(t2?.clientSequenceNumber).toBe(1);
+  });
+
+  it('replays pending add_item mutations in sequence order', async () => {
+    mockPost.mockResolvedValue({ ok: true });
+    await enqueueCartMutation(3, { kind: 'add_item', productId: 'p1', quantity: 1 });
+    await enqueueCartMutation(3, { kind: 'add_item', productId: 'p2', quantity: 2 });
+
+    const result = await syncPendingCartMutations();
+
+    expect(result).toEqual({ processed: 2, failed: 0 });
+    expect(mockPost).toHaveBeenNthCalledWith(1, '/pos/cart/add-item', {
+      productId: 'p1',
+      quantity: 1,
+      tableNumber: 3,
+    });
+    expect(mockPost).toHaveBeenNthCalledWith(2, '/pos/cart/add-item', {
+      productId: 'p2',
+      quantity: 2,
+      tableNumber: 3,
+    });
+    expect(await countPendingCartMutations()).toBe(0);
   });
 });

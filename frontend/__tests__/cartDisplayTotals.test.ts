@@ -11,6 +11,7 @@ import {
   getCartDisplayTotals,
   getCartForTableNumber,
   isCartEmpty,
+  withSummedLineGross,
 } from '../utils/tableCartUtils';
 
 describe('getCartDisplayTotals / clearCart totals reset', () => {
@@ -63,6 +64,20 @@ describe('getCartDisplayTotals / clearCart totals reset', () => {
     expect(totals.itemCount).toBe(2);
     expect(totals.grandTotalGross).toBe(5);
     expect(totals.subtotalGross).toBe(5);
+  });
+
+  it('withSummedLineGross refreshes stale backend totals from local lines', () => {
+    const cart: Cart = {
+      items: [
+        { productId: 'p1', productName: 'Kaffee', qty: 1, unitPrice: 3.5, totalPrice: 3.5 },
+        { productId: 'p2', productName: 'Kuchen', qty: 1, unitPrice: 4.2, totalPrice: 4.2 },
+      ],
+      grandTotalGross: 3.5,
+      subtotalGross: 3.5,
+    };
+    const next = withSummedLineGross(cart);
+    expect(next.grandTotalGross).toBe(7.7);
+    expect(next.subtotalGross).toBe(7.7);
   });
 
   it('simulates clearCart local state: empty cart snapshot shows 0 in UI helpers', () => {

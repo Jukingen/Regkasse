@@ -5,6 +5,8 @@
 import { isExpoPublicOfflineGutscheinEnabled } from '../../constants/expoPublicEnv';
 import { storage } from '../../utils/storage';
 import { apiClient } from '../api/config';
+import { eventEmitter } from '../../utils/eventEmitter';
+import { clearTablePendingPaid } from '../cart/offlinePendingPaidTables';
 
 const STORAGE_KEY = '@regkasse/offline_transactions_v1';
 const LEGACY_STORAGE_KEY = '@regkasse/pending_payments_v1';
@@ -270,6 +272,7 @@ export async function enqueuePendingPayment(
 
   q.push(entry);
   await writeQueue(q);
+  eventEmitter.emit('offline:queue-changed');
   return entry.queueId;
 }
 
@@ -402,6 +405,10 @@ export async function syncPendingPaymentQueue(): Promise<{
         e.syncedPaymentId = it?.syncedPaymentId ?? null;
         e.lastError = undefined;
         processed++;
+        const paidTable = entry.paymentRequest?.tableNumber;
+        if (typeof paidTable === 'number') {
+          await clearTablePendingPaid(paidTable);
+        }
       } else if (it?.status === 'Pending' || it?.status === 'pending') {
         e.status = 'Pending';
         e.isSynced = false;
@@ -424,6 +431,7 @@ export async function syncPendingPaymentQueue(): Promise<{
     }
 
     await writeQueue(q);
+    eventEmitter.emit('offline:queue-changed');
   } catch (e) {
     // Transport-level failure: keep entries Pending; just update lastError for operator visibility.
     const msg = e instanceof Error ? e.message : 'sync_transport_failed';

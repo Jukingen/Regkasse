@@ -18,6 +18,9 @@ jest.mock('../utils/storage', () => ({
   storage: {
     getJson: jest.fn(async () => null),
     setJson: jest.fn(async () => undefined),
+    getItem: jest.fn(async () => null),
+    setItem: jest.fn(async () => undefined),
+    removeItem: jest.fn(async () => undefined),
   },
 }));
 
