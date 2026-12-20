@@ -170,6 +170,10 @@ internal static class DemoVerticalSeedAssertions
         using var doctorDoc = JsonDocument.Parse(doctorJson);
         Assert.Equal("Penicillin", doctorDoc.RootElement.GetProperty("Allergies").GetString());
         Assert.Equal("Diabetes Typ 2", doctorDoc.RootElement.GetProperty("ChronicConditions").GetString());
+        var doctorServices = await db.Products.IgnoreQueryFilters()
+            .Where(row => row.TenantId == tenantId && row.IsActive)
+            .ToListAsync();
+        Assert.All(doctorServices, row => Assert.True(row.DurationMinutes is > 0));
     }
 
     private static async Task AssertHairSalonAsync(AppDbContext db, Guid tenantId)
@@ -178,6 +182,10 @@ internal static class DemoVerticalSeedAssertions
             .SingleAsync(row => row.TenantId == tenantId && row.Barcode == TenantDemoSeeder.HaircutBarcode);
         Assert.Equal("Haarschnitt Damen", cut.Name);
         Assert.Equal(TenantDemoSeeder.HaircutDurationMinutes, cut.DurationMinutes);
+        var salonServices = await db.Products.IgnoreQueryFilters()
+            .Where(row => row.TenantId == tenantId && row.IsActive)
+            .ToListAsync();
+        Assert.All(salonServices, row => Assert.True(row.DurationMinutes is > 0));
 
         var names = new[]
         {

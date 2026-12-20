@@ -135,6 +135,39 @@ describe('vet and hair-salon vertical screens', () => {
     expect(screen.getByLabelText('Rasse')).toBeTruthy();
     expect(screen.getByLabelText('Geburtsdatum')).toBeTruthy();
     expect(screen.getByLabelText('Impfungen')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Impfungen eingeben')).toBeTruthy();
+  });
+
+  it('saves a vet record without sending an empty email', async () => {
+    verticalProfile.current = {
+      posFeatures: { patientRecord: true, appointment: false },
+      requiredFields: { customer: ['name', 'petName'], product: [] },
+      optionalFields: {
+        customer: ['phone', 'email', 'petSpecies', 'petBreed', 'petBirthDate', 'vaccines'],
+        product: [],
+      },
+      posLayout: 'standard',
+    };
+
+    await render(
+      <NotificationProvider>
+        <PatientRecordScreen />
+      </NotificationProvider>
+    );
+
+    await fireEvent.changeText(screen.getByLabelText('Kundenname'), 'Familie Berger');
+    await fireEvent.changeText(screen.getByLabelText('Tiername'), 'Minka');
+    await fireEvent.press(screen.getByLabelText('Tierakte speichern'));
+
+    await waitFor(() => {
+      expect(mockCustomerCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Familie Berger',
+          email: undefined,
+          phone: undefined,
+        })
+      );
+    });
   });
 
   it('renders doctor patient fields instead of pet fields', async () => {
@@ -156,6 +189,8 @@ describe('vet and hair-salon vertical screens', () => {
     expect(screen.getByLabelText('Allergien')).toBeTruthy();
     expect(screen.getByLabelText('Chronische Erkrankungen')).toBeTruthy();
     expect(screen.getByLabelText('Versicherung')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Allergien eingeben')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Versicherung eingeben')).toBeTruthy();
     expect(screen.queryByLabelText('Tiername')).toBeNull();
   });
 

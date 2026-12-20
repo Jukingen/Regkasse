@@ -1363,7 +1363,7 @@ namespace KasseAPI_Final.Controllers
                     {
                         TableNumber = tableOrder.TableNumber,
                         CartId = tableOrder.TableOrderId,
-                        CustomerName = tableOrder.CustomerName ?? tableOrder.WaiterName,
+                        CustomerName = tableOrder.CustomerName,
                         ItemCount = toItems.Count,
                         TotalAmount = totals.GrandTotalGross,
                         Status = tableOrder.Status.ToString(),
@@ -1436,7 +1436,7 @@ namespace KasseAPI_Final.Controllers
                         {
                             TableNumber = cart.TableNumber,
                             CartId = cart.CartId,
-                            CustomerName = cart.Customer?.Name ?? cart.WaiterName,
+                            CustomerName = cart.Customer?.Name,
                             ItemCount = items.Count,
                             TotalAmount = totals.GrandTotalGross,
                             Status = cart.Status.ToString(),
