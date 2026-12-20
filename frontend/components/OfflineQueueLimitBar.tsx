@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { type SoftPalette } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import {
-  OFFLINE_LIMIT_BAR_COLORS,
   offlineLimitPercent,
   resolveOfflineLimitBarTone,
   type OfflineLimitBarTone,
@@ -21,10 +22,14 @@ const TONE_STYLE: Record<OfflineLimitBarTone, 'limitOk' | 'limitWarning' | 'limi
 };
 
 export function OfflineQueueLimitBar({ current, limit, label }: OfflineQueueLimitBarProps) {
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createLimitBarStyles(theme), [theme]);
   const percent = offlineLimitPercent(current, limit);
   const tone = resolveOfflineLimitBarTone(percent);
   const fill = Math.min(100, percent);
   const namedStyle = TONE_STYLE[tone];
+  const toneColor =
+    tone === 'green' ? theme.successText : tone === 'yellow' ? theme.warningText : theme.errorText;
 
   return (
     <View
@@ -38,44 +43,42 @@ export function OfflineQueueLimitBar({ current, limit, label }: OfflineQueueLimi
       <View style={styles.track} testID="offline-queue-limit-track">
         <View
           testID={`offline-queue-limit-fill-${tone}`}
-          style={[
-            styles.fill,
-            styles[namedStyle],
-            { width: `${fill}%`, backgroundColor: OFFLINE_LIMIT_BAR_COLORS[tone] },
-          ]}
+          style={[styles.fill, styles[namedStyle], { width: `${fill}%`, backgroundColor: toneColor }]}
         />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    marginBottom: 10,
-  },
-  label: {
-    fontSize: 12,
-    color: '#1e3a8a',
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  track: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#e5e7eb',
-    overflow: 'hidden',
-  },
-  fill: {
-    height: 8,
-    borderRadius: 4,
-  },
-  limitOk: {
-    backgroundColor: '#16a34a',
-  },
-  limitWarning: {
-    backgroundColor: '#eab308',
-  },
-  limitExceeded: {
-    backgroundColor: '#dc2626',
-  },
-});
+function createLimitBarStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    wrap: {
+      marginBottom: 10,
+    },
+    label: {
+      fontSize: 12,
+      color: theme.infoText,
+      fontWeight: '600',
+      marginBottom: 6,
+    },
+    track: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: theme.border,
+      overflow: 'hidden',
+    },
+    fill: {
+      height: 8,
+      borderRadius: 4,
+    },
+    limitOk: {
+      backgroundColor: theme.successText,
+    },
+    limitWarning: {
+      backgroundColor: theme.warningText,
+    },
+    limitExceeded: {
+      backgroundColor: theme.errorText,
+    },
+  });
+}

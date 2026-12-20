@@ -15,7 +15,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IfVerticalFeature } from '../../components/IfVerticalFeature';
-import { SoftColors, SoftRadius, SoftSpacing } from '../../constants/SoftTheme';
+import { SoftRadius, SoftSpacing, type SoftPalette } from '../../constants/SoftTheme';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useKitchenHub } from '../../hooks/useKitchenHub';
@@ -48,7 +49,14 @@ const COLUMN_MIN_WIDTH = 260;
 const COLUMN_GAP = SoftSpacing.sm;
 const ARROW_SIZE = 44;
 
+function useKitchenChrome() {
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createKitchenDisplayStyles(theme), [theme]);
+  return { theme, styles };
+}
+
 export default function KitchenDisplayScreen() {
+  const { theme, styles } = useKitchenChrome();
   const notify = useNotify();
   const { t } = useTranslation('verticalProfiles');
   const router = useRouter();
@@ -253,10 +261,10 @@ export default function KitchenDisplayScreen() {
 
   const connectionColor =
     connectionState === 'connected'
-      ? SoftColors.success
+      ? theme.successText
       : connectionState === 'reconnecting'
-        ? SoftColors.warning
-        : SoftColors.error;
+        ? theme.warningText
+        : theme.errorText;
   const connectionLabel =
     connectionState === 'connected'
       ? t('screens.kitchen.connectionConnected')
@@ -348,7 +356,7 @@ export default function KitchenDisplayScreen() {
                 <View style={styles.columnHeader}>
                   <View
                     testID={`kds-column-dot-${status}`}
-                    style={[styles.statusDot, { backgroundColor: columnStatusColor(status) }]}
+                    style={[styles.statusDot, { backgroundColor: columnStatusColor(status, theme) }]}
                   />
                   <Text style={styles.columnTitle}>
                     {columnTitle(t, status)} ({rows.length})
@@ -548,6 +556,7 @@ function KitchenOrderCard({
   onCancel?: () => void;
   t: (key: string, options?: Record<string, string>) => string;
 }) {
+  const { styles } = useKitchenChrome();
   return (
     <View testID={`kds-card-${column}-${order.id}`} style={styles.card}>
       <Pressable
@@ -627,6 +636,7 @@ function OrderAge({
   t: (key: string) => string;
   testID?: string;
 }) {
+  const { styles } = useKitchenChrome();
   const age = formatKitchenOrderAge(createdAtUtc, nowMs);
   return (
     <Text
@@ -656,6 +666,7 @@ function KitchenItemActions({
   onRecall: () => void;
   t: (key: string) => string;
 }) {
+  const { styles } = useKitchenChrome();
   const showServe = canServe && status === 'Ready';
   const showRecall = canRecall && (status === 'Preparing' || status === 'Ready');
   if (!showServe && !showRecall) return null;
@@ -700,6 +711,7 @@ function StatusButton({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const { styles } = useKitchenChrome();
   return (
     <Pressable
       style={styles.action}
@@ -731,24 +743,27 @@ function itemStatusLabel(t: (key: string) => string, status: string): string {
   return t('screens.kitchen.itemPending');
 }
 
-function columnStatusColor(status: KitchenOrderStatus): string {
-  if (status === 'InPreparation') return SoftColors.info;
-  if (status === 'Ready') return SoftColors.success;
-  if (status === 'Served') return SoftColors.accentDark;
-  return SoftColors.warning;
+function columnStatusColor(status: KitchenOrderStatus, theme: SoftPalette): string {
+  if (status === 'InPreparation') return theme.infoText;
+  if (status === 'Ready') return theme.successText;
+  if (status === 'Served') return theme.accentText;
+  return theme.warningText;
 }
 
-function itemStatusTone(status: string): { backgroundColor: string; color: string } {
+function itemStatusTone(
+  status: string,
+  theme: SoftPalette
+): { backgroundColor: string; color: string } {
   if (status === 'Preparing') {
-    return { backgroundColor: SoftColors.infoBg, color: SoftColors.infoText };
+    return { backgroundColor: theme.infoBg, color: theme.infoText };
   }
   if (status === 'Ready') {
-    return { backgroundColor: SoftColors.successBg, color: SoftColors.successText };
+    return { backgroundColor: theme.successBg, color: theme.successText };
   }
   if (status === 'Served') {
-    return { backgroundColor: SoftColors.bgAccent, color: SoftColors.accentDark };
+    return { backgroundColor: theme.bgAccent, color: theme.accentText };
   }
-  return { backgroundColor: SoftColors.warningBg, color: SoftColors.warningText };
+  return { backgroundColor: theme.warningBg, color: theme.warningText };
 }
 
 function StatusBadge({
@@ -759,7 +774,8 @@ function StatusBadge({
   t: (key: string) => string;
   testID?: string;
 }) {
-  const tone = itemStatusTone(status);
+  const { theme, styles } = useKitchenChrome();
+  const tone = itemStatusTone(status, theme);
   return (
     <View testID={testID} style={[styles.statusBadge, { backgroundColor: tone.backgroundColor }]}>
       <Text style={[styles.statusBadgeText, { color: tone.color }]}>{itemStatusLabel(t, status)}</Text>
@@ -767,10 +783,12 @@ function StatusBadge({
   );
 }
 
-const styles = StyleSheet.create({
+function createKitchenDisplayStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: SoftColors.bgPrimary },
+    backgroundColor: theme.bgPrimary,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -784,10 +802,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: SoftColors.textPrimary },
+    color: theme.textPrimary,
+  },
   subtitle: {
-    color: SoftColors.textSecondary,
-    lineHeight: 20 },
+    color: theme.textSecondary,
+    lineHeight: 20,
+  },
   connectionBadge: {
     width: 14,
     height: 14,
@@ -806,21 +826,22 @@ const styles = StyleSheet.create({
     minWidth: ARROW_SIZE,
     minHeight: ARROW_SIZE,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     alignItems: 'center',
     justifyContent: 'center' },
   arrowButtonDisabled: {
     opacity: 0.4 },
   arrowButtonText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontSize: 28,
     fontWeight: '700',
     lineHeight: 32 },
   scrollHint: {
     flex: 1,
     textAlign: 'center',
-    color: SoftColors.textSecondary,
-    fontWeight: '600' },
+    color: theme.textSecondary,
+    fontWeight: '600',
+  },
   columnsScroll: {
     flex: 1 },
   columns: {
@@ -829,17 +850,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingBottom: SoftSpacing.md },
   column: {
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.sm,
     borderWidth: 2,
     borderColor: 'transparent' },
   columnActive: {
-    borderColor: SoftColors.accentDark,
-    backgroundColor: SoftColors.bgAccent },
+    borderColor: theme.accentText,
+    backgroundColor: theme.bgAccent,
+  },
   columnDivider: {
     borderRightWidth: 1,
-    borderRightColor: SoftColors.divider },
+    borderRightColor: theme.divider,
+  },
   columnHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -852,46 +875,50 @@ const styles = StyleSheet.create({
   columnTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: SoftColors.textPrimary },
+    color: theme.textPrimary,
+  },
   columnBody: {
     gap: SoftSpacing.sm,
     paddingBottom: SoftSpacing.lg },
   columnEmpty: {
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: SoftSpacing.md },
   bulkButton: {
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     borderRadius: SoftRadius.sm,
     paddingVertical: 6,
     paddingHorizontal: SoftSpacing.sm,
     marginBottom: SoftSpacing.sm,
     alignItems: 'center' },
   bulkButtonText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '600',
     fontSize: 13 },
   card: {
     padding: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-    gap: 4 },
+    borderColor: theme.border,
+    gap: 4,
+  },
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: SoftColors.textPrimary },
+    color: theme.textPrimary,
+  },
   age: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     fontWeight: '600',
     fontVariant: ['tabular-nums'] },
   ageOverdue: {
-    color: SoftColors.error,
-    fontWeight: '800' },
+    color: theme.errorText,
+    fontWeight: '800',
+  },
   notes: {
-    backgroundColor: SoftColors.warningBg,
-    color: SoftColors.textPrimary,
+    backgroundColor: theme.warningBg,
+    color: theme.textPrimary,
     padding: SoftSpacing.xs,
     borderRadius: SoftRadius.sm,
     fontWeight: '600' },
@@ -899,8 +926,9 @@ const styles = StyleSheet.create({
     gap: 2,
     paddingVertical: 2 },
   item: {
-    color: SoftColors.textSecondary,
-    fontSize: 14 },
+    color: theme.textSecondary,
+    fontSize: 14,
+  },
   statusBadge: {
     alignSelf: 'flex-start',
     borderRadius: SoftRadius.sm,
@@ -911,8 +939,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700' },
   itemNotes: {
-    backgroundColor: SoftColors.warningBg,
-    color: SoftColors.textPrimary,
+    backgroundColor: theme.warningBg,
+    color: theme.textPrimary,
     paddingHorizontal: SoftSpacing.xs,
     borderRadius: SoftRadius.sm,
     fontSize: 12 },
@@ -920,21 +948,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: SoftSpacing.xs },
   itemAction: {
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     borderRadius: SoftRadius.sm,
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: 4 },
   itemActionText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '600',
     fontSize: 12 },
   empty: {
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: SoftSpacing.xl },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: SoftColors.overlay,
+    backgroundColor: theme.overlay,
     justifyContent: 'center',
     padding: SoftSpacing.lg },
   modalDismiss: {
@@ -944,7 +972,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0 },
   modalCard: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.lg,
     gap: SoftSpacing.sm,
@@ -952,22 +980,27 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: SoftColors.textPrimary },
+    color: theme.textPrimary,
+  },
   actions: {
     flexDirection: 'row',
     gap: SoftSpacing.sm,
     marginTop: SoftSpacing.sm },
   action: {
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm },
   actionText: {
-    color: SoftColors.textInverse,
-    fontWeight: '600' },
+    color: theme.textInverse,
+    fontWeight: '600',
+  },
   closeButton: {
     alignSelf: 'flex-start',
     paddingVertical: SoftSpacing.sm },
   closeButtonText: {
-    color: SoftColors.textSecondary,
-    fontWeight: '600' } });
+    color: theme.textSecondary,
+    fontWeight: '600',
+  },
+  });
+}

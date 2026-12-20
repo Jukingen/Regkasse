@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { OfflineQueueLimitBar } from './OfflineQueueLimitBar';
+import { type SoftPalette } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import type { OfflineQueueListItem } from '../services/offline/offlineQueueSnapshot';
 import { formatUserDateTime } from '../utils/dateFormatter';
 import {
@@ -49,6 +51,8 @@ export function OfflineQueuePanel({
   onRetryAll,
 }: OfflineQueuePanelProps) {
   const { t } = useTranslation(['settings', 'offline']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createOfflineQueuePanelStyles(theme), [theme]);
   const clock = now ?? new Date();
   const countdown = useMemo(
     () => formatRetryCountdownLabel(formatRetryCountdownMs(nextRetryAt, clock)),
@@ -150,116 +154,120 @@ export function OfflineQueuePanel({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    flex: 1,
-  },
-  syncBox: {
-    backgroundColor: '#eff6ff',
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-  },
-  syncLine: {
-    fontSize: 12,
-    color: '#1e40af',
-    marginBottom: 2,
-  },
-  retryAll: {
-    backgroundColor: '#007AFF',
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  retryAllDisabled: {
-    opacity: 0.6,
-  },
-  retryAllText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  empty: {
-    fontSize: 14,
-    color: '#6b7280',
-    textAlign: 'center',
-    padding: 24,
-  },
-  list: {
-    flex: 1,
-  },
-  card: {
-    marginBottom: 12,
-    padding: 14,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-    gap: 8,
-  },
-  id: {
-    flex: 1,
-    fontSize: 12,
-    color: '#374151',
-    fontFamily: 'monospace',
-  },
-  status: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#111',
-  },
-  meta: {
-    fontSize: 12,
-    color: '#6b7280',
-  },
-  amount: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111',
-  },
-  source: {
-    fontSize: 11,
-    color: '#9ca3af',
-    marginBottom: 8,
-  },
-  error: {
-    fontSize: 12,
-    color: '#dc2626',
-    marginBottom: 8,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  retryBtn: {
-    backgroundColor: '#22c55e',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-  },
-  retryBtnText: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  deleteBtn: {
-    backgroundColor: '#6b7280',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-  },
-  deleteBtnText: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-});
+function createOfflineQueuePanelStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    wrap: {
+      flex: 1,
+    },
+    syncBox: {
+      backgroundColor: theme.infoBg,
+      borderRadius: 8,
+      padding: 10,
+      marginBottom: 10,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    syncLine: {
+      fontSize: 12,
+      color: theme.infoText,
+      marginBottom: 2,
+    },
+    retryAll: {
+      backgroundColor: theme.accentDark,
+      paddingVertical: 10,
+      borderRadius: 8,
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    retryAllDisabled: {
+      opacity: 0.6,
+    },
+    retryAllText: {
+      color: theme.textInverse,
+      fontSize: 15,
+      fontWeight: '600',
+    },
+    empty: {
+      fontSize: 14,
+      color: theme.textMuted,
+      textAlign: 'center',
+      padding: 24,
+    },
+    list: {
+      flex: 1,
+    },
+    card: {
+      marginBottom: 12,
+      padding: 14,
+      backgroundColor: theme.bgCard,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    row: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 4,
+      gap: 8,
+    },
+    id: {
+      flex: 1,
+      fontSize: 12,
+      color: theme.textSecondary,
+      fontFamily: 'monospace',
+    },
+    status: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.textPrimary,
+    },
+    meta: {
+      fontSize: 12,
+      color: theme.textMuted,
+    },
+    amount: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    source: {
+      fontSize: 11,
+      color: theme.textMuted,
+      marginBottom: 8,
+    },
+    error: {
+      fontSize: 12,
+      color: theme.errorText,
+      marginBottom: 8,
+    },
+    actions: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    retryBtn: {
+      backgroundColor: theme.accentDark,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 6,
+    },
+    retryBtnText: {
+      color: theme.textInverse,
+      fontSize: 13,
+      fontWeight: '600',
+    },
+    deleteBtn: {
+      backgroundColor: theme.errorBg,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: theme.errorText,
+    },
+    deleteBtnText: {
+      color: theme.errorText,
+      fontSize: 13,
+      fontWeight: '600',
+    },
+  });
+}

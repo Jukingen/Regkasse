@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, Pressable } from 'react-native';
 
 import { PosLineChart } from '../../components/charts/PosLineChart';
+import { type SoftPalette } from '../../constants/SoftTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotify } from '../../contexts/NotificationContext';
 import { usePosStatusOverview } from '../../contexts/PosStatusOverviewContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { fetchPaymentHistory } from '../../services/api/paymentHistoryService';
 import { isValidPosCashRegisterId } from '../../utils/posCashRegister';
 import { buildSalesTrend, type SalesTrendMode } from '../../utils/posChartData';
@@ -86,6 +88,8 @@ const ReportsScreen = () => {
   const { user } = useAuth();
   const { t, i18n } = useTranslation('reports');
   const notify = useNotify();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createReportsStyles(theme), [theme]);
   const { cashRegister } = usePosStatusOverview();
   const [reports, setReports] = useState<DailyReport[]>([]);
   const [loading, setLoading] = useState(false);
@@ -270,118 +274,122 @@ const ReportsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    padding: 16,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  infoMsg: {
-    color: '#1976d2',
-    fontSize: 14,
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  trendCard: {
-    backgroundColor: '#f5f5f5',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-  },
-  trendTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 8,
-    color: '#333',
-  },
-  trendToggle: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 8,
-  },
-  trendChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: '#e0e0e0',
-  },
-  trendChipActive: {
-    backgroundColor: '#1976d2',
-  },
-  trendChipText: {
-    color: '#333',
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  trendChipTextActive: {
-    color: '#fff',
-  },
-  trendEmpty: {
-    color: '#666',
-    fontSize: 13,
-    paddingVertical: 12,
-  },
-  createBtn: {
-    backgroundColor: '#1976d2',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 16,
-    alignItems: 'center',
-  },
-  createBtnText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  list: {
-    marginTop: 8,
-  },
-  reportRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 8,
-  },
-  reportDate: {
-    flex: 1,
-    fontWeight: 'bold',
-    fontSize: 15,
-  },
-  reportCashier: {
-    flex: 1,
-    fontSize: 14,
-    color: '#555',
-  },
-  reportAmount: {
-    flex: 1,
-    fontSize: 15,
-    color: '#388e3c',
-    fontWeight: 'bold',
-  },
-  downloadRow: {
-    flexDirection: 'row',
-    marginLeft: 8,
-  },
-  downloadBtn: {
-    backgroundColor: '#e0e0e0',
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    marginLeft: 4,
-  },
-  downloadText: {
-    color: '#1976d2',
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
-});
+function createReportsStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+      padding: 16,
+    },
+    title: {
+      fontSize: 22,
+      fontWeight: 'bold',
+      marginBottom: 8,
+      textAlign: 'center',
+      color: theme.textPrimary,
+    },
+    infoMsg: {
+      color: theme.infoText,
+      fontSize: 14,
+      marginBottom: 12,
+      textAlign: 'center',
+    },
+    trendCard: {
+      backgroundColor: theme.bgSecondary,
+      borderRadius: 8,
+      padding: 12,
+      marginBottom: 16,
+    },
+    trendTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      marginBottom: 8,
+      color: theme.textPrimary,
+    },
+    trendToggle: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: 8,
+    },
+    trendChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 16,
+      backgroundColor: theme.bgCard,
+    },
+    trendChipActive: {
+      backgroundColor: theme.accentDark,
+    },
+    trendChipText: {
+      color: theme.textPrimary,
+      fontWeight: '600',
+      fontSize: 13,
+    },
+    trendChipTextActive: {
+      color: theme.textInverse,
+    },
+    trendEmpty: {
+      color: theme.textSecondary,
+      fontSize: 13,
+      paddingVertical: 12,
+    },
+    createBtn: {
+      backgroundColor: theme.accentDark,
+      padding: 12,
+      borderRadius: 8,
+      marginBottom: 16,
+      alignItems: 'center',
+    },
+    createBtnText: {
+      color: theme.textInverse,
+      fontWeight: 'bold',
+      fontSize: 16,
+    },
+    list: {
+      marginTop: 8,
+    },
+    reportRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.bgCard,
+      borderRadius: 8,
+      padding: 10,
+      marginBottom: 8,
+    },
+    reportDate: {
+      flex: 1,
+      fontWeight: 'bold',
+      fontSize: 15,
+      color: theme.textPrimary,
+    },
+    reportCashier: {
+      flex: 1,
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+    reportAmount: {
+      flex: 1,
+      fontSize: 15,
+      color: theme.successText,
+      fontWeight: 'bold',
+    },
+    downloadRow: {
+      flexDirection: 'row',
+      marginLeft: 8,
+    },
+    downloadBtn: {
+      backgroundColor: theme.bgSecondary,
+      borderRadius: 6,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      marginLeft: 4,
+    },
+    downloadText: {
+      color: theme.infoText,
+      fontWeight: 'bold',
+      fontSize: 13,
+    },
+  });
+}
 
 export default ReportsScreen;
