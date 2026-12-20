@@ -40,25 +40,28 @@ export function notifyMessage(title: string, message?: string): string {
   return safeTitle || safeMessage;
 }
 
+/** Stable fallback so hook consumers can put `notify` in effect deps. */
+const FALLBACK_NOTIFY: NotifyApi = {
+  toast: (_type, message) => {
+    showAlert(message);
+  },
+  success: (message) => {
+    showAlert(message);
+  },
+  error: (message) => {
+    showAlert(message);
+  },
+  info: (message) => {
+    showAlert(message);
+  },
+  warning: (message) => {
+    showAlert(message);
+  },
+  confirm: showConfirm,
+};
+
 function fallbackNotify(): NotifyApi {
-  return {
-    toast: (_type, message) => {
-      showAlert(message);
-    },
-    success: (message) => {
-      showAlert(message);
-    },
-    error: (message) => {
-      showAlert(message);
-    },
-    info: (message) => {
-      showAlert(message);
-    },
-    warning: (message) => {
-      showAlert(message);
-    },
-    confirm: showConfirm,
-  };
+  return FALLBACK_NOTIFY;
 }
 
 /** Runtime access for hooks and non-React services. Falls back to showAlert outside the provider. */

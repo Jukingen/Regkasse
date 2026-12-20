@@ -43,6 +43,21 @@ describe('useNotify', () => {
     jest.useRealTimers();
   });
 
+  it('returns a stable fallback API when no provider is mounted', async () => {
+    const identities: unknown[] = [];
+
+    function IdentityProbe() {
+      identities.push(useNotify());
+      return <Text>probe</Text>;
+    }
+
+    const view = await render(<IdentityProbe />);
+    await view.rerender(<IdentityProbe />);
+
+    expect(identities.length).toBeGreaterThanOrEqual(2);
+    expect(identities[0]).toBe(identities[1]);
+  });
+
   it('shows a toast with the unified notification host', async () => {
     await render(
       <NotificationProvider>
