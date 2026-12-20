@@ -7544,8 +7544,8 @@ namespace KasseAPI_Final.Migrations
                         .HasColumnName("synced_at_utc");
 
                     b.Property<string>("SyncedInvoiceNumber")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
                         .HasColumnName("synced_invoice_number");
 
                     b.Property<Guid?>("SyncedPaymentId")

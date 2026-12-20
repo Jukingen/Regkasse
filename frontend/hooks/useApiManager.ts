@@ -149,6 +149,11 @@ export const useApiManager = () => {
           if (wasOffline) {
             notifyPosStatusReconnectRefresh();
           }
+          void import('@/services/cart/pendingCartMutationQueue')
+            .then(({ syncPendingCartMutations }) => syncPendingCartMutations())
+            .catch((e) => {
+              console.warn('[CartQueue] Background cart mutation sync failed:', e);
+            });
           void paymentService
             .syncPendingPaymentQueue()
             .then(({ processed, failed }) => {

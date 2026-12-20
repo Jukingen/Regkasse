@@ -1,3 +1,4 @@
+import { withSummedLineGross } from './tableCartUtils';
 import type { Cart, CartItem, CartItemModifier } from '../contexts/CartContext';
 
 export type OptimisticCartAddInput = {
@@ -43,13 +44,13 @@ export function applyOptimisticCartAdd(current: Cart, input: OptimisticCartAddIn
       0
     );
     const newTotal = (item.unitPrice ?? item.price ?? 0) * newQty + modifierTotal;
-    return {
+    return withSummedLineGross({
       ...current,
       items: current.items.map((line, index) =>
         index === existingIndex ? { ...line, qty: newQty, totalPrice: newTotal } : line
       ),
       updatedAt: input.now ?? Date.now(),
-    };
+    });
   }
 
   const unitPrice = input.unitPrice ?? 0;
@@ -70,9 +71,9 @@ export function applyOptimisticCartAdd(current: Cart, input: OptimisticCartAddIn
     clientId: input.clientId ?? `ci-${Date.now()}`,
   };
 
-  return {
+  return withSummedLineGross({
     ...current,
     items: [...current.items, added],
     updatedAt: input.now ?? Date.now(),
-  };
+  });
 }

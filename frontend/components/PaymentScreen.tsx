@@ -24,6 +24,8 @@ import { isPaymentError, getPaymentErrorMessage } from '../features/payment/paym
 import { usePosCashRegisterAssignment } from '../hooks/usePosCashRegisterAssignment';
 import { useTseHealth } from '../hooks/useTseHealth';
 import { cartService } from '../services/api/cartService';
+import { resolvePaymentCartId } from '../utils/resolvePaymentCartId';
+import { markTablePendingPaid } from '../services/cart/offlinePendingPaidTables';
 import { customerService } from '../services/api/customerService';
 import paymentService, {
   type PaymentItem,
@@ -314,17 +316,14 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
     try {
       let currentCartId: string;
       try {
-        const cart = await cartService.getCurrentCart(tableNumber);
-        if (!cart?.cartId) {
-          throw new Error('Cart not found');
-        }
-        currentCartId = cart.cartId;
+        currentCartId = await resolvePaymentCartId(tableNumber);
       } catch (cartErr) {
         console.error('[PaymentScreen] Cart fetch failed:', cartErr);
         Alert.alert(
           t('checkout:posFlow.payment.alerts.errorTitle'),
           t('checkout:posFlow.payment.errors.cartLoadFailed')
         );
+        setProcessing(false);
         return;
       }
 
@@ -365,6 +364,17 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
           t('checkout:posFlow.payment.alerts.hintTitle'),
           t('checkout:posFlow.payment.alerts.fiscalPending')
         );
+        try {
+          await markTablePendingPaid(tableNumber || 1);
+        } catch (markErr) {
+          console.warn('[PaymentScreen] Failed to mark table pending-paid:', markErr);
+        }
+        try {
+          await cartService.resetCartAfterPayment(currentCartId, 'Payment queued offline');
+        } catch (resetErr) {
+          console.warn('[PaymentScreen] resetCartAfterPayment (offline queue):', resetErr);
+        }
+        onPaymentSuccess?.(response.pendingQueueId || 'offline-queued');
         return;
       }
 

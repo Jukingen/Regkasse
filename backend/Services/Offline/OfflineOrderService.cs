@@ -539,7 +539,7 @@ public sealed class OfflineOrderService : IOfflineOrderService
         {
             JsonElement jsonElement => jsonElement.GetRawText(),
             string json => json,
-            _ => JsonSerializer.Serialize(orderData)
+            _ => JsonSerializer.Serialize(orderData, OfflinePaymentPayloadJson.Options)
         };
 
     private static CreatePaymentRequest? TryParsePaymentRequest(string orderDataJson)
@@ -548,13 +548,13 @@ public sealed class OfflineOrderService : IOfflineOrderService
         var root = doc.RootElement;
 
         if (root.TryGetProperty("customerId", out _) || root.TryGetProperty("CustomerId", out _))
-            return JsonSerializer.Deserialize<CreatePaymentRequest>(orderDataJson);
+            return OfflinePaymentPayloadJson.Deserialize(orderDataJson);
 
         if (root.TryGetProperty("paymentRequest", out var nested)
             || root.TryGetProperty("PaymentRequest", out nested))
-            return JsonSerializer.Deserialize<CreatePaymentRequest>(nested.GetRawText());
+            return OfflinePaymentPayloadJson.Deserialize(nested.GetRawText());
 
-        return JsonSerializer.Deserialize<CreatePaymentRequest>(orderDataJson);
+        return OfflinePaymentPayloadJson.Deserialize(orderDataJson);
     }
 
     private string ResolveActorUserId() =>

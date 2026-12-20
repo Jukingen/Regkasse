@@ -92,6 +92,8 @@ export default function OfflineQueueScreen() {
   const handleRetryAll = useCallback(async () => {
     setBusy(true);
     try {
+      const { syncPendingCartMutations } = await import('../../services/cart/pendingCartMutationQueue');
+      await syncPendingCartMutations();
       const orderResult = await getOfflineOrderManager().retryPendingAndFailedOrders();
       const paymentResult = await syncPendingPaymentQueue();
       const failed =

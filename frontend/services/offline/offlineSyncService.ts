@@ -188,9 +188,16 @@ export class OfflineSyncService {
     }, OfflineSyncService.RECONNECT_SYNC_DEBOUNCE_MS);
   }
 
+  private async canReplayWithCurrentSession(): Promise<boolean> {
+    if (this.sessionManager.canWorkOffline()) {
+      return true;
+    }
+    return await this.hasValidAccessToken();
+  }
+
   private async autoSync(): Promise<void> {
     if (!(await this.isOnline()) || this.isSyncing) return;
-    if (!this.sessionManager.canWorkOffline()) return;
+    if (!(await this.canReplayWithCurrentSession())) return;
 
     await this.syncAll();
   }
@@ -204,21 +211,28 @@ export class OfflineSyncService {
     this.emitStatusChange();
 
     try {
+      const { syncPendingCartMutations } = await import('@/services/cart/pendingCartMutationQueue');
+      await syncPendingCartMutations();
       const orderResult = await this.orderManager.syncPendingOrders();
+      const { syncPendingPaymentQueue } = await import('@/services/payment/pendingPaymentQueue');
+      const paymentResult = await syncPendingPaymentQueue();
       const { synced, errors } = countSyncResults(orderResult.details);
+      const totalSynced = synced + paymentResult.processed;
+      const totalErrors = errors + paymentResult.failed;
 
       this.lastSyncAt = new Date();
       await this.refreshPendingCounts();
       this.emitStatusChange();
 
-      if (synced > 0) {
-        eventEmitter.emit('sync:completed', { synced, errors });
+      if (totalSynced > 0) {
+        eventEmitter.emit('sync:completed', { synced: totalSynced, errors: totalErrors });
       }
+      eventEmitter.emit('offline:queue-changed');
 
       return {
-        success: errors === 0 && orderResult.success,
-        synced,
-        errors,
+        success: totalErrors === 0 && orderResult.success,
+        synced: totalSynced,
+        errors: totalErrors,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Offline sync failed';

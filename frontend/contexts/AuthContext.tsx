@@ -28,6 +28,7 @@ import {
   publishShiftAutoOpenFailure,
 } from '../services/shift/shiftAutoOpenNotice';
 import { getUserSettings, getUserSettingsAfterLogin } from '../services/api/userSettingsService';
+import { persistOfflineSessionFromAuth } from '../services/auth/persistOfflineSession';
 import { sessionManager, type StoredSessionUser } from '../services/session/sessionManager';
 import { tenantStorage, type TenantBootstrap } from '../services/tenant/tenantStorage';
 import {
@@ -631,6 +632,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               storedUser.currentCashRegisterId
             );
             await persistResolvedCashRegisterId(cleanToken, storedUser, currentCashRegisterId);
+            await persistOfflineSessionFromAuth({
+              token: cleanToken,
+              refreshToken: snapshot.refreshToken,
+              user: storedUser,
+              tenantId: bootstrap.tenantId,
+              tenantSlug: bootstrap.tenantSlug,
+            });
             const userWithToken = normalizeUser({
               ...storedUser,
               token: cleanToken,
@@ -974,6 +982,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             tenantSlug: loginUser.tenantSlug ?? loggedInUser.tenantSlug,
             currentCashRegisterId,
           },
+        });
+        await persistOfflineSessionFromAuth({
+          token: cleanToken,
+          refreshToken: refreshToken ?? null,
+          user: {
+            ...loggedInUser,
+            tenantId: loginUser.tenantId ?? loggedInUser.tenantId,
+            tenantSlug: loginUser.tenantSlug ?? loggedInUser.tenantSlug,
+            currentCashRegisterId,
+          },
+          tenantId: loginUser.tenantId ?? loggedInUser.tenantId,
+          tenantSlug: loginUser.tenantSlug ?? loggedInUser.tenantSlug,
         });
 
         setIsAuthenticated(true);

@@ -3,6 +3,7 @@
  * Phase 1: persistence + ordering; replay wired in Phase 2 (CartContext integration).
  */
 import { storage } from '../../utils/storage';
+import { apiClient } from '../api/config';
 
 const STORAGE_KEY = '@regkasse/pending_cart_mutations_v1';
 const DEVICE_ID_KEY = '@regkasse/device_id_v1';
@@ -231,13 +232,76 @@ export async function markCartMutationFailed(
 
 export type CartMutationSyncResult = { processed: number; failed: number };
 
+async function replayCartMutation(entry: PendingCartMutationEntry): Promise<void> {
+  const payload = entry.payload;
+  switch (payload.kind) {
+    case 'add_item':
+      await apiClient.post('/pos/cart/add-item', {
+        productId: payload.productId,
+        quantity: payload.quantity,
+        tableNumber: entry.tableNumber,
+      });
+      return;
+    case 'add_item_with_addons':
+      await apiClient.post('/pos/cart/add-item', {
+        productId: payload.baseProductId,
+        quantity: 1,
+        tableNumber: entry.tableNumber,
+      });
+      for (const addOn of payload.addOns) {
+        await apiClient.post('/pos/cart/add-item', {
+          productId: addOn.productId,
+          quantity: addOn.quantity ?? 1,
+          tableNumber: entry.tableNumber,
+        });
+      }
+      return;
+    case 'update_quantity':
+      if (!payload.itemId) {
+        throw new Error('Cannot replay quantity update without itemId');
+      }
+      await apiClient.put(`/pos/cart/items/${payload.itemId}`, {
+        Quantity: payload.quantity,
+        Notes: '',
+      });
+      return;
+    case 'remove_item':
+      if (!payload.itemId) {
+        throw new Error('Cannot replay item removal without itemId');
+      }
+      await apiClient.delete(`/pos/cart/items/${payload.itemId}`);
+      return;
+    case 'clear_cart':
+      await apiClient.post(`/pos/cart/clear?tableNumber=${entry.tableNumber}`);
+      return;
+    default:
+      throw new Error(`Unsupported cart mutation kind: ${(payload as { kind: string }).kind}`);
+  }
+}
+
 /**
  * Replay pending cart mutations in FIFO order (tableNumber, then clientSequenceNumber).
- * Phase 2: implement per-kind replay via cartService / CartContext APIs.
- * Phase 1: no-op — does not mutate queue entries.
  */
 export async function syncPendingCartMutations(): Promise<CartMutationSyncResult> {
-  return { processed: 0, failed: 0 };
+  const pending = (await getPendingCartMutations()).sort((a, b) => {
+    if (a.tableNumber !== b.tableNumber) return a.tableNumber - b.tableNumber;
+    return a.clientSequenceNumber - b.clientSequenceNumber;
+  });
+
+  let processed = 0;
+  let failed = 0;
+  for (const entry of pending) {
+    try {
+      await replayCartMutation(entry);
+      await markCartMutationSynced(entry.mutationId);
+      processed += 1;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await markCartMutationFailed(entry.mutationId, message);
+      failed += 1;
+    }
+  }
+  return { processed, failed };
 }
 
 /** Test / dev helper — clears outbox. */
