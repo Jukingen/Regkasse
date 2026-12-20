@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FlatList,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -16,7 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PosPieChart } from '../../components/charts/PosPieChart';
 import { PosListSkeleton } from '../../components/PosListSkeleton';
-import { type SoftPalette } from '../../constants/SoftTheme';
+import { SoftShadows, type SoftPalette } from '../../constants/SoftTheme';
 import { useNotify } from '../../contexts/NotificationContext';
 import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessContext';
@@ -548,7 +550,9 @@ export default function PaymentHistoryScreen() {
       />
 
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={closeModal}>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>
               {selectedAction ? resolveLabel(selectedAction.labelKey) : ''}
@@ -617,7 +621,7 @@ export default function PaymentHistoryScreen() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -830,11 +834,7 @@ function createPaymentHistoryStyles(theme: SoftPalette) {
       marginVertical: 6,
       padding: 12,
       borderRadius: 10,
-      shadowColor: theme.textPrimary,
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.08,
-      shadowRadius: 3,
-      elevation: 2,
+      ...SoftShadows.sm,
       gap: 8,
     },
     paymentLeft: {

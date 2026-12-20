@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
+import { SoftColors, SoftRadius, SoftShadows, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
 import { TAB_BAR_HEIGHT } from '../constants/breakpoints';
 import { useOfflineOrderManager } from '../hooks/useOfflineOrderManager';
 import { eventEmitter } from '../utils/eventEmitter';
@@ -178,17 +178,13 @@ const styles = StyleSheet.create({
     left: SoftSpacing.md,
     right: SoftSpacing.md,
     zIndex: 50,
-    elevation: 8,
   },
   banner: {
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     gap: SoftSpacing.xs,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    ...SoftShadows.lg,
   },
   offlineBanner: {
     backgroundColor: '#5c1010',

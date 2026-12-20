@@ -1,4 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
+import { Platform } from 'react-native';
 
 import { OfflineOrderManager } from './offlineOrderManager';
 import { OfflineSyncHistory } from './offlineSyncHistory';
@@ -303,7 +304,7 @@ export class OfflineSyncService {
 
   /** Web: Network Information API + online/offline fallback. Native: NetInfo handles events. */
   private checkNetworkStatus(): void {
-    if (typeof navigator === 'undefined' || typeof window === 'undefined') {
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined' || typeof window === 'undefined') {
       return;
     }
 
@@ -328,7 +329,7 @@ export class OfflineSyncService {
     this.networkConnection?.removeEventListener('change', this.handleNetworkChange);
     this.networkConnection = null;
 
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.removeEventListener('online', this.handleOnline);
       window.removeEventListener('offline', this.handleOffline);
     }

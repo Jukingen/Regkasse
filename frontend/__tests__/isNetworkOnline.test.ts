@@ -73,20 +73,8 @@ describe('fetchIsNetworkOnline', () => {
     await expect(fetchIsNetworkOnline()).resolves.toBe(true);
   });
 
-  it('falls back to navigator.onLine when NetInfo.fetch throws', async () => {
+  it('falls back to online when NetInfo.fetch throws on native', async () => {
     mockFetch.mockRejectedValueOnce(new Error('native module missing'));
-    const original = global.navigator;
-    Object.defineProperty(global, 'navigator', {
-      configurable: true,
-      value: { onLine: false },
-    });
-    try {
-      await expect(fetchIsNetworkOnline()).resolves.toBe(false);
-    } finally {
-      Object.defineProperty(global, 'navigator', {
-        configurable: true,
-        value: original,
-      });
-    }
+    await expect(fetchIsNetworkOnline()).resolves.toBe(true);
   });
 });

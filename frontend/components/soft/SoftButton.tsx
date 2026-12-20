@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sizeSm: {
-    height: 36,
+    height: 44,
     paddingHorizontal: SoftSpacing.lg,
   },
   sizeMd: {

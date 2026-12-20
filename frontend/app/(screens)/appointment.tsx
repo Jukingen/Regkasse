@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -145,6 +147,9 @@ export default function AppointmentScreen() {
       }
     >
       <SafeAreaView style={styles.container}>
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.tabs}>
           <Pressable
             accessibilityRole="button"
@@ -184,7 +189,7 @@ export default function AppointmentScreen() {
             />
           </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.content}>
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Text style={styles.title}>{t('screens.appointments.title')}</Text>
             <Text style={styles.subtitle}>{t('screens.appointments.subtitle')}</Text>
             {conflict ? (
@@ -294,6 +299,7 @@ export default function AppointmentScreen() {
             />
           </ScrollView>
         )}
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </IfVerticalFeature>
   );
@@ -311,7 +317,7 @@ function createAppointmentScreenStyles(theme: SoftPalette) {
     paddingTop: SoftSpacing.md },
   tab: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SoftRadius.md,
@@ -360,6 +366,8 @@ function createAppointmentScreenStyles(theme: SoftPalette) {
     flexWrap: 'wrap',
     gap: SoftSpacing.sm },
   serviceChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: theme.border,
     borderRadius: SoftRadius.md,

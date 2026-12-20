@@ -1,5 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { getNotifyApi, notifyMessage } from '../contexts/NotificationContext';
 import { isDevSimulatePosNetworkOffline } from '../constants/devSimulatePosOffline';
 import { fetchIsNetworkOnline, isNetworkOnline } from '../utils/isNetworkOnline';
@@ -61,14 +62,14 @@ export const useConnectivity = (options?: UseConnectivityOptions) => {
       applyConnected(false);
     };
 
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.addEventListener('online', handleBrowserOnline);
       window.addEventListener('offline', handleBrowserOffline);
     }
 
     return () => {
       unsubscribe();
-      if (typeof window !== 'undefined') {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
         window.removeEventListener('online', handleBrowserOnline);
         window.removeEventListener('offline', handleBrowserOffline);
       }

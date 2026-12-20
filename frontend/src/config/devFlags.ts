@@ -73,7 +73,7 @@ if (isDevelopmentSimulationEnvironment() && typeof globalThis !== 'undefined') {
     setRuntimeNetworkDelayMsOverride(ms);
     console.warn(`⚠️ DEV: Network delay override (ms) = ${ms === null ? 'use .env' : ms}`);
   };
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     window.__toggleOfflineSimulation = g.__toggleOfflineSimulation;
     window.__setDevNetworkDelayMs = g.__setDevNetworkDelayMs;
   }

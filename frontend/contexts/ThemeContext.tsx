@@ -7,17 +7,7 @@ import { storage } from '../utils/storage';
 type ThemeMode = 'light' | 'dark' | 'system';
 
 function readStoredThemeMode(): ThemeMode {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return 'system';
-  }
-  try {
-    const saved = window.localStorage.getItem('themeMode');
-    if (saved === 'light' || saved === 'dark' || saved === 'system') {
-      return saved;
-    }
-  } catch {
-    return 'system';
-  }
+  // Native has no localStorage; persisted theme is loaded asynchronously via storage.
   return 'system';
 }
 

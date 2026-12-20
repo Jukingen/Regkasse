@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { safeLog } from './loggingUtils';
 /**
  * Memory leak'leri önlemek için utility fonksiyonları
@@ -37,7 +39,7 @@ export const cleanupMemory = () => {
   }
 
   // Event listener'ları temizle
-  if (typeof window !== 'undefined') {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
     window.removeEventListener('beforeunload', cleanupMemory);
   }
 };

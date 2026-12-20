@@ -8,6 +8,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -60,6 +62,9 @@ export default function CustomerDashboardPage() {
   };
 
   return (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>{t('dashboard.title')}</Text>
       <Text style={styles.subtitle}>{t('dashboard.subtitle')}</Text>
@@ -183,10 +188,13 @@ export default function CustomerDashboardPage() {
         </>
       ) : null}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1 },
   container: {
     padding: 20,
     paddingBottom: 40,
@@ -207,6 +215,7 @@ const styles = StyleSheet.create({
     color: '#0f172a',
     marginBottom: 12 },
   input: {
+    minHeight: 44,
     backgroundColor: '#fff',
     borderWidth: 1,
     borderColor: '#e2e8f0',
