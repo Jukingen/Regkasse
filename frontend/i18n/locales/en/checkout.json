@@ -33,7 +33,10 @@
     },
     "tableSelector": {
       "statusFree": "Free",
-      "statusOpen": "Open",
+      "statusOccupied": "Occupied",
+      "statusReserved": "Reserved",
+      "statusCleaning": "Cleaning",
+      "legendTitle": "Table status",
       "clearAll": "Clear all",
       "a11ySelect": "Select table {{number}}",
       "a11ySelected": "Table {{number}}, selected",

@@ -17,6 +17,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableSelectorTile, webTablePressableOutlineOff } from './TableSelectorTile';
+import { TableStatusLegend } from './TableStatusLegend';
 import { Breakpoints } from '../constants/breakpoints';
 import {
   SoftColors,
@@ -49,6 +50,12 @@ import {
 import { tableLabel, tableNumbers } from '../utils/posUiChrome';
 import { hasPermission } from '../utils/posPermissions';
 import { usePosWindowWidth } from '../utils/posWindowWidth';
+import {
+  POS_TABLE_STATUS_BACKGROUNDS,
+  POS_TABLE_STATUS_COLORS,
+  resolvePosTableStatus,
+  type PosTableVisualStatus,
+} from '../utils/posTableStatus';
 
 function tableDisplayName(table: EffectiveTableDto): string {
   const name = table.name.trim();
@@ -58,7 +65,7 @@ function tableDisplayName(table: EffectiveTableDto): string {
 function CanvasTableTile({
   table,
   editing,
-  itemCount,
+  status,
   isSelected,
   isLoading,
   onSelect,
@@ -67,7 +74,7 @@ function CanvasTableTile({
 }: {
   table: EffectiveTableDto;
   editing: boolean;
-  itemCount: number;
+  status: PosTableVisualStatus;
   isSelected: boolean;
   isLoading: boolean;
   onSelect: (tableNumber: number) => void;
@@ -97,7 +104,11 @@ function CanvasTableTile({
 
   const frameStyle = [
     styles.canvasTile,
-    itemCount > 0 && !isSelected && styles.canvasTileOccupied,
+    !isSelected && {
+      backgroundColor: POS_TABLE_STATUS_BACKGROUNDS[status],
+      borderColor: POS_TABLE_STATUS_COLORS[status],
+      borderWidth: status === 'empty' ? 1 : 2,
+    },
     isSelected && styles.canvasTileSelected,
     isLoading && styles.canvasTileLoading,
     { left: table.x, top: table.y, width: table.width, height: table.height },
@@ -105,6 +116,19 @@ function CanvasTableTile({
 
   const body = (
     <>
+      <Ionicons
+        name={
+          status === 'occupied'
+            ? 'people'
+            : status === 'reserved'
+              ? 'calendar'
+              : status === 'cleaning'
+                ? 'brush'
+                : 'checkmark-circle'
+        }
+        size={16}
+        color={isSelected ? SoftColors.accentDark : POS_TABLE_STATUS_COLORS[status]}
+      />
       <Text style={styles.canvasNumber}>{table.number}</Text>
       <Text style={styles.canvasName} numberOfLines={2}>
         {tableDisplayName(table)}
@@ -219,6 +243,18 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
       (order: any) => order.tableNumber === tableNumber
     );
     return recoveryOrder?.itemCount ?? 0;
+  };
+
+  const getTableStatus = (tableNumber: number): PosTableVisualStatus => {
+    const tableCart = tableCarts.get(tableNumber);
+    const recoveryOrder = recoveryData?.tableOrders?.find(
+      (order: { tableNumber?: number }) => order.tableNumber === tableNumber
+    );
+    return resolvePosTableStatus({
+      itemCount: getTableItemCount(tableNumber),
+      customerName: recoveryOrder?.customerName ?? tableCart?.customerName,
+      orderStatus: recoveryOrder?.status ?? tableCart?.status,
+    });
   };
 
   const range = useMemo(
@@ -349,6 +385,7 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
             tableNumber={tableNumber}
             label={label}
             itemCount={itemCount}
+            status={getTableStatus(tableNumber)}
             isSelected={isSelected}
             isLoading={isLoading}
             compact={compact}
@@ -462,6 +499,7 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
           {layoutStatus}
         </Text>
       ) : null}
+      <TableStatusLegend />
       {useCanvas ? (
         <ScrollView
           testID="pos-table-canvas"
@@ -474,7 +512,7 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
                   key={table.id}
                   table={table}
                   editing={editing}
-                  itemCount={getTableItemCount(table.number)}
+                  status={getTableStatus(table.number)}
                   isSelected={selectedTable === table.number}
                   isLoading={tableSelectionLoading === table.number}
                   onSelect={handleTablePress}
@@ -718,10 +756,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: SoftSpacing.xs,
     ...SoftShadows.sm,
-  },
-  canvasTileOccupied: {
-    backgroundColor: SoftColors.successBg,
-    borderColor: SoftColors.success,
   },
   canvasTileSelected: {
     backgroundColor: SoftColors.accentLight,

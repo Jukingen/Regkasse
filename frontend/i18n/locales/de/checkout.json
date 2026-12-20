@@ -33,7 +33,10 @@
     },
     "tableSelector": {
       "statusFree": "Frei",
-      "statusOpen": "Offen",
+      "statusOccupied": "Besetzt",
+      "statusReserved": "Reserviert",
+      "statusCleaning": "Reinigung",
+      "legendTitle": "Tischstatus",
       "clearAll": "Alle leeren",
       "a11ySelect": "Tisch {{number}} wählen",
       "a11ySelected": "Tisch {{number}}, ausgewählt",

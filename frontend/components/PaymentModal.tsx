@@ -20,6 +20,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { paymentModalPresentation } from '../utils/posResponsiveLayout';
+import { usePosWindowWidth } from '../utils/posWindowWidth';
+
 import {
   paymentService,
   PaymentRequest,
@@ -662,6 +665,9 @@ export default function PaymentModal({
   }, [requiresCashAmount, cashTender.fieldEmpty, cashTender.isInsufficient]);
 
   const insets = useSafeAreaInsets();
+  const windowWidth = usePosWindowWidth();
+  const paymentPresentation = paymentModalPresentation(windowWidth);
+  const paymentFullscreen = paymentPresentation === 'fullscreen';
 
   const cashPresets = cashTenderPresets(quickCashPresets(posChrome.quickCashButtons));
   const splitRemaining = splitRemainingAmount(totalAmount, splitTenders);
@@ -1884,12 +1890,14 @@ export default function PaymentModal({
         accessibilityLabel={t('checkout:posFlow.payment.title')}>
         <KeyboardAvoidingView
           testID="payment-keyboard-avoiding"
-          style={styles.overlay}
+          style={[styles.overlay, paymentFullscreen ? styles.overlayPhone : styles.overlayTablet]}
           accessibilityViewIsModal
           behavior={paymentKeyboardAvoidingBehavior()}
           keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}>
           {/* Use View (not Pressable) so web does not swallow inner button presses. */}
-          <View style={styles.modal}>
+          <View
+            testID={paymentFullscreen ? 'payment-modal-fullscreen' : 'payment-modal-tablet'}
+            style={[styles.modal, paymentFullscreen ? styles.modalPhone : styles.modalTablet]}>
             <View style={styles.header}>
               <Text style={styles.title}>{t('checkout:posFlow.payment.title')}</Text>
               <Pressable
@@ -3071,6 +3079,14 @@ const styles = StyleSheet.create({
         } as unknown as ViewStyle)
       : {}),
   },
+  overlayPhone: {
+    justifyContent: 'flex-start',
+  },
+  overlayTablet: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SoftSpacing.lg,
+  },
   modal: {
     backgroundColor: SoftColors.bgCard,
     borderTopLeftRadius: SoftRadius.xl,
@@ -3078,6 +3094,20 @@ const styles = StyleSheet.create({
     maxHeight: '90%',
     ...(Platform.OS === 'web' ? ({ zIndex: 2147483647 } as const) : {}),
     ...SoftShadows.lg,
+  },
+  modalPhone: {
+    flex: 1,
+    width: '100%',
+    maxHeight: '100%',
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    borderRadius: 0,
+  },
+  modalTablet: {
+    width: '100%',
+    maxWidth: 640,
+    maxHeight: '90%',
+    borderRadius: SoftRadius.xl,
   },
   header: {
     flexDirection: 'row',
