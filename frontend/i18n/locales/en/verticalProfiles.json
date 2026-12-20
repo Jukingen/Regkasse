@@ -290,6 +290,11 @@
     "petSpecies": "e.g. dog, cat",
     "petBreed": "Enter breed",
     "petBirthDate": "YYYY-MM-DD",
+    "vaccines": "Enter vaccines",
+    "birthDate": "YYYY-MM-DD",
+    "allergies": "Enter allergies",
+    "chronicConditions": "Enter chronic conditions",
+    "insurance": "Enter insurance",
     "patientNotes": "Enter treatment notes",
     "imei": "Scan or enter IMEI/serial number",
     "street": "Street and number",
@@ -324,6 +329,16 @@
       "saleTitle": "Sale",
       "saleBody": "Pick items and finish the receipt as usual.",
       "salePreview": "Register"
+    },
+    "doctor": {
+      "welcomeTitle": "Welcome to your medical practice",
+      "welcomeBody": "Patient records and appointments belong on your register.",
+      "recordTitle": "Patient record",
+      "recordBody": "Capture the patient before you charge a service.",
+      "recordPreview": "Patient record",
+      "calendarTitle": "Appointments",
+      "calendarBody": "Book date, time, and service in the calendar.",
+      "calendarPreview": "Appointment calendar"
     },
     "vet": {
       "welcomeTitle": "Welcome to your veterinary practice",

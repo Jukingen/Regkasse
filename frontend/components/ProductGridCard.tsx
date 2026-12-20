@@ -3,22 +3,25 @@
  * Memoized: re-renders only when product.id or selected modifiers change.
  */
 import React, { memo, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet, Image } from 'react-native';
 
 import { ModifierOptionChips } from './ModifierOptionChips';
 import type { OnAddAddOn } from './ProductRow';
 import {
-  SoftColors,
   SoftShadows,
   SoftSpacing,
   SoftRadius,
   SoftState,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useProductDisplayLocale } from '../hooks/useProductDisplayLocale';
 import type { AddOnSelection } from '../services/api/productModifiersService';
 import { Product } from '../services/api/productService';
 import { resolveCategoryIcon, isCategoryColor, categoryColorTint } from '../utils/categoryDisplay';
+import { formatPrice } from '../utils/formatPrice';
 import {
   resolveProductDisplayDescription,
   resolveProductDisplayName,
@@ -73,6 +76,9 @@ function ProductGridCardInner({
   getCategoryEmoji,
 }: ProductGridCardProps) {
   const displayLocale = useProductDisplayLocale();
+  const { t } = useTranslation(['checkout']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createProductGridCardStyles(theme), [theme]);
   const displayName = useMemo(
     () => resolveProductDisplayName(product, displayLocale),
     [product, displayLocale]
@@ -102,7 +108,9 @@ function ProductGridCardInner({
   return (
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-      onPress={handlePress}>
+      onPress={handlePress}
+      accessibilityRole="button"
+      accessibilityLabel={`${displayName}, ${formatPrice(product.price)}, ${t('checkout:addToCart')}`}>
       <View
         style={[
           styles.imageWrapper,
@@ -139,7 +147,7 @@ function ProductGridCardInner({
           {displayName}
         </Text>
         <View style={styles.priceBadge}>
-          <Text style={styles.priceText}>€{product.price?.toFixed(2) || '0.00'}</Text>
+          <Text style={styles.priceText}>{formatPrice(product.price)}</Text>
         </View>
         {hasAddOnProducts &&
           onAddAddOn &&
@@ -165,11 +173,12 @@ function ProductGridCardInner({
   );
 }
 
-const styles = StyleSheet.create({
+function createProductGridCardStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   card: {
     width: '100%',
     alignSelf: 'stretch',
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.xl,
     marginBottom: SoftSpacing.xs,
     overflow: 'hidden',
@@ -177,7 +186,7 @@ const styles = StyleSheet.create({
   },
   imageWrapper: {
     aspectRatio: 1,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -187,20 +196,21 @@ const styles = StyleSheet.create({
   content: { padding: SoftSpacing.md, gap: SoftSpacing.xs },
   category: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     textTransform: 'uppercase' as const,
   },
-  name: { ...SoftTypography.body, fontWeight: '600', color: SoftColors.textPrimary },
+  name: { ...SoftTypography.body, fontWeight: '600', color: theme.textPrimary },
   priceBadge: {
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: 2,
     borderRadius: SoftRadius.sm,
     alignSelf: 'flex-start',
   },
-  priceText: { ...SoftTypography.price, color: SoftColors.accentDark },
+  priceText: { ...SoftTypography.price, color: theme.accentDark },
   cardPressed: SoftState.pressedScale,
-});
+  });
+}
 
 export const ProductGridCard = memo(ProductGridCardInner, (prev, next) => {
   if (prev.product.id !== next.product.id) return false;

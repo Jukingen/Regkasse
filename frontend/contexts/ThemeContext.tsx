@@ -6,6 +6,21 @@ import { storage } from '../utils/storage';
 
 type ThemeMode = 'light' | 'dark' | 'system';
 
+function readStoredThemeMode(): ThemeMode {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return 'system';
+  }
+  try {
+    const saved = window.localStorage.getItem('themeMode');
+    if (saved === 'light' || saved === 'dark' || saved === 'system') {
+      return saved;
+    }
+  } catch {
+    return 'system';
+  }
+  return 'system';
+}
+
 interface ThemeContextType {
   /** Chrome colors for existing readers. Values come from SoftColorsLight / SoftColorsDark. */
   theme: {
@@ -26,7 +41,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const systemColorScheme = useColorScheme();
-  const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => readStoredThemeMode());
 
   useEffect(() => {
     // Kaydedilmiş tema tercihini yükle

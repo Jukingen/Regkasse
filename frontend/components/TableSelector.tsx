@@ -20,13 +20,14 @@ import { TableSelectorTile, webTablePressableOutlineOff } from './TableSelectorT
 import { TableStatusLegend } from './TableStatusLegend';
 import { Breakpoints } from '../constants/breakpoints';
 import {
-  SoftColors,
   SoftShadows,
   SoftSpacing,
   SoftRadius,
   SoftState,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
 import {
@@ -81,6 +82,8 @@ function CanvasTableTile({
   onDragEnd: (id: string, translationX: number, translationY: number) => void;
   onResizeEnd: (id: string, translationX: number, translationY: number) => void;
 }) {
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTableSelectorStyles(theme), [theme]);
   const move = useMemo(
     () =>
       Gesture.Pan()
@@ -127,7 +130,7 @@ function CanvasTableTile({
                 : 'checkmark-circle'
         }
         size={16}
-        color={isSelected ? SoftColors.accentDark : POS_TABLE_STATUS_COLORS[status]}
+        color={isSelected ? theme.accentDark : POS_TABLE_STATUS_COLORS[status]}
       />
       <Text style={styles.canvasNumber}>{table.number}</Text>
       <Text style={styles.canvasName} numberOfLines={2}>
@@ -194,6 +197,8 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   onMoveTable,
 }) => {
   const { t } = useTranslation(['checkout', 'tables']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTableSelectorStyles(theme), [theme]);
   const { user } = useAuth();
   const windowWidth = usePosWindowWidth();
   const { posFeatures, profileId, posLayout, posChrome } = useVerticalFeatures();
@@ -605,7 +610,7 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
               style={styles.scrollCue}
               accessibilityElementsHidden>
               <View style={styles.scrollCueFade} />
-              <Ionicons name="chevron-forward" size={18} color={SoftColors.textSecondary} />
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
             </View>
           ) : null}
         </View>
@@ -614,14 +619,15 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createTableSelectorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   tableSection: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     paddingVertical: SoftSpacing.md,
     paddingHorizontal: SoftSpacing.md,
     marginBottom: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
+    borderBottomColor: theme.borderLight,
     zIndex: 1,
     elevation: 1,
   },
@@ -642,17 +648,17 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     width: 14,
   },
   sectionTitle: {
     ...SoftTypography.h2,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     flex: 1,
   },
   rangeLabel: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   tableScrollWrap: {
@@ -678,7 +684,7 @@ const styles = StyleSheet.create({
   },
   scrollCueFade: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     opacity: 0.72,
   },
   tableStrip: {
@@ -702,9 +708,9 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     marginLeft: SoftSpacing.md,
     borderRadius: SoftRadius.lg,
-    backgroundColor: SoftColors.errorBg,
+    backgroundColor: theme.errorBg,
     borderWidth: 1,
-    borderColor: SoftColors.error,
+    borderColor: theme.error,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 92,
@@ -735,7 +741,7 @@ const styles = StyleSheet.create({
   clearAllText: {
     ...SoftTypography.caption,
     fontWeight: '600',
-    color: SoftColors.error,
+    color: theme.error,
     textAlign: 'center',
   },
   layoutActions: {
@@ -757,19 +763,19 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.xs,
     borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-    backgroundColor: SoftColors.bgPrimary,
+    borderColor: theme.border,
+    backgroundColor: theme.bgPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   layoutButtonText: {
     ...SoftTypography.caption,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   layoutStatus: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     marginBottom: SoftSpacing.sm,
   },
   canvasScroll: {
@@ -784,28 +790,28 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderRadius: SoftRadius.lg,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-    backgroundColor: SoftColors.bgCard,
+    borderColor: theme.border,
+    backgroundColor: theme.bgCard,
     alignItems: 'center',
     justifyContent: 'center',
     padding: SoftSpacing.xs,
     ...SoftShadows.sm,
   },
   canvasTileSelected: {
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
     borderWidth: 3,
-    borderColor: SoftColors.accentDark,
+    borderColor: theme.accentDark,
   },
   canvasTileLoading: {
     opacity: 0.82,
   },
   canvasNumber: {
     ...SoftTypography.h2,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   canvasName: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     textAlign: 'center',
   },
   resizeHandle: {
@@ -815,6 +821,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderTopLeftRadius: SoftRadius.sm,
-    backgroundColor: SoftColors.accentDark,
+    backgroundColor: theme.accentDark,
   },
 });
+}

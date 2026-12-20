@@ -103,6 +103,7 @@
   "addDiscount": "Rabatt hinzufügen",
   "display": {
     "tableTitle": "Tisch {{table}}",
+    "cartTitle": "Warenkorb",
     "loading": "Warenkorb wird geladen…",
     "emptyBadge": "Leer",
     "itemCount": "{{count}} Artikel",

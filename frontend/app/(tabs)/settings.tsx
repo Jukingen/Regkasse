@@ -15,6 +15,7 @@ import { CashRegisterSelector } from '../../components/CashRegisterSelector';
 // Tagesabschluss UI lives in ShiftManager → DailyClosingModal → dailyClosingService
 // (POST /api/pos/shift/daily-closing; requires daily-closing.execute).
 import LanguageSelector from '../../components/LanguageSelector';
+import ThemeSelector from '../../components/ThemeSelector';
 import { LicenseStatusIndicator } from '../../components/LicenseStatusIndicator';
 import { LicenseTransferHelpSection } from '../../components/LicenseTransferHelpSection';
 import { ShiftManager } from '../../components/ShiftManager';
@@ -208,6 +209,9 @@ export default function SettingsScreen() {
         testID={tabletColumns ? 'pos-settings-two-column' : 'pos-settings-one-column'}>
       <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <LanguageSelector />
+      </View>
+      <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
+        <ThemeSelector />
       </View>
       <View style={[styles.section, tabletColumns && styles.sectionTablet]}>
         <CashRegisterSelector />

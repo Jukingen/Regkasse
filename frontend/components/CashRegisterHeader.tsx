@@ -1,15 +1,16 @@
 // Compact POS header: title + sticky table/recovery bar (no large hero)
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 
 import {
-  SoftColors,
   SoftSpacing,
   SoftRadius,
   SoftTypography,
   SoftShadows,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 
 interface CashRegisterHeaderProps {
   selectedTable: number;
@@ -31,6 +32,8 @@ export function CashRegisterTableBadge({
   tone?: 'onAccent' | 'onCard';
 }) {
   const { t } = useTranslation(['common']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createCashRegisterHeaderStyles(theme), [theme]);
   if (tableNumber <= 0) return null;
 
   return (
@@ -53,16 +56,18 @@ export const CashRegisterHeader: React.FC<CashRegisterHeaderProps> = ({
   onOpenReceiptList,
   onOpenShortcutHelp,
 }) => {
-  const { t } = useTranslation(['checkout', 'common', 'paymentHistory', 'receipts']);
+  const { t } = useTranslation(['checkout', 'common', 'paymentHistory', 'receipts', 'navigation']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createCashRegisterHeaderStyles(theme), [theme]);
 
   return (
     <View
       style={styles.wrapper}
       accessibilityRole="header"
-      accessibilityLabel={t('checkout:title')}>
+      accessibilityLabel={t('navigation:cashRegister')}>
       <View style={styles.headerRow}>
         <Text style={styles.headerEmoji}>☕</Text>
-        <Text style={styles.headerTitle}>{t('checkout:title')}</Text>
+        <Text style={styles.headerTitle}>{t('navigation:cashRegister')}</Text>
         <CashRegisterTableBadge tableNumber={selectedTable} tone="onAccent" />
         {recoveryLoading && (
           <View style={styles.recoveryBadge} accessibilityLabel={t('common:tableRestoring')}>
@@ -125,9 +130,10 @@ export const CashRegisterHeader: React.FC<CashRegisterHeaderProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createCashRegisterHeaderStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   wrapper: {
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     borderBottomLeftRadius: SoftRadius.lg,
     borderBottomRightRadius: SoftRadius.lg,
     ...SoftShadows.sm,
@@ -145,7 +151,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     ...SoftTypography.h3,
-    color: SoftColors.textPrimary,
+    color: theme.textInverse,
     flex: 1,
   },
   tableBadge: {
@@ -159,16 +165,16 @@ const styles = StyleSheet.create({
   tableBadgeText: {
     ...SoftTypography.label,
     fontSize: 12,
-    color: SoftColors.textPrimary,
+    color: theme.textInverse,
   },
   tableBadgeOnCard: {
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
   },
   tableBadgeTextOnCard: {
-    color: SoftColors.textPrimary,
+    color: theme.textInverse,
   },
   recoveryBadge: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     paddingHorizontal: SoftSpacing.xs,
     paddingVertical: SoftSpacing.xs,
     borderRadius: SoftRadius.full,
@@ -179,7 +185,7 @@ const styles = StyleSheet.create({
   recoveryText: {
     ...SoftTypography.caption,
     fontSize: 12,
-    color: SoftColors.accentDark,
+    color: theme.accentDark,
   },
   provisioningBadge: {
     backgroundColor: 'rgba(255,193,7,0.22)',
@@ -188,7 +194,7 @@ const styles = StyleSheet.create({
   },
   provisioningText: {
     ...SoftTypography.caption,
-    color: SoftColors.textPrimary,
+    color: theme.textInverse,
   },
   historyButton: {
     flexDirection: 'row',
@@ -210,6 +216,7 @@ const styles = StyleSheet.create({
     ...SoftTypography.label,
     fontSize: 12,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
+    color: theme.textInverse,
   },
 });
+}

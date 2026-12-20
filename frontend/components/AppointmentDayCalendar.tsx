@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
+import { SoftRadius, SoftSpacing, type SoftPalette } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import {
   appointmentOccupiesSlot,
   buildAppointmentDaySlots,
@@ -36,6 +37,8 @@ export function AppointmentDayCalendar({
   onEmptySlotPress,
 }: AppointmentDayCalendarProps) {
   const { t } = useTranslation('verticalProfiles');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createAppointmentDayCalendarStyles(theme), [theme]);
   const slots = useMemo(() => buildAppointmentDaySlots(), []);
 
   if (staff.length === 0) {
@@ -61,7 +64,7 @@ export function AppointmentDayCalendar({
                 <View style={styles.avatar}>
                   <Text style={styles.initials}>{staffInitials(member.name)}</Text>
                 </View>
-                <Text style={styles.headerName} numberOfLines={1}>
+                <Text style={styles.headerName} numberOfLines={2}>
                   {member.name}
                 </Text>
               </View>
@@ -105,9 +108,10 @@ export function AppointmentDayCalendar({
   );
 }
 
-const styles = StyleSheet.create({
+function createAppointmentDayCalendarStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   empty: {
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     marginBottom: SoftSpacing.md,
   },
   grid: {
@@ -118,11 +122,11 @@ const styles = StyleSheet.create({
     width: 52,
   },
   staffColumn: {
-    width: 120,
+    width: 148,
     marginRight: SoftSpacing.sm,
   },
   headerCell: {
-    height: 64,
+    height: 76,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -134,44 +138,45 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
   },
   initials: {
     fontSize: 11,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   headerName: {
     fontSize: 12,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     textAlign: 'center',
   },
   slotCell: {
     minHeight: 44,
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.sm,
     marginBottom: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     paddingHorizontal: 4,
   },
   occupied: {
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
   },
   occupiedText: {
     fontSize: 11,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '600',
   },
   emptySlotText: {
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     fontSize: 16,
   },
   timeLabel: {
     fontSize: 11,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
-});
+  });
+}

@@ -65,13 +65,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import { usePosPermissions } from '../../hooks/usePosPermissions';
 import {
-  SoftColors,
   SoftRadius,
   SoftShadows,
   SoftSpacing,
   SoftTypography,
   Space8,
+  type SoftPalette,
 } from '../../constants/SoftTheme';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import {
   isPosSplitLayout,
   posSplitCartColumnSize,
@@ -136,6 +137,18 @@ import type { ProductTextLocale } from '../../utils/productLocalization';
 /** POS modifier selection (quantity independent from product qty). Cart is source of truth. */
 type SelectedModifier = { id: string; name: string; price: number; quantity?: number };
 
+const CashRegisterStylesContext = React.createContext<ReturnType<typeof createCashRegisterStyles> | null>(
+  null
+);
+
+function useCashRegisterStyles() {
+  const styles = React.useContext(CashRegisterStylesContext);
+  if (!styles) {
+    throw new Error('useCashRegisterStyles must be used within CashRegisterStylesContext');
+  }
+  return styles;
+}
+
 /** Presentational: step number + section title (used for Category and Summary headers). */
 function SectionHeader({
   step,
@@ -150,6 +163,7 @@ function SectionHeader({
   stepStyle?: TextStyle;
   titleStyle?: TextStyle;
 }) {
+  const styles = useCashRegisterStyles();
   return (
     <View style={[styles.sectionTitleRow, rowStyle]}>
       <Text style={[styles.stepLabel, stepStyle]}>{step}</Text>
@@ -184,9 +198,11 @@ function POSSummaryBlock({
   onOpenMergeSheet,
   benefitSummaryCount,
   pinCheckout = false,
+  showTables = true,
   t,
 }: {
   activeTableId: number;
+  showTables?: boolean;
   summaryTotals: { itemCount: number; grandTotalGross: number };
   cart: any;
   cartLoading: boolean;
@@ -212,6 +228,8 @@ function POSSummaryBlock({
   pinCheckout?: boolean;
   t: (key: string, options?: Record<string, string | number>) => string;
 }) {
+  const styles = useCashRegisterStyles();
+  const theme = useSoftTheme();
   const [dockHeight, setDockHeight] = useState(0);
   const showBenefitBadge = (benefitSummaryCount ?? 0) > 0;
   const benefitBadgeText =
@@ -227,7 +245,7 @@ function POSSummaryBlock({
         <Text style={styles.summaryBlockTitle} accessibilityRole="header">
           {t('checkout:posFlow.section.summary')}
         </Text>
-        <CashRegisterTableBadge tableNumber={activeTableId} tone="onCard" />
+        {showTables ? <CashRegisterTableBadge tableNumber={activeTableId} tone="onCard" /> : null}
       </View>
       {onOpenCustomerSheet && (
         <View style={styles.personalStrip}>
@@ -262,31 +280,45 @@ function POSSummaryBlock({
       {(onOpenSplitSheet || onOpenMergeSheet) && summaryTotals.itemCount > 0 ? (
         <View style={styles.tableOpsRow}>
           {onOpenSplitSheet ? (
-            <Pressable style={styles.tableOpsBtn} onPress={onOpenSplitSheet}>
-              <Ionicons name="git-branch-outline" size={16} color={SoftColors.accent} />
-              <Text style={styles.tableOpsBtnText}>Teilen</Text>
+            <Pressable
+              style={styles.tableOpsBtn}
+              onPress={onOpenSplitSheet}
+              accessibilityRole="button"
+              accessibilityLabel={t('tables:billSplitMerge.split')}>
+              <Ionicons name="git-branch-outline" size={16} color={theme.accent} />
+              <Text style={styles.tableOpsBtnText}>{t('tables:billSplitMerge.split')}</Text>
             </Pressable>
           ) : null}
           {onOpenMergeSheet ? (
-            <Pressable style={styles.tableOpsBtn} onPress={onOpenMergeSheet}>
-              <Ionicons name="git-merge-outline" size={16} color={SoftColors.accent} />
-              <Text style={styles.tableOpsBtnText}>Zusammenführen</Text>
+            <Pressable
+              style={styles.tableOpsBtn}
+              onPress={onOpenMergeSheet}
+              accessibilityRole="button"
+              accessibilityLabel={t('tables:billSplitMerge.merge')}>
+              <Ionicons name="git-merge-outline" size={16} color={theme.accent} />
+              <Text style={styles.tableOpsBtnText}>{t('tables:billSplitMerge.merge')}</Text>
             </Pressable>
           ) : null}
         </View>
       ) : null}
       <View style={styles.criticalStrip}>
         <Text style={styles.criticalStripText} numberOfLines={1} ellipsizeMode="tail">
-          {t('checkout:posFlow.summaryStrip', {
-            table: activeTableId,
-            itemCount: summaryTotals.itemCount,
-            total: formatPrice(summaryTotals.grandTotalGross),
-          })}
+          {showTables
+            ? t('checkout:posFlow.summaryStrip', {
+                table: activeTableId,
+                itemCount: summaryTotals.itemCount,
+                total: formatPrice(summaryTotals.grandTotalGross),
+              })
+            : t('checkout:posFlow.summaryStripNoTable', {
+                itemCount: summaryTotals.itemCount,
+                total: formatPrice(summaryTotals.grandTotalGross),
+              })}
         </Text>
       </View>
       <CartDisplay
         cart={cart}
         selectedTable={activeTableId}
+        showTable={showTables}
         loading={cartLoading}
         error={cartError}
         onQuantityUpdate={onQuantityUpdate}
@@ -306,7 +338,7 @@ function POSSummaryBlock({
           }
           style={styles.kitchenSendBtn}
           textStyle={styles.kitchenSendText}
-          spinnerColor={SoftColors.accentDark}
+          spinnerColor={theme.accentDark}
           onPress={onSendToKitchen}
           accessibilityLabel={t('verticalProfiles:screens.kitchen.send')}
         />
@@ -372,7 +404,8 @@ function usePOSOrderFlow(
     duration?: number
   ) => void,
   t: (key: string, options?: Record<string, string | number>) => string,
-  displayLocale: ProductTextLocale
+  displayLocale: ProductTextLocale,
+  showTables: boolean
 ) {
   const [pendingModifiersByProduct, setPendingModifiersByProduct] = useState<
     Record<string, SelectedModifier[]>
@@ -394,10 +427,12 @@ function usePOSOrderFlow(
         });
         addToast(
           'success',
-          t('checkout:posFlow.toast.productAddedToTable', {
-            name: displayName,
-            table: activeTableId,
-          }),
+          showTables
+            ? t('checkout:posFlow.toast.productAddedToTable', {
+                name: displayName,
+                table: activeTableId,
+              })
+            : t('checkout:posFlow.toast.baseProductAdded', { name: displayName }),
           2000
         );
         setPendingModifiersByProduct((prev) => {
@@ -416,7 +451,7 @@ function usePOSOrderFlow(
         );
       }
     },
-    [addItem, activeTableId, addToast, t, displayLocale]
+    [addItem, activeTableId, addToast, t, displayLocale, showTables]
   );
 
   const handleAddAddOn = useCallback(
@@ -455,6 +490,8 @@ function usePOSOrderFlow(
  * (Restaurant schedule is display-only via Header / WorkingHoursStatus.)
  */
 export default function CashRegisterScreen() {
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createCashRegisterStyles(theme), [theme]);
   const { t } = useTranslation([
     'checkout',
     'common',
@@ -610,6 +647,15 @@ export default function CashRegisterScreen() {
   );
 
   const kitchenBillInFlightRef = useRef(false);
+  const tableLoadingClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tableLoadingClearRef.current) {
+        clearTimeout(tableLoadingClearRef.current);
+      }
+    };
+  }, []);
   useFocusEffect(
     useCallback(() => {
       const bill = peekKitchenBill();
@@ -735,7 +781,8 @@ export default function CashRegisterScreen() {
     activeTableId,
     addToast,
     t,
-    productDisplayLocale
+    productDisplayLocale,
+    showTables
   );
 
   const guardTakeOrder = useCallback((): boolean => {
@@ -865,16 +912,17 @@ export default function CashRegisterScreen() {
         setTableSelectionLoading(null);
       };
       const loadingTimeout = setTimeout(clearLoading, 8000);
+      let switchTimeout: ReturnType<typeof setTimeout> | undefined;
 
       try {
         // Timeout so loading always clears even if fetch hangs (regression: stuck loading blocked other tables)
         await Promise.race([
           switchTable(tableNumber),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => {
+          new Promise<never>((_, reject) => {
+            switchTimeout = setTimeout(() => {
               reject(new Error('Table switch timeout'));
-            }, 6000)
-          ),
+            }, 6000);
+          }),
         ]);
         addToast(
           'info',
@@ -886,7 +934,9 @@ export default function CashRegisterScreen() {
         addToast('error', t('checkout:posFlow.toast.tableSwitchFailed'), 3000);
       } finally {
         clearTimeout(loadingTimeout);
-        setTimeout(clearLoading, 300);
+        if (switchTimeout) clearTimeout(switchTimeout);
+        if (tableLoadingClearRef.current) clearTimeout(tableLoadingClearRef.current);
+        tableLoadingClearRef.current = setTimeout(clearLoading, 300);
       }
     },
     [activeTableId, switchTable, addToast, tableCount]
@@ -1309,6 +1359,7 @@ export default function CashRegisterScreen() {
   const orderPane = (
     <POSSummaryBlock
       activeTableId={activeTableId}
+      showTables={showTables}
       summaryTotals={summaryTotals}
       cart={cart}
       cartLoading={cartLoading}
@@ -1330,16 +1381,24 @@ export default function CashRegisterScreen() {
       onClearCustomer={() => {
         setSaleCustomer(null);
       }}
-      onOpenSplitSheet={() => {
-        router.push({
-          pathname: '/(screens)/SplitScreen',
-          params: { tableNumber: String(activeTableId) },
-        });
-      }}
-      onOpenMergeSheet={() => {
-        setSplitMergeMode('merge');
-        setSplitMergeVisible(true);
-      }}
+      onOpenSplitSheet={
+        showTables
+          ? () => {
+              router.push({
+                pathname: '/(screens)/SplitScreen',
+                params: { tableNumber: String(activeTableId) },
+              });
+            }
+          : undefined
+      }
+      onOpenMergeSheet={
+        showTables
+          ? () => {
+              setSplitMergeMode('merge');
+              setSplitMergeVisible(true);
+            }
+          : undefined
+      }
       benefitSummaryCount={benefitSummaryCount}
       pinCheckout={splitLayout}
       t={t}
@@ -1348,6 +1407,7 @@ export default function CashRegisterScreen() {
 
   // Top inset is applied once in (tabs)/_layout (licenseStatusBar); bottom by tab bar + footerBottomPadding.
   return (
+    <CashRegisterStylesContext.Provider value={styles}>
     <View style={styles.container}>
       <LicenseModeIndicator />
       {outage.active ? (
@@ -1470,7 +1530,7 @@ export default function CashRegisterScreen() {
 
       {/* Header */}
       <CashRegisterHeader
-        selectedTable={activeTableId}
+        selectedTable={showTables ? activeTableId : 0}
         recoveryLoading={recoveryLoading}
         provisioningMessage={recoveryProvisioningMessage}
         onOpenPaymentHistory={handleOpenPaymentHistory}
@@ -1576,10 +1636,12 @@ export default function CashRegisterScreen() {
               onProductAdded={(name) => {
                 addToast(
                   'success',
-                  t('checkout:posFlow.toast.productAddedToTable', {
-                    name,
-                    table: activeTableId,
-                  }),
+                  showTables
+                    ? t('checkout:posFlow.toast.productAddedToTable', {
+                        name,
+                        table: activeTableId,
+                      })
+                    : t('checkout:posFlow.toast.baseProductAdded', { name }),
                   2000
                 );
               }}
@@ -1679,13 +1741,15 @@ export default function CashRegisterScreen() {
       </View>
       )}
     </View>
+    </CashRegisterStylesContext.Provider>
   );
 }
 
-const styles = StyleSheet.create({
+function createCashRegisterStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: SoftColors.bgPrimary,
+    backgroundColor: theme.bgPrimary,
   },
   outageBannerText: {
     backgroundColor: '#7A1F1F',
@@ -1722,21 +1786,21 @@ const styles = StyleSheet.create({
     minHeight: 0,
     flexDirection: 'column',
     borderRightWidth: 1,
-    borderRightColor: SoftColors.borderLight,
-    backgroundColor: SoftColors.bgCard,
+    borderRightColor: theme.borderLight,
+    backgroundColor: theme.bgCard,
   },
   splitCartColumnOnRight: {
     borderRightWidth: 0,
     borderLeftWidth: 1,
-    borderLeftColor: SoftColors.borderLight,
+    borderLeftColor: theme.borderLight,
   },
   splitTablesBand: {
     flexGrow: 0,
     flexShrink: 0,
     minHeight: 0,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
-    backgroundColor: SoftColors.bgCard,
+    borderBottomColor: theme.borderLight,
+    backgroundColor: theme.bgCard,
   },
   splitOrderPane: {
     flex: 1,
@@ -1778,7 +1842,7 @@ const styles = StyleSheet.create({
     marginTop: 'auto',
     flexShrink: 0,
     zIndex: 2,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
   },
   checkoutDockPinned: {
     position: 'absolute',
@@ -1801,35 +1865,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-    backgroundColor: SoftColors.bgCard,
+    borderColor: theme.border,
+    backgroundColor: theme.bgCard,
   },
   tableOpsBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: SoftColors.accent,
+    color: theme.accent,
   },
   tableNotice: {
     marginHorizontal: SoftSpacing.md,
     marginBottom: SoftSpacing.sm,
     padding: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     gap: SoftSpacing.sm,
   },
   tableNoticeText: {
     fontSize: 14,
     lineHeight: 20,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   tableNoticeButton: {
     alignSelf: 'flex-start',
     minHeight: 36,
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1845,12 +1909,12 @@ const styles = StyleSheet.create({
     gap: SoftSpacing.sm,
   },
   categorySection: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     paddingVertical: SoftSpacing.md,
     paddingHorizontal: SoftSpacing.md,
     marginBottom: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
+    borderBottomColor: theme.borderLight,
   },
   sectionTitleRow: {
     flexDirection: 'row',
@@ -1860,27 +1924,27 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     width: 14,
   },
   sectionTitle: {
     ...SoftTypography.h2,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     flex: 1,
   },
   summaryBlock: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     marginTop: SoftSpacing.md,
     marginHorizontal: SoftSpacing.sm,
     marginBottom: SoftSpacing.lg,
     borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
     overflow: 'hidden',
     ...SoftShadows.sm,
   },
   verticalFieldSection: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     paddingHorizontal: SoftSpacing.md,
     paddingTop: SoftSpacing.md,
   },
@@ -1892,7 +1956,7 @@ const styles = StyleSheet.create({
   },
   ticketToggleLabel: {
     ...SoftTypography.body,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     flex: 1,
     paddingRight: SoftSpacing.md,
   },
@@ -1904,22 +1968,22 @@ const styles = StyleSheet.create({
     paddingTop: SoftSpacing.md,
     paddingBottom: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
+    borderBottomColor: theme.borderLight,
   },
   summaryBlockTitle: {
     ...SoftTypography.h2,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     flex: 1,
   },
   criticalStrip: {
     paddingHorizontal: SoftSpacing.md,
     paddingBottom: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
+    borderBottomColor: theme.borderLight,
   },
   criticalStripText: {
     ...SoftTypography.label,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   personalStrip: {
     flexDirection: 'row',
@@ -1929,17 +1993,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
+    borderBottomColor: theme.borderLight,
   },
   personalLabel: {
     ...SoftTypography.label,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   personalValue: {
     flex: 1,
     minWidth: 60,
     ...SoftTypography.bodySmall,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   personalBtn: {
     paddingHorizontal: SoftSpacing.sm,
@@ -1947,35 +2011,36 @@ const styles = StyleSheet.create({
   },
   personalBtnText: {
     ...SoftTypography.label,
-    color: SoftColors.accent,
+    color: theme.accent,
   },
   personalSetzenBtn: {
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.xs,
     borderWidth: 1,
-    borderColor: SoftColors.accent,
+    borderColor: theme.accent,
     borderRadius: SoftRadius.sm,
   },
   personalSetzenText: {
     ...SoftTypography.label,
-    color: SoftColors.accent,
+    color: theme.accent,
   },
   benefitBadge: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   kitchenSendBtn: {
     marginHorizontal: SoftSpacing.md,
     marginTop: SoftSpacing.sm,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderWidth: 1,
-    borderColor: SoftColors.accent,
+    borderColor: theme.accent,
     borderRadius: SoftRadius.md,
     paddingVertical: SoftSpacing.sm,
     alignItems: 'center',
   },
   kitchenSendText: {
-    color: SoftColors.accentDark,
+    color: theme.accentDark,
     fontWeight: '600',
   },
 });
+}

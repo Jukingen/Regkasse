@@ -76,6 +76,13 @@ describe('POS onboarding', () => {
     expect(screen.getByText('1 / 3')).toBeTruthy();
   });
 
+  it('shows the doctor slides', async () => {
+    await renderOnboarding('doctor');
+    expect(screen.getByText('Willkommen in Ihrer Arztpraxis')).toBeTruthy();
+    expect(screen.getByText('Patientenakte')).toBeTruthy();
+    expect(screen.getByText('1 / 3')).toBeTruthy();
+  });
+
   it('shows the hair-salon slides', async () => {
     await renderOnboarding('hair-salon');
     expect(screen.getByText('Ihr Friseursalon')).toBeTruthy();

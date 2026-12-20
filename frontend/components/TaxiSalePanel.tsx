@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
+import { SoftRadius, SoftSpacing, type SoftPalette } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import {
   parseTaxiAmount,
   parseTaxiKm,
@@ -52,6 +53,8 @@ function TaxiSalePanelBody({
   canPay,
 }: TaxiSalePanelProps) {
   const { t } = useTranslation('verticalProfiles');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTaxiSalePanelStyles(theme), [theme]);
   const { taxiTariffPerKm } = useVerticalProfileContext();
   const productDisplayLocale = useProductDisplayLocale();
   const trip = useTaxiTrip();
@@ -119,7 +122,7 @@ function TaxiSalePanelBody({
             value={trip.routeFrom}
             onChangeText={trip.setRouteFrom}
             placeholder={t('screens.taxi.routeFromPlaceholder')}
-            placeholderTextColor={SoftColors.textMuted}
+            placeholderTextColor={theme.textMuted}
             style={styles.input}
           />
           <Text style={styles.label}>{t('screens.taxi.routeTo')}</Text>
@@ -128,7 +131,7 @@ function TaxiSalePanelBody({
             value={trip.routeTo}
             onChangeText={trip.setRouteTo}
             placeholder={t('screens.taxi.routeToPlaceholder')}
-            placeholderTextColor={SoftColors.textMuted}
+            placeholderTextColor={theme.textMuted}
             style={styles.input}
           />
           <Text style={styles.label}>{t('screens.taxi.routeKm')}</Text>
@@ -138,7 +141,7 @@ function TaxiSalePanelBody({
             onChangeText={trip.setRouteKm}
             keyboardType="decimal-pad"
             placeholder={t('screens.taxi.routeKmPlaceholder')}
-            placeholderTextColor={SoftColors.textMuted}
+            placeholderTextColor={theme.textMuted}
             style={styles.input}
           />
           <Text style={styles.label}>{t('screens.taxi.fare')}</Text>
@@ -148,7 +151,7 @@ function TaxiSalePanelBody({
             onChangeText={trip.setManualAmount}
             keyboardType="decimal-pad"
             placeholder={t('screens.taxi.farePlaceholder')}
-            placeholderTextColor={SoftColors.textMuted}
+            placeholderTextColor={theme.textMuted}
             style={styles.input}
           />
           <Text style={styles.hint}>{t('screens.taxi.fareHint')}</Text>
@@ -194,7 +197,8 @@ function TaxiSalePanelBody({
   );
 }
 
-const styles = StyleSheet.create({
+function createTaxiSalePanelStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   content: {
     padding: SoftSpacing.lg,
     paddingBottom: 120,
@@ -202,58 +206,58 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: SoftSpacing.xs,
   },
   subtitle: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     marginBottom: SoftSpacing.md,
     lineHeight: 20,
   },
   tariff: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     marginBottom: SoftSpacing.lg,
   },
   startButton: {
     minHeight: 88,
     borderRadius: SoftRadius.lg,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
   startButtonText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontSize: 22,
     fontWeight: '800',
   },
   runningCard: {
     borderRadius: SoftRadius.lg,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-    backgroundColor: SoftColors.bgCard,
+    borderColor: theme.border,
+    backgroundColor: theme.bgCard,
     padding: SoftSpacing.lg,
     alignItems: 'center',
     gap: SoftSpacing.md,
   },
   runningLabel: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   timer: {
     fontSize: 40,
     fontWeight: '800',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   endButton: {
     minHeight: 48,
     alignSelf: 'stretch',
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
   endButtonText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '700',
     fontSize: 16,
   },
@@ -262,24 +266,24 @@ const styles = StyleSheet.create({
   },
   label: {
     marginTop: SoftSpacing.sm,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     fontWeight: '600',
   },
   input: {
     minHeight: 44,
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
-    color: SoftColors.textPrimary,
-    backgroundColor: SoftColors.bgCard,
+    color: theme.textPrimary,
+    backgroundColor: theme.bgCard,
   },
   hint: {
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     marginBottom: SoftSpacing.sm,
   },
   suggested: {
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '700',
     marginBottom: SoftSpacing.md,
   },
@@ -291,37 +295,38 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
   },
   chipSelected: {
-    borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.accent,
+    borderColor: theme.accent,
+    backgroundColor: theme.accent,
   },
   chipText: {
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   chipTextSelected: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '700',
   },
   payButton: {
     minHeight: 48,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accent,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: SoftSpacing.md,
   },
   payButtonText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '700',
     fontSize: 16,
   },
   disabled: {
     opacity: 0.6,
   },
-});
+  });
+}

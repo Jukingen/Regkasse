@@ -50,7 +50,12 @@ export default function AuthLayout() {
     }
 
     let cancelled = false;
-    void hasSeenPosOnboarding()
+    if (!profileSettled) {
+      setOnboardingSeen(null);
+      return;
+    }
+
+    void hasSeenPosOnboarding(profileId)
       .then((seen) => {
         if (!cancelled) setOnboardingSeen(seen);
       })
@@ -60,7 +65,7 @@ export default function AuthLayout() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, user, profileId, profileSettled]);
 
   if (isLoading && !isOnLoginScreen && !isOnChangePasswordScreen && !isOnLicenseExpiredScreen) {
     return (

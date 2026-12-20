@@ -1,15 +1,16 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
 
 import {
-  SoftColors,
   SoftRadius,
   SoftShadows,
   SoftSpacing,
   SoftState,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { formatPrice, formatPercent } from '../utils/formatPrice';
 
@@ -55,6 +56,8 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({
   onRemoveModifier,
 }) => {
   const { t } = useTranslation(['cart']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createCartItemRowStyles(theme), [theme]);
   const [updating, setUpdating] = React.useState(false);
   const quantity = item.quantity || item.qty || 0;
   const taxRate = item.taxRate || 0.2;
@@ -174,7 +177,7 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({
 
           <View style={styles.qtyValueContainer}>
             {updating ? (
-              <WaveLoader size={18} color={SoftColors.accent} />
+              <WaveLoader size={18} color={theme.accent} />
             ) : (
               <Text style={styles.qtyValue}>{quantity}</Text>
             )}
@@ -226,13 +229,14 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createCartItemRowStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
-    backgroundColor: SoftColors.bgCard,
+    borderBottomColor: theme.borderLight,
+    backgroundColor: theme.bgCard,
   },
   mainRow: {
     flexDirection: 'row',
@@ -247,7 +251,7 @@ const styles = StyleSheet.create({
   productName: {
     ...SoftTypography.bodySmall,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   modifiersBlock: {
     marginTop: 2,
@@ -260,27 +264,27 @@ const styles = StyleSheet.create({
   },
   modifierLine: {
     fontSize: 12,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     flex: 1,
   },
   removeModifierBtn: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   removeModifierBtnPressed: {
-    backgroundColor: SoftColors.errorBg,
-    borderColor: SoftColors.error,
+    backgroundColor: theme.errorBg,
+    borderColor: theme.error,
   },
   removeModifierBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 16,
   },
   modifierQtyGroup: {
@@ -292,37 +296,37 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modifierQtyBtnRemove: {
-    borderColor: SoftColors.error,
+    borderColor: theme.error,
   },
   modifierQtyValue: {
     fontSize: 12,
     fontWeight: '600',
     minWidth: 18,
     textAlign: 'center',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   modifierQtyBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   extrasTotal: {
     ...SoftTypography.caption,
     fontWeight: '600',
-    color: SoftColors.accentDark,
+    color: theme.accentDark,
     marginTop: 2,
   },
   totalPrice: {
     ...SoftTypography.priceTotal,
     fontSize: 18,
-    color: SoftColors.success,
+    color: theme.success,
   },
   detailsRow: {
     flexDirection: 'row',
@@ -333,7 +337,7 @@ const styles = StyleSheet.create({
   qtyContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     borderRadius: SoftRadius.full,
     padding: 2,
   },
@@ -345,10 +349,10 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     ...SoftShadows.sm,
   },
-  qtyBtnPressed: { ...SoftState.pressedScale, backgroundColor: SoftColors.borderLight },
+  qtyBtnPressed: { ...SoftState.pressedScale, backgroundColor: theme.borderLight },
   qtyBtnDisabled: {
     ...SoftState.disabled,
     backgroundColor: 'transparent',
@@ -357,11 +361,11 @@ const styles = StyleSheet.create({
   qtyBtnText: {
     fontSize: 16,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     lineHeight: Platform.OS === 'web' ? 16 : undefined,
   },
   qtyBtnTextDisabled: {
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
   },
   qtyValueContainer: {
     minWidth: 32,
@@ -371,7 +375,7 @@ const styles = StyleSheet.create({
   qtyValue: {
     fontSize: 14,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     textAlign: 'center',
   },
   priceContainer: {
@@ -379,22 +383,23 @@ const styles = StyleSheet.create({
   },
   unitPrice: {
     fontSize: 12,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   taxInfo: {
     fontSize: 10,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     fontStyle: 'italic',
   },
   notes: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     marginTop: 6,
     fontStyle: 'italic',
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 4,
     alignSelf: 'flex-start',
   },
 });
+}

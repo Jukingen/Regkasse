@@ -3,21 +3,24 @@
  * Memoized: re-renders only when product.id or selected modifiers (ids+prices) change.
  */
 import React, { memo, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet, Image } from 'react-native';
 
 import { ModifierOptionChips } from './ModifierOptionChips';
 import {
-  SoftColors,
   SoftShadows,
   SoftSpacing,
   SoftRadius,
   SoftState,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useProductDisplayLocale } from '../hooks/useProductDisplayLocale';
 import type { AddOnSelection } from '../services/api/productModifiersService';
 import { Product } from '../services/api/productService';
 import { resolveCategoryIcon, isCategoryColor, categoryColorTint } from '../utils/categoryDisplay';
+import { formatPrice } from '../utils/formatPrice';
 import {
   resolveProductDisplayDescription,
   resolveProductDisplayName,
@@ -77,6 +80,9 @@ function ProductRowInner({
   getCategoryEmoji,
 }: ProductRowProps) {
   const displayLocale = useProductDisplayLocale();
+  const { t } = useTranslation(['checkout']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createProductRowStyles(theme), [theme]);
   const displayName = useMemo(
     () => resolveProductDisplayName(product, displayLocale),
     [product, displayLocale]
@@ -117,7 +123,9 @@ function ProductRowInner({
               onLongPressProduct(product);
             }
           : undefined
-      }>
+      }
+      accessibilityRole="button"
+      accessibilityLabel={`${displayName}, ${formatPrice(product.price)}, ${t('checkout:addToCart')}`}>
       <View style={styles.mainRow}>
         <View
           style={[
@@ -155,7 +163,7 @@ function ProductRowInner({
           ) : null}
           <View style={styles.meta}>
             <View style={styles.priceBadge}>
-              <Text style={styles.priceText}>€{product.price?.toFixed(2)}</Text>
+              <Text style={styles.priceText}>{formatPrice(product.price)}</Text>
             </View>
           </View>
 
@@ -184,9 +192,10 @@ function ProductRowInner({
   );
 }
 
-const styles = StyleSheet.create({
+function createProductRowStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   card: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.md,
     marginBottom: SoftSpacing.sm,
@@ -200,7 +209,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -221,11 +230,11 @@ const styles = StyleSheet.create({
   name: {
     ...SoftTypography.body,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   description: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
   },
   meta: {
     flexDirection: 'row',
@@ -233,17 +242,18 @@ const styles = StyleSheet.create({
     gap: SoftSpacing.md,
   },
   priceBadge: {
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: 2,
     borderRadius: SoftRadius.sm,
   },
   priceText: {
     ...SoftTypography.price,
-    color: SoftColors.accentDark,
+    color: theme.accentDark,
   },
   cardPressed: SoftState.pressedScale,
-});
+  });
+}
 
 export const ProductRow = memo(ProductRowInner, (prev, next) => {
   if (prev.product.id !== next.product.id) return false;

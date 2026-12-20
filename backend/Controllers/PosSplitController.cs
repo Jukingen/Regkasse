@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace KasseAPI_Final.Controllers;
 
-/// <summary>POS bill split: start session, assign items to guests/seats, complete into separate carts.</summary>
+/// <summary>POS bill split: start or resume a session, assign items to guests/seats, complete into separate carts.</summary>
 [ApiController]
 [Route("api/pos/split")]
 [Authorize]

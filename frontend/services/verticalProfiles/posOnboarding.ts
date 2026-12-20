@@ -67,6 +67,26 @@ const PROFILE_SLIDES: Record<string, OnboardingSlide[]> = {
       previewKey: 'onboarding.vet.salePreview',
     },
   ],
+  doctor: [
+    {
+      id: 'welcome',
+      titleKey: 'onboarding.doctor.welcomeTitle',
+      bodyKey: 'onboarding.doctor.welcomeBody',
+      previewKey: 'onboarding.doctor.recordPreview',
+    },
+    {
+      id: 'record',
+      titleKey: 'onboarding.doctor.recordTitle',
+      bodyKey: 'onboarding.doctor.recordBody',
+      previewKey: 'onboarding.doctor.recordPreview',
+    },
+    {
+      id: 'calendar',
+      titleKey: 'onboarding.doctor.calendarTitle',
+      bodyKey: 'onboarding.doctor.calendarBody',
+      previewKey: 'onboarding.doctor.calendarPreview',
+    },
+  ],
   'hair-salon': [
     {
       id: 'welcome',
@@ -204,10 +224,15 @@ export function loginIndustrySubtitle(
   return translateBrand('brandIndustry', { industry });
 }
 
-export async function hasSeenPosOnboarding(): Promise<boolean> {
-  return (await secureStorage.getItem(POS_ONBOARDING_SEEN_KEY)) === '1';
+export function posOnboardingSeenKey(profileId?: string | null): string {
+  const id = profileId?.trim() || 'default';
+  return `${POS_ONBOARDING_SEEN_KEY}:${id}`;
 }
 
-export async function markPosOnboardingSeen(): Promise<void> {
-  await secureStorage.setItem(POS_ONBOARDING_SEEN_KEY, '1');
+export async function hasSeenPosOnboarding(profileId?: string | null): Promise<boolean> {
+  return (await secureStorage.getItem(posOnboardingSeenKey(profileId))) === '1';
+}
+
+export async function markPosOnboardingSeen(profileId?: string | null): Promise<void> {
+  await secureStorage.setItem(posOnboardingSeenKey(profileId), '1');
 }

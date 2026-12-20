@@ -47,6 +47,27 @@ jest.mock('react-native-qrcode-svg', () => {
 // Ensure React Native / Expo code paths see a development flag.
 (globalThis as { __DEV__?: boolean }).__DEV__ = true;
 
+// Component tests often render without ThemeProvider. Keep the real provider when
+// a test wraps it; otherwise fall back to the light SoftTheme appearance.
+jest.mock('./contexts/ThemeContext', () => {
+  const actual = jest.requireActual('./contexts/ThemeContext') as typeof import('./contexts/ThemeContext');
+  return {
+    ...actual,
+    useTheme: () => {
+      try {
+        return actual.useTheme();
+      } catch {
+        return {
+          isDark: false,
+          themeMode: 'light' as const,
+          setThemeMode: () => undefined,
+          theme: {},
+        };
+      }
+    },
+  };
+});
+
 // Quiet noisy logs during unit tests; keep errors visible.
 const originalError = console.error;
 beforeAll(() => {

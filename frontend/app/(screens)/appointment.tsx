@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Pressable,
@@ -15,8 +15,9 @@ import { DynamicField } from '../../components/DynamicField';
 import { IfVerticalFeature } from '../../components/IfVerticalFeature';
 import { MobileServiceRoutePanel } from '../../components/MobileServiceRoutePanel';
 import { StaffPicker } from '../../components/StaffPicker';
-import { SoftColors, SoftRadius, SoftSpacing } from '../../constants/SoftTheme';
+import { SoftRadius, SoftSpacing, type SoftPalette } from '../../constants/SoftTheme';
 import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import {
   AppointmentConflictError,
   combineLocalDateTime,
@@ -35,6 +36,8 @@ export default function AppointmentScreen() {
   const notify = useNotify();
   const { t } = useTranslation('verticalProfiles');
   const { profileId, posFeatures } = useVerticalFeatures();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createAppointmentScreenStyles(theme), [theme]);
   const [view, setView] = useState<AppointmentView>('day');
   const [day] = useState(() => new Date());
   const [customerName, setCustomerName] = useState('');
@@ -220,7 +223,7 @@ export default function AppointmentScreen() {
                 value={date}
                 onChangeText={setDate}
                 placeholder={t('placeholders.appointmentDate')}
-                placeholderTextColor={SoftColors.textMuted}
+                placeholderTextColor={theme.textMuted}
                 style={styles.input}
               />
             </View>
@@ -231,7 +234,7 @@ export default function AppointmentScreen() {
                 value={time}
                 onChangeText={setTime}
                 placeholder={t('placeholders.appointmentTime')}
-                placeholderTextColor={SoftColors.textMuted}
+                placeholderTextColor={theme.textMuted}
                 style={styles.input}
               />
             </View>
@@ -296,10 +299,11 @@ export default function AppointmentScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createAppointmentScreenStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: SoftColors.bgPrimary },
+    backgroundColor: theme.bgPrimary },
   tabs: {
     flexDirection: 'row',
     gap: SoftSpacing.sm,
@@ -312,16 +316,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-    backgroundColor: SoftColors.bgCard },
+    borderColor: theme.border,
+    backgroundColor: theme.bgCard },
   tabActive: {
-    borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.accent },
+    borderColor: theme.accent,
+    backgroundColor: theme.accent },
   tabText: {
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '600' },
   tabTextActive: {
-    color: SoftColors.textInverse },
+    color: theme.textInverse },
   dayPane: {
     flex: 1,
     padding: SoftSpacing.lg },
@@ -330,45 +334,45 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: SoftSpacing.xs },
   subtitle: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 20,
     marginBottom: SoftSpacing.lg },
   field: {
     gap: 6,
     marginBottom: SoftSpacing.md },
   label: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600' },
   input: {
     minHeight: 44,
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
-    color: SoftColors.textPrimary,
-    backgroundColor: SoftColors.bgCard },
+    color: theme.textPrimary,
+    backgroundColor: theme.bgCard },
   serviceList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SoftSpacing.sm },
   serviceChip: {
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
-    backgroundColor: SoftColors.bgCard },
+    backgroundColor: theme.bgCard },
   serviceChipSelected: {
-    borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.accent },
+    borderColor: theme.accent,
+    backgroundColor: theme.accent },
   serviceText: {
-    color: SoftColors.textPrimary },
+    color: theme.textPrimary },
   serviceTextSelected: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '700' },
   saveButton: {
     marginTop: SoftSpacing.sm,
@@ -376,33 +380,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent },
+    backgroundColor: theme.accent },
   saveButtonText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '700',
     fontSize: 16 },
   disabled: {
     opacity: 0.6 },
   empty: {
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     textAlign: 'center',
     marginTop: SoftSpacing.xl },
   emptyInline: {
-    color: SoftColors.textMuted },
+    color: theme.textMuted },
   conflictBanner: {
     borderWidth: 1,
-    borderColor: SoftColors.error,
-    backgroundColor: SoftColors.errorBg,
+    borderColor: theme.error,
+    backgroundColor: theme.errorBg,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.md,
     marginBottom: SoftSpacing.lg,
     gap: SoftSpacing.sm },
   conflictTitle: {
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '700',
     fontSize: 16 },
   conflictBody: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 20 },
   reloadButton: {
     alignSelf: 'flex-start',
@@ -410,7 +414,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent },
+    backgroundColor: theme.accent },
   reloadButtonText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '700' } });
+}

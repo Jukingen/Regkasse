@@ -1,9 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { SoftColors, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
+import {
+  SoftSpacing,
+  SoftTypography,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import {
   POS_TABLE_STATUS_COLORS,
   POS_TABLE_STATUS_ICONS,
@@ -12,6 +17,8 @@ import {
 
 export function TableStatusLegend() {
   const { t } = useTranslation(['checkout']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTableStatusLegendStyles(theme), [theme]);
   const items: { status: PosTableVisualStatus; label: string }[] = [
     { status: 'empty', label: t('checkout:posFlow.tableSelector.statusFree') },
     { status: 'occupied', label: t('checkout:posFlow.tableSelector.statusOccupied') },
@@ -44,7 +51,8 @@ export function TableStatusLegend() {
   );
 }
 
-const styles = StyleSheet.create({
+function createTableStatusLegendStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -66,7 +74,8 @@ const styles = StyleSheet.create({
   },
   label: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     fontWeight: '600',
   },
 });
+}

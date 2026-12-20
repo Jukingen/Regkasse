@@ -68,9 +68,10 @@ describe('expo-router structure contract', () => {
     const tabsLayout = fs.readFileSync(path.join(appRoot, '(tabs)/_layout.tsx'), 'utf8');
     const receiptListBlock = tabsLayout.slice(
       tabsLayout.indexOf('name="receipt-list"'),
-      tabsLayout.indexOf('name="settings"')
+      tabsLayout.indexOf('name="tagesumsatz"')
     );
-    expect(receiptListBlock).toContain('href: null');
+    expect(receiptListBlock).not.toContain('href: null');
+    expect(receiptListBlock).toContain("display: 'none'");
 
     const userMenu = fs.readFileSync(
       path.join(__dirname, '../components/UserMenu.tsx'),
@@ -106,7 +107,34 @@ describe('expo-router structure contract', () => {
       tabsLayout.indexOf('name="fiskaly-operations"'),
       tabsLayout.indexOf('name="payment"')
     );
-    expect(block).toContain('href: null');
+    expect(block).not.toContain('href: null');
+    expect(block).toContain("display: 'none'");
+  });
+
+  test('Ticket validate stays routable while hidden from the footer', () => {
+    const tabsLayout = fs.readFileSync(path.join(appRoot, '(tabs)/_layout.tsx'), 'utf8');
+    const block = tabsLayout.slice(
+      tabsLayout.indexOf('name="ticket-validate"'),
+      tabsLayout.indexOf('name="settings"')
+    );
+    expect(block).not.toContain('href: null');
+    expect(block).toContain("display: 'none'");
+  });
+
+  test('Settings and admin tabs stay routable while hidden from the footer', () => {
+    const tabsLayout = fs.readFileSync(path.join(appRoot, '(tabs)/_layout.tsx'), 'utf8');
+    const settingsBlock = tabsLayout.slice(
+      tabsLayout.indexOf('name="settings"'),
+      tabsLayout.indexOf('name="admin-menu"')
+    );
+    const adminBlock = tabsLayout.slice(
+      tabsLayout.indexOf('name="admin-menu"'),
+      tabsLayout.indexOf('name="fiskaly-operations"')
+    );
+    expect(settingsBlock).not.toContain('href: null');
+    expect(settingsBlock).toContain("display: 'none'");
+    expect(adminBlock).not.toContain('href: null');
+    expect(adminBlock).toContain("display: 'none'");
   });
 
   test('auth layout redirects authenticated users to cash-register', () => {
