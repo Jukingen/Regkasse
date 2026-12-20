@@ -3,6 +3,8 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -94,6 +96,9 @@ export default function TicketValidateScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
+      <KeyboardAvoidingView
+        style={styles.keyboard}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Text style={styles.title}>{t('verticalProfiles:screens.tickets.title')}</Text>
       <Text style={styles.subtitle}>{t('verticalProfiles:screens.tickets.subtitle')}</Text>
 
@@ -164,6 +169,7 @@ export default function TicketValidateScreen() {
           void runValidate(payload);
         }}
       />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -174,6 +180,9 @@ function createTicketValidateStyles(theme: SoftPalette) {
     flex: 1,
     backgroundColor: theme.bgPrimary,
     padding: SoftSpacing.lg,
+  },
+  keyboard: {
+    flex: 1,
     gap: SoftSpacing.md,
   },
   title: {
@@ -185,6 +194,7 @@ function createTicketValidateStyles(theme: SoftPalette) {
     color: theme.textSecondary,
   },
   input: {
+    minHeight: 44,
     borderWidth: 1,
     borderColor: theme.border,
     borderRadius: SoftRadius.md,
@@ -199,10 +209,12 @@ function createTicketValidateStyles(theme: SoftPalette) {
   },
   button: {
     flex: 1,
+    minHeight: 44,
     backgroundColor: theme.accent,
     borderRadius: SoftRadius.md,
     paddingVertical: SoftSpacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonText: {
     color: theme.textInverse,
@@ -211,6 +223,8 @@ function createTicketValidateStyles(theme: SoftPalette) {
   buttonSecondary: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
     gap: 6,
     borderWidth: 1,
     borderColor: theme.border,
@@ -239,10 +253,12 @@ function createTicketValidateStyles(theme: SoftPalette) {
   },
   redeem: {
     marginTop: SoftSpacing.sm,
+    minHeight: 44,
     backgroundColor: theme.accentDark,
     borderRadius: SoftRadius.md,
     paddingVertical: SoftSpacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   redeemText: {
     color: theme.textInverse,

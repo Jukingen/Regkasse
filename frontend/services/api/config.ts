@@ -1,5 +1,7 @@
 import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import { jwtDecode } from 'jwt-decode';
+import { Platform } from 'react-native';
+import { eventEmitter } from '../../utils/eventEmitter';
 import { safeLog } from '../../utils/loggingUtils';
 import { resolvePosHttpErrorMessage } from '../../utils/userFacingHttpError';
 
@@ -166,7 +168,8 @@ const TokenManager = {
       }
 
       try {
-        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        eventEmitter.emit('auth:token-updated');
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
           // Detail intentionally omits the token — listeners should re-read from sessionManager.
           window.dispatchEvent(new CustomEvent('auth-token-updated'));
         }
@@ -352,7 +355,8 @@ axiosInstance.interceptors.request.use(
         safeLog('Token expired, clearing...');
       }
       await TokenManager.clearTokens();
-      if (typeof window !== 'undefined' && window.dispatchEvent) {
+      eventEmitter.emit('auth:session-expired');
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.dispatchEvent) {
         window.dispatchEvent(new CustomEvent('AUTH_SESSION_EXPIRED'));
       }
     }
@@ -450,7 +454,8 @@ axiosInstance.interceptors.response.use(
         if (isDev) {
           safeLog('⚠️ Session invalid/refresh failed, dispatching expiration event...');
         }
-        if (typeof window !== 'undefined' && window.dispatchEvent) {
+        eventEmitter.emit('auth:session-expired');
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && window.dispatchEvent) {
           const event = new CustomEvent('AUTH_SESSION_EXPIRED');
           window.dispatchEvent(event);
         }

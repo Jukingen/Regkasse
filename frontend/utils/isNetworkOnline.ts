@@ -1,4 +1,5 @@
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
+import { Platform } from 'react-native';
 
 import { isDevSimulatePosNetworkOffline } from '@/constants/devSimulatePosOffline';
 
@@ -21,6 +22,9 @@ export function isNetworkOnline(state: NetworkOnlineState): boolean {
 }
 
 function isBrowserOnline(): boolean {
+  if (Platform.OS !== 'web') {
+    return true;
+  }
   if (typeof navigator === 'undefined' || !('onLine' in navigator)) {
     return true;
   }

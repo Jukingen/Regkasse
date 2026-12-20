@@ -4,6 +4,7 @@ import { safeLog } from '../utils/loggingUtils';
 import { useAuth } from '../contexts/AuthContext';
 import { cartService } from '../services/api/cartService';
 import { sessionManager } from '../services/session/sessionManager';
+import { eventEmitter } from '../utils/eventEmitter';
 
 // Cart item interface - API response formatına uygun
 interface CartItem {
@@ -81,26 +82,11 @@ export const useCart = () => {
       clearAllCarts();
     };
 
-    // Web platform kontrolü - React Native'de window objesi yok
-    if (typeof window !== 'undefined' && window.addEventListener) {
-      try {
-        window.addEventListener('logout-clear-cache', handleLogout);
-        safeLog('✅ Web platform: logout event listener added');
+    eventEmitter.on('auth:cart-clear', handleLogout);
 
-        // Cleanup
-        return () => {
-          if (typeof window !== 'undefined' && window.removeEventListener) {
-            window.removeEventListener('logout-clear-cache', handleLogout);
-            safeLog('✅ Web platform: logout event listener removed');
-          }
-        };
-      } catch (error) {
-        console.warn('⚠️ Failed to add window event listener:', error);
-      }
-    } else {
-      safeLog('📱 Mobile platform: window events not available, using direct method');
-      // Mobile platformda direkt çağrı kullanılabilir (gerekirse)
-    }
+    return () => {
+      eventEmitter.off('auth:cart-clear', handleLogout);
+    };
   }, [clearAllCarts]);
 
   // 🧹 TOKEN EXPIRE KONTROLÜ: 5 dakikada bir

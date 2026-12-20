@@ -8,7 +8,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { useDeepLinkNavigation } from '../hooks/useDeepLinkNavigation';
@@ -80,7 +80,7 @@ function DeepLinkNavigationBridge() {
 
 export default function RootLayout() {
   React.useLayoutEffect(() => {
-    if (typeof document === 'undefined') return;
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     applyPosWebDocument();
   }, []);
 

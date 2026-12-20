@@ -1,5 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { OfflineSessionManager } from '@/services/auth/offlineSessionManager';
 import { OfflineConfigService } from '@/services/config/offlineConfigService';
@@ -146,7 +147,7 @@ export function useOfflineStatus(): OfflineStatus & {
 
     const netInfoUnsubscribe = NetInfo.addEventListener(updateStatus);
 
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.addEventListener('online', updateStatus);
       window.addEventListener('offline', updateStatus);
     }
@@ -163,7 +164,7 @@ export function useOfflineStatus(): OfflineStatus & {
       eventEmitter.off('offline:limit-exceeded', updateStatus);
       netInfoUnsubscribe();
 
-      if (typeof window !== 'undefined') {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
         window.removeEventListener('online', updateStatus);
         window.removeEventListener('offline', updateStatus);
       }

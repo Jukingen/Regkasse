@@ -1,6 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { defaultSystemConfig, type SystemConfiguration } from './systemConfiguration';
 import { isDevSimulatePosNetworkOffline } from '../constants/devSimulatePosOffline';
@@ -59,7 +59,7 @@ export const SystemProvider: React.FC<SystemProviderProps> = ({ children }) => {
       applyOnline(false);
     };
 
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.addEventListener('online', handleBrowserOnline);
       window.addEventListener('offline', handleBrowserOffline);
     }
@@ -67,7 +67,7 @@ export const SystemProvider: React.FC<SystemProviderProps> = ({ children }) => {
     return () => {
       mounted = false;
       unsubscribe();
-      if (typeof window !== 'undefined') {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
         window.removeEventListener('online', handleBrowserOnline);
         window.removeEventListener('offline', handleBrowserOffline);
       }

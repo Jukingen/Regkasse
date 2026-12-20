@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import {
   Alert,
   FlatList,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -312,7 +314,9 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
   }
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <Pressable
           onPress={() => {
@@ -558,7 +562,7 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
       </View>
         </>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

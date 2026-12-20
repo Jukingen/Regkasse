@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { jwtDecode } from 'jwt-decode';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { safeLog } from '../utils/loggingUtils';
 
 import { SessionTimeoutWarning } from '../components/SessionTimeoutWarning';
@@ -37,6 +37,7 @@ import {
 } from '../services/verticalProfiles/posOnboarding';
 import { resolveProfileIdForOnboardingGate } from '../services/verticalProfiles/readVerticalProfileId';
 import { authTrace } from '../utils/authTrace';
+import { eventEmitter } from '../utils/eventEmitter';
 import { createLoginFailedError, handleLoginError } from '../utils/loginErrorHandler';
 import {
   needsPosCashRegisterSelection,
@@ -373,15 +374,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             await router.replace('/(auth)/login');
           } catch (navigationError) {
             authDevError('❌ Navigation to login page failed:', navigationError);
-            // Fallback: window.location kullan (web için)
-            if (typeof window !== 'undefined') {
+            if (Platform.OS === 'web' && typeof window !== 'undefined') {
               window.location.href = '/(auth)/login';
             }
           }
         } else {
           authDevWarn('⚠️ Router not available for logout navigation');
-          // Fallback: window.location kullan (web için)
-          if (typeof window !== 'undefined') {
+          if (Platform.OS === 'web' && typeof window !== 'undefined') {
             window.location.href = '/(auth)/login';
           }
         }
@@ -408,24 +407,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       handleLogoutAndRedirect();
     };
 
-    // Event listener ekle - Platform-aware
-    if (typeof window !== 'undefined' && window.addEventListener) {
-      try {
-        window.addEventListener(CART_CLEAR_EVENT, handleLogoutEvent);
-        window.addEventListener('AUTH_SESSION_EXPIRED', handleAuthExpiredEvent);
-        // safeLog('✅ [AUTH] Web platform: auth event listeners added');
+    eventEmitter.on('auth:cart-clear', handleLogoutEvent);
+    eventEmitter.on('auth:session-expired', handleAuthExpiredEvent);
 
-        // Cleanup
-        return () => {
-          if (typeof window !== 'undefined' && window.removeEventListener) {
-            window.removeEventListener(CART_CLEAR_EVENT, handleLogoutEvent);
-            window.removeEventListener('AUTH_SESSION_EXPIRED', handleAuthExpiredEvent);
-          }
-        };
-      } catch (error) {
-        authDevWarn('⚠️ Failed to add window event listener:', error);
-      }
-    }
+    return () => {
+      eventEmitter.off('auth:cart-clear', handleLogoutEvent);
+      eventEmitter.off('auth:session-expired', handleAuthExpiredEvent);
+    };
   }, [clearCartCache, handleLogoutAndRedirect]);
 
   // 🚀 F5 REFRESH FIX: Sadeleştirilmiş auth check fonksiyonu
@@ -478,7 +466,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // 👤 User state kontrolü
       if (user?.id) {
         hasInitialAuthCheckRef.current = true;
-        if (typeof sessionStorage !== 'undefined') {
+        if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
           sessionStorage.setItem('hasInitialAuthCheck', 'true');
         }
         authDevLog('✅ AUTH CHECK: User state already exists, skipping further checks');
@@ -522,7 +510,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setIsAuthenticated(true);
             hasInitialAuthCheckRef.current = true;
 
-            if (typeof sessionStorage !== 'undefined') {
+            if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
               sessionStorage.setItem('hasInitialAuthCheck', 'true');
             }
 
@@ -560,7 +548,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setIsAuthenticated(true);
           hasInitialAuthCheckRef.current = true;
 
-          if (typeof sessionStorage !== 'undefined') {
+          if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
             sessionStorage.setItem('hasInitialAuthCheck', 'true');
           }
 
@@ -616,7 +604,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (isTokenExpired) {
               authDevLog('⏰ AUTH INIT: Token expired, clearing storage and redirecting to login');
               await sessionManager.clearSession();
-              if (typeof sessionStorage !== 'undefined') {
+              if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
                 sessionStorage.removeItem('hasInitialAuthCheck');
               }
               setIsLoading(false);
@@ -631,7 +619,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const licenseAllowed = await enforceMandantLicenseGate(bootstrap);
             if (!licenseAllowed) {
               authDevWarn('⛔ AUTH INIT: Mandant license blocked session restore');
-              if (typeof sessionStorage !== 'undefined') {
+              if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
                 sessionStorage.removeItem('hasInitialAuthCheck');
               }
               setIsLoading(false);
@@ -662,7 +650,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setIsAuthenticated(true);
             hasInitialAuthCheckRef.current = true;
 
-            if (typeof sessionStorage !== 'undefined') {
+            if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
               sessionStorage.setItem('hasInitialAuthCheck', 'true');
             }
 
@@ -873,20 +861,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authDevLog('🧹 Login sonrası cart cache temizleniyor...');
         await storage.removeItem('currentCartId');
 
-        // Cart cache temizleme event'ini tetikle - Platform-aware
-        if (typeof window !== 'undefined' && window.dispatchEvent) {
+        eventEmitter.emit('auth:cart-clear');
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && window.dispatchEvent) {
           try {
             const clearCartEvent = new CustomEvent(CART_CLEAR_EVENT);
             window.dispatchEvent(clearCartEvent);
-            authDevLog('✅ Web platform: Cart clear event dispatched');
           } catch (error) {
             authDevWarn('⚠️ Failed to dispatch cart clear event:', error);
           }
-        } else {
-          authDevLog('📱 Mobile platform: Direct cart clear called');
-          // Mobile platformda direkt clearCartCache çağır
-          clearCartCache();
         }
+        await clearCartCache();
 
         // Local storage'dan cart verilerini temizle
         const cartKeys = ['currentCartId', 'tableCarts', 'cartData', 'cartItems', 'cartState'];
@@ -1066,12 +1050,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await sessionManager.clearSession();
       await clearPersistedTenantBootstrap();
 
-      // 🧹 CART CACHE TEMİZLİĞİ - Event ile
-      if (typeof window !== 'undefined' && window.dispatchEvent) {
+      eventEmitter.emit('auth:cart-clear');
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.dispatchEvent) {
         try {
           const clearCartEvent = new CustomEvent(CART_CLEAR_EVENT);
           window.dispatchEvent(clearCartEvent);
-          authDevLog('✅ Web platform: Cart clear event dispatched during logout');
         } catch (error) {
           authDevWarn('⚠️ Failed to dispatch cart clear event during logout:', error);
         }
@@ -1089,15 +1072,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           authDevLog('✅ Navigation to login page successful');
         } catch (navigationError) {
           authDevError('❌ Navigation to login page failed:', navigationError);
-          // Fallback: window.location kullan (web için)
-          if (typeof window !== 'undefined') {
+          if (Platform.OS === 'web' && typeof window !== 'undefined') {
             window.location.href = '/(auth)/login';
           }
         }
       } else {
         authDevWarn('⚠️ Router not available for logout navigation');
-        // Fallback: window.location kullan (web için)
-        if (typeof window !== 'undefined') {
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
           window.location.href = '/(auth)/login';
         }
       }

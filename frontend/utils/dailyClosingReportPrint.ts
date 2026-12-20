@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import { blobToBase64 } from './blobToBase64';
 import {
   formatDailyClosingReportHtml,
   type DailyClosingReportLabels,
@@ -96,20 +97,6 @@ async function printWebPdf(blob: Blob): Promise<void> {
     } catch (error) {
       reject(error);
     }
-  });
-}
-
-async function blobToBase64(blob: Blob): Promise<string> {
-  return await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      resolve(result.includes(',') ? result.split(',')[1] : result);
-    };
-    reader.onerror = () => {
-      reject(new Error('Failed to read PDF blob'));
-    };
-    reader.readAsDataURL(blob);
   });
 }
 

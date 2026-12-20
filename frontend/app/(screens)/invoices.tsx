@@ -14,10 +14,12 @@ import {
 } from 'react-native';
 
 import { PosListSkeleton } from '../../components/PosListSkeleton';
+import { SoftShadows } from '../../constants/SoftTheme';
 import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import * as InvoiceService from '../../services/api/invoiceService';
 import type { PosInvoiceView } from '../../services/api/invoiceService';
 import { WaveLoader } from '../../src/components/common/WaveLoader';
+import { blobToBase64 } from '../../utils/blobToBase64';
 import { formatUserDate, formatUserTime } from '../../utils/dateFormatter';
 import { writeBase64ToDocumentFile } from '../../utils/documentFile';
 import { isShareUnavailable, shareDocumentAsync } from '../../utils/expoPrintShare';
@@ -106,6 +108,7 @@ export default function InvoicesScreen() {
         return;
       }
       const base64 = await blobToBase64(blob);
+
       const fileUri = writeBase64ToDocumentFile(`invoice_${id}.pdf`, base64);
       await shareDocumentAsync(fileUri, {
         mimeType: 'application/pdf',
@@ -120,18 +123,6 @@ export default function InvoicesScreen() {
         notify.error(notifyMessage(t('common:error'), t('invoices:errors.downloadPdf')));
       }
     }
-  };
-
-  const blobToBase64 = (blob: Blob): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = reader.result as string;
-        resolve(result.split(',')[1]);
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
   };
 
   const getStatusColor = (status: string) => {
@@ -426,11 +417,7 @@ const styles = StyleSheet.create({
     margin: 8,
     padding: 16,
     borderRadius: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    ...SoftShadows.sm,
   },
   invoiceHeader: {
     flexDirection: 'row',

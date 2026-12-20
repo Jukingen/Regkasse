@@ -37,6 +37,9 @@ export type EventMap = {
   'offline:order-saved': OfflineOrderSavedPayload;
   'offline:limit-exceeded': OfflineLimitExceededPayload;
   'offline:queue-changed': void;
+  'auth:session-expired': void;
+  'auth:token-updated': void;
+  'auth:cart-clear': void;
 };
 
 type EventListener<T> = (data: T) => void;

@@ -1890,7 +1890,7 @@ function createCashRegisterStyles(theme: SoftPalette) {
   },
   tableNoticeButton: {
     alignSelf: 'flex-start',
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.md,
     backgroundColor: theme.accent,
