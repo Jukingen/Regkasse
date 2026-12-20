@@ -109,9 +109,9 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
   const handleCreateTask = async () => {
     if (!newTaskTitle.trim()) {
       Alert.alert(
-        t('error.title', 'Fehler'),
-        t('error.task_title_required', 'Aufgabentitel ist erforderlich'),
-        [{ text: t('common.ok', 'OK') }]
+        t('error', 'Fehler'),
+        t('taskmaster.titleRequired', 'Aufgabentitel ist erforderlich'),
+        [{ text: t('ok', 'OK') }]
       );
       return;
     }
@@ -164,7 +164,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
         Alert.alert(
           t('ai.analysis_title', 'AI Analyse'),
           `${t('ai.complexity', 'Komplexität')}: ${analysis.complexity}\n${t('ai.duration', 'Geschätzte Dauer')}: ${analysis.estimatedDuration} min\n${t('ai.suggestions', 'Vorschläge')}: ${analysis.suggestions.join(', ')}`,
-          [{ text: t('common.ok', 'OK') }]
+          [{ text: t('ok', 'OK') }]
         );
       }
     } catch (error) {
@@ -260,7 +260,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
                 selectedValue={selectedCategory}
                 style={styles.picker}
                 onValueChange={setSelectedCategory}>
-                <Picker.Item label={t('common.all', 'Alle')} value="all" />
+                <Picker.Item label={t('all', 'Alle')} value="all" />
                 <Picker.Item label="RKSV" value={TaskCategory.RKSV_COMPLIANCE} />
                 <Picker.Item label="TSE" value={TaskCategory.TSE_INTEGRATION} />
                 <Picker.Item
@@ -284,7 +284,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
                 selectedValue={selectedPriority}
                 style={styles.picker}
                 onValueChange={setSelectedPriority}>
-                <Picker.Item label={t('common.all', 'Alle')} value="all" />
+                <Picker.Item label={t('all', 'Alle')} value="all" />
                 <Picker.Item
                   label={t('taskmaster.critical', 'Kritisch')}
                   value={TaskPriority.CRITICAL}
@@ -478,7 +478,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
                 onPress={() => {
                   setShowCreateModal(false);
                 }}>
-                <Text style={styles.cancelButtonText}>{t('common.cancel', 'Abbrechen')}</Text>
+                <Text style={styles.cancelButtonText}>{t('cancel', 'Abbrechen')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalButton, styles.createTaskButton]}

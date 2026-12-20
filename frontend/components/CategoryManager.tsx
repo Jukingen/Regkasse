@@ -96,20 +96,20 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
       if (!onCategoryDelete) return;
 
       Alert.alert(
-        t('category.deleteTitle', 'Kategoriyi Sil'),
-        t('category.deleteMessage', 'Bu kategoriyi silmek istediğinizden emin misiniz?'),
+        t('categoryForm.deleteTitle', 'Kategoriyi Sil'),
+        t('categoryForm.deleteMessage', 'Bu kategoriyi silmek istediğinizden emin misiniz?'),
         [
-          { text: t('common.cancel', 'İptal'), style: 'cancel' },
+          { text: t('cancel', 'İptal'), style: 'cancel' },
           {
-            text: t('common.delete', 'Sil'),
+            text: t('delete', 'Sil'),
             style: 'destructive',
             onPress: async () => {
               try {
                 await onCategoryDelete(category.id);
               } catch (error) {
                 Alert.alert(
-                  t('common.error', 'Hata'),
-                  t('category.deleteError', 'Kategori silinemedi')
+                  t('error', 'Hata'),
+                  t('categoryForm.deleteError', 'Kategori silinemedi')
                 );
               }
             },
@@ -130,7 +130,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
       setShowManageModal(false);
       setEditingCategory(null);
     } catch (error) {
-      Alert.alert(t('common.error', 'Hata'), t('category.saveError', 'Kategori kaydedilemedi'));
+      Alert.alert(t('error', 'Hata'), t('categoryForm.saveError', 'Kategori kaydedilemedi'));
     }
   }, [editingCategory, newCategory, onCategoryUpdate, onCategoryCreate, t]);
 
@@ -187,8 +187,8 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
               {editingCategory
-                ? t('category.editTitle', 'Kategori Düzenle')
-                : t('category.createTitle', 'Yeni Kategori')}
+                ? t('categoryForm.editTitle', 'Kategori Düzenle')
+                : t('categoryForm.createTitle', 'Yeni Kategori')}
             </Text>
             <TouchableOpacity
               onPress={() => {
@@ -201,7 +201,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
 
           <ScrollView style={styles.modalBody}>
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>{t('category.name', 'Kategori Adı')} *</Text>
+              <Text style={styles.inputLabel}>{t('categoryForm.name', 'Kategori Adı')} *</Text>
               <TextInput
                 style={styles.textInput}
                 value={editingCategory?.name || newCategory.name}
@@ -212,12 +212,12 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
                     setNewCategory({ ...newCategory, name: text });
                   }
                 }}
-                placeholder={t('category.namePlaceholder', 'Kategori adını girin')}
+                placeholder={t('categoryForm.namePlaceholder', 'Kategori adını girin')}
               />
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>{t('category.description', 'Açıklama')}</Text>
+              <Text style={styles.inputLabel}>{t('categoryForm.description', 'Açıklama')}</Text>
               <TextInput
                 style={[styles.textInput, styles.textArea]}
                 value={editingCategory?.description || newCategory.description}
@@ -228,14 +228,14 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
                     setNewCategory({ ...newCategory, description: text });
                   }
                 }}
-                placeholder={t('category.descriptionPlaceholder', 'Kategori açıklaması')}
+                placeholder={t('categoryForm.descriptionPlaceholder', 'Kategori açıklaması')}
                 multiline
                 numberOfLines={3}
               />
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>{t('category.color', 'Renk')}</Text>
+              <Text style={styles.inputLabel}>{t('categoryForm.color', 'Renk')}</Text>
               <View style={styles.colorPicker}>
                 {['#1976d2', '#d32f2f', '#388e3c', '#f57c00', '#7b1fa2', '#c2185b'].map((color) => (
                   <TouchableOpacity
@@ -265,7 +265,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>{t('category.sortOrder', 'Sıralama')}</Text>
+              <Text style={styles.inputLabel}>{t('categoryForm.sortOrder', 'Sıralama')}</Text>
               <TextInput
                 style={styles.textInput}
                 value={String(editingCategory?.sortOrder || newCategory.sortOrder)}
@@ -289,10 +289,10 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
               onPress={() => {
                 setShowManageModal(false);
               }}>
-              <Text style={styles.cancelButtonText}>{t('common.cancel', 'İptal')}</Text>
+              <Text style={styles.cancelButtonText}>{t('cancel', 'İptal')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.saveButton} onPress={handleSaveCategory}>
-              <Text style={styles.saveButtonText}>{t('common.save', 'Kaydet')}</Text>
+              <Text style={styles.saveButtonText}>{t('save', 'Kaydet')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -303,7 +303,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>{t('category.title', 'Kategoriler')}</Text>
+        <Text style={styles.title}>{t('categoryForm.title', 'Kategoriler')}</Text>
         {canManage && (
           <TouchableOpacity style={styles.manageButton} onPress={handleCreateCategory}>
             <Ionicons name="add" size={20} color="#fff" />
@@ -320,7 +320,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
 
       {canManage && (
         <View style={styles.manageSection}>
-          <Text style={styles.manageTitle}>{t('category.manage', 'Kategori Yönetimi')}</Text>
+          <Text style={styles.manageTitle}>{t('categoryForm.manage', 'Kategori Yönetimi')}</Text>
           <ScrollView style={styles.manageList}>
             {allCategories.map((category) => (
               <View key={category.id} style={styles.manageItem}>

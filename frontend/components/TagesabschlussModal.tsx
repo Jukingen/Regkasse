@@ -352,7 +352,7 @@ const TagesabschlussModal: React.FC<TagesabschlussModalProps> = ({
           <View style={styles.statusRow}>
             <Text style={styles.statusLabel}>{t('tagesabschluss.canClose', 'Can Close:')}</Text>
             <Text style={[styles.statusValue, { color: canClose ? '#4CAF50' : '#F44336' }]}>
-              {canClose ? t('common.yes', 'Yes') : t('common.no', 'No')}
+              {canClose ? t('yes', 'Yes') : t('no', 'No')}
             </Text>
           </View>
           <View style={styles.statusRow}>
@@ -360,7 +360,7 @@ const TagesabschlussModal: React.FC<TagesabschlussModalProps> = ({
               {t('tagesabschluss.canCloseMonthly', 'Monatsabschluss:')}
             </Text>
             <Text style={[styles.statusValue, { color: canCloseMonthly ? '#4CAF50' : '#F44336' }]}>
-              {canCloseMonthly ? t('common.yes', 'Yes') : t('common.no', 'No')}
+              {canCloseMonthly ? t('yes', 'Yes') : t('no', 'No')}
             </Text>
           </View>
           <View style={styles.statusRow}>
@@ -368,7 +368,7 @@ const TagesabschlussModal: React.FC<TagesabschlussModalProps> = ({
               {t('tagesabschluss.canCloseYearly', 'Jahresabschluss:')}
             </Text>
             <Text style={[styles.statusValue, { color: canCloseYearly ? '#4CAF50' : '#F44336' }]}>
-              {canCloseYearly ? t('common.yes', 'Yes') : t('common.no', 'No')}
+              {canCloseYearly ? t('yes', 'Yes') : t('no', 'No')}
             </Text>
           </View>
           {(lastClosingPerformedAt || lastClosingDate) && (

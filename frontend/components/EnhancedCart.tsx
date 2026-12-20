@@ -196,7 +196,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
           t('cart:bulkRemoveTitle'),
           t('cart:bulkRemoveMessage', { count: selectedItems.size }),
           [
-            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('cancel'), style: 'cancel' },
             {
               text: t('cart:remove'),
               style: 'destructive',
@@ -478,7 +478,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
                 {t('cart:unitPrice')}: €{item.unitPrice.toFixed(2)}
               </Text>
               <Text style={styles.detailText}>
-                {t('cart:tax')}: {t(`tax.${item.taxType}`)} (
+                {t('cart:tax')}: {t(`common:tax.${item.taxType}`)} (
                 {Math.round(getTaxRate(item.taxType) * 100)}%)
               </Text>
               {/* Stock info intentionally hidden from cashier UI. Stock management is handled in admin panel. Kept in code for potential future POS usage. */}
@@ -492,7 +492,7 @@ const EnhancedCart: React.FC<EnhancedCartProps> = ({
               style={styles.removeButton}
               onPress={() => {
                 Alert.alert(t('cart:removeItem'), t('cart:removeItemConfirm'), [
-                  { text: t('common.cancel'), style: 'cancel' },
+                  { text: t('cancel'), style: 'cancel' },
                   {
                     text: t('cart:remove'),
                     style: 'destructive',

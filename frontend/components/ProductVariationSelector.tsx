@@ -66,7 +66,7 @@ const ProductVariationSelector: React.FC<ProductVariationSelectorProps> = ({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t('product.variations', 'Seçenekler')}</Text>
+      <Text style={styles.title}>{t('productDetail.variations', 'Seçenekler')}</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

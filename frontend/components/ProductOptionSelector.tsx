@@ -211,7 +211,7 @@ const ProductOptionSelector: React.FC<ProductOptionSelectorProps> = ({
           onChangeText={(text) => {
             handleTextInput(option.id, text);
           }}
-          placeholder={t('product.enterText', 'Metin girin...')}
+          placeholder={t('productDetail.enterText', 'Metin girin...')}
           editable={!disabled}
           multiline
           numberOfLines={2}

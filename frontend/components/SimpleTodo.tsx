@@ -82,9 +82,9 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
     } catch (error) {
       console.error('Todo loading failed:', error);
       Alert.alert(
-        t('error.title', 'Fehler'),
-        t('error.todo_load', 'Aufgaben konnten nicht geladen werden'),
-        [{ text: t('common.ok', 'OK') }]
+        t('error', 'Fehler'),
+        t('todo.loadError', 'Aufgaben konnten nicht geladen werden'),
+        [{ text: t('ok', 'OK') }]
       );
     } finally {
       setLoading(false);
@@ -108,18 +108,18 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
   const addTodo = () => {
     if (inputText.trim() === '') {
       Alert.alert(
-        t('error.title', 'Fehler'),
-        t('error.todo_empty', 'Bitte geben Sie eine Aufgabe ein'),
-        [{ text: t('common.ok', 'OK') }]
+        t('error', 'Fehler'),
+        t('todo.emptyError', 'Bitte geben Sie eine Aufgabe ein'),
+        [{ text: t('ok', 'OK') }]
       );
       return;
     }
 
     if (todos.length >= maxItems) {
       Alert.alert(
-        t('error.title', 'Fehler'),
-        t('error.todo_limit', `Maximum ${maxItems} Aufgaben erreicht`),
-        [{ text: t('common.ok', 'OK') }]
+        t('error', 'Fehler'),
+        t('todo.limitError', { maxItems, defaultValue: `Maximal ${maxItems} Aufgaben erreicht` }),
+        [{ text: t('ok', 'OK') }]
       );
       return;
     }
@@ -158,12 +158,12 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
    */
   const deleteTodo = (id: string) => {
     Alert.alert(
-      t('common.confirm', 'Bestätigen'),
+      t('confirm', 'Bestätigen'),
       t('todo.delete_confirm', 'Möchten Sie diese Aufgabe löschen?'),
       [
-        { text: t('common.cancel', 'Abbrechen'), style: 'cancel' },
+        { text: t('cancel', 'Abbrechen'), style: 'cancel' },
         {
-          text: t('common.delete', 'Löschen'),
+          text: t('delete', 'Löschen'),
           style: 'destructive',
           onPress: () => {
             const updatedTodos = todos.filter((todo) => todo.id !== id);
@@ -181,20 +181,20 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
   const clearCompleted = () => {
     if (todos.filter((todo) => todo.completed).length === 0) {
       Alert.alert(
-        t('info.title', 'Info'),
+        t('todo.infoTitle', 'Info'),
         t('todo.no_completed', 'Keine abgeschlossenen Aufgaben vorhanden'),
-        [{ text: t('common.ok', 'OK') }]
+        [{ text: t('ok', 'OK') }]
       );
       return;
     }
 
     Alert.alert(
-      t('common.confirm', 'Bestätigen'),
+      t('confirm', 'Bestätigen'),
       t('todo.clear_completed_confirm', 'Möchten Sie alle abgeschlossenen Aufgaben löschen?'),
       [
-        { text: t('common.cancel', 'Abbrechen'), style: 'cancel' },
+        { text: t('cancel', 'Abbrechen'), style: 'cancel' },
         {
-          text: t('common.delete', 'Löschen'),
+          text: t('delete', 'Löschen'),
           style: 'destructive',
           onPress: () => {
             const updatedTodos = todos.filter((todo) => !todo.completed);
@@ -295,7 +295,7 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
         <Text style={styles.title}>{t('todo.title', 'Einfache Aufgaben')}</Text>
         <View style={styles.stats}>
           <Text style={styles.statsText}>
-            {t('todo.stats', `${pendingTodos} offen, ${completedTodos} erledigt`)}
+            {t('todo.stats', { pending: pendingTodos, completed: completedTodos, defaultValue: `${pendingTodos} offen, ${completedTodos} erledigt` })}
           </Text>
         </View>
       </View>
@@ -394,7 +394,7 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
       {completedTodos > 0 && (
         <TouchableOpacity style={styles.clearButton} onPress={clearCompleted}>
           <Text style={styles.clearButtonText}>
-            {t('todo.clear_completed', `${completedTodos} erledigte löschen`)}
+            {t('todo.clear_completed', { count: completedTodos, defaultValue: `${completedTodos} erledigte löschen` })}
           </Text>
         </TouchableOpacity>
       )}

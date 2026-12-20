@@ -75,7 +75,7 @@ export const usePermission = (): UsePermissionReturn => {
       Alert.alert(
         t('errors.unauthorized', 'Yetkisiz Erişim'),
         t('errors.noPermission', 'Bu işlemi gerçekleştirmek için yetkiniz bulunmamaktadır.'),
-        [{ text: t('common.ok', 'Tamam') }]
+        [{ text: t('ok', 'Tamam') }]
       );
     }
 
@@ -93,7 +93,7 @@ export const usePermission = (): UsePermissionReturn => {
       Alert.alert(
         t('errors.unauthorized', 'Yetkisiz Erişim'),
         t('errors.noRole', 'Bu işlem için {{role}} rolü gereklidir.', { role }),
-        [{ text: t('common.ok', 'Tamam') }]
+        [{ text: t('ok', 'Tamam') }]
       );
     }
 

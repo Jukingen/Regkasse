@@ -72,7 +72,7 @@ interface UseEnhancedTaskMasterReturn {
 }
 
 export const useEnhancedTaskMaster = (): UseEnhancedTaskMasterReturn => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   // State tanımlamaları
   const [enhancedTasks, setEnhancedTasks] = useState<EnhancedTask[]>([]);
@@ -118,12 +118,12 @@ export const useEnhancedTaskMaster = (): UseEnhancedTaskMasterReturn => {
       console.error('Enhanced TaskMaster initialization failed:', err);
 
       Alert.alert(
-        t('error.title', 'Fehler'),
+        t('error', 'Fehler'),
         t(
-          'error.enhanced_taskmaster_init',
+          'taskmaster.enhancedInitError',
           'Enhanced Task-Management System konnte nicht initialisiert werden'
         ),
-        [{ text: t('common.ok', 'OK') }]
+        [{ text: t('ok', 'OK') }]
       );
     } finally {
       setLoading(false);
@@ -154,9 +154,9 @@ export const useEnhancedTaskMaster = (): UseEnhancedTaskMasterReturn => {
         };
 
         Alert.alert(
-          t('success.title', 'Erfolg'),
+          t('success', 'Erfolg'),
           successMessage[taskData.priority === TaskPriority.CRITICAL ? 'de' : 'de'],
-          [{ text: t('common.ok', 'OK') }]
+          [{ text: t('ok', 'OK') }]
         );
 
         return newTask;
@@ -166,9 +166,9 @@ export const useEnhancedTaskMaster = (): UseEnhancedTaskMasterReturn => {
         console.error('Failed to create enhanced task:', err);
 
         Alert.alert(
-          t('error.title', 'Fehler'),
-          t('error.enhanced_task_create', 'Enhanced Aufgabe konnte nicht erstellt werden'),
-          [{ text: t('common.ok', 'OK') }]
+          t('error', 'Fehler'),
+          t('taskmaster.enhancedCreateError', 'Enhanced Aufgabe konnte nicht erstellt werden'),
+          [{ text: t('ok', 'OK') }]
         );
 
         return null;

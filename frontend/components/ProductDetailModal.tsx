@@ -108,7 +108,7 @@ const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         const selectedValue = selectedOptions[option.id];
         if (!selectedValue || (Array.isArray(selectedValue) && selectedValue.length === 0)) {
           Alert.alert(
-            t('product.requiredOption', 'Zorunlu Seçenek'),
+            t('productDetail.requiredOption', 'Zorunlu Seçenek'),
             `${option.name} seçimi zorunludur.`
           );
           return;
@@ -165,7 +165,7 @@ const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {/* Seçenek Seçici */}
               {options && options.length > 0 && (
                 <View style={styles.optionsContainer}>
-                  <Text style={styles.sectionTitle}>{t('product.options', 'Zusatzoptionen')}</Text>
+                  <Text style={styles.sectionTitle}>{t('productDetail.options', 'Zusatzoptionen')}</Text>
                   <ProductOptionSelector
                     options={options}
                     selectedOptions={selectedOptions}
@@ -176,7 +176,7 @@ const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
               {/* Miktar Seçici */}
               <View style={styles.quantityContainer}>
-                <Text style={styles.sectionTitle}>{t('product.quantity', 'Menge')}</Text>
+                <Text style={styles.sectionTitle}>{t('productDetail.quantity', 'Menge')}</Text>
                 <View style={styles.quantitySelector}>
                   <TouchableOpacity
                     style={styles.quantityButton}
@@ -199,7 +199,7 @@ const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
               {/* Toplam Fiyat */}
               <View style={styles.totalContainer}>
-                <Text style={styles.totalLabel}>{t('product.totalPrice', 'Gesamtpreis')}</Text>
+                <Text style={styles.totalLabel}>{t('productDetail.totalPrice', 'Gesamtpreis')}</Text>
                 <Text style={styles.totalPrice}>€{calculateTotalPrice.toFixed(2)}</Text>
               </View>
             </ScrollView>
@@ -207,12 +207,12 @@ const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             {/* Footer */}
             <View style={styles.footer}>
               <TouchableOpacity style={styles.resetButton} onPress={resetSelections}>
-                <Text style={styles.resetButtonText}>{t('common.reset', 'Zurücksetzen')}</Text>
+                <Text style={styles.resetButtonText}>{t('reset', 'Zurücksetzen')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.addToCartButton} onPress={handleAddToCart}>
                 <Ionicons name="cart" size={20} color="#fff" style={styles.cartIcon} />
                 <Text style={styles.addToCartButtonText}>
-                  {t('product.addToCart', 'Zum Warenkorb hinzufügen')}
+                  {t('productDetail.addToCart', 'Zum Warenkorb hinzufügen')}
                 </Text>
               </TouchableOpacity>
             </View>

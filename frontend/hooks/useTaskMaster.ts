@@ -58,7 +58,7 @@ interface UseTaskMasterReturn {
 }
 
 export const useTaskMaster = (): UseTaskMasterReturn => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   // State tanımlamaları
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -94,9 +94,9 @@ export const useTaskMaster = (): UseTaskMasterReturn => {
 
       // Kullanıcıya Almanca hata mesajı göster
       Alert.alert(
-        t('error.title', 'Fehler'),
-        t('error.taskmaster_init', 'Task-Management System konnte nicht initialisiert werden'),
-        [{ text: t('common.ok', 'OK') }]
+        t('error', 'Fehler'),
+        t('taskmaster.initError', 'Task-Management System konnte nicht initialisiert werden'),
+        [{ text: t('ok', 'OK') }]
       );
     } finally {
       setLoading(false);
@@ -138,9 +138,9 @@ export const useTaskMaster = (): UseTaskMasterReturn => {
 
         // Başarı mesajı göster
         Alert.alert(
-          t('success.title', 'Erfolg'),
-          t('success.task_created', 'Aufgabe erfolgreich erstellt'),
-          [{ text: t('common.ok', 'OK') }]
+          t('success', 'Erfolg'),
+          t('taskmaster.created', 'Aufgabe erfolgreich erstellt'),
+          [{ text: t('ok', 'OK') }]
         );
 
         return newTask;
@@ -150,9 +150,9 @@ export const useTaskMaster = (): UseTaskMasterReturn => {
         console.error('Failed to create task:', err);
 
         Alert.alert(
-          t('error.title', 'Fehler'),
-          t('error.task_create', 'Aufgabe konnte nicht erstellt werden'),
-          [{ text: t('common.ok', 'OK') }]
+          t('error', 'Fehler'),
+          t('taskmaster.createError', 'Aufgabe konnte nicht erstellt werden'),
+          [{ text: t('ok', 'OK') }]
         );
 
         return null;
@@ -190,9 +190,9 @@ export const useTaskMaster = (): UseTaskMasterReturn => {
         console.error('Failed to update task:', err);
 
         Alert.alert(
-          t('error.title', 'Fehler'),
-          t('error.task_update', 'Aufgabe konnte nicht aktualisiert werden'),
-          [{ text: t('common.ok', 'OK') }]
+          t('error', 'Fehler'),
+          t('taskmaster.updateError', 'Aufgabe konnte nicht aktualisiert werden'),
+          [{ text: t('ok', 'OK') }]
         );
 
         return false;
@@ -219,9 +219,9 @@ export const useTaskMaster = (): UseTaskMasterReturn => {
           setTasks((prevTasks) => prevTasks.filter((task) => task.id !== taskId));
 
           Alert.alert(
-            t('success.title', 'Erfolg'),
-            t('success.task_deleted', 'Aufgabe erfolgreich gelöscht'),
-            [{ text: t('common.ok', 'OK') }]
+            t('success', 'Erfolg'),
+            t('taskmaster.deleted', 'Aufgabe erfolgreich gelöscht'),
+            [{ text: t('ok', 'OK') }]
           );
 
           return true;
@@ -234,9 +234,9 @@ export const useTaskMaster = (): UseTaskMasterReturn => {
         console.error('Failed to delete task:', err);
 
         Alert.alert(
-          t('error.title', 'Fehler'),
-          t('error.task_delete', 'Aufgabe konnte nicht gelöscht werden'),
-          [{ text: t('common.ok', 'OK') }]
+          t('error', 'Fehler'),
+          t('taskmaster.deleteError', 'Aufgabe konnte nicht gelöscht werden'),
+          [{ text: t('ok', 'OK') }]
         );
 
         return false;

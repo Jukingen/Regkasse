@@ -71,7 +71,7 @@
   "languageSelector": {
     "de": "Deutsch",
     "en": "English",
-    "tr": "Turkce",
+    "tr": "Türkçe",
     "changeFailed": "Language could not be changed."
   },
   "registerGate": {

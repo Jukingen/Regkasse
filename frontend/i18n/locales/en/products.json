@@ -43,5 +43,18 @@
   "variantAllOutOfStock": "All variants are sold out.",
   "variantRequired": "Please choose a variant.",
   "scanBarcode": "Scan barcode",
-  "barcodeNotFound": "Product not found"
+  "barcodeNotFound": "Product not found",
+  "search": {
+    "applyFilters": "Apply filters",
+    "categories": "Categories",
+    "clearFilters": "Clear filters",
+    "filters": "Filters",
+    "inStockOnly": "In stock only",
+    "noResults": "No results found",
+    "placeholder": "Search products...",
+    "recentSearches": "Recent searches",
+    "startTyping": "Start typing...",
+    "stock": "Stock",
+    "taxTypes": "Tax types"
+  }
 }

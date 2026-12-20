@@ -43,5 +43,18 @@
   "variantAllOutOfStock": "Tüm varyantlar tükendi.",
   "variantRequired": "Lütfen bir varyant seçin.",
   "scanBarcode": "Barkod tara",
-  "barcodeNotFound": "Ürün bulunamadı"
+  "barcodeNotFound": "Ürün bulunamadı",
+  "search": {
+    "applyFilters": "Filtreleri uygula",
+    "categories": "Kategoriler",
+    "clearFilters": "Filtreleri temizle",
+    "filters": "Filtreler",
+    "inStockOnly": "Yalnızca stoktakiler",
+    "noResults": "Sonuç bulunamadı",
+    "placeholder": "Ürün ara...",
+    "recentSearches": "Son aramalar",
+    "startTyping": "Yazmaya başlayın...",
+    "stock": "Stok",
+    "taxTypes": "Vergi türleri"
+  }
 }

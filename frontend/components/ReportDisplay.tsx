@@ -409,7 +409,7 @@ const ReportDisplay: React.FC<ReportDisplayProps> = ({
               onPress={() => {
                 setShowExportOptions(false);
               }}>
-              <Text style={styles.cancelButtonText}>{t('common.cancel', 'İptal')}</Text>
+              <Text style={styles.cancelButtonText}>{t('cancel', 'İptal')}</Text>
             </TouchableOpacity>
           </View>
         </View>
