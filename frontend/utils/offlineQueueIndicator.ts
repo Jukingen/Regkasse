@@ -1,6 +1,6 @@
 /** POS queue-dot colors (operator header). Separate from capacity `offlineStatusLevel`. */
 
-export type OfflineQueueDotColor = 'green' | 'yellow' | 'orange' | 'red';
+export type OfflineQueueDotColor = 'green' | 'yellow' | 'red';
 
 export type ResolveOfflineQueueDotInput = {
   isOnline: boolean;
@@ -12,31 +12,21 @@ export type ResolveOfflineQueueDotInput = {
 export const OFFLINE_QUEUE_DOT_COLORS: Record<OfflineQueueDotColor, string> = {
   green: '#16a34a',
   yellow: '#eab308',
-  orange: '#f97316',
   red: '#dc2626',
 };
 
 /**
  * Header indicator:
- * - green: online, queue empty
- * - yellow: online, N items (syncing or waiting)
- * - orange: offline, N items
- * - red: sync failed, N items stuck
+ * - green: online
+ * - yellow: offline, queue empty
+ * - red: offline, queue has pending or failed items
  */
 export function resolveOfflineQueueDot(input: ResolveOfflineQueueDotInput): OfflineQueueDotColor {
-  const pending = Math.max(0, input.pendingCount);
-  const failed = Math.max(0, input.failedCount);
-
-  if (failed > 0) {
-    return 'red';
+  if (input.isOnline) {
+    return 'green';
   }
-  if (!input.isOnline) {
-    return 'orange';
-  }
-  if (pending > 0 || input.isSyncing) {
-    return 'yellow';
-  }
-  return 'green';
+  const queued = Math.max(0, input.pendingCount) + Math.max(0, input.failedCount);
+  return queued > 0 ? 'red' : 'yellow';
 }
 
 export function offlineQueueActionableCount(pendingCount: number, failedCount: number): number {

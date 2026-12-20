@@ -1,9 +1,15 @@
 // Bu ekran, kasiyerin tek tuşla gün sonu (Tagesende) raporu almasını ve eski raporları görmesini sağlar. Rol bazlı erişim uygulanır.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, Pressable } from 'react-native';
 
+import { PosLineChart } from '../../components/charts/PosLineChart';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotify } from '../../contexts/NotificationContext';
+import { usePosStatusOverview } from '../../contexts/PosStatusOverviewContext';
+import { fetchPaymentHistory } from '../../services/api/paymentHistoryService';
+import { isValidPosCashRegisterId } from '../../utils/posCashRegister';
+import { buildSalesTrend, type SalesTrendMode } from '../../utils/posChartData';
 
 // Örnek rapor tipi
 interface DailyReport {
@@ -19,56 +25,151 @@ interface DailyReport {
   };
 }
 
+const DEMO_REPORTS: DailyReport[] = [
+  {
+    id: '1',
+    date: '2024-07-18',
+    cashier: 'Kasiyer1',
+    totalAmount: 1234.56,
+    status: 'closed',
+    downloadLinks: {
+      csv: '#',
+      pdf: '#',
+      json: '#',
+    },
+  },
+  {
+    id: '2',
+    date: '2024-07-17',
+    cashier: 'Kasiyer2',
+    totalAmount: 987.65,
+    status: 'closed',
+  },
+  {
+    id: '3',
+    date: '2024-07-16',
+    cashier: 'Kasiyer1',
+    totalAmount: 1102.4,
+    status: 'closed',
+  },
+  {
+    id: '4',
+    date: '2024-07-15',
+    cashier: 'Kasiyer2',
+    totalAmount: 876.2,
+    status: 'closed',
+  },
+  {
+    id: '5',
+    date: '2024-07-14',
+    cashier: 'Kasiyer1',
+    totalAmount: 940.15,
+    status: 'closed',
+  },
+  {
+    id: '6',
+    date: '2024-07-13',
+    cashier: 'Kasiyer2',
+    totalAmount: 1011.8,
+    status: 'closed',
+  },
+  {
+    id: '7',
+    date: '2024-07-12',
+    cashier: 'Kasiyer1',
+    totalAmount: 799.5,
+    status: 'closed',
+  },
+];
+
 const ReportsScreen = () => {
   const { user } = useAuth();
-  const { t } = useTranslation('reports');
+  const { t, i18n } = useTranslation('reports');
+  const notify = useNotify();
+  const { cashRegister } = usePosStatusOverview();
   const [reports, setReports] = useState<DailyReport[]>([]);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [trendMode, setTrendMode] = useState<SalesTrendMode>('daily');
+  const [trendItems, setTrendItems] = useState<
+    { createdAt: string; totalAmount: number; isStorno?: boolean; isRefund?: boolean }[]
+  >([]);
 
   // Demo is user flag (IsDemo), not a role name
   const isDemo = user?.isDemo === true;
+  const registerId = isValidPosCashRegisterId(cashRegister?.effectiveRegisterId)
+    ? cashRegister!.effectiveRegisterId!.trim()
+    : null;
 
   // Raporları getir (örnek veri ile simüle)
   useEffect(() => {
     setLoading(true);
     // Demo placeholder. Live Tagesabschluss data is FA/POS reporting APIs — not this screen.
     setTimeout(() => {
-      setReports([
-        {
-          id: '1',
-          date: '2024-07-18',
-          cashier: 'Kasiyer1',
-          totalAmount: 1234.56,
-          status: 'closed',
-          downloadLinks: {
-            csv: '#',
-            pdf: '#',
-            json: '#',
-          },
-        },
-        {
-          id: '2',
-          date: '2024-07-17',
-          cashier: 'Kasiyer2',
-          totalAmount: 987.65,
-          status: 'closed',
-        },
-      ]);
+      setReports(DEMO_REPORTS);
       setLoading(false);
     }, 800);
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    const language = (i18n.language || 'de').split('-')[0];
+
+    const loadTrend = async () => {
+      if (!registerId) {
+        setTrendItems(
+          DEMO_REPORTS.map((report) => ({
+            createdAt: `${report.date}T12:00:00`,
+            totalAmount: report.totalAmount,
+          }))
+        );
+        return;
+      }
+      try {
+        const history = await fetchPaymentHistory({
+          hours: 168,
+          limit: 100,
+          language,
+          cashRegisterId: registerId,
+        });
+        if (!cancelled) {
+          setTrendItems(history.payments);
+        }
+      } catch {
+        if (!cancelled) {
+          setTrendItems(
+            DEMO_REPORTS.map((report) => ({
+              createdAt: `${report.date}T12:00:00`,
+              totalAmount: report.totalAmount,
+            }))
+          );
+        }
+      }
+    };
+
+    void loadTrend();
+    return () => {
+      cancelled = true;
+    };
+  }, [i18n.language, registerId]);
+
+  const trendPoints = useMemo(() => {
+    const now = registerId ? new Date() : new Date('2024-07-18T12:00:00');
+    return buildSalesTrend(trendItems, trendMode, now);
+  }, [registerId, trendItems, trendMode]);
+
+  const trendHasSales = trendPoints.some((point) => point.value > 0);
+
   // Gün sonu raporu başlat
   const handleCreateReport = () => {
     if (isDemo) {
-      Alert.alert(t('demoMode'), t('demoUsersCannotCreate'));
+      notify.warning(t('demoUsersCannotCreate'));
       return;
     }
     setCreating(true);
     // Demo placeholder. Cashiers close the day via Tagesabschluss, not this list.
     setTimeout(() => {
-      Alert.alert(t('success'), t('reportCreated'));
+      notify.success(t('reportCreated'));
       setCreating(false);
     }, 1200);
   };
@@ -85,7 +186,7 @@ const ReportsScreen = () => {
             <TouchableOpacity
               style={styles.downloadBtn}
               onPress={() => {
-                Alert.alert(t('csvDownload'));
+                notify.info(t('csvDownload'));
               }}>
               <Text style={styles.downloadText}>{t('csv')}</Text>
             </TouchableOpacity>
@@ -94,7 +195,7 @@ const ReportsScreen = () => {
             <TouchableOpacity
               style={styles.downloadBtn}
               onPress={() => {
-                Alert.alert(t('pdfDownload'));
+                notify.info(t('pdfDownload'));
               }}>
               <Text style={styles.downloadText}>{t('pdf')}</Text>
             </TouchableOpacity>
@@ -103,7 +204,7 @@ const ReportsScreen = () => {
             <TouchableOpacity
               style={styles.downloadBtn}
               onPress={() => {
-                Alert.alert(t('jsonDownload'));
+                notify.info(t('jsonDownload'));
               }}>
               <Text style={styles.downloadText}>{t('json')}</Text>
             </TouchableOpacity>
@@ -126,6 +227,32 @@ const ReportsScreen = () => {
     <View style={styles.container}>
       <Text style={styles.title}>{t('dailyClosingTitle')}</Text>
       <Text style={styles.infoMsg}>{infoMsg}</Text>
+      <View style={styles.trendCard}>
+        <Text style={styles.trendTitle}>{t('trendTitle')}</Text>
+        <View style={styles.trendToggle}>
+          {(['daily', 'weekly'] as const).map((mode) => {
+            const active = trendMode === mode;
+            return (
+              <Pressable
+                key={mode}
+                onPress={() => setTrendMode(mode)}
+                style={[styles.trendChip, active && styles.trendChipActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={mode === 'daily' ? t('trendDaily') : t('trendWeekly')}>
+                <Text style={[styles.trendChipText, active && styles.trendChipTextActive]}>
+                  {mode === 'daily' ? t('trendDaily') : t('trendWeekly')}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {trendHasSales ? (
+          <PosLineChart points={trendPoints} testID="pos-sales-trend-line" />
+        ) : (
+          <Text style={styles.trendEmpty}>{t('trendEmpty')}</Text>
+        )}
+      </View>
       {!isDemo && (
         <TouchableOpacity style={styles.createBtn} onPress={handleCreateReport} disabled={creating}>
           <Text style={styles.createBtnText}>{creating ? t('creating') : t('createBtn')}</Text>
@@ -160,6 +287,45 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 12,
     textAlign: 'center',
+  },
+  trendCard: {
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+  },
+  trendTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 8,
+    color: '#333',
+  },
+  trendToggle: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 8,
+  },
+  trendChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: '#e0e0e0',
+  },
+  trendChipActive: {
+    backgroundColor: '#1976d2',
+  },
+  trendChipText: {
+    color: '#333',
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  trendChipTextActive: {
+    color: '#fff',
+  },
+  trendEmpty: {
+    color: '#666',
+    fontSize: 13,
+    paddingVertical: 12,
   },
   createBtn: {
     backgroundColor: '#1976d2',

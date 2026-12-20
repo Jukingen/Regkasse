@@ -5,6 +5,13 @@
   "noPayments": "Keine Zahlungen in den letzten 24 Stunden",
   "total": "Gesamt",
   "transactions": "Transaktionen",
+  "methodChart": "Zahlungsarten",
+  "methods": {
+    "cash": "Bar",
+    "card": "Karte",
+    "voucher": "Gutschein",
+    "other": "Sonstige"
+  },
   "filters": {
     "all": "Alle",
     "storno": "Stornos",

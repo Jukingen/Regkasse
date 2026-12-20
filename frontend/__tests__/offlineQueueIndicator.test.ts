@@ -18,27 +18,22 @@ describe('resolveOfflineQueueDot', () => {
       expected: 'green',
     },
     {
-      name: 'yellow when online with items syncing',
+      name: 'green when online even with pending items',
       input: { isOnline: true, pendingCount: 3, failedCount: 0, isSyncing: true },
+      expected: 'green',
+    },
+    {
+      name: 'yellow when offline and queue empty',
+      input: { isOnline: false, pendingCount: 0, failedCount: 0, isSyncing: false },
       expected: 'yellow',
     },
     {
-      name: 'yellow when online with pending items',
-      input: { isOnline: true, pendingCount: 2, failedCount: 0, isSyncing: false },
-      expected: 'yellow',
-    },
-    {
-      name: 'orange when offline with queued items',
+      name: 'red when offline with queued items',
       input: { isOnline: false, pendingCount: 4, failedCount: 0, isSyncing: false },
-      expected: 'orange',
-    },
-    {
-      name: 'red when sync failed and items stuck',
-      input: { isOnline: true, pendingCount: 1, failedCount: 2, isSyncing: false },
       expected: 'red',
     },
     {
-      name: 'red wins over offline when items are stuck',
+      name: 'red when offline with failed items',
       input: { isOnline: false, pendingCount: 0, failedCount: 1, isSyncing: false },
       expected: 'red',
     },

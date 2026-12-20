@@ -5,6 +5,13 @@
   "noPayments": "No payments in the last 24 hours",
   "total": "Total",
   "transactions": "Transactions",
+  "methodChart": "Payment methods",
+  "methods": {
+    "cash": "Cash",
+    "card": "Card",
+    "voucher": "Voucher",
+    "other": "Other"
+  },
   "filters": {
     "all": "All",
     "storno": "Cancellations",

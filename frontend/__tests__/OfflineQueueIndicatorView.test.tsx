@@ -4,57 +4,66 @@ import React from 'react';
 
 import { OfflineQueueIndicatorView } from '../components/OfflineQueueIndicatorView';
 import { changeLanguage } from '../i18n';
+import { resolveOfflineQueueDot } from '../utils/offlineQueueIndicator';
 
 describe('OfflineQueueIndicatorView', () => {
-  it('shows a green dot when online and the queue is empty', async () => {
+  it('shows a green dot when online', async () => {
     await changeLanguage('de');
+    const color = resolveOfflineQueueDot({
+      isOnline: true,
+      pendingCount: 0,
+      failedCount: 0,
+      isSyncing: false,
+    });
     await render(
       <OfflineQueueIndicatorView
-        color="green"
+        color={color}
         count={0}
-        accessibilityLabel="Online, Warteschlange leer"
+        accessibilityLabel="Online"
         onPress={() => undefined}
       />
     );
+    expect(color).toBe('green');
     expect(screen.getByTestId('offline-queue-dot-green')).toBeTruthy();
-    expect(screen.getByLabelText('Online, Warteschlange leer')).toBeTruthy();
+    expect(screen.getByLabelText('Online')).toBeTruthy();
   });
 
-  it('shows a yellow dot when items are syncing', async () => {
+  it('shows a yellow dot when offline and the queue is empty', async () => {
+    const color = resolveOfflineQueueDot({
+      isOnline: false,
+      pendingCount: 0,
+      failedCount: 0,
+      isSyncing: false,
+    });
     await render(
       <OfflineQueueIndicatorView
-        color="yellow"
-        count={3}
-        accessibilityLabel="Online, 3 Einträge werden synchronisiert"
+        color={color}
+        count={0}
+        accessibilityLabel="Offline, Warteschlange leer"
         onPress={() => undefined}
       />
     );
+    expect(color).toBe('yellow');
     expect(screen.getByTestId('offline-queue-dot-yellow')).toBeTruthy();
-    expect(screen.getByText('3')).toBeTruthy();
   });
 
-  it('shows an orange dot when offline with queued items', async () => {
+  it('shows a red dot when offline and the queue has pending items', async () => {
+    const color = resolveOfflineQueueDot({
+      isOnline: false,
+      pendingCount: 4,
+      failedCount: 0,
+      isSyncing: false,
+    });
     await render(
       <OfflineQueueIndicatorView
-        color="orange"
+        color={color}
         count={4}
         accessibilityLabel="Offline, 4 Einträge in der Warteschlange"
         onPress={() => undefined}
       />
     );
-    expect(screen.getByTestId('offline-queue-dot-orange')).toBeTruthy();
-  });
-
-  it('shows a red dot when sync failed and items are stuck', async () => {
-    await render(
-      <OfflineQueueIndicatorView
-        color="red"
-        count={2}
-        accessibilityLabel="Synchronisation fehlgeschlagen, 2 Einträge blockiert"
-        onPress={() => undefined}
-      />
-    );
+    expect(color).toBe('red');
     expect(screen.getByTestId('offline-queue-dot-red')).toBeTruthy();
-    expect(screen.getByLabelText('Synchronisation fehlgeschlagen, 2 Einträge blockiert')).toBeTruthy();
+    expect(screen.getByText('4')).toBeTruthy();
   });
 });
