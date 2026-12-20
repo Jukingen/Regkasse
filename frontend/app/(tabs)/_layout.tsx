@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs, Redirect, router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable, StyleSheet, Alert } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EnvironmentBadge } from '../../components/EnvironmentBadge';
@@ -25,7 +25,6 @@ import { updateFolio } from '../../services/api/lodgingService';
 import { StartbelegRequiredBanner } from '../../components/StartbelegRequiredBanner';
 import { TagesabschlussReminder } from '../../components/TagesabschlussReminder';
 import { TimeSyncBanner } from '../../components/TimeSyncBanner';
-import { ToastContainer } from '../../components/ToastNotification';
 import { TseOfflineRestrictionBanner, TseStatusBanner } from '../../components/TseStatusBanner';
 import { UserMenu } from '../../components/UserMenu';
 import { KitchenHubBridge } from '../../hooks/useKitchenHub';
@@ -38,6 +37,7 @@ import { useCart, getCartDisplayTotals, getCartLineTotal } from '../../contexts/
 import { useImeiSelections } from '../../contexts/ImeiSelectionContext';
 import { useTaxiTrip } from '../../contexts/TaxiTripContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import { useDevelopmentModeContext } from '../../contexts/DevelopmentModeContext';
 import {
   useVerticalFeatures,
@@ -96,6 +96,7 @@ function PosTabsInner({
   developmentModeSettings,
 }: PosTabsInnerProps) {
   const { t: tSettings } = useTranslation(['settings', 'common', 'offline']);
+  const notify = useNotify();
   const posReadiness = usePosRegisterReadiness();
   const { canMakePayment } = usePosPermissions();
   const { posFeatures, profileId, posLayout } = useVerticalFeatures();
@@ -105,19 +106,6 @@ function PosTabsInner({
     setAtCap(next);
   }, []);
   const [limitModalVisible, setLimitModalVisible] = useState(false);
-
-  const [tabBarToasts, setTabBarToasts] = useState<
-    {
-      id: string;
-      type: 'success' | 'error' | 'info' | 'warning';
-      message: string;
-      duration?: number;
-    }[]
-  >([]);
-
-  const removeTabBarToast = useCallback((id: string) => {
-    setTabBarToasts((prev) => prev.filter((x) => x.id !== id));
-  }, []);
 
   useEffect(() => {
     if (atCap) {
@@ -131,23 +119,20 @@ function PosTabsInner({
       return;
     }
     if (!canMakePayment) {
-      Alert.alert(
-        t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
-        t('checkout:posFlow.payment.blockedHints.noPaymentPermission')
+      notify.error(
+        notifyMessage(
+          t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
+          t('checkout:posFlow.payment.blockedHints.noPaymentPermission')
+        )
       );
       return;
     }
     if (cartCount === 0) {
-      const id = `${Date.now()}-empty-cart`;
-      const message = t('checkout:posFlow.toast.emptyCart');
-      setTabBarToasts((prev) => [...prev, { id, type: 'warning', message, duration: 2500 }]);
-      setTimeout(() => {
-        removeTabBarToast(id);
-      }, 2500);
+      notify.warning(t('checkout:posFlow.toast.emptyCart'));
       return;
     }
     if (isReadinessRegisterDecommissioned(posReadiness.data)) {
-      Alert.alert('Verkauf', POS_DECOMMISSIONED_SALES_BLOCK_MESSAGE_DE);
+      notify.warning(notifyMessage('Verkauf', POS_DECOMMISSIONED_SALES_BLOCK_MESSAGE_DE));
       return;
     }
     if (
@@ -155,9 +140,11 @@ function PosTabsInner({
         ensureReadyEnabled: POS_ENSURE_READY_ON_ENTRY,
       })
     ) {
-      Alert.alert(
-        'Startbeleg erforderlich',
-        'Bitte zuerst den fiskalischen Startbeleg erstellen, bevor Sie zur Zahlung wechseln.'
+      notify.warning(
+        notifyMessage(
+          'Startbeleg erforderlich',
+          'Bitte zuerst den fiskalischen Startbeleg erstellen, bevor Sie zur Zahlung wechseln.'
+        )
       );
       return;
     }
@@ -170,24 +157,9 @@ function PosTabsInner({
       message: string;
       duration?: number;
     }) => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      setTabBarToasts((prev) => [
-        ...prev,
-        {
-          id,
-          type: payload.type ?? 'info',
-          message: payload.message,
-          duration: payload.duration ?? 4500,
-        },
-      ]);
-      setTimeout(
-        () => {
-          removeTabBarToast(id);
-        },
-        (payload.duration ?? 4500) + 400
-      );
+      notify.toast(payload.type ?? 'info', payload.message, payload.duration);
     },
-    [removeTabBarToast]
+    [notify]
   );
 
   useEffect(() => {
@@ -203,26 +175,21 @@ function PosTabsInner({
         remaining === 1
           ? `Bestellung offline gespeichert — noch 1 Bestellung möglich (${payload.pendingCount}/${payload.maxLimit})`
           : `Bestellung offline gespeichert — noch ${remaining} Bestellungen möglich (${payload.pendingCount}/${payload.maxLimit})`;
-      let duration = 3000;
-
       if (payload.pendingCount >= OFFLINE_CONFIG.CRITICAL_PENDING_COUNT) {
         type = 'error';
-        duration = 5000;
         message = `Kritisch: Offline-Warteschlange fast voll (${payload.pendingCount}/${payload.maxLimit}) — nur noch ${remaining} möglich`;
       } else if (payload.pendingCount >= OFFLINE_CONFIG.WARNING_PENDING_COUNT) {
         type = 'warning';
-        duration = 4500;
         message = `Warnung: ${payload.pendingCount}/${payload.maxLimit} Offline-Bestellungen — bitte bald synchronisieren`;
       }
 
-      pushTabBarToast({ type, message, duration });
+      pushTabBarToast({ type, message });
     };
 
     const onLimitExceeded = (payload: { pendingCount: number; maxLimit: number }) => {
       pushTabBarToast({
         type: 'error',
         message: `Offline-Limit erreicht (${payload.pendingCount}/${payload.maxLimit}). Bitte Internetverbindung prüfen und synchronisieren.`,
-        duration: 5000,
       });
     };
 
@@ -230,7 +197,6 @@ function PosTabsInner({
       pushTabBarToast({
         type: 'warning',
         message: `Offline-Frist: noch ca. ${Math.ceil(payload.hoursRemaining)} Stunden — bitte verbinden und synchronisieren`,
-        duration: 6000,
       });
     };
 
@@ -238,7 +204,6 @@ function PosTabsInner({
       pushTabBarToast({
         type: 'error',
         message: `Kritisch: Offline-Frist endet in ca. ${Math.ceil(payload.hoursRemaining)} Stunden — Bestellungen drohen zu verfallen`,
-        duration: 8000,
       });
     };
 
@@ -258,7 +223,6 @@ function PosTabsInner({
   return (
     <TseHealthProvider>
       <View style={{ flex: 1 }}>
-        <ToastContainer toasts={tabBarToasts} onRemove={removeTabBarToast} />
         <GracePeriodWarning />
         <LicenseWarningBanner />
         <LicenseExpiryBanner />
@@ -519,6 +483,7 @@ function PosTabsInner({
 
 export default function TabLayout() {
   const { t } = useTranslation(['navigation', 'checkout', 'verticalProfiles']);
+  const notify = useNotify();
   const insets = useSafeAreaInsets();
   const { isAuthenticated, isLoading, isAuthReady, user, checkAuthStatus, logout } = useAuth();
   const { settings: developmentModeSettings } = useDevelopmentModeContext();
@@ -549,9 +514,11 @@ export default function TabLayout() {
       try {
         await updateFolio(pendingFolio.folioId, { status: 'Closed' });
       } catch {
-        Alert.alert(
-          t('pos.checkout.closeFailedTitle', { ns: 'verticalProfiles' }),
-          t('pos.checkout.closeFailed', { ns: 'verticalProfiles' })
+        notify.error(
+          notifyMessage(
+            t('pos.checkout.closeFailedTitle', { ns: 'verticalProfiles' }),
+            t('pos.checkout.closeFailed', { ns: 'verticalProfiles' })
+          )
         );
       }
     }
@@ -565,24 +532,30 @@ export default function TabLayout() {
   useEffect(() => {
     const unsub = subscribeOfflineSyncComplete((processed, failed) => {
       if (processed > 0 && failed > 0) {
-        Alert.alert(
-          t('navigation:offlineQueue.title'),
-          t('navigation:offlineQueue.syncSummaryPartial', { processed, failed })
+        notify.warning(
+          notifyMessage(
+            t('navigation:offlineQueue.title'),
+            t('navigation:offlineQueue.syncSummaryPartial', { processed, failed })
+          )
         );
       } else if (processed > 0) {
-        Alert.alert(
-          t('navigation:offlineQueue.title'),
-          t('navigation:offlineQueue.syncSummarySuccess', { processed })
+        notify.success(
+          notifyMessage(
+            t('navigation:offlineQueue.title'),
+            t('navigation:offlineQueue.syncSummarySuccess', { processed })
+          )
         );
       } else if (failed > 0) {
-        Alert.alert(
-          t('navigation:offlineQueue.title'),
-          t('navigation:offlineQueue.syncSummaryAllFailed', { failed })
+        notify.error(
+          notifyMessage(
+            t('navigation:offlineQueue.title'),
+            t('navigation:offlineQueue.syncSummaryAllFailed', { failed })
+          )
         );
       }
     });
     return unsub;
-  }, [t]);
+  }, [notify, t]);
 
   useConditionalPolling(
     () => {

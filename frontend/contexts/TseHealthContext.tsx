@@ -2,8 +2,8 @@
  * Polls POS TSE status for the header chip + offline queue counter (German UI).
  */
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 
+import { getNotifyApi, notifyMessage } from './NotificationContext';
 import { usePosRegisterReadiness } from './PosRegisterReadinessContext';
 import { isDevSimulateTseUnavailable } from '../constants/devSimulatePosOffline';
 import { POS_TSE_HEALTH_POLL_MS } from '../constants/posPollingIntervals';
@@ -83,7 +83,9 @@ export function TseHealthProvider({ children }: { children: React.ReactNode }) {
           : null;
       const prev = prevQueueRef.current;
       if (prev != null && q != null && prev > 0 && q < prev) {
-        Alert.alert('TSE', 'Ausstehende Offline-Zahlungen wurden signiert oder aktualisiert.');
+        getNotifyApi().success(
+          notifyMessage('TSE', 'Ausstehende Offline-Zahlungen wurden signiert oder aktualisiert.')
+        );
       }
       prevQueueRef.current = q;
       return body;

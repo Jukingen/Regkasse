@@ -8,11 +8,11 @@ import {
   TextInput,
   ActivityIndicator,
   StyleSheet,
-  Alert,
 } from 'react-native';
 
 import { confirmCardPayment, createCardPaymentIntent } from '../services/api/cardPaymentService';
 import { createOnlinePaymentReturnUrl } from '../services/payment/openOnlinePaymentHostedPage';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 export type CardPaymentModalProps = {
   visible: boolean;
@@ -30,8 +30,8 @@ export function CardPaymentModal({
   cashRegisterId,
   receiptNumber,
   onSuccess,
-  onClose,
-}: CardPaymentModalProps) {
+  onClose }: CardPaymentModalProps) {
+  const notify = useNotify();
   const { t } = useTranslation(['payment', 'common']);
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
@@ -61,7 +61,7 @@ export function CardPaymentModal({
       return;
     }
     if (!cashRegisterId) {
-      Alert.alert(t('common:error'), t('payment:cardPayment.noRegisterAssigned'));
+      notify.error(notifyMessage(t('common:error'), t('payment:cardPayment.noRegisterAssigned')));
       return;
     }
 
@@ -72,13 +72,11 @@ export function CardPaymentModal({
         amount,
         cashRegisterId,
         receiptNumber,
-        returnUrl: createOnlinePaymentReturnUrl(),
-      });
+        returnUrl: createOnlinePaymentReturnUrl() });
 
       const confirm = await confirmCardPayment({
         paymentIntentId: intent.id,
-        paymentMethodId: digits,
-      });
+        paymentMethodId: digits });
 
       if (!confirm.success || !confirm.transactionId) {
         setError(confirm.errorMessage ?? t('payment:cardPayment.declined'));
@@ -165,68 +163,53 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'center',
-    padding: 24,
-  },
+    padding: 24 },
   container: {
     backgroundColor: '#fff',
     borderRadius: 12,
-    padding: 20,
-  },
+    padding: 20 },
   title: {
     fontSize: 18,
     fontWeight: '600',
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   amount: {
     fontSize: 20,
     fontWeight: '700',
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   hint: {
     fontSize: 12,
     color: '#666',
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   input: {
     borderWidth: 1,
     borderColor: '#ccc',
     borderRadius: 8,
     padding: 12,
     marginBottom: 12,
-    fontSize: 16,
-  },
+    fontSize: 16 },
   row: {
     flexDirection: 'row',
-    gap: 12,
-  },
+    gap: 12 },
   halfInput: {
-    flex: 1,
-  },
+    flex: 1 },
   error: {
     color: '#c0392b',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   loader: {
-    marginVertical: 16,
-  },
+    marginVertical: 16 },
   payButton: {
     backgroundColor: '#1677ff',
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 4,
-  },
+    marginTop: 4 },
   payButtonText: {
     color: '#fff',
     fontWeight: '600',
-    fontSize: 16,
-  },
+    fontSize: 16 },
   cancelWrap: {
     marginTop: 16,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   cancelText: {
     color: '#666',
-    fontSize: 15,
-  },
-});
+    fontSize: 15 } });

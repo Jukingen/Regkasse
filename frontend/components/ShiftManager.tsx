@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { safeLog } from '../utils/loggingUtils';
 
 import { DailyClosingModal } from './DailyClosingModal';
@@ -9,8 +9,7 @@ import {
   SoftRadius,
   SoftSpacing,
   SoftTypography,
-  type SoftPalette,
-} from '../constants/SoftTheme';
+  type SoftPalette } from '../constants/SoftTheme';
 import { useShift } from '../hooks/useShift';
 import { useSoftTheme } from '../hooks/useSoftTheme';
 import { getFormattingLocaleForTextLocale } from '../i18n/localeUtils';
@@ -18,15 +17,14 @@ import { downloadDailyClosingReportPdf } from '../services/api/shiftService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import {
   printDailyClosingReport,
-  printDailyClosingReportPdf,
-} from '../utils/dailyClosingReportPrint';
+  printDailyClosingReportPdf } from '../utils/dailyClosingReportPrint';
 import {
   extractDailyClosingErrorDetails,
-  getDailyClosingErrorMessage,
-} from '../utils/errorMessages';
+  getDailyClosingErrorMessage } from '../utils/errorMessages';
 import { isPrintCancelled } from '../utils/expoPrintShare';
 import { formatPrice } from '../utils/formatPrice';
 import { resolveDailyClosingStatusMessage } from '../utils/resolveDailyClosingStatusMessage';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 function parseMoneyInput(value: string): number | null {
   const normalized = value.trim().replace(/\s/g, '').replace(',', '.');
@@ -36,6 +34,7 @@ function parseMoneyInput(value: string): number | null {
 }
 
 export function ShiftManager() {
+  const notify = useNotify();
   const { t, i18n } = useTranslation(['settings', 'common']);
   const theme = useSoftTheme();
   const colorStyles = useMemo(() => createShiftColorStyles(theme), [theme]);
@@ -48,8 +47,7 @@ export function ShiftManager() {
     isLoading,
     error,
     refresh,
-    refreshDailyClosingStatus,
-  } = useShift();
+    refreshDailyClosingStatus } = useShift();
   const [showDailyClosingModal, setShowDailyClosingModal] = useState(false);
   const [cashCount, setCashCount] = useState('');
   const [dailyClosingNotes, setDailyClosingNotes] = useState('');
@@ -96,8 +94,7 @@ export function ShiftManager() {
       tseSignature: t('settings:shift.dailyClosing.reportTse'),
       tseVerification: t('settings:shift.dailyClosing.reportTseVerification'),
       previousSignature: t('settings:shift.dailyClosing.reportPreviousSignature'),
-      disclaimer: t('settings:shift.dailyClosing.reportDisclaimer'),
-    }),
+      disclaimer: t('settings:shift.dailyClosing.reportDisclaimer') }),
     [t]
   );
 
@@ -117,8 +114,7 @@ export function ShiftManager() {
         hasActiveShift: Boolean(activeShift),
         canClose: dailyClosingStatus?.canClose ?? null,
         blockReason: dailyClosingStatus?.blockReason ?? null,
-        isLoading,
-      });
+        isLoading });
     }
     if (!canRun) {
       if (__DEV__) {
@@ -136,7 +132,7 @@ export function ShiftManager() {
   const handleDailyClosing = useCallback(async () => {
     const amount = parseMoneyInput(cashCount);
     if (amount == null) {
-      Alert.alert(t('settings:shift.invalidAmountTitle'), t('settings:shift.invalidAmountMessage'));
+      notify.error(notifyMessage(t('settings:shift.invalidAmountTitle'), t('settings:shift.invalidAmountMessage')));
       return;
     }
     setDailyClosingError(null);
@@ -157,16 +153,12 @@ export function ShiftManager() {
         }
       } catch (printErr) {
         if (!isPrintCancelled(printErr)) {
-          Alert.alert(t('settings:shift.errorTitle'), t('settings:shift.dailyClosing.printFailed'));
+          notify.error(notifyMessage(t('settings:shift.errorTitle'), t('settings:shift.dailyClosing.printFailed')));
         }
       }
-      Alert.alert(
-        t('settings:shift.dailyClosing.successTitle'),
-        t('settings:shift.dailyClosing.successMessage', {
+      notify.success(notifyMessage(t('settings:shift.dailyClosing.successTitle'), t('settings:shift.dailyClosing.successMessage', {
           sales: formatPrice(report?.totalSales ?? 0),
-          difference: formatPrice(report?.difference ?? 0),
-        })
-      );
+          difference: formatPrice(report?.difference ?? 0) })));
     } catch (e) {
       const details = extractDailyClosingErrorDetails(e);
       const userMessage = getDailyClosingErrorMessage(details.code, { count: details.count });
@@ -174,10 +166,9 @@ export function ShiftManager() {
       if (__DEV__) {
         console.error('[DailyClosing] Technical error:', {
           errorCode: details.code,
-          technicalMessage: details.technicalMessage,
-        });
+          technicalMessage: details.technicalMessage });
       }
-      Alert.alert(t('settings:shift.errorTitle'), userMessage);
+      notify.error(notifyMessage(t('settings:shift.errorTitle'), userMessage));
       void refreshDailyClosingStatus();
     }
   }, [
@@ -284,8 +275,7 @@ const layoutStyles = StyleSheet.create({
     marginBottom: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: SoftRadius.sm,
-  },
+    borderRadius: SoftRadius.sm },
   statusText: { ...SoftTypography.body, fontWeight: '600' },
   dailyClosingBlock: { gap: SoftSpacing.sm },
   primaryBtn: {
@@ -296,12 +286,10 @@ const layoutStyles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: SoftSpacing.xs,
     minHeight: SoftPosUi.touchTargetMin,
-    borderWidth: 2,
-  },
+    borderWidth: 2 },
   statusHint: { ...SoftTypography.bodySmall, marginTop: SoftSpacing.xs, lineHeight: 18 },
   btnDisabled: { opacity: 0.5 },
-  primaryBtnText: { ...SoftTypography.body, fontWeight: '600' },
-});
+  primaryBtnText: { ...SoftTypography.body, fontWeight: '600' } });
 
 function createShiftColorStyles(theme: SoftPalette) {
   return StyleSheet.create({
@@ -317,8 +305,7 @@ function createShiftColorStyles(theme: SoftPalette) {
     closingBtn: { borderColor: theme.accent },
     statusHintReady: { color: theme.successText },
     statusHintBlocked: { color: theme.warningText },
-    primaryBtnText: { color: theme.textInverse },
-  });
+    primaryBtnText: { color: theme.textInverse } });
 }
 
 type ShiftColorStyles = ReturnType<typeof createShiftColorStyles>;
@@ -342,6 +329,5 @@ function composeShiftStyles(colorStyles: ShiftColorStyles) {
     statusHintReady: colorStyles.statusHintReady,
     statusHintBlocked: colorStyles.statusHintBlocked,
     btnDisabled: layoutStyles.btnDisabled,
-    primaryBtnText: [layoutStyles.primaryBtnText, colorStyles.primaryBtnText],
-  };
+    primaryBtnText: [layoutStyles.primaryBtnText, colorStyles.primaryBtnText] };
 }

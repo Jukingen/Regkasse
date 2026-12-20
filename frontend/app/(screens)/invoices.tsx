@@ -8,13 +8,13 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   RefreshControl,
   Modal,
   Platform,
 } from 'react-native';
 
 import { PosListSkeleton } from '../../components/PosListSkeleton';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import * as InvoiceService from '../../services/api/invoiceService';
 import type { PosInvoiceView } from '../../services/api/invoiceService';
 import { WaveLoader } from '../../src/components/common/WaveLoader';
@@ -24,6 +24,7 @@ import { isShareUnavailable, shareDocumentAsync } from '../../utils/expoPrintSha
 
 export default function InvoicesScreen() {
   const { t } = useTranslation(['invoices', 'common']);
+  const notify = useNotify();
 
   const [invoices, setInvoices] = useState<PosInvoiceView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,11 +52,11 @@ export default function InvoicesScreen() {
       setInvoices(data);
     } catch (error) {
       console.error('Invoice loading failed:', error);
-      Alert.alert(t('common:error'), t('invoices:errors.loadInvoices'));
+      notify.error(notifyMessage(t('common:error'), t('invoices:errors.loadInvoices')));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [notify, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -85,7 +86,7 @@ export default function InvoicesScreen() {
       setSelectedInvoice(full);
     } catch (error) {
       console.error('Invoice detail loading failed:', error);
-      Alert.alert(t('common:error'), t('invoices:errors.loadDetail'));
+      notify.error(notifyMessage(t('common:error'), t('invoices:errors.loadDetail')));
       setModalVisible(false);
       setSelectedInvoice(null);
     } finally {
@@ -114,9 +115,9 @@ export default function InvoicesScreen() {
     } catch (error) {
       console.error('Invoice PDF download failed:', error);
       if (isShareUnavailable(error)) {
-        Alert.alert(t('common:error'), t('invoices:errors.shareUnavailable'));
+        notify.error(notifyMessage(t('common:error'), t('invoices:errors.shareUnavailable')));
       } else {
-        Alert.alert(t('common:error'), t('invoices:errors.downloadPdf'));
+        notify.error(notifyMessage(t('common:error'), t('invoices:errors.downloadPdf')));
       }
     }
   };

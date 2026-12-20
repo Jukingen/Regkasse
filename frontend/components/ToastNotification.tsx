@@ -114,7 +114,8 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({ toast, onR
         },
       ]}
       accessibilityRole="alert"
-      accessibilityLabel={toast.message}>
+      accessibilityLabel={toast.message}
+      testID={`notify-toast-${toast.type}`}>
       <View style={styles.content} accessibilityElementsHidden>
         <Text style={styles.icon}>{getIcon()}</Text>
         <Text style={styles.message}>{toast.message}</Text>

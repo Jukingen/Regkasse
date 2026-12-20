@@ -9,15 +9,14 @@ import {
   TouchableOpacity,
   TextInput,
   FlatList,
-  Alert,
-  Pressable,
-} from 'react-native';
+  Pressable } from 'react-native';
 
 import { PosListSkeleton } from './PosListSkeleton';
 import { QrCustomerScanner } from './QrCustomerScanner';
 import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
 import { customerService, type Customer } from '../services/api/customerService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 interface CustomerSelectionSheetProps {
   visible: boolean;
@@ -28,8 +27,8 @@ interface CustomerSelectionSheetProps {
 export default function CustomerSelectionSheet({
   visible,
   onClose,
-  onSelect,
-}: CustomerSelectionSheetProps) {
+  onSelect }: CustomerSelectionSheetProps) {
+  const notify = useNotify();
   const { t } = useTranslation(['customers']);
   const [customerNumber, setCustomerNumber] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
@@ -46,10 +45,7 @@ export default function CustomerSelectionSheet({
       setListCustomers(arr);
     } catch (e) {
       console.warn('[CustomerSelectionSheet] Failed to load customer list:', e);
-      Alert.alert(
-        t('customers:selectionSheet.alertListFailedTitle'),
-        t('customers:selectionSheet.alertListFailedMessage')
-      );
+      notify.error(notifyMessage(t('customers:selectionSheet.alertListFailedTitle'), t('customers:selectionSheet.alertListFailedMessage')));
       setListCustomers([]);
     } finally {
       setListLoading(false);
@@ -72,17 +68,11 @@ export default function CustomerSelectionSheet({
         onSelect(customer);
         onClose();
       } else {
-        Alert.alert(
-          t('customers:selectionSheet.alertNotFoundTitle'),
-          t('customers:selectionSheet.alertNotFoundMessage')
-        );
+        notify.error(notifyMessage(t('customers:selectionSheet.alertNotFoundTitle'), t('customers:selectionSheet.alertNotFoundMessage')));
       }
     } catch (e) {
       console.warn('[CustomerSelectionSheet] Lookup failed:', e);
-      Alert.alert(
-        t('customers:selectionSheet.alertSearchFailedTitle'),
-        t('customers:selectionSheet.alertSearchFailedMessage')
-      );
+      notify.error(notifyMessage(t('customers:selectionSheet.alertSearchFailedTitle'), t('customers:selectionSheet.alertSearchFailedMessage')));
     } finally {
       setLookupLoading(false);
     }
@@ -255,8 +245,7 @@ export default function CustomerSelectionSheet({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: SoftColors.bgPrimary,
-  },
+    backgroundColor: SoftColors.bgPrimary },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -264,27 +253,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.border,
-  },
+    borderBottomColor: SoftColors.border },
   closeBtn: { padding: SoftSpacing.xs },
   title: {
     ...SoftTypography.h2,
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   placeholder: { width: 40 },
   section: {
-    padding: SoftSpacing.md,
-  },
+    padding: SoftSpacing.md },
   label: {
     ...SoftTypography.caption,
     color: SoftColors.textSecondary,
-    marginBottom: SoftSpacing.xs,
-  },
+    marginBottom: SoftSpacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   input: {
     flex: 1,
     borderWidth: 1,
@@ -293,47 +277,40 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     fontSize: 16,
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   primaryBtn: {
     backgroundColor: SoftColors.accent,
     paddingHorizontal: SoftSpacing.lg,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
     minWidth: 88,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   btnDisabled: { opacity: 0.6 },
   primaryBtnText: {
     color: SoftColors.textInverse,
     fontWeight: '600',
-    fontSize: 15,
-  },
+    fontSize: 15 },
   scanBtn: {
     borderWidth: 1,
     borderColor: SoftColors.accent,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.sm,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   hint: {
     ...SoftTypography.caption,
     color: SoftColors.textMuted,
-    marginTop: SoftSpacing.sm,
-  },
+    marginTop: SoftSpacing.sm },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SoftSpacing.md,
-    marginVertical: SoftSpacing.sm,
-  },
+    marginVertical: SoftSpacing.sm },
   line: { flex: 1, height: 1, backgroundColor: SoftColors.border },
   dividerText: {
     paddingHorizontal: SoftSpacing.md,
     color: SoftColors.textMuted,
-    fontSize: 13,
-  },
+    fontSize: 13 },
   secondaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -343,20 +320,17 @@ const styles = StyleSheet.create({
     marginHorizontal: SoftSpacing.md,
     borderWidth: 1,
     borderColor: SoftColors.accent,
-    borderRadius: SoftRadius.md,
-  },
+    borderRadius: SoftRadius.md },
   secondaryBtnText: {
     color: SoftColors.accent,
     fontWeight: '600',
-    fontSize: 15,
-  },
+    fontSize: 15 },
   listSection: { flex: 1, paddingHorizontal: SoftSpacing.md },
   listHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SoftSpacing.sm,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   filterInput: {
     flex: 1,
     borderWidth: 1,
@@ -365,25 +339,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     fontSize: 15,
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   backToListBtn: { padding: SoftSpacing.sm },
   backToListText: { color: SoftColors.accent, fontWeight: '600' },
   loadingBox: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: SoftSpacing.xl,
-  },
+    padding: SoftSpacing.xl },
   loadingText: { marginTop: SoftSpacing.sm, color: SoftColors.textMuted },
   flatList: { flex: 1 },
   listItem: {
     padding: SoftSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.border,
-  },
+    borderBottomColor: SoftColors.border },
   listItemName: { fontSize: 16, color: SoftColors.textPrimary, fontWeight: '500' },
   listItemNumber: { fontSize: 13, color: SoftColors.textMuted, marginTop: 2 },
   emptyBox: { padding: SoftSpacing.xl, alignItems: 'center' },
-  emptyText: { color: SoftColors.textMuted },
-});
+  emptyText: { color: SoftColors.textMuted } });

@@ -37,6 +37,7 @@ import {
 } from '../services/api/receiptListService';
 import type { ReceiptDTO, ReceiptItemDTO } from '../types/ReceiptDTO';
 import { formatPrice } from '../utils/formatPrice';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 export type StornoRefundSelectionProps = {
   visible: boolean;
@@ -75,6 +76,7 @@ export default function StornoRefundSelection({
   tableNumber,
   onSuccess,
 }: StornoRefundSelectionProps) {
+  const notify = useNotify();
   const { t } = useTranslation(['checkout', 'common']);
   const insets = useSafeAreaInsets();
 
@@ -434,12 +436,9 @@ export default function StornoRefundSelection({
         onPress={async () => {
           const p = await resolveReceiptToPayment();
           if (p)
-            Alert.alert(
-              t('checkout:posFlow.stornoRefund.alerts.loadedTitle'),
-              t('checkout:posFlow.stornoRefund.alerts.loadedBody', {
+            notify.info(notifyMessage(t('checkout:posFlow.stornoRefund.alerts.loadedTitle'), t('checkout:posFlow.stornoRefund.alerts.loadedBody', {
                 amount: formatPrice(p.totalAmount),
-              })
-            );
+              })));
         }}
         style={({ pressed }) => [styles.secondaryBtn, pressed && SoftState.pressed]}
         disabled={loading}>

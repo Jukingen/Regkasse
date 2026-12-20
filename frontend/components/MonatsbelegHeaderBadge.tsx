@@ -12,8 +12,10 @@ import { useMonatsbelegStatus } from '../hooks/useMonatsbelegStatus';
 import { usePosMonatsbelegCreate } from '../hooks/usePosMonatsbelegCreate';
 import { isValidPosCashRegisterId } from '../utils/posCashRegister';
 import { resolvePosMonatsbelegTarget } from '../utils/resolvePosMonatsbelegTarget';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 export function MonatsbelegHeaderBadge() {
+  const notify = useNotify();
   const { t } = useTranslation(['checkout']);
   const { isOverdue, requiresAttention, warningLevel, data, refresh } = useMonatsbelegStatus();
   const posReadiness = usePosRegisterReadiness();
@@ -23,10 +25,7 @@ export function MonatsbelegHeaderBadge() {
     if (busy) return;
     const registerId = posReadiness.data?.effectiveRegisterId?.trim();
     if (!registerId || !isValidPosCashRegisterId(registerId)) {
-      Alert.alert(
-        'Keine Kasse ausgewählt',
-        'Bitte wählen Sie zuerst eine Registrierkasse aus, bevor Sie den Monatsbeleg erstellen.'
-      );
+      notify.error(notifyMessage('Keine Kasse ausgewählt', 'Bitte wählen Sie zuerst eine Registrierkasse aus, bevor Sie den Monatsbeleg erstellen.'));
       return;
     }
     const { year, month } = resolvePosMonatsbelegTarget(data);

@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
 import type { CartItem } from '../contexts/CartContext';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { VALID_TABLE_NUMBERS } from '../utils/tableCartUtils';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 type Mode = 'split' | 'merge';
 
@@ -27,8 +28,8 @@ export function BillSplitMergeSheet({
   cartItems,
   onClose,
   onSplitItems,
-  onMergeTables,
-}: BillSplitMergeSheetProps) {
+  onMergeTables }: BillSplitMergeSheetProps) {
+  const notify = useNotify();
   const { t } = useTranslation(['tables', 'common']);
   const [targetTable, setTargetTable] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -52,20 +53,14 @@ export function BillSplitMergeSheet({
 
   const handleConfirm = useCallback(async () => {
     if (targetTable == null) {
-      Alert.alert(
-        t('tables:billSplitMerge.alerts.hintTitle'),
-        t('tables:billSplitMerge.alerts.selectTargetTable')
-      );
+      notify.warning(notifyMessage(t('tables:billSplitMerge.alerts.hintTitle'), t('tables:billSplitMerge.alerts.selectTargetTable')));
       return;
     }
     setBusy(true);
     try {
       if (mode === 'split') {
         if (selectedIds.size === 0) {
-          Alert.alert(
-            t('tables:billSplitMerge.alerts.hintTitle'),
-            t('tables:billSplitMerge.alerts.selectAtLeastOne')
-          );
+          notify.warning(notifyMessage(t('tables:billSplitMerge.alerts.hintTitle'), t('tables:billSplitMerge.alerts.selectAtLeastOne')));
           return;
         }
         await onSplitItems(targetTable, Array.from(selectedIds));
@@ -74,12 +69,9 @@ export function BillSplitMergeSheet({
       }
       onClose();
     } catch {
-      Alert.alert(
-        t('tables:billSplitMerge.alerts.errorTitle'),
-        mode === 'split'
+      notify.error(notifyMessage(t('tables:billSplitMerge.alerts.errorTitle'), mode === 'split'
           ? t('tables:billSplitMerge.alerts.splitFailed')
-          : t('tables:billSplitMerge.alerts.mergeFailed')
-      );
+          : t('tables:billSplitMerge.alerts.mergeFailed')));
     } finally {
       setBusy(false);
     }
@@ -186,8 +178,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     marginBottom: SoftSpacing.md,
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   iconBtn: { padding: SoftSpacing.xs },
   headerText: { flex: 1 },
   title: { ...SoftTypography.h2, color: SoftColors.textPrimary },
@@ -196,8 +187,7 @@ const styles = StyleSheet.create({
     ...SoftTypography.caption,
     color: SoftColors.textSecondary,
     marginBottom: SoftSpacing.xs,
-    marginTop: SoftSpacing.sm,
-  },
+    marginTop: SoftSpacing.sm },
   tableRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.xs },
   tableChip: {
     minWidth: 44,
@@ -206,8 +196,7 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.md,
     borderWidth: 1,
     borderColor: SoftColors.border,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   tableChipActive: { backgroundColor: SoftColors.accent, borderColor: SoftColors.accent },
   tableChipText: { fontWeight: '600', color: SoftColors.textPrimary },
   tableChipTextActive: { color: SoftColors.textInverse },
@@ -218,8 +207,7 @@ const styles = StyleSheet.create({
     gap: SoftSpacing.sm,
     paddingVertical: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.border,
-  },
+    borderBottomColor: SoftColors.border },
   lineName: { flex: 1, fontSize: 15, color: SoftColors.textPrimary },
   empty: { color: SoftColors.textMuted, textAlign: 'center', marginTop: SoftSpacing.lg },
   confirmBtn: {
@@ -227,8 +215,6 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.md,
     borderRadius: SoftRadius.md,
     alignItems: 'center',
-    marginTop: SoftSpacing.md,
-  },
+    marginTop: SoftSpacing.md },
   confirmBtnDisabled: { opacity: 0.6 },
-  confirmText: { color: SoftColors.textInverse, fontWeight: '700', fontSize: 16 },
-});
+  confirmText: { color: SoftColors.textInverse, fontWeight: '700', fontSize: 16 } });

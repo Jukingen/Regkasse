@@ -4,7 +4,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -12,15 +11,13 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View,
-} from 'react-native';
+  View } from 'react-native';
 
 import { licenseApi } from '../../../api/license';
 import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../../../constants/SoftTheme';
 import {
   buildLicenseRenewalMailtoUrl,
-  LICENSE_SUPPORT_EMAIL,
-} from '../../../constants/licenseRenewal';
+  LICENSE_SUPPORT_EMAIL } from '../../../constants/licenseRenewal';
 import { useLicenseStatus, type LicenseStatus } from '../../../hooks/useLicenseStatus';
 import { formatUserDateTime } from '../../../utils/dateFormatter';
 import { preferLicenseHoursRemaining } from '../../../utils/licenseExpiryRemaining';
@@ -28,6 +25,7 @@ import { isValidPosLicenseKey, sanitizeLicenseKeyInput } from '../../../utils/li
 import { openMailtoUrl } from '../../../utils/openLink';
 
 import { openAdmin, openLicenseExtension } from '@/src/features/admin-navigation/openAdmin';
+import { notifyMessage, useNotify } from '../../../contexts/NotificationContext';
 
 function formatExpiryDeAt(iso: string | null): string {
   if (!iso) return '—';
@@ -84,8 +82,8 @@ export function LicenseModal({
   status,
   loading,
   unlimitedPaid,
-  refetch,
-}: LicenseModalProps) {
+  refetch }: LicenseModalProps) {
+  const notify = useNotify();
   const router = useRouter();
   const { t } = useTranslation(['license', 'common']);
   const { applyLicenseActivation, setIsActivating } = useLicenseStatus();
@@ -115,11 +113,10 @@ export function LicenseModal({
       ? await openLicenseExtension(machineHash)
       : await openAdmin('licenseOverview', undefined, {
           fallbackToMail: true,
-          mailtoSubject: 'Lizenzinformationen anfordern',
-        });
+          mailtoSubject: 'Lizenzinformationen anfordern' });
 
     if (!ok) {
-      Alert.alert(t('license:renewOpenFailedTitle'), t('license:renewOpenFailedBody'));
+      notify.error(notifyMessage(t('license:renewOpenFailedTitle'), t('license:renewOpenFailedBody')));
     }
   }, [t, status]);
 
@@ -130,13 +127,12 @@ export function LicenseModal({
             machineHash: status.machineHash,
             daysRemaining: status.daysRemaining,
             isTrial: status.isTrial,
-            isExpired: status.isExpired,
-          }
+            isExpired: status.isExpired }
         : null
     );
     const ok = await openMailtoUrl(mailto);
     if (!ok) {
-      Alert.alert(t('license:renewOpenFailedTitle'), t('license:renewOpenFailedMailBody'));
+      notify.error(notifyMessage(t('license:renewOpenFailedTitle'), t('license:renewOpenFailedMailBody')));
     }
   }, [t, status]);
 
@@ -181,16 +177,14 @@ export function LicenseModal({
         setActivationSucceeded(true);
         setActivationFeedback({
           kind: 'success',
-          text: t('license:activation.success'),
-        });
+          text: t('license:activation.success') });
         setLicenseKey('');
         await applyLicenseActivation(res, trimmed);
         return;
       }
       setActivationFeedback({
         kind: 'error',
-        text: t('license:activation.error', { error: t('license:activationFailed') }),
-      });
+        text: t('license:activation.error', { error: t('license:activationFailed') }) });
     } catch (err: unknown) {
       const st =
         err &&
@@ -207,8 +201,7 @@ export function LicenseModal({
           : mapActivationFailureToGerman(serverMsg, t);
       setActivationFeedback({
         kind: 'error',
-        text: t('license:activation.error', { error: mapped }),
-      });
+        text: t('license:activation.error', { error: mapped }) });
     } finally {
       setSubmitting(false);
       setIsActivating(false);
@@ -289,8 +282,7 @@ export function LicenseModal({
                               return t('license:hoursRemainingValue', { count: remaining.hours });
                             }
                             return t('license:daysRemainingValue', {
-                              count: status?.daysRemaining ?? 0,
-                            });
+                              count: status?.daysRemaining ?? 0 });
                           })()}
                     </Text>
                   </View>
@@ -336,8 +328,7 @@ export function LicenseModal({
                             {t('license:activation.successMessage', {
                               date: displayExpiryIso
                                 ? formatExpiryDeAt(displayExpiryIso)
-                                : t('license:expiryNone'),
-                            })}
+                                : t('license:expiryNone') })}
                           </Text>
                           <TouchableOpacity
                             style={styles.successOkBtn}
@@ -525,20 +516,17 @@ export function LicenseModal({
 
 const styles = StyleSheet.create({
   modalRoot: {
-    flex: 1,
-  },
+    flex: 1 },
   modalBackdropFill: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-  },
+    backgroundColor: 'rgba(0,0,0,0.45)' },
   modalLayerAboveBackdrop: {
     flex: 1,
     justifyContent: 'center',
     padding: SoftSpacing.lg,
     width: '100%',
     zIndex: 1,
-    elevation: 4,
-  },
+    elevation: 4 },
   sheet: {
     backgroundColor: SoftColors.bgCard,
     borderRadius: SoftRadius.lg,
@@ -546,40 +534,32 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     maxHeight: '88%',
     alignSelf: 'center',
-    width: '100%',
-  },
+    width: '100%' },
   scrollContent: {
-    paddingBottom: SoftSpacing.sm,
-  },
+    paddingBottom: SoftSpacing.sm },
   sheetTitle: {
     ...SoftTypography.h3,
     marginBottom: SoftSpacing.md,
     textAlign: 'center',
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   row: {
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   label: {
     ...SoftTypography.caption,
     color: SoftColors.textMuted,
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   value: {
     ...SoftTypography.body,
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   valueStrong: {
     ...SoftTypography.body,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   bodyMuted: {
     ...SoftTypography.body,
     color: SoftColors.textSecondary,
     marginBottom: SoftSpacing.md,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   warnBox: {
     backgroundColor: SoftColors.warningBg,
     borderRadius: SoftRadius.md,
@@ -587,13 +567,11 @@ const styles = StyleSheet.create({
     marginTop: SoftSpacing.sm,
     marginBottom: SoftSpacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: SoftColors.warning,
-  },
+    borderColor: SoftColors.warning },
   warnText: {
     ...SoftTypography.caption,
     color: SoftColors.textPrimary,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   alreadyLicensedBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -603,14 +581,12 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.md,
     backgroundColor: SoftColors.successBg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: SoftColors.success,
-  },
+    borderColor: SoftColors.success },
   alreadyLicensedText: {
     ...SoftTypography.body,
     flex: 1,
     color: SoftColors.textPrimary,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   openFullActivationBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -621,27 +597,22 @@ const styles = StyleSheet.create({
     marginTop: SoftSpacing.md,
     borderWidth: 1,
     borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.bgPrimary,
-  },
+    backgroundColor: SoftColors.bgPrimary },
   openFullActivationBtnText: {
     ...SoftTypography.label,
     color: SoftColors.accentDark,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   activationBlock: {
-    marginTop: SoftSpacing.md,
-  },
+    marginTop: SoftSpacing.md },
   activationLabel: {
     ...SoftTypography.caption,
     color: SoftColors.textMuted,
     marginBottom: SoftSpacing.xs,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   activationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   activationInput: {
     flex: 1,
     minWidth: 0,
@@ -653,27 +624,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'monospace',
     color: SoftColors.textPrimary,
-    backgroundColor: SoftColors.bgPrimary,
-  },
+    backgroundColor: SoftColors.bgPrimary },
   activationInputDisabled: {
-    opacity: 0.65,
-  },
+    opacity: 0.65 },
   activationHint: {
     ...SoftTypography.caption,
     color: SoftColors.textMuted,
-    marginTop: SoftSpacing.xs,
-  },
+    marginTop: SoftSpacing.xs },
   loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SoftSpacing.xs,
-    marginTop: SoftSpacing.sm,
-  },
+    marginTop: SoftSpacing.sm },
   loadingText: {
     ...SoftTypography.caption,
     color: SoftColors.accentDark,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   activateBtn: {
     backgroundColor: SoftColors.accent,
     borderRadius: SoftRadius.md,
@@ -682,16 +648,13 @@ const styles = StyleSheet.create({
     minWidth: 100,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
-  },
+    minHeight: 44 },
   activateBtnDisabled: {
-    opacity: 0.65,
-  },
+    opacity: 0.65 },
   activateBtnText: {
     ...SoftTypography.label,
     color: SoftColors.textInverse,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   successBlock: {
     marginTop: SoftSpacing.md,
     padding: SoftSpacing.md,
@@ -700,20 +663,17 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#a5d6a7',
     alignItems: 'center',
-    gap: SoftSpacing.xs,
-  },
+    gap: SoftSpacing.xs },
   successTitle: {
     ...SoftTypography.body,
     fontWeight: '700',
     color: '#1b5e20',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   successMessage: {
     ...SoftTypography.caption,
     color: '#1b5e20',
     textAlign: 'center',
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   successOkBtn: {
     backgroundColor: SoftColors.accent,
     borderRadius: SoftRadius.md,
@@ -722,56 +682,47 @@ const styles = StyleSheet.create({
     minHeight: 44,
     minWidth: 120,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   successOkBtnText: {
     ...SoftTypography.label,
     color: SoftColors.textInverse,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   feedbackBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: SoftSpacing.xs,
     marginTop: SoftSpacing.sm,
     padding: SoftSpacing.sm,
-    borderRadius: SoftRadius.md,
-  },
+    borderRadius: SoftRadius.md },
   feedbackErr: {
     backgroundColor: '#ffebee',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#ffcdd2',
-  },
+    borderColor: '#ffcdd2' },
   feedbackText: {
     ...SoftTypography.caption,
     flex: 1,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   feedbackTextErr: { color: '#b71c1c' },
   techToggle: {
     marginTop: SoftSpacing.sm,
-    paddingVertical: SoftSpacing.xs,
-  },
+    paddingVertical: SoftSpacing.xs },
   techToggleText: {
     ...SoftTypography.caption,
     color: SoftColors.accentDark,
     textDecorationLine: 'underline',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   techBox: {
     marginTop: SoftSpacing.xs,
     padding: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
     backgroundColor: SoftColors.bgSecondary,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: SoftColors.borderLight,
-  },
+    borderColor: SoftColors.borderLight },
   techMono: {
     ...SoftTypography.caption,
     fontFamily: 'monospace',
     color: SoftColors.textPrimary,
-    marginTop: 4,
-  },
+    marginTop: 4 },
   ctaPrimary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -780,25 +731,21 @@ const styles = StyleSheet.create({
     backgroundColor: SoftColors.accent,
     borderRadius: SoftRadius.md,
     paddingVertical: SoftSpacing.sm,
-    marginTop: SoftSpacing.sm,
-  },
+    marginTop: SoftSpacing.sm },
   ctaPrimaryText: {
     ...SoftTypography.label,
     color: SoftColors.textInverse,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   ctaHintPressable: {
     alignSelf: 'center',
     marginTop: 4,
     paddingVertical: 4,
-    paddingHorizontal: SoftSpacing.sm,
-  },
+    paddingHorizontal: SoftSpacing.sm },
   ctaHint: {
     ...SoftTypography.caption,
     color: SoftColors.accentDark,
     textAlign: 'center',
-    textDecorationLine: 'underline',
-  },
+    textDecorationLine: 'underline' },
   ctaSecondary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -809,25 +756,21 @@ const styles = StyleSheet.create({
     marginTop: SoftSpacing.sm,
     borderWidth: 1,
     borderColor: SoftColors.borderLight,
-    backgroundColor: SoftColors.bgPrimary,
-  },
+    backgroundColor: SoftColors.bgPrimary },
   ctaSecondaryText: {
     ...SoftTypography.label,
     color: SoftColors.accentDark,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   contactFoot: {
     ...SoftTypography.caption,
     color: SoftColors.textMuted,
     textAlign: 'center',
-    marginTop: SoftSpacing.sm,
-  },
+    marginTop: SoftSpacing.sm },
   modalFooter: {
     flexDirection: 'row',
     alignItems: 'stretch',
     marginTop: SoftSpacing.sm,
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   dismissBtnFlex: {
     flex: 1,
     alignItems: 'center',
@@ -835,13 +778,11 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
     backgroundColor: SoftColors.bgSecondary,
-    minHeight: 44,
-  },
+    minHeight: 44 },
   dismissText: {
     ...SoftTypography.label,
     color: SoftColors.textPrimary,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   iconRefreshBtn: {
     width: 48,
     minHeight: 44,
@@ -850,6 +791,4 @@ const styles = StyleSheet.create({
     borderColor: SoftColors.borderLight,
     backgroundColor: SoftColors.bgCard,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-});
+    alignItems: 'center' } });

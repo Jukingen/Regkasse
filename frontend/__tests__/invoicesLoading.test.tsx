@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
 import InvoicesScreen from '../app/(screens)/invoices';
+import { NotificationProvider } from '../contexts/NotificationContext';
 import { changeLanguage } from '../i18n';
 
 const mockGetPosInvoices = jest.fn<(page: number, size: number) => Promise<unknown[]>>();
@@ -34,7 +35,11 @@ describe('InvoicesScreen loading state', () => {
   it('shows skeleton rows with the German loading text and the title while invoices load', async () => {
     mockGetPosInvoices.mockReturnValue(new Promise(() => undefined));
 
-    await render(<InvoicesScreen />);
+    await render(
+      <NotificationProvider>
+        <InvoicesScreen />
+      </NotificationProvider>
+    );
 
     expect(await screen.findByTestId('pos-invoices-skeleton')).toBeTruthy();
     expect(screen.getByText('Rechnungen werden geladen...')).toBeTruthy();
@@ -44,7 +49,11 @@ describe('InvoicesScreen loading state', () => {
   it('removes the skeleton once the invoices have loaded', async () => {
     mockGetPosInvoices.mockResolvedValue([]);
 
-    await render(<InvoicesScreen />);
+    await render(
+      <NotificationProvider>
+        <InvoicesScreen />
+      </NotificationProvider>
+    );
 
     await waitFor(() => {
       expect(screen.queryByTestId('pos-invoices-skeleton')).toBeNull();
