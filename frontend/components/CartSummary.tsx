@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 
 import {
-  SoftColors,
   SoftRadius,
   SoftShadows,
   SoftSpacing,
   SoftState,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { getCartDisplayTotals } from '../utils/tableCartUtils';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { formatPrice } from '../utils/formatPrice';
@@ -33,6 +34,8 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
   onPayment,
 }) => {
   const { t } = useTranslation('cart');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createCartSummaryStyles(theme), [theme]);
   const totals = useMemo(() => getCartDisplayTotals(cart), [cart]);
   const cartItems = Array.isArray(cart?.items) ? cart.items : [];
   const isEmpty = cartItems.length === 0;
@@ -92,7 +95,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
           accessibilityState={{ disabled: isDisabled }}>
           {isPaying ? (
             <View style={styles.payContent}>
-              <WaveLoader size={18} color={SoftColors.textInverse} />
+              <WaveLoader size={18} color={theme.textInverse} />
               <Text style={styles.payText}>{t('processing')}</Text>
             </View>
           ) : (
@@ -106,13 +109,14 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createCartSummaryStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.md,
     borderTopWidth: 1,
-    borderTopColor: SoftColors.borderLight,
+    borderTopColor: theme.borderLight,
   },
   breakdown: {
     marginBottom: SoftSpacing.md,
@@ -125,20 +129,20 @@ const styles = StyleSheet.create({
   },
   label: {
     ...SoftTypography.bodySmall,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   value: {
     ...SoftTypography.bodySmall,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   divider: {
     height: 1,
-    backgroundColor: SoftColors.borderLight,
+    backgroundColor: theme.borderLight,
     marginVertical: SoftSpacing.sm,
   },
   totalRow: {
-    backgroundColor: SoftColors.successBg,
+    backgroundColor: theme.successBg,
     padding: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
     marginTop: SoftSpacing.xs,
@@ -146,14 +150,14 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     ...SoftTypography.h3,
-    color: SoftColors.success,
+    color: theme.success,
   },
   totalValue: {
     ...SoftTypography.priceTotal,
-    color: SoftColors.success,
+    color: theme.success,
   },
   payButton: {
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     paddingVertical: SoftSpacing.md,
     minHeight: 48,
     justifyContent: 'center',
@@ -162,7 +166,7 @@ const styles = StyleSheet.create({
     ...SoftShadows.sm,
   },
   payButtonDisabled: {
-    backgroundColor: SoftColors.textMuted,
+    backgroundColor: theme.textMuted,
   },
   payButtonPressed: SoftState.pressedScale,
   payContent: {
@@ -173,6 +177,7 @@ const styles = StyleSheet.create({
   payText: {
     ...SoftTypography.body,
     fontWeight: '700',
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
   },
 });
+}

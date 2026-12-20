@@ -3,11 +3,12 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
+import { SoftRadius, SoftSpacing, SoftTypography, type SoftPalette } from '../constants/SoftTheme';
 import type { CartItem } from '../contexts/CartContext';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { VALID_TABLE_NUMBERS } from '../utils/tableCartUtils';
 import { notifyMessage, useNotify } from '../contexts/NotificationContext';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 
 type Mode = 'split' | 'merge' | 'move';
 
@@ -36,6 +37,8 @@ export function BillSplitMergeSheet({
 }: BillSplitMergeSheetProps) {
   const notify = useNotify();
   const { t } = useTranslation(['tables', 'common']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createBillSplitMergeSheetStyles(theme), [theme]);
   const [sourceTable, setSourceTable] = useState<number>(activeTableId);
   const [targetTable, setTargetTable] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -149,8 +152,12 @@ export function BillSplitMergeSheet({
       onRequestClose={onClose}>
       <View style={styles.container} testID="pos-bill-split-merge-sheet">
         <View style={styles.header}>
-          <Pressable onPress={onClose} style={styles.iconBtn}>
-            <Ionicons name="close" size={24} color={SoftColors.textPrimary} />
+          <Pressable
+            onPress={onClose}
+            style={styles.iconBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('common:close')}>
+            <Ionicons name="close" size={24} color={theme.textPrimary} />
           </Pressable>
           <View style={styles.headerText}>
             <Text style={styles.title}>{title}</Text>
@@ -222,7 +229,7 @@ export function BillSplitMergeSheet({
                       <Ionicons
                         name={checked ? 'checkbox' : 'square-outline'}
                         size={22}
-                        color={checked ? SoftColors.accent : SoftColors.textMuted}
+                        color={checked ? theme.accent : theme.textMuted}
                       />
                       <Text style={styles.lineName} numberOfLines={1}>
                         {item.productName} ×{item.qty}
@@ -241,7 +248,7 @@ export function BillSplitMergeSheet({
           onPress={() => void handleConfirm()}
           disabled={busy}>
           {busy ? (
-            <WaveLoader size={20} color={SoftColors.textInverse} />
+            <WaveLoader size={20} color={theme.textInverse} />
           ) : (
             <Text style={styles.confirmText}>
               {mode === 'split'
@@ -257,49 +264,51 @@ export function BillSplitMergeSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: SoftColors.bgPrimary, padding: SoftSpacing.md },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: SoftSpacing.md,
-    gap: SoftSpacing.sm },
-  iconBtn: { padding: SoftSpacing.xs },
-  headerText: { flex: 1 },
-  title: { ...SoftTypography.h2, color: SoftColors.textPrimary },
-  subtitle: { ...SoftTypography.caption, color: SoftColors.textMuted, marginTop: 4 },
-  sectionLabel: {
-    ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
-    marginBottom: SoftSpacing.xs,
-    marginTop: SoftSpacing.sm },
-  tableRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.xs },
-  tableChip: {
-    minWidth: 44,
-    paddingVertical: SoftSpacing.sm,
-    paddingHorizontal: SoftSpacing.md,
-    borderRadius: SoftRadius.md,
-    borderWidth: 1,
-    borderColor: SoftColors.border,
-    alignItems: 'center' },
-  tableChipActive: { backgroundColor: SoftColors.accent, borderColor: SoftColors.accent },
-  tableChipText: { fontWeight: '600', color: SoftColors.textPrimary },
-  tableChipTextActive: { color: SoftColors.textInverse },
-  list: { flex: 1, marginTop: SoftSpacing.xs },
-  lineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SoftSpacing.sm,
-    paddingVertical: SoftSpacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: SoftColors.border },
-  lineName: { flex: 1, fontSize: 15, color: SoftColors.textPrimary },
-  empty: { color: SoftColors.textMuted, textAlign: 'center', marginTop: SoftSpacing.lg },
-  confirmBtn: {
-    backgroundColor: SoftColors.accent,
-    paddingVertical: SoftSpacing.md,
-    borderRadius: SoftRadius.md,
-    alignItems: 'center',
-    marginTop: SoftSpacing.md },
-  confirmBtnDisabled: { opacity: 0.6 },
-  confirmText: { color: SoftColors.textInverse, fontWeight: '700', fontSize: 16 } });
+function createBillSplitMergeSheetStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: theme.bgPrimary, padding: SoftSpacing.md },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginBottom: SoftSpacing.md,
+      gap: SoftSpacing.sm },
+    iconBtn: { padding: SoftSpacing.xs },
+    headerText: { flex: 1 },
+    title: { ...SoftTypography.h2, color: theme.textPrimary },
+    subtitle: { ...SoftTypography.caption, color: theme.textMuted, marginTop: 4 },
+    sectionLabel: {
+      ...SoftTypography.caption,
+      color: theme.textSecondary,
+      marginBottom: SoftSpacing.xs,
+      marginTop: SoftSpacing.sm },
+    tableRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.xs },
+    tableChip: {
+      minWidth: 44,
+      paddingVertical: SoftSpacing.sm,
+      paddingHorizontal: SoftSpacing.md,
+      borderRadius: SoftRadius.md,
+      borderWidth: 1,
+      borderColor: theme.border,
+      alignItems: 'center' },
+    tableChipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+    tableChipText: { fontWeight: '600', color: theme.textPrimary },
+    tableChipTextActive: { color: theme.textInverse },
+    list: { flex: 1, marginTop: SoftSpacing.xs },
+    lineRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SoftSpacing.sm,
+      paddingVertical: SoftSpacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border },
+    lineName: { flex: 1, fontSize: 15, color: theme.textPrimary },
+    empty: { color: theme.textMuted, textAlign: 'center', marginTop: SoftSpacing.lg },
+    confirmBtn: {
+      backgroundColor: theme.accent,
+      paddingVertical: SoftSpacing.md,
+      borderRadius: SoftRadius.md,
+      alignItems: 'center',
+      marginTop: SoftSpacing.md },
+    confirmBtnDisabled: { opacity: 0.6 },
+    confirmText: { color: theme.textInverse, fontWeight: '700', fontSize: 16 } });
+}

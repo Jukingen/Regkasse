@@ -1,17 +1,18 @@
 // POS table tile — touch-friendly card; selection uses border + fill, not focus ring.
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet, Platform, type ViewStyle } from 'react-native';
 
 import {
-  SoftColors,
   SoftShadows,
   SoftSpacing,
   SoftRadius,
   SoftState,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import {
   POS_TABLE_STATUS_BACKGROUNDS,
@@ -64,6 +65,8 @@ export function TableSelectorTile({
   status,
 }: TableSelectorTileProps) {
   const { t } = useTranslation(['checkout']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTableSelectorTileStyles(theme), [theme]);
   const visualStatus: PosTableVisualStatus = status ?? (itemCount > 0 ? 'occupied' : 'empty');
   const hasItems = itemCount > 0;
   const statusLabel = statusLabelFor(visualStatus, (key) => t(key));
@@ -108,14 +111,14 @@ export function TableSelectorTile({
         <Ionicons
           name={POS_TABLE_STATUS_ICONS[visualStatus]}
           size={dense ? 12 : 16}
-          color={isSelected ? SoftColors.accentDark : statusColor}
+          color={isSelected ? theme.accentDark : statusColor}
         />
         <Text
           style={[
             styles.number,
             compact && styles.numberCompact,
             dense && styles.numberDense,
-            { color: isSelected ? SoftColors.accentDark : statusColor },
+            { color: isSelected ? theme.accentDark : statusColor },
           ]}
           numberOfLines={1}
           ellipsizeMode="tail"
@@ -128,7 +131,7 @@ export function TableSelectorTile({
           <Text
             style={[
               styles.status,
-              { color: isSelected ? SoftColors.accentDark : statusColor },
+              { color: isSelected ? theme.accentDark : statusColor },
             ]}
             numberOfLines={1}
             maxFontSizeMultiplier={1.2}>
@@ -138,7 +141,7 @@ export function TableSelectorTile({
 
         {isLoading && (
           <View style={styles.loadingOverlay}>
-            <WaveLoader size={18} color={isSelected ? SoftColors.accentDark : SoftColors.accent} />
+            <WaveLoader size={18} color={isSelected ? theme.accentDark : theme.accent} />
           </View>
         )}
 
@@ -155,7 +158,8 @@ export function TableSelectorTile({
 const TILE_W = 96;
 const TILE_H = 92;
 
-const styles = StyleSheet.create({
+function createTableSelectorTileStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   tile: {
     width: TILE_W,
     minHeight: TILE_H,
@@ -176,9 +180,9 @@ const styles = StyleSheet.create({
     marginRight: 0,
   },
   tileSelected: {
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
     borderWidth: 3,
-    borderColor: SoftColors.accentDark,
+    borderColor: theme.accentDark,
     ...SoftShadows.md,
   },
   tileDisabled: {
@@ -190,9 +194,9 @@ const styles = StyleSheet.create({
   },
   tileKeyboardFocus: {
     borderWidth: 2,
-    borderColor: SoftColors.accent,
+    borderColor: theme.accent,
     ...(Platform.OS === 'web'
-      ? ({ boxShadow: `0 0 0 3px ${SoftColors.accentLight}` } as ViewStyle)
+      ? ({ boxShadow: `0 0 0 3px ${theme.accentLight}` } as ViewStyle)
       : {}),
   },
   inner: {
@@ -242,7 +246,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 4,
     right: 4,
-    backgroundColor: SoftColors.warning,
+    backgroundColor: theme.warning,
     borderRadius: SoftRadius.full,
     minWidth: 22,
     height: 22,
@@ -255,6 +259,7 @@ const styles = StyleSheet.create({
     ...SoftTypography.caption,
     fontSize: 11,
     fontWeight: '800',
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
   },
 });
+}

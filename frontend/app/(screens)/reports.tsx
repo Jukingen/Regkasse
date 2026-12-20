@@ -1,5 +1,5 @@
 // Bu ekran, kasiyerin tek tuşla gün sonu (Tagesende) raporu almasını ve eski raporları görmesini sağlar. Rol bazlı erişim uygulanır.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, Pressable } from 'react-native';
 
@@ -10,6 +10,7 @@ import { useNotify } from '../../contexts/NotificationContext';
 import { usePosStatusOverview } from '../../contexts/PosStatusOverviewContext';
 import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { fetchPaymentHistory } from '../../services/api/paymentHistoryService';
+import { formatPrice } from '../../utils/formatPrice';
 import { isValidPosCashRegisterId } from '../../utils/posCashRegister';
 import { buildSalesTrend, type SalesTrendMode } from '../../utils/posChartData';
 
@@ -98,6 +99,7 @@ const ReportsScreen = () => {
   const [trendItems, setTrendItems] = useState<
     { createdAt: string; totalAmount: number; isStorno?: boolean; isRefund?: boolean }[]
   >([]);
+  const createReportTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Demo is user flag (IsDemo), not a role name
   const isDemo = user?.isDemo === true;
@@ -108,11 +110,22 @@ const ReportsScreen = () => {
   // Raporları getir (örnek veri ile simüle)
   useEffect(() => {
     setLoading(true);
-    // Demo placeholder. Live Tagesabschluss data is FA/POS reporting APIs — not this screen.
-    setTimeout(() => {
-      setReports(DEMO_REPORTS);
+    // Demo users see sample rows. Live cashiers use Tagesabschluss / Tagesumsatz, not placeholder reports.
+    const timer = setTimeout(() => {
+      setReports(isDemo ? DEMO_REPORTS : []);
       setLoading(false);
     }, 800);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isDemo]);
+
+  useEffect(() => {
+    return () => {
+      if (createReportTimerRef.current) {
+        clearTimeout(createReportTimerRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -120,13 +133,12 @@ const ReportsScreen = () => {
     const language = (i18n.language || 'de').split('-')[0];
 
     const loadTrend = async () => {
+      const demoTrend = DEMO_REPORTS.map((report) => ({
+        createdAt: `${report.date}T12:00:00`,
+        totalAmount: report.totalAmount,
+      }));
       if (!registerId) {
-        setTrendItems(
-          DEMO_REPORTS.map((report) => ({
-            createdAt: `${report.date}T12:00:00`,
-            totalAmount: report.totalAmount,
-          }))
-        );
+        setTrendItems(isDemo ? demoTrend : []);
         return;
       }
       try {
@@ -141,12 +153,7 @@ const ReportsScreen = () => {
         }
       } catch {
         if (!cancelled) {
-          setTrendItems(
-            DEMO_REPORTS.map((report) => ({
-              createdAt: `${report.date}T12:00:00`,
-              totalAmount: report.totalAmount,
-            }))
-          );
+          setTrendItems(isDemo ? demoTrend : []);
         }
       }
     };
@@ -155,7 +162,7 @@ const ReportsScreen = () => {
     return () => {
       cancelled = true;
     };
-  }, [i18n.language, registerId]);
+  }, [i18n.language, isDemo, registerId]);
 
   const trendPoints = useMemo(() => {
     const now = registerId ? new Date() : new Date('2024-07-18T12:00:00');
@@ -172,9 +179,13 @@ const ReportsScreen = () => {
     }
     setCreating(true);
     // Demo placeholder. Cashiers close the day via Tagesabschluss, not this list.
-    setTimeout(() => {
+    if (createReportTimerRef.current) {
+      clearTimeout(createReportTimerRef.current);
+    }
+    createReportTimerRef.current = setTimeout(() => {
       notify.success(t('reportCreated'));
       setCreating(false);
+      createReportTimerRef.current = null;
     }, 1200);
   };
 
@@ -183,7 +194,7 @@ const ReportsScreen = () => {
     <View style={styles.reportRow}>
       <Text style={styles.reportDate}>{item.date}</Text>
       <Text style={styles.reportCashier}>{item.cashier}</Text>
-      <Text style={styles.reportAmount}>{item.totalAmount.toFixed(2)} €</Text>
+      <Text style={styles.reportAmount}>{formatPrice(item.totalAmount)}</Text>
       {item.downloadLinks && (
         <View style={styles.downloadRow}>
           {item.downloadLinks.csv && (
@@ -266,9 +277,16 @@ const ReportsScreen = () => {
         data={reports}
         keyExtractor={(item) => item.id}
         renderItem={renderReport}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        updateCellsBatchingPeriod={50}
         style={styles.list}
         refreshing={loading}
         onRefresh={() => {}}
+        ListEmptyComponent={
+          loading ? undefined : <Text style={styles.trendEmpty}>{t('emptyReports')}</Text>
+        }
       />
     </View>
   );

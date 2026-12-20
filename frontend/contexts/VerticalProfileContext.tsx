@@ -321,6 +321,7 @@ export function useVerticalFeatures() {
     posLayout,
     posChrome,
     taxiTariffPerKm,
+    isLoading,
   } = useVerticalProfileContext();
   return useMemo(
     () => ({
@@ -331,7 +332,17 @@ export function useVerticalFeatures() {
       posLayout,
       posChrome,
       taxiTariffPerKm,
+      isLoading,
     }),
-    [profileId, posFeatures, requiredFields, optionalFields, posLayout, posChrome, taxiTariffPerKm]
+    [
+      profileId,
+      posFeatures,
+      requiredFields,
+      optionalFields,
+      posLayout,
+      posChrome,
+      taxiTariffPerKm,
+      isLoading,
+    ]
   );
 }

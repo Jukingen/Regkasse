@@ -77,6 +77,98 @@ public class PosSplitSessionServiceTests
     }
 
     [Fact]
+    public async Task StartSplit_ResumesActiveSessionForSameCart()
+    {
+        await using var ctx = CreateContext();
+        var productId = Guid.NewGuid();
+        ctx.Products.Add(new Product
+        {
+            Id = productId,
+            TenantId = TenantId,
+            Name = "Almdudler",
+            Price = 3.6m,
+            TaxType = 1,
+            CategoryId = Guid.NewGuid(),
+        });
+
+        var cart = new Cart
+        {
+            CartId = Guid.NewGuid().ToString(),
+            TableNumber = 1,
+            UserId = CashierId,
+            Status = CartStatus.Active,
+            ExpiresAt = DateTime.UtcNow.AddHours(2),
+        };
+        cart.Items.Add(new CartItem
+        {
+            CartId = cart.CartId,
+            ProductId = productId,
+            Quantity = 1,
+            UnitPrice = 3.6m,
+        });
+        ctx.Carts.Add(cart);
+        await ctx.SaveChangesAsync();
+
+        var svc = CreateService(ctx);
+        var first = await svc.StartSplitAsync(CashierId, new StartSplitRequest { CartId = cart.Id });
+        var resumed = await svc.StartSplitAsync(CashierId, new StartSplitRequest { CartId = cart.Id });
+
+        Assert.Equal(first.Id, resumed.Id);
+        Assert.Single(resumed.Items);
+        Assert.Equal(1, await ctx.SplitSessions.CountAsync());
+    }
+
+    [Fact]
+    public async Task StartSplit_ResumeSyncsUpdatedCartQuantity()
+    {
+        await using var ctx = CreateContext();
+        var productId = Guid.NewGuid();
+        ctx.Products.Add(new Product
+        {
+            Id = productId,
+            TenantId = TenantId,
+            Name = "Almdudler",
+            Price = 3.6m,
+            TaxType = 1,
+            CategoryId = Guid.NewGuid(),
+        });
+
+        var cart = new Cart
+        {
+            CartId = Guid.NewGuid().ToString(),
+            TableNumber = 1,
+            UserId = CashierId,
+            Status = CartStatus.Active,
+            ExpiresAt = DateTime.UtcNow.AddHours(2),
+        };
+        cart.Items.Add(new CartItem
+        {
+            CartId = cart.CartId,
+            ProductId = productId,
+            Quantity = 1,
+            UnitPrice = 3.6m,
+        });
+        ctx.Carts.Add(cart);
+        await ctx.SaveChangesAsync();
+
+        var svc = CreateService(ctx);
+        var first = await svc.StartSplitAsync(CashierId, new StartSplitRequest { CartId = cart.Id });
+        Assert.Equal(3.6m, first.GrandTotal);
+
+        var cartItem = await ctx.CartItems.SingleAsync(i => i.CartId == cart.CartId);
+        cartItem.Quantity = 2;
+        await ctx.SaveChangesAsync();
+
+        var resumed = await svc.StartSplitAsync(CashierId, new StartSplitRequest { CartId = cart.Id });
+
+        Assert.Equal(first.Id, resumed.Id);
+        Assert.Single(resumed.Items);
+        Assert.Equal(2, resumed.Items[0].Quantity);
+        Assert.Equal(7.2m, resumed.GrandTotal);
+        Assert.Equal(1, await ctx.SplitSessions.CountAsync());
+    }
+
+    [Fact]
     public async Task CompleteSplit_CreatesCartsPerCustomerGroup()
     {
         await using var ctx = CreateContext();

@@ -13,6 +13,7 @@ export function IfVerticalFeature({
   children,
   fallback = null,
 }: IfVerticalFeatureProps) {
-  const { posFeatures } = useVerticalFeatures();
+  const { posFeatures, isLoading } = useVerticalFeatures();
+  if (isLoading) return null;
   return <>{posFeatures[feature] ? children : fallback}</>;
 }

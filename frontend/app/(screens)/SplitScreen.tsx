@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PosSplitBillVisual } from '../../components/charts/PosSplitBillVisual';
 import { SoftRadius, SoftSpacing, SoftTypography, type SoftPalette } from '../../constants/SoftTheme';
 import { useCart } from '../../contexts/CartContext';
+import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
 import { useNotify } from '../../contexts/NotificationContext';
 import { useSoftTheme } from '../../hooks/useSoftTheme';
 import {
@@ -25,6 +26,7 @@ import {
   type SplitSessionDto,
 } from '../../services/api/splitService';
 import { WaveLoader } from '../../src/components/common/WaveLoader';
+import { formatPrice } from '../../utils/formatPrice';
 import { requestMergeSheet } from '../../utils/pendingPosNav';
 import { VALID_TABLE_NUMBERS } from '../../utils/tableCartUtils';
 
@@ -41,7 +43,7 @@ export type SplitScreenProps = {
 };
 
 function formatEuro(amount: number): string {
-  return `${amount.toFixed(2)} €`;
+  return formatPrice(amount);
 }
 
 function seatLabel(seatId: number): string {
@@ -71,7 +73,7 @@ function buildSeatsFromSession(session: SplitSessionDto): Seat[] {
 export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: SplitScreenProps) {
   const router = useRouter();
   const notify = useNotify();
-  const { t } = useTranslation(['tables']);
+  const { t } = useTranslation(['tables', 'common']);
   const { fetchTableCart, getCartForTable, splitCartItems } = useCart();
   const theme = useSoftTheme();
   const styles = useMemo(() => createSplitScreenStyles(theme), [theme]);
@@ -316,7 +318,9 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
           onPress={() => {
             router.back();
           }}
-          style={styles.iconBtn}>
+          style={styles.iconBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('common:back')}>
           <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </Pressable>
         <View style={styles.headerText}>
@@ -328,6 +332,9 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
       <View style={styles.viewTabs}>
         <Pressable
           testID="pos-split-tab-seats"
+          accessibilityRole="button"
+          accessibilityState={{ selected: splitView === 'seats' }}
+          accessibilityLabel={t('tables:billSplitMerge.seatTab')}
           style={[styles.viewTab, splitView === 'seats' && styles.viewTabActive]}
           onPress={() => {
             setSplitView('seats');
@@ -338,6 +345,9 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
         </Pressable>
         <Pressable
           testID="pos-split-tab-tables"
+          accessibilityRole="button"
+          accessibilityState={{ selected: splitView === 'tables' }}
+          accessibilityLabel={t('tables:billSplitMerge.tableTab')}
           style={[styles.viewTab, splitView === 'tables' && styles.viewTabActive]}
           onPress={() => {
             setSplitView('tables');
@@ -402,6 +412,8 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
           />
           <Pressable
             testID="pos-split-table-confirm"
+            accessibilityRole="button"
+            accessibilityLabel={t('tables:billSplitMerge.tableSplitConfirm')}
             style={[styles.tableSplitButton, busy && styles.splitButtonDisabled]}
             onPress={() => void handleTableSplit()}
             disabled={busy}>
@@ -457,7 +469,11 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
               ) : null}
             </Pressable>
           ))}
-          <Pressable style={styles.addSeatButton} onPress={addSeat}>
+          <Pressable
+            style={styles.addSeatButton}
+            onPress={addSeat}
+            accessibilityRole="button"
+            accessibilityLabel="Platz hinzufügen">
             <Ionicons name="add" size={20} color={theme.accentText} />
             <Text style={styles.addSeatText}>Platz hinzufügen</Text>
           </Pressable>
@@ -504,7 +520,9 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
               <Pressable
                 style={[styles.assignBtn, busy && styles.assignBtnDisabled]}
                 onPress={() => void moveItemToSeat(item, selectedSeat)}
-                disabled={busy}>
+                disabled={busy}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.productName} zu Platz ${selectedSeat}`}>
                 <Text style={styles.assignBtnText}>→ Platz {selectedSeat}</Text>
               </Pressable>
             </View>
@@ -513,14 +531,21 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
       </View>
 
       <View style={styles.actions}>
-        <Pressable style={styles.mergeButton} onPress={handleMerge} disabled={busy}>
+        <Pressable
+          style={styles.mergeButton}
+          onPress={handleMerge}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel="Rechnungen zusammenführen">
           <Ionicons name="git-merge-outline" size={18} color={theme.textPrimary} />
           <Text style={styles.mergeButtonText}>Rechnungen zusammenführen</Text>
         </Pressable>
         <Pressable
           style={[styles.splitButton, busy && styles.splitButtonDisabled]}
           onPress={() => void handleCompleteSplit()}
-          disabled={busy}>
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel="Separate Rechnungen erstellen">
           {busy ? (
             <WaveLoader size={20} color={theme.textInverse} />
           ) : (
@@ -540,9 +565,16 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
 export default function SplitScreenRoute() {
   const theme = useSoftTheme();
   const styles = useMemo(() => createSplitScreenStyles(theme), [theme]);
+  const { t } = useTranslation(['common', 'tables', 'verticalProfiles']);
   const router = useRouter();
   const params = useLocalSearchParams<{ tableNumber?: string }>();
   const tableNumber = Number(params.tableNumber ?? '1');
+  const { posFeatures, posLayout, profileId, isLoading: verticalProfileLoading } =
+    useVerticalFeatures();
+  const showTables =
+    posFeatures.tables === true ||
+    profileId === 'gastronomy-tables' ||
+    posLayout === 'tables';
   const { getCartForTable, fetchTableCart } = useCart();
   const cart = getCartForTable(tableNumber);
   const cartRowId = cart.cartRowId;
@@ -567,6 +599,35 @@ export default function SplitScreenRoute() {
     };
   }, [cartRowId, cart.items.length, fetchTableCart, tableNumber]);
 
+  if (verticalProfileLoading) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <View style={styles.centered}>
+          <WaveLoader size={32} color={theme.accentText} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!showTables) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <View style={styles.centered}>
+          <Text style={styles.errorText}>{t('tables:splitUnavailable')}</Text>
+          <Pressable
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('common:back')}
+            onPress={() => {
+              router.back();
+            }}>
+            <Text style={styles.backBtnText}>{t('common:back')}</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   if (hydrating) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -584,13 +645,15 @@ export default function SplitScreenRoute() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.centered}>
-          <Text style={styles.errorText}>Kein aktiver Warenkorb für Tisch {tableNumber}.</Text>
+          <Text style={styles.errorText}>{t('tables:noActiveCart', { table: tableNumber })}</Text>
           <Pressable
             style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('common:back')}
             onPress={() => {
               router.back();
             }}>
-            <Text style={styles.backBtnText}>Zurück</Text>
+            <Text style={styles.backBtnText}>{t('common:back')}</Text>
           </Pressable>
         </View>
       </SafeAreaView>

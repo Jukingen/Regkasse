@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
+import { SoftRadius, SoftSpacing, type SoftPalette } from '../constants/SoftTheme';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { listPosStaff, type PosStaffMember } from '../services/api/staffService';
 import { staffInitials } from '../utils/staffInitials';
 
@@ -14,6 +15,8 @@ export interface StaffPickerProps {
 
 export function StaffPicker({ selectedId, onSelect }: StaffPickerProps) {
   const { t } = useTranslation('verticalProfiles');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createStaffPickerStyles(theme), [theme]);
   const { posFeatures } = useVerticalFeatures();
   const appointmentEnabled = posFeatures.appointment === true;
   const [staff, setStaff] = useState<PosStaffMember[]>([]);
@@ -62,7 +65,7 @@ export function StaffPicker({ selectedId, onSelect }: StaffPickerProps) {
             <View style={styles.meta}>
               <Text
                 style={[styles.name, selected && styles.nameSelected]}
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {member.name}
               </Text>
@@ -80,30 +83,31 @@ export function StaffPicker({ selectedId, onSelect }: StaffPickerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStaffPickerStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   list: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SoftSpacing.sm,
   },
   empty: {
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
   },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SoftSpacing.sm,
-    maxWidth: 220,
+    maxWidth: 260,
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: SoftSpacing.sm,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
   },
   chipSelected: {
-    borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.accent,
+    borderColor: theme.accent,
+    backgroundColor: theme.accent,
   },
   avatar: {
     width: 36,
@@ -111,35 +115,36 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
   },
   avatarSelected: {
-    backgroundColor: SoftColors.accentDark,
+    backgroundColor: theme.accentDark,
   },
   initials: {
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '700',
     fontSize: 12,
   },
   initialsSelected: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
   },
   meta: {
     flexShrink: 1,
   },
   name: {
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '600',
     fontSize: 13,
   },
   nameSelected: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
   },
   role: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     fontSize: 11,
   },
   roleSelected: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
   },
-});
+  });
+}

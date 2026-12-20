@@ -19,6 +19,7 @@
   "demoInfo": "Demo users can only view sample reports.",
   "cashierInfo": "You can only view your own end-of-day reports.",
   "adminInfo": "You can view and download reports of all users.",
+  "emptyReports": "No end-of-day reports available.",
   "creating": "Creating...",
   "createBtn": "Run End-of-Day (Tagesende)",
   "export": "Export",
@@ -53,5 +54,17 @@
     "net": "Netto",
     "vat": "MwSt",
     "rate": "Satz"
+  },
+  "report": {
+    "allCategories": "All",
+    "allMethods": "All",
+    "amountRange": "Amount range",
+    "category": "Category",
+    "maxAmount": "Max",
+    "minAmount": "Min",
+    "paymentMethod": "Payment method",
+    "sortBy": "Sort by",
+    "sortByAmount": "Amount",
+    "sortByDate": "Date"
   }
 }

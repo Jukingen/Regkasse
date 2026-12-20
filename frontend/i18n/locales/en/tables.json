@@ -1,5 +1,7 @@
 {
   "title": "Tables",
+  "noActiveCart": "No active cart for table {{table}}.",
+  "splitUnavailable": "Bill split is not available for this POS profile.",
   "add": "Add Table",
   "edit": "Edit Table",
   "delete": "Delete Table",

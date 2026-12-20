@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, Redirect, router } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,7 +29,12 @@ import { TseOfflineRestrictionBanner, TseStatusBanner } from '../../components/T
 import { UserMenu } from '../../components/UserMenu';
 import { KitchenHubBridge } from '../../hooks/useKitchenHub';
 import { useKitchenPendingCount } from '../../services/kitchenPendingStore';
-import { SoftColors, SoftShadows, SoftSpacing } from '../../constants/SoftTheme';
+import {
+  SoftShadows,
+  SoftSpacing,
+  type SoftPalette,
+} from '../../constants/SoftTheme';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { TAB_BAR_HEIGHT } from '../../constants/breakpoints';
 import { POS_ENSURE_READY_ON_ENTRY } from '../../constants/posFeatureFlags';
 import { POS_HEALTH_POLL_MS } from '../../constants/posPollingIntervals';
@@ -96,6 +101,8 @@ function PosTabsInner({
   developmentModeSettings,
 }: PosTabsInnerProps) {
   const { t: tSettings } = useTranslation(['settings', 'common', 'offline']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createPosTabsStyles(theme), [theme]);
   const notify = useNotify();
   const posReadiness = usePosRegisterReadiness();
   const { canMakePayment } = usePosPermissions();
@@ -251,13 +258,15 @@ function PosTabsInner({
         {posFeatures.kitchenDisplay ? <KitchenHubBridge enabled /> : null}
         <Tabs
           screenOptions={{
-            tabBarActiveTintColor: SoftColors.accentDark,
-            tabBarInactiveTintColor: SoftColors.textMuted,
+            tabBarActiveTintColor: theme.accentDark,
+            tabBarInactiveTintColor: theme.textMuted,
             tabBarStyle: {
               height: TAB_BAR_HEIGHT + insets.bottom,
               paddingBottom: insets.bottom,
               paddingTop: 8,
               overflow: 'visible',
+              backgroundColor: theme.bgCard,
+              borderTopColor: theme.border,
             },
             // Custom licenseStatusBar already consumed the top inset — avoid double padding.
             headerStatusBarHeight: 0,
@@ -356,7 +365,7 @@ function PosTabsInner({
                     }
                     accessibilityRole="tab">
                     <View style={styles.cartIconContainer}>
-                      <Ionicons name="cart" size={28} color={SoftColors.textPrimary} />
+                      <Ionicons name="cart" size={28} color={theme.textInverse} />
                       {cartCount > 0 && (
                         <View style={styles.badge}>
                           <Text style={styles.badgeText}>{cartCount}</Text>
@@ -372,18 +381,19 @@ function PosTabsInner({
             }}
           />
 
-          {/* Belegliste, Settings & Admin remain routable via UserMenu; hidden from footer */}
+          {/* Belegliste, Settings & Admin remain routable via UserMenu; hidden from footer.
+              Unlinking a hidden tab makes Expo SDK 58 redirect it back to the cash register. */}
           <Tabs.Screen
             name="receipt-list"
             options={{
-              href: null,
               title: t('navigation:receiptList') || 'Belegliste',
+              tabBarButton: () => null,
+              tabBarItemStyle: { display: 'none' },
             }}
           />
 
-          {/* href: null marks the screen hidden. Expo SDK 58 then redirects a focused
-              hidden tab back to the cash register, so this screen stays routable and
-              is only removed from the footer. */}
+          {/* Hide the footer button without unlinking the route. Expo SDK 58 redirects a
+              focused unlinked tab back to the cash register. */}
           <Tabs.Screen
             name="tagesumsatz"
             options={{
@@ -396,32 +406,36 @@ function PosTabsInner({
           <Tabs.Screen
             name="ticket-validate"
             options={{
-              href: null,
               title: t('verticalProfiles:screens.tickets.menu') || 'Ticket prüfen',
+              tabBarButton: () => null,
+              tabBarItemStyle: { display: 'none' },
             }}
           />
 
           <Tabs.Screen
             name="settings"
             options={{
-              href: null,
               title: t('navigation:settings') || 'Einstellungen',
+              tabBarButton: () => null,
+              tabBarItemStyle: { display: 'none' },
             }}
           />
 
           <Tabs.Screen
             name="admin-menu"
             options={{
-              href: null,
               title: 'Admin',
+              tabBarButton: () => null,
+              tabBarItemStyle: { display: 'none' },
             }}
           />
 
           <Tabs.Screen
             name="fiskaly-operations"
             options={{
-              href: null,
               title: 'Fiskaly',
+              tabBarButton: () => null,
+              tabBarItemStyle: { display: 'none' },
             }}
           />
 
@@ -481,6 +495,9 @@ function PosTabsInner({
   );
 }
 
+/** Survives tab-layout remounts so appointment/rooms profiles can open Kassa. */
+let appliedPosLayoutScope: string | null = null;
+
 export default function TabLayout() {
   const { t } = useTranslation(['navigation', 'checkout', 'verticalProfiles']);
   const notify = useNotify();
@@ -489,7 +506,7 @@ export default function TabLayout() {
   const { settings: developmentModeSettings } = useDevelopmentModeContext();
   const { posLayout, isLoading: verticalProfileLoading } = useVerticalProfileContext();
   const checkAuthStatusRef = useRef(checkAuthStatus);
-  const appliedLayoutScopeRef = useRef<string | null>(null);
+  const appliedLayoutScopeRef = useRef<string | null>(appliedPosLayoutScope);
   checkAuthStatusRef.current = checkAuthStatus;
 
   // Context usage
@@ -576,7 +593,7 @@ export default function TabLayout() {
     }
 
     const scope = `${user.tenantId ?? user.tenantSlug ?? user.id}:${posLayout}`;
-    if (appliedLayoutScopeRef.current === scope) return;
+    if (appliedLayoutScopeRef.current === scope || appliedPosLayoutScope === scope) return;
 
     const target =
       posLayout === 'appointment'
@@ -585,6 +602,7 @@ export default function TabLayout() {
           ? '/(tabs)/rooms'
           : null;
     appliedLayoutScopeRef.current = scope;
+    appliedPosLayoutScope = scope;
     if (!target) return;
 
     // AuthContext and onboarding land on cash-register. Appointment and room
@@ -655,7 +673,8 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+function createPosTabsStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   licenseStatusBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -664,9 +683,9 @@ const styles = StyleSheet.create({
     flexWrap: 'nowrap',
     paddingHorizontal: SoftSpacing.sm,
     paddingBottom: 6,
-    backgroundColor: SoftColors.bgPrimary,
+    backgroundColor: theme.bgPrimary,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: SoftColors.border,
+    borderBottomColor: theme.border,
     minHeight: 40,
   },
   headerStatusLeft: {
@@ -695,14 +714,14 @@ const styles = StyleSheet.create({
     width: 54,
     minHeight: 54,
     borderRadius: 27,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accentDark,
     justifyContent: 'center',
     alignItems: 'center',
     ...SoftShadows.md,
   },
   cartLabel: {
     fontSize: 10,
-    color: SoftColors.accentDark,
+    color: theme.accentDark,
     marginTop: 4,
     fontWeight: '600',
   },
@@ -710,7 +729,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -4,
     right: -4,
-    backgroundColor: SoftColors.error,
+    backgroundColor: theme.error,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -718,11 +737,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 4,
     borderWidth: 2,
-    borderColor: SoftColors.bgCard,
+    borderColor: theme.bgCard,
   },
   badgeText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontSize: 10,
     fontWeight: 'bold',
   },
 });
+}

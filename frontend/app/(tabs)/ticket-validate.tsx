@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Pressable,
@@ -12,8 +12,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BarcodeScannerModal } from '../../components/BarcodeScannerModal';
-import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../../constants/SoftTheme';
+import { SoftRadius, SoftSpacing, SoftTypography, type SoftPalette } from '../../constants/SoftTheme';
 import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import {
   redeemPosTicket,
   validatePosTicket,
@@ -24,6 +25,8 @@ export default function TicketValidateScreen() {
   const { t } = useTranslation(['verticalProfiles', 'common']);
   const router = useRouter();
   const { posFeatures } = useVerticalFeatures();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTicketValidateStyles(theme), [theme]);
   const [code, setCode] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [ticket, setTicket] = useState<TicketValidation | null>(null);
@@ -83,7 +86,7 @@ export default function TicketValidateScreen() {
       <SafeAreaView style={styles.screen}>
         <Text style={styles.title}>{t('verticalProfiles:screens.unavailable')}</Text>
         <Pressable onPress={() => router.back()} accessibilityRole="button">
-          <Text style={styles.link}>{t('common:actions.back', { defaultValue: 'Zurück' })}</Text>
+          <Text style={styles.link}>{t('common:back', { defaultValue: 'Zurück' })}</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -99,6 +102,7 @@ export default function TicketValidateScreen() {
         onChangeText={setCode}
         autoCapitalize="characters"
         placeholder={t('verticalProfiles:screens.tickets.codePlaceholder')}
+        placeholderTextColor={theme.textMuted}
         style={styles.input}
         accessibilityLabel={t('verticalProfiles:screens.tickets.codePlaceholder')}
       />
@@ -117,7 +121,7 @@ export default function TicketValidateScreen() {
           onPress={() => setScannerOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t('verticalProfiles:screens.tickets.scan')}>
-          <Ionicons name="qr-code-outline" size={18} color={SoftColors.textPrimary} />
+          <Ionicons name="qr-code-outline" size={18} color={theme.textPrimary} />
           <Text style={styles.buttonSecondaryText}>{t('verticalProfiles:screens.tickets.scan')}</Text>
         </Pressable>
       </View>
@@ -164,29 +168,30 @@ export default function TicketValidateScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createTicketValidateStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: SoftColors.bgPrimary,
+    backgroundColor: theme.bgPrimary,
     padding: SoftSpacing.lg,
     gap: SoftSpacing.md,
   },
   title: {
     ...SoftTypography.h1,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   subtitle: {
     ...SoftTypography.body,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   input: {
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
-    color: SoftColors.textPrimary,
-    backgroundColor: SoftColors.bgCard,
+    color: theme.textPrimary,
+    backgroundColor: theme.bgCard,
   },
   row: {
     flexDirection: 'row',
@@ -194,13 +199,13 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accent,
     borderRadius: SoftRadius.md,
     paddingVertical: SoftSpacing.sm,
     alignItems: 'center',
   },
   buttonText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '600',
   },
   buttonSecondary: {
@@ -208,42 +213,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderWidth: 1,
-    borderColor: SoftColors.border,
+    borderColor: theme.border,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
   },
   buttonSecondaryText: {
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   error: {
-    color: SoftColors.error,
+    color: theme.error,
   },
   card: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.md,
     gap: SoftSpacing.sm,
   },
   status: {
     ...SoftTypography.h3,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   meta: {
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   redeem: {
     marginTop: SoftSpacing.sm,
-    backgroundColor: SoftColors.accentDark,
+    backgroundColor: theme.accentDark,
     borderRadius: SoftRadius.md,
     paddingVertical: SoftSpacing.sm,
     alignItems: 'center',
   },
   redeemText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '600',
   },
   link: {
-    color: SoftColors.accentDark,
+    color: theme.accentDark,
   },
-});
+  });
+}

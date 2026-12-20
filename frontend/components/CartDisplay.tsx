@@ -1,18 +1,19 @@
 // Compact POS cart display - optimized for speed and minimal space
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, FlatList, View, Text, Pressable, StyleSheet } from 'react-native';
 
 import { CartItemRow } from './CartItemRow';
 import { PosListSkeleton } from './PosListSkeleton';
 import {
-  SoftColors,
   SoftRadius,
   SoftShadows,
   SoftSpacing,
   SoftState,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { getCartDisplayTotals } from '../contexts/CartContext';
 
 interface CartItem {
@@ -33,6 +34,7 @@ interface CartItem {
 interface CartDisplayProps {
   cart: any;
   selectedTable: number;
+  showTable?: boolean;
   loading: boolean;
   error: string | null;
   onQuantityUpdate: (itemId: string, action: 'increment' | 'decrement') => void;
@@ -49,6 +51,7 @@ interface CartDisplayProps {
 export const CartDisplay: React.FC<CartDisplayProps> = ({
   cart,
   selectedTable,
+  showTable = true,
   loading,
   error,
   onQuantityUpdate,
@@ -59,10 +62,67 @@ export const CartDisplay: React.FC<CartDisplayProps> = ({
   onDecrementModifier,
 }) => {
   const { t } = useTranslation(['cart']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createCartDisplayStyles(theme), [theme]);
   const totals = useMemo(() => getCartDisplayTotals(cart), [cart]);
 
   const itemCount = totals.itemCount;
-  const tableTitle = t('cart:display.tableTitle', { table: selectedTable });
+  const tableTitle = showTable
+    ? t('cart:display.tableTitle', { table: selectedTable })
+    : t('cart:display.cartTitle');
+
+  const cartItemKey = useCallback((item: CartItem) => {
+    const modifierKey = (item.modifiers ?? [])
+      .map((m: { id: string }) => m.id)
+      .sort()
+      .join(',');
+    return item.itemId ?? item.clientId ?? `${item.productId}-${modifierKey || 'base'}`;
+  }, []);
+
+  const renderCartItem = useCallback(
+    ({ item }: { item: CartItem }) => {
+      const safeId = cartItemKey(item);
+      return (
+        <CartItemRow
+          item={item}
+          onIncrease={async () => {
+            onQuantityUpdate(safeId, 'increment');
+          }}
+          onDecrease={async () => {
+            onQuantityUpdate(safeId, 'decrement');
+          }}
+          onRemoveModifier={
+            onRemoveModifier
+              ? (m) => {
+                  onRemoveModifier(safeId, m);
+                }
+              : undefined
+          }
+          onIncrementModifier={
+            onIncrementModifier
+              ? (modId) => {
+                  onIncrementModifier(safeId, modId);
+                }
+              : undefined
+          }
+          onDecrementModifier={
+            onDecrementModifier
+              ? (modId) => {
+                  onDecrementModifier(safeId, modId);
+                }
+              : undefined
+          }
+        />
+      );
+    },
+    [
+      cartItemKey,
+      onDecrementModifier,
+      onIncrementModifier,
+      onQuantityUpdate,
+      onRemoveModifier,
+    ]
+  );
 
   // Loading state
   if (loading) {
@@ -77,7 +137,7 @@ export const CartDisplay: React.FC<CartDisplayProps> = ({
           accessibilityLiveRegion="polite">
           <PosListSkeleton rows={2} testID="pos-cart-skeleton" />
           <View style={styles.loadingRow}>
-            <ActivityIndicator size="small" color={SoftColors.accent} />
+            <ActivityIndicator size="small" color={theme.accent} />
             <Text style={styles.loadingText}>{t('cart:display.loading')}</Text>
           </View>
         </View>
@@ -122,50 +182,19 @@ export const CartDisplay: React.FC<CartDisplayProps> = ({
         </View>
       </View>
 
-      {/* Scrollable item list with professional CartItemRow */}
-      <ScrollView style={styles.itemList} showsVerticalScrollIndicator nestedScrollEnabled>
-        {cart.items.map((item: CartItem) => {
-          const modifierKey = (item.modifiers ?? [])
-            .map((m: { id: string }) => m.id)
-            .sort()
-            .join(',');
-          const safeId =
-            item.itemId ?? item.clientId ?? `${item.productId}-${modifierKey || 'base'}`;
-          return (
-            <CartItemRow
-              key={safeId}
-              item={item}
-              onIncrease={async () => {
-                onQuantityUpdate(safeId, 'increment');
-              }}
-              onDecrease={async () => {
-                onQuantityUpdate(safeId, 'decrement');
-              }}
-              onRemoveModifier={
-                onRemoveModifier
-                  ? (m) => {
-                      onRemoveModifier(safeId, m);
-                    }
-                  : undefined
-              }
-              onIncrementModifier={
-                onIncrementModifier
-                  ? (modId) => {
-                      onIncrementModifier(safeId, modId);
-                    }
-                  : undefined
-              }
-              onDecrementModifier={
-                onDecrementModifier
-                  ? (modId) => {
-                      onDecrementModifier(safeId, modId);
-                    }
-                  : undefined
-              }
-            />
-          );
-        })}
-      </ScrollView>
+      {/* Virtualized item list with professional CartItemRow */}
+      <FlatList
+        style={styles.itemList}
+        data={cart.items as CartItem[]}
+        keyExtractor={cartItemKey}
+        renderItem={renderCartItem}
+        showsVerticalScrollIndicator
+        nestedScrollEnabled
+        initialNumToRender={10}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        updateCellsBatchingPeriod={50}
+      />
     </View>
   );
 };
@@ -173,16 +202,17 @@ export const CartDisplay: React.FC<CartDisplayProps> = ({
 const ITEM_HEIGHT = 44;
 const MAX_VISIBLE_ITEMS = 4;
 
-const styles = StyleSheet.create({
+function createCartDisplayStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     marginHorizontal: SoftSpacing.sm,
     marginBottom: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
     ...SoftShadows.sm,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
   },
   header: {
     flexDirection: 'row',
@@ -191,11 +221,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
+    borderBottomColor: theme.borderLight,
   },
   headerTitle: {
     ...SoftTypography.h3,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   headerRight: {
     flexDirection: 'row',
@@ -204,7 +234,7 @@ const styles = StyleSheet.create({
   },
   itemCount: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   clearBtn: {
     flexDirection: 'row',
@@ -214,23 +244,23 @@ const styles = StyleSheet.create({
     minHeight: 44,
     minWidth: 44,
     borderRadius: SoftRadius.sm,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
   },
   clearBtnLabel: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   clearBtnText: {
     ...SoftTypography.h3,
     fontSize: 18,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   emptyBadge: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
-    backgroundColor: SoftColors.bgSecondary,
+    color: theme.textMuted,
+    backgroundColor: theme.bgSecondary,
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: 2,
     borderRadius: SoftRadius.sm,
@@ -244,7 +274,7 @@ const styles = StyleSheet.create({
     height: ITEM_HEIGHT,
     paddingHorizontal: SoftSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: SoftColors.borderLight,
+    borderBottomColor: theme.borderLight,
   },
   qtyGroup: {
     flexDirection: 'row',
@@ -255,22 +285,22 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
     elevation: 5,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
   },
   qtyBtnPressed: {
-    backgroundColor: SoftColors.borderLight,
+    backgroundColor: theme.borderLight,
     opacity: 0.8,
   },
   qtyBtnText: {
     fontSize: 18,
     fontWeight: '600',
-    color: SoftColors.accent,
+    color: theme.accent,
     zIndex: -1,
   },
   qtyValue: {
@@ -278,18 +308,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 14,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   itemName: {
     flex: 1,
     fontSize: 13,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     marginRight: SoftSpacing.sm,
   },
   itemPrice: {
     fontSize: 13,
     fontWeight: '600',
-    color: SoftColors.accent,
+    color: theme.accent,
     minWidth: 60,
     textAlign: 'right',
   },
@@ -302,12 +332,13 @@ const styles = StyleSheet.create({
   loadingText: {
     padding: SoftSpacing.md,
     ...SoftTypography.bodySmall,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     textAlign: 'center',
   },
   errorText: {
     padding: SoftSpacing.md,
     ...SoftTypography.bodySmall,
-    color: SoftColors.error,
+    color: theme.error,
   },
 });
+}

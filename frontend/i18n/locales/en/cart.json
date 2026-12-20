@@ -103,6 +103,7 @@
   "addDiscount": "Add discount",
   "display": {
     "tableTitle": "Table {{table}}",
+    "cartTitle": "Cart",
     "loading": "Loading cart…",
     "emptyBadge": "Empty",
     "itemCount": "{{count}} items",

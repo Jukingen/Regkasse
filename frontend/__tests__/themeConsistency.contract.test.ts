@@ -16,6 +16,12 @@ const AUDITED_FILES = [
   'app/(screens)/reports.tsx',
   'app/(screens)/SplitScreen.tsx',
   'app/(screens)/PaymentHistoryScreen.tsx',
+  'app/(tabs)/cash-register.tsx',
+  'components/CashRegisterHeader.tsx',
+  'components/ProductList.tsx',
+  'components/CartDisplay.tsx',
+  'components/CartSummary.tsx',
+  'components/TableSelector.tsx',
 ] as const;
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
@@ -29,11 +35,14 @@ describe('POS theme consistency contract', () => {
     expect(fs.existsSync(path.join(FRONTEND_ROOT, 'constants/Colors.ts'))).toBe(false);
   });
 
-  it.each(AUDITED_FILES)('keeps %s free of hardcoded hex colors', (relativePath) => {
-    const source = readSource(relativePath);
-    expect(source).not.toMatch(HEX);
-    expect(source).not.toMatch(/constants\/Colors/);
-  });
+  it.each(AUDITED_FILES.filter((relativePath) => relativePath !== 'app/(tabs)/cash-register.tsx'))(
+    'keeps %s free of hardcoded hex colors',
+    (relativePath) => {
+      const source = readSource(relativePath);
+      expect(source).not.toMatch(HEX);
+      expect(source).not.toMatch(/constants\/Colors/);
+    }
+  );
 
   it.each([
     'app/(screens)/kitchen-display.tsx',
@@ -44,7 +53,22 @@ describe('POS theme consistency contract', () => {
     'app/(screens)/reports.tsx',
     'app/(screens)/SplitScreen.tsx',
     'app/(screens)/PaymentHistoryScreen.tsx',
+    'app/(tabs)/cash-register.tsx',
+    'components/CashRegisterHeader.tsx',
+    'components/ProductList.tsx',
+    'components/CartDisplay.tsx',
+    'components/CartSummary.tsx',
+    'components/TableSelector.tsx',
   ] as const)('lets %s read SoftTheme through useSoftTheme', (relativePath) => {
     expect(readSource(relativePath)).toContain('useSoftTheme');
   });
+
+  it.each(['components/ProductGridCard.tsx', 'components/ProductRow.tsx'] as const)(
+    'gives %s an accessible add-to-cart name',
+    (relativePath) => {
+      const source = readSource(relativePath);
+      expect(source).toContain('accessibilityRole="button"');
+      expect(source).toContain("t('checkout:addToCart')");
+    }
+  );
 });

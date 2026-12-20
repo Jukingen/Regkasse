@@ -55,6 +55,7 @@
       "layoutSaveError": "Layout konnte nicht gespeichert werden."
     },
     "summaryStrip": "Tisch {{table}} · {{itemCount}} Artikel · GESAMT {{total}}",
+    "summaryStripNoTable": "{{itemCount}} Artikel · GESAMT {{total}}",
     "personal": {
       "label": "Kunde",
       "change": "Ändern",
@@ -472,5 +473,11 @@
       "contactManager": "Manager kontaktieren",
       "dismiss": "Hinweis schließen"
     }
+  },
+  "header": {
+    "favorites": "Favoriten",
+    "orders": "Bestellungen",
+    "pending": "Ausstehende",
+    "tables": "Tische"
   }
 }

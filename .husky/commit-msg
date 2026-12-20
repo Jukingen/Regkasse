@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+# Strip Cursor / Grok Build co-author trailers from the commit message.
+MSG_FILE="$1"
+[ -n "$MSG_FILE" ] && [ -f "$MSG_FILE" ] || exit 0
+
+tmp="${MSG_FILE}.strip-coauthor"
+grep -E -v -i '^[[:space:]]*Co-authored-by:[[:space:]]+(.*cursoragent|Grok Build)' "$MSG_FILE" > "$tmp"
+status=$?
+if [ "$status" -gt 1 ]; then
+  rm -f "$tmp"
+  exit "$status"
+fi
+mv "$tmp" "$MSG_FILE"
+exit 0

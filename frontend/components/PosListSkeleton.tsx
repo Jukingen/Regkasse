@@ -1,7 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
-import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
+import {
+  SoftRadius,
+  SoftSpacing,
+  type SoftPalette,
+} from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 
 type PosListSkeletonProps = {
   rows?: number;
@@ -11,6 +16,8 @@ type PosListSkeletonProps = {
 /** Pulsing row placeholders for POS lists while the first page is loading. */
 export function PosListSkeleton({ rows = 6, testID = 'pos-list-skeleton' }: PosListSkeletonProps) {
   const opacity = useRef(new Animated.Value(0.45)).current;
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createPosListSkeletonStyles(theme), [theme]);
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -32,7 +39,8 @@ export function PosListSkeleton({ rows = 6, testID = 'pos-list-skeleton' }: PosL
   );
 }
 
-const styles = StyleSheet.create({
+function createPosListSkeletonStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   wrap: {
     paddingVertical: SoftSpacing.sm,
     gap: SoftSpacing.sm,
@@ -40,6 +48,7 @@ const styles = StyleSheet.create({
   row: {
     height: 56,
     borderRadius: SoftRadius.sm,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
   },
 });
+}

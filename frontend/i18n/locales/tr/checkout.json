@@ -55,6 +55,7 @@
       "layoutSaveError": "Düzen kaydedilemedi."
     },
     "summaryStrip": "Masa {{table}} · {{itemCount}} ürün · TOPLAM {{total}}",
+    "summaryStripNoTable": "{{itemCount}} ürün · TOPLAM {{total}}",
     "personal": {
       "label": "Personel:",
       "change": "Değiştir",
@@ -472,5 +473,11 @@
       "contactManager": "Yöneticiye bildir",
       "dismiss": "Kapat"
     }
+  },
+  "header": {
+    "favorites": "Favoriler",
+    "orders": "Siparişler",
+    "pending": "Bekleyen",
+    "tables": "Masalar"
   }
 }

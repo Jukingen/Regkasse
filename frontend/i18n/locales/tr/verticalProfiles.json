@@ -290,6 +290,11 @@
     "petSpecies": "örn. köpek, kedi",
     "petBreed": "Irkı girin",
     "petBirthDate": "YYYY-AA-GG",
+    "vaccines": "Aşıları girin",
+    "birthDate": "YYYY-AA-GG",
+    "allergies": "Alerjileri girin",
+    "chronicConditions": "Kronik durumları girin",
+    "insurance": "Sigortayı girin",
     "patientNotes": "Tedavi notlarını girin",
     "imei": "IMEI veya seri numarasını tarayın/girin",
     "street": "Sokak ve numara",
@@ -324,6 +329,16 @@
       "saleTitle": "Satış",
       "saleBody": "Ürünleri seçin ve fişi her zamanki gibi tamamlayın.",
       "salePreview": "Kasa"
+    },
+    "doctor": {
+      "welcomeTitle": "Muayenehanenize hoş geldiniz",
+      "welcomeBody": "Hasta kaydı ve randevular kasanıza aittir.",
+      "recordTitle": "Hasta kaydı",
+      "recordBody": "Bir hizmeti tahsil etmeden önce hastayı kaydedin.",
+      "recordPreview": "Hasta kaydı",
+      "calendarTitle": "Randevular",
+      "calendarBody": "Tarih, saat ve hizmeti takvimden ayırın.",
+      "calendarPreview": "Randevu takvimi"
     },
     "vet": {
       "welcomeTitle": "Veteriner kliniğinize hoş geldiniz",

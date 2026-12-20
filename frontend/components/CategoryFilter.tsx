@@ -14,13 +14,14 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  SoftColors,
   SoftShadows,
   SoftSpacing,
   SoftRadius,
   SoftState,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useVerticalProfileContext } from '../contexts/VerticalProfileContext';
 import type { CatalogCategory } from '../hooks/useProductsUnified';
 import {
@@ -43,6 +44,8 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
   onCategoryChange,
 }) => {
   const { t } = useTranslation(['products']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createCategoryFilterStyles(theme), [theme]);
   const { posChrome } = useVerticalProfileContext();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -92,14 +95,14 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
           <Ionicons
             name="grid-outline"
             size={16}
-            color={isSelected ? textOnHex(SoftColors.accent) : SoftColors.textPrimary}
+            color={isSelected ? textOnHex(theme.accent) : theme.textPrimary}
           />
         )}
         <Text
           style={[
             compact ? styles.tileLabel : styles.chipText,
             isSelected && (compact ? styles.tileLabelSelected : styles.chipTextSelected),
-            isSelected && { color: textOnHex(SoftColors.accent) },
+            isSelected && { color: textOnHex(theme.accent) },
           ]}
           numberOfLines={compact ? 2 : 1}
           ellipsizeMode="tail">
@@ -113,10 +116,10 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
     const isSelected = selectedCategoryId === cat.id;
     const icon = resolveCategoryIcon(cat.icon);
     const color = isCategoryColor(cat.color) ? cat.color : undefined;
-    const selectedBg = color ?? SoftColors.accent;
+    const selectedBg = color ?? theme.accent;
     const selectedText = textOnHex(selectedBg);
-    const unselectedBg = color ? categoryColorTint(color, 0.16) : SoftColors.bgCard;
-    const unselectedBorder = color ?? SoftColors.borderLight;
+    const unselectedBg = color ? categoryColorTint(color, 0.16) : theme.bgCard;
+    const unselectedBorder = color ?? theme.borderLight;
 
     return (
       <Pressable
@@ -172,7 +175,7 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
           <Ionicons
             name="ellipsis-horizontal"
             size={16}
-            color={SoftColors.textPrimary}
+            color={theme.textPrimary}
           />
           <Text
             style={[
@@ -193,7 +196,7 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
           <Ionicons
             name="grid-outline"
             size={16}
-            color={SoftColors.textPrimary}
+            color={theme.textPrimary}
           />
           <Text
             style={[
@@ -234,7 +237,8 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createCategoryFilterStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   viewToggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -250,20 +254,20 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm,
     minHeight: 44,
     borderRadius: SoftRadius.full,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
   },
   viewToggleBtnActive: {
-    backgroundColor: SoftColors.accent,
-    borderColor: SoftColors.accent,
+    backgroundColor: theme.accent,
+    borderColor: theme.accent,
   },
   viewToggleText: {
     ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   viewToggleTextActive: {
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '600',
   },
   container: {
@@ -286,13 +290,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     minHeight: 44,
-    maxWidth: 180,
+    maxWidth: 260,
     borderRadius: SoftRadius.full,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     marginRight: SoftSpacing.sm,
     gap: SoftSpacing.xs,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
     ...SoftShadows.sm,
   },
   tile: {
@@ -302,19 +306,19 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.md,
     minHeight: 88,
     borderRadius: SoftRadius.lg,
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
     gap: SoftSpacing.xs,
     ...SoftShadows.sm,
   },
   chipSelected: {
-    backgroundColor: SoftColors.accent,
-    borderColor: SoftColors.accent,
+    backgroundColor: theme.accent,
+    borderColor: theme.accent,
   },
   tileSelected: {
-    backgroundColor: SoftColors.accent,
-    borderColor: SoftColors.accent,
+    backgroundColor: theme.accent,
+    borderColor: theme.accent,
   },
   chipPressed: SoftState.pressedScale,
   chipEmoji: {
@@ -322,11 +326,11 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...SoftTypography.label,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     flexShrink: 1,
   },
   chipTextSelected: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '600',
   },
   tileEmoji: {
@@ -334,13 +338,14 @@ const styles = StyleSheet.create({
   },
   tileLabel: {
     ...SoftTypography.caption,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     textAlign: 'center',
   },
   tileLabelSelected: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontWeight: '600',
   },
 });
+}
 
 export default CategoryFilter;

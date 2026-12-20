@@ -47,7 +47,7 @@ export default function OnboardingScreen() {
       return;
     }
     let cancelled = false;
-    void hasSeenPosOnboarding().then((seen) => {
+    void hasSeenPosOnboarding(profileId).then((seen) => {
       if (!cancelled && seen) {
         router.replace('/(tabs)/cash-register');
       }
@@ -55,18 +55,18 @@ export default function OnboardingScreen() {
     return () => {
       cancelled = true;
     };
-  }, [isLoading, router, settled, skipDeck]);
+  }, [isLoading, profileId, router, settled, skipDeck]);
 
   const finish = useCallback(() => {
     // Leave even if SecureStore is slow. The flag write still runs.
-    const marked = markPosOnboardingSeen().catch(() => undefined);
+    const marked = markPosOnboardingSeen(profileId).catch(() => undefined);
     const giveUpWaiting = new Promise<void>((resolve) => {
       setTimeout(resolve, 800);
     });
     void Promise.race([marked, giveUpWaiting]).finally(() => {
       router.replace('/(tabs)/cash-register');
     });
-  }, [router]);
+  }, [profileId, router]);
 
   const goNext = useCallback(() => {
     if (index >= slides.length - 1) {

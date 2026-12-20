@@ -17,6 +17,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 const huskyDir = join(root, '.husky');
 const huskyPreCommit = join(huskyDir, 'pre-commit');
+const huskyCommitMsg = join(huskyDir, 'commit-msg');
 const logic = join(root, 'scripts', 'git-hooks', 'pre-commit.mjs');
 
 if (process.env.CI === 'true' || process.env.HUSKY === '0') {
@@ -47,6 +48,29 @@ try {
   /* Windows may ignore mode bits */
 }
 
+const commitMsgBody = `#!/usr/bin/env sh
+# Strip Cursor / Grok Build co-author trailers from the commit message.
+MSG_FILE="$1"
+[ -n "$MSG_FILE" ] && [ -f "$MSG_FILE" ] || exit 0
+
+tmp="\${MSG_FILE}.strip-coauthor"
+grep -E -v -i '^[[:space:]]*Co-authored-by:[[:space:]]+(.*cursoragent|Grok Build)' "$MSG_FILE" > "$tmp"
+status=$?
+if [ "$status" -gt 1 ]; then
+  rm -f "$tmp"
+  exit "$status"
+fi
+mv "$tmp" "$MSG_FILE"
+exit 0
+`;
+
+writeFileSync(huskyCommitMsg, commitMsgBody.replace(/\r\n/g, '\n'), 'utf8');
+try {
+  chmodSync(huskyCommitMsg, 0o755);
+} catch {
+  /* Windows may ignore mode bits */
+}
+
 try {
   execSync('npx husky', { cwd: root, stdio: 'inherit' });
 } catch {
@@ -54,7 +78,7 @@ try {
   process.exit(1);
 }
 
-console.log('OK: Husky hooks installed (.husky/pre-commit).');
+console.log('OK: Husky hooks installed (.husky/pre-commit, .husky/commit-msg).');
 console.log('Skip all: SKIP_PRECOMMIT=1 git commit ...');
 console.log('Skip secrets: SKIP_SECRET_SCAN=1 git commit ...');
 console.log('Skip API: SKIP_API_CLIENT_VERIFY=1 git commit ...');

@@ -290,6 +290,11 @@
     "petSpecies": "z. B. Hund, Katze",
     "petBreed": "Rasse eingeben",
     "petBirthDate": "JJJJ-MM-TT",
+    "vaccines": "Impfungen eingeben",
+    "birthDate": "JJJJ-MM-TT",
+    "allergies": "Allergien eingeben",
+    "chronicConditions": "Chronische Erkrankungen eingeben",
+    "insurance": "Versicherung eingeben",
     "patientNotes": "Behandlungshinweise eingeben",
     "imei": "IMEI oder Seriennummer scannen/eingeben",
     "street": "Straße und Hausnummer",
@@ -324,6 +329,16 @@
       "saleTitle": "Verkauf",
       "saleBody": "Artikel wählen und den Beleg wie gewohnt abschließen.",
       "salePreview": "Kasse"
+    },
+    "doctor": {
+      "welcomeTitle": "Willkommen in Ihrer Arztpraxis",
+      "welcomeBody": "Patientenakte und Termine gehören zu Ihrer Kasse.",
+      "recordTitle": "Patientenakte",
+      "recordBody": "Erfassen Sie den Patienten, bevor Sie eine Leistung abrechnen.",
+      "recordPreview": "Patientenakte",
+      "calendarTitle": "Termine",
+      "calendarBody": "Buchen Sie Datum, Uhrzeit und Leistung im Kalender.",
+      "calendarPreview": "Terminkalender"
     },
     "vet": {
       "welcomeTitle": "Willkommen in Ihrer Tierarztpraxis",

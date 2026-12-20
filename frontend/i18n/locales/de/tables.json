@@ -1,5 +1,7 @@
 {
   "title": "Tische",
+  "noActiveCart": "Kein aktiver Warenkorb für Tisch {{table}}.",
+  "splitUnavailable": "Das Teilen der Rechnung ist für dieses POS-Profil nicht verfügbar.",
   "add": "Tisch hinzufügen",
   "edit": "Tisch bearbeiten",
   "delete": "Tisch löschen",

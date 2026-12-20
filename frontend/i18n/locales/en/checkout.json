@@ -55,6 +55,7 @@
       "layoutSaveError": "The layout could not be saved."
     },
     "summaryStrip": "Table {{table}} · {{itemCount}} items · TOTAL {{total}}",
+    "summaryStripNoTable": "{{itemCount}} items · TOTAL {{total}}",
     "personal": {
       "label": "Customer",
       "change": "Change",
@@ -472,5 +473,11 @@
       "contactManager": "Contact manager",
       "dismiss": "Dismiss"
     }
+  },
+  "header": {
+    "favorites": "Favorites",
+    "orders": "Orders",
+    "pending": "Pending",
+    "tables": "Tables"
   }
 }

@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 
 import {
-  SoftColors,
   SoftRadius,
   SoftShadows,
   SoftSpacing,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useAuth } from '../contexts/AuthContext';
 import { useCashRegister } from '../hooks/useCashRegister';
 import { usePosPermissions } from '../hooks/usePosPermissions';
@@ -94,6 +95,8 @@ function resolveRoleLabel(role: string | undefined, roles?: string[]): string {
  */
 export function UserMenu() {
   const { user, logout } = useAuth();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createUserMenuStyles(theme), [theme]);
   const router = useRouter();
   const { t } = useTranslation(['auth', 'navigation', 'receipts', 'verticalProfiles', 'reports']);
   const adminPermissions = useAdminPermissions();
@@ -196,7 +199,7 @@ export function UserMenu() {
           </Text>
         </View>
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Ionicons name="chevron-down" size={14} color={SoftColors.textSecondary} />
+          <Ionicons name="chevron-down" size={14} color={theme.textSecondary} />
         </View>
       </Pressable>
 
@@ -235,7 +238,7 @@ export function UserMenu() {
                 style={styles.registerContainer}
                 accessibilityLabel={`Kasse ${register.name}, ID ${register.id}`}>
                 <View style={styles.registerIcon}>
-                  <Ionicons name="storefront-outline" size={18} color={SoftColors.accentDark} />
+                  <Ionicons name="storefront-outline" size={18} color={theme.accentDark} />
                 </View>
                 <View style={styles.registerInfo}>
                   <Text style={styles.registerName} numberOfLines={1}>
@@ -256,7 +259,7 @@ export function UserMenu() {
                 onPress={handleOpenReceiptList}
                 accessibilityRole="button"
                 accessibilityLabel={t('receipts:title')}>
-                <Ionicons name="receipt-outline" size={18} color={SoftColors.textPrimary} />
+                <Ionicons name="receipt-outline" size={18} color={theme.textPrimary} />
                 <Text style={styles.menuItemText}>{t('receipts:title')}</Text>
               </Pressable>
             ) : null}
@@ -267,7 +270,7 @@ export function UserMenu() {
                 onPress={handleOpenDailySales}
                 accessibilityRole="button"
                 accessibilityLabel={t('reports:tagesumsatz.title')}>
-                <Ionicons name="bar-chart-outline" size={18} color={SoftColors.textPrimary} />
+                <Ionicons name="bar-chart-outline" size={18} color={theme.textPrimary} />
                 <Text style={styles.menuItemText}>{t('reports:tagesumsatz.title')}</Text>
               </Pressable>
             ) : null}
@@ -278,7 +281,7 @@ export function UserMenu() {
                 onPress={handleOpenKitchen}
                 accessibilityRole="button"
                 accessibilityLabel={t('verticalProfiles:screens.kitchen.menu')}>
-                <Ionicons name="fast-food-outline" size={18} color={SoftColors.textPrimary} />
+                <Ionicons name="fast-food-outline" size={18} color={theme.textPrimary} />
                 <Text style={styles.menuItemText}>{t('verticalProfiles:screens.kitchen.menu')}</Text>
               </Pressable>
             ) : null}
@@ -289,7 +292,7 @@ export function UserMenu() {
                 onPress={handleOpenTicketValidate}
                 accessibilityRole="button"
                 accessibilityLabel={t('verticalProfiles:screens.tickets.menu')}>
-                <Ionicons name="qr-code-outline" size={18} color={SoftColors.textPrimary} />
+                <Ionicons name="qr-code-outline" size={18} color={theme.textPrimary} />
                 <Text style={styles.menuItemText}>{t('verticalProfiles:screens.tickets.menu')}</Text>
               </Pressable>
             ) : null}
@@ -300,7 +303,7 @@ export function UserMenu() {
                 onPress={handleOpenFiskalyOps}
                 accessibilityRole="button"
                 accessibilityLabel={t('receipts:fiskalyOps.title')}>
-                <Ionicons name="shield-checkmark-outline" size={18} color={SoftColors.textPrimary} />
+                <Ionicons name="shield-checkmark-outline" size={18} color={theme.textPrimary} />
                 <Text style={styles.menuItemText}>{t('receipts:fiskalyOps.title')}</Text>
               </Pressable>
             ) : null}
@@ -310,7 +313,7 @@ export function UserMenu() {
               onPress={handleOpenSettings}
               accessibilityRole="button"
               accessibilityLabel={t('navigation:settings')}>
-              <Ionicons name="settings-outline" size={18} color={SoftColors.textPrimary} />
+              <Ionicons name="settings-outline" size={18} color={theme.textPrimary} />
               <Text style={styles.menuItemText}>{t('navigation:settings')}</Text>
             </Pressable>
 
@@ -323,7 +326,7 @@ export function UserMenu() {
                 <Ionicons
                   name="shield-checkmark-outline"
                   size={18}
-                  color={SoftColors.textPrimary}
+                  color={theme.textPrimary}
                 />
                 <Text style={styles.menuItemText}>Admin</Text>
               </Pressable>
@@ -336,7 +339,7 @@ export function UserMenu() {
               onPress={handleLogout}
               accessibilityRole="button"
               accessibilityLabel={t('auth:logout')}>
-              <Ionicons name="log-out-outline" size={18} color={SoftColors.error} />
+              <Ionicons name="log-out-outline" size={18} color={theme.error} />
               <Text style={styles.logoutText}>{t('auth:logout')}</Text>
             </Pressable>
           </View>
@@ -346,7 +349,8 @@ export function UserMenu() {
   );
 }
 
-const styles = StyleSheet.create({
+function createUserMenuStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     position: 'relative',
   },
@@ -366,12 +370,12 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: SoftColors.accentDark,
+    backgroundColor: theme.accentDark,
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -383,18 +387,18 @@ const styles = StyleSheet.create({
     ...SoftTypography.label,
     fontSize: 14,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     maxWidth: 120,
   },
   userRole: {
     ...SoftTypography.caption,
     fontSize: 12,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     maxWidth: 120,
   },
   overlay: {
     flex: 1,
-    backgroundColor: SoftColors.overlay,
+    backgroundColor: theme.overlay,
     justifyContent: 'flex-start',
     alignItems: 'flex-end',
     paddingTop: SoftSpacing.xl + SoftSpacing.lg,
@@ -404,7 +408,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
   dropdown: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.lg,
     minWidth: 240,
     maxWidth: 320,
@@ -422,13 +426,13 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: SoftColors.accentDark,
+    backgroundColor: theme.accentDark,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: SoftSpacing.sm + 2,
   },
   dropdownAvatarText: {
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -440,16 +444,16 @@ const styles = StyleSheet.create({
     ...SoftTypography.h3,
     fontSize: 16,
     fontWeight: '700',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   dropdownEmail: {
     ...SoftTypography.caption,
     fontSize: 12,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     marginTop: 2,
   },
   roleBadge: {
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     borderRadius: SoftRadius.sm,
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: 2,
@@ -460,14 +464,14 @@ const styles = StyleSheet.create({
     ...SoftTypography.caption,
     fontSize: 12,
     fontWeight: '600',
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   registerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SoftSpacing.sm + 2,
     paddingVertical: SoftSpacing.sm,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     marginHorizontal: SoftSpacing.sm,
     marginBottom: SoftSpacing.xs,
     borderRadius: SoftRadius.md,
@@ -476,7 +480,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: SoftRadius.sm,
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: SoftSpacing.sm,
@@ -489,17 +493,17 @@ const styles = StyleSheet.create({
     ...SoftTypography.label,
     fontSize: 14,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   registerId: {
     ...SoftTypography.caption,
     fontSize: 11,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     marginTop: 1,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: SoftColors.border,
+    backgroundColor: theme.border,
     marginHorizontal: SoftSpacing.sm,
   },
   menuItem: {
@@ -510,21 +514,22 @@ const styles = StyleSheet.create({
     paddingVertical: SoftSpacing.sm + 2,
   },
   menuItemPressed: {
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
   },
   menuItemText: {
     ...SoftTypography.label,
     fontSize: 14,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '500',
   },
   logoutItemPressed: {
-    backgroundColor: SoftColors.errorBg,
+    backgroundColor: theme.errorBg,
   },
   logoutText: {
     ...SoftTypography.label,
     fontSize: 14,
-    color: SoftColors.error,
+    color: theme.error,
     fontWeight: '600',
   },
 });
+}

@@ -25,6 +25,15 @@ jest.mock('../services/api/splitService', () => ({
   },
 }));
 
+jest.mock('../contexts/VerticalProfileContext', () => ({
+  useVerticalFeatures: () => ({
+    posFeatures: { tables: true },
+    posLayout: 'tables',
+    profileId: 'gastronomy-tables',
+    isLoading: false,
+  }),
+}));
+
 jest.mock('../contexts/CartContext', () => ({
   useCart: () => ({
     fetchTableCart: (table: number, force?: boolean) => mockFetch(table, force),

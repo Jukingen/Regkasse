@@ -1917,7 +1917,10 @@ export default function PaymentModal({
               </Pressable>
             </View>
 
-            <ScrollView style={styles.content} keyboardShouldPersistTaps="handled">
+            <ScrollView
+              style={styles.content}
+              contentContainerStyle={styles.contentContainer}
+              keyboardShouldPersistTaps="handled">
               {/* Step 1: Summe */}
               <View style={styles.section}>
                 <Text style={styles.stepLabel}>1</Text>
@@ -3101,8 +3104,14 @@ function createPaymentModalStyles(theme: SoftPalette) {
     backgroundColor: theme.bgCard,
     borderTopLeftRadius: SoftRadius.xl,
     borderTopRightRadius: SoftRadius.xl,
+    flexDirection: 'column',
+    minHeight: 0,
     maxHeight: '90%',
-    ...(Platform.OS === 'web' ? ({ zIndex: 2147483647 } as const) : {}),
+    overflow: 'hidden',
+    flexShrink: 1,
+    ...(Platform.OS === 'web'
+      ? ({ zIndex: 2147483647, maxHeight: '90vh' } as unknown as ViewStyle)
+      : {}),
     ...SoftShadows.lg,
   },
   modalPhone: {
@@ -3116,8 +3125,10 @@ function createPaymentModalStyles(theme: SoftPalette) {
   modalTablet: {
     width: '100%',
     maxWidth: 640,
+    height: '90%',
     maxHeight: '90%',
     borderRadius: SoftRadius.xl,
+    ...(Platform.OS === 'web' ? ({ height: '90vh', maxHeight: '90vh' } as unknown as ViewStyle) : {}),
   },
   header: {
     flexDirection: 'row',
@@ -3139,7 +3150,14 @@ function createPaymentModalStyles(theme: SoftPalette) {
     justifyContent: 'center',
   },
   content: {
+    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    minHeight: 0,
     padding: SoftSpacing.md,
+  },
+  contentContainer: {
+    paddingBottom: SoftSpacing.xl * 3,
   },
   section: {
     marginBottom: SoftSpacing.lg,
@@ -3446,6 +3464,7 @@ function createPaymentModalStyles(theme: SoftPalette) {
   },
   footer: {
     flexDirection: 'column',
+    flexShrink: 0,
     gap: SoftSpacing.sm,
     padding: SoftSpacing.md,
     borderTopWidth: 1,

@@ -43,11 +43,20 @@ public sealed class PosSplitSessionService : IPosSplitSessionService
         if (cart == null || cart.Items.Count == 0)
             throw new PosSplitSessionException("Cart is empty or not found", 404);
 
-        var activeSession = await _context.SplitSessions.AnyAsync(
-            s => s.OriginalCartId == cart.Id && s.TenantId == tenantId && !s.IsCompleted && s.IsActive,
-            cancellationToken);
-        if (activeSession)
-            throw new PosSplitSessionException("An active split session already exists for this cart", 409);
+        var activeSessionId = await _context.SplitSessions
+            .Where(s => s.OriginalCartId == cart.Id && s.TenantId == tenantId && !s.IsCompleted && s.IsActive)
+            .Select(s => s.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (activeSessionId != Guid.Empty)
+        {
+            _logger.LogInformation(
+                "Resuming active split session {SessionId} for cart {CartId}",
+                activeSessionId,
+                cart.Id);
+            await SyncActiveSessionWithCartAsync(activeSessionId, cart, cancellationToken);
+            return await MapSessionDtoAsync(activeSessionId, cancellationToken)
+                   ?? throw new PosSplitSessionException("Failed to load split session", 500);
+        }
 
         var splitLines = cart.Items.Select(item => new SplitItem
         {
@@ -304,6 +313,71 @@ public sealed class PosSplitSessionService : IPosSplitSessionService
         return PosTableNumbers.FirstOrDefault(t => !reserved.Contains(t)) is var found && found > 0
             ? found
             : null;
+    }
+
+    /// <summary>
+    /// Keep a resumed split session aligned with the current cart lines.
+    /// Cashiers can add or change quantities after opening Teilen the first time.
+    /// </summary>
+    private async Task SyncActiveSessionWithCartAsync(
+        Guid sessionId,
+        Cart cart,
+        CancellationToken cancellationToken)
+    {
+        var session = await _context.SplitSessions
+            .Include(s => s.SplitItems)
+            .FirstOrDefaultAsync(s => s.Id == sessionId, cancellationToken);
+        if (session == null)
+            return;
+
+        var unmatchedCartItems = cart.Items.ToList();
+        var staleItems = new List<SplitItem>();
+
+        foreach (var splitItem in session.SplitItems.ToList())
+        {
+            CartItem? match = null;
+            if (splitItem.SourceCartItemId.HasValue)
+            {
+                match = unmatchedCartItems.FirstOrDefault(i => i.Id == splitItem.SourceCartItemId.Value);
+            }
+
+            match ??= unmatchedCartItems.FirstOrDefault(i => i.ProductId == splitItem.ProductId);
+            if (match == null)
+            {
+                staleItems.Add(splitItem);
+                continue;
+            }
+
+            unmatchedCartItems.Remove(match);
+            splitItem.SourceCartItemId = match.Id;
+            splitItem.ProductId = match.ProductId;
+            splitItem.Quantity = match.Quantity;
+            splitItem.Price = match.UnitPrice;
+            splitItem.UpdatedAt = DateTime.UtcNow;
+        }
+
+        if (staleItems.Count > 0)
+        {
+            foreach (var stale in staleItems)
+                session.SplitItems.Remove(stale);
+            _context.SplitItems.RemoveRange(staleItems);
+        }
+
+        foreach (var cartItem in unmatchedCartItems)
+        {
+            session.SplitItems.Add(new SplitItem
+            {
+                ProductId = cartItem.ProductId,
+                SourceCartItemId = cartItem.Id,
+                Quantity = cartItem.Quantity,
+                Price = cartItem.UnitPrice,
+                CustomerName = string.Empty,
+                SeatNumber = 0,
+            });
+        }
+
+        session.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<SplitSessionDto?> MapSessionDtoAsync(Guid sessionId, CancellationToken cancellationToken)

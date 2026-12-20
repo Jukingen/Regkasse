@@ -739,21 +739,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const latest = userRef.current;
             if (!isAuthenticatedRef.current || !latest) return;
             if (latest.mustChangePasswordOnNextLogin) return;
-            if (!(await hasSeenPosOnboarding())) {
-              const profileId = await resolveProfileIdForOnboardingGate(
-                latest.tenantId ?? latest.tenantSlug ?? null
-              );
-              // Unknown profile: the auth layout decides once the profile loads.
-              // Gastronomy skips the deck and continues to the register below.
-              if (!shouldSkipPosOnboarding(profileId)) {
-                if (!profileId) {
-                  authDevLog('🧭 Onboarding deferred until the vertical profile loads');
-                  return;
-                }
+            const profileId = await resolveProfileIdForOnboardingGate(
+              latest.tenantId ?? latest.tenantSlug ?? null
+            );
+            // Unknown profile: the auth layout decides once the profile loads.
+            // Gastronomy skips the deck and continues to the register below.
+            if (!shouldSkipPosOnboarding(profileId)) {
+              if (!profileId) {
+                authDevLog('🧭 Onboarding deferred until the vertical profile loads');
+                return;
+              }
+              if (!(await hasSeenPosOnboarding(profileId))) {
                 authDevLog('🧭 Navigating to onboarding...');
                 await router.replace('/(auth)/onboarding');
                 return;
               }
+            } else {
               authDevLog('🧭 Skipping onboarding for profile', profileId);
             }
             if (needsPosCashRegisterSelection(latest.currentCashRegisterId)) {
@@ -1006,7 +1007,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setJustLoggedIn(false);
         const loginFailure = handleLoginError(err);
         setError(loginFailure.userMessage);
-        console.error('[Login Technical]', loginFailure.technicalMessage || err);
+        if (__DEV__) {
+          console.warn('[Login Technical]', loginFailure.technicalMessage || err);
+        }
         throw createLoginFailedError(loginFailure);
       } finally {
         setIsLoading(false);

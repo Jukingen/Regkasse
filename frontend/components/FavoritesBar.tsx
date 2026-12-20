@@ -1,16 +1,17 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import type { SharedValue } from 'react-native-reanimated';
 
 import {
-  SoftColors,
   SoftRadius,
   SoftShadows,
   SoftSpacing,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useCart } from '../contexts/CartContext';
 import type { FavoriteItem } from '../hooks/useFavorites';
 import { formatPrice } from '../utils/formatPrice';
@@ -33,6 +34,8 @@ export function FavoritesBar({
   onAddDenied,
 }: FavoritesBarProps) {
   const { addItem } = useCart();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createFavoritesBarStyles(theme), [theme]);
 
   const addToCart = useCallback(
     async (fav: FavoriteItem) => {
@@ -120,7 +123,8 @@ export function FavoritesBar({
   );
 }
 
-const styles = StyleSheet.create({
+function createFavoritesBarStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   favoritesBar: {
     maxHeight: 88,
     marginVertical: SoftSpacing.xs,
@@ -129,7 +133,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.sm,
   },
   favoriteItem: {
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.sm,
     marginHorizontal: 4,
@@ -138,7 +142,7 @@ const styles = StyleSheet.create({
     width: 76,
     minHeight: 44,
     borderWidth: 1,
-    borderColor: SoftColors.borderLight,
+    borderColor: theme.borderLight,
     ...SoftShadows.sm,
   },
   favoriteIcon: {
@@ -147,19 +151,19 @@ const styles = StyleSheet.create({
   favoriteName: {
     ...SoftTypography.caption,
     fontSize: 11,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     textAlign: 'center',
     marginTop: 2,
     fontWeight: '600',
   },
   favoritePrice: {
     fontSize: 11,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
     fontWeight: '700',
     marginTop: 2,
   },
   deleteButton: {
-    backgroundColor: SoftColors.error,
+    backgroundColor: theme.error,
     justifyContent: 'center',
     alignItems: 'center',
     width: 60,
@@ -172,14 +176,15 @@ const styles = StyleSheet.create({
   emptyFavorites: {
     padding: SoftSpacing.md,
     alignItems: 'center',
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     marginHorizontal: SoftSpacing.sm,
     marginVertical: SoftSpacing.xs,
     borderRadius: SoftRadius.md,
   },
   emptyText: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     textAlign: 'center',
   },
 });
+}

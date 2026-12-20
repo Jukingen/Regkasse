@@ -18,13 +18,14 @@ import {
 import { ProductGridCard } from './ProductGridCard';
 import { ProductRow, type ModifierChipItem, type OnAddAddOn } from './ProductRow';
 import {
-  SoftColors,
   SoftSpacing,
   SoftRadius,
   SoftState,
   SoftTypography,
   SoftShadows,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { getContentPaddingHorizontal } from '../constants/breakpoints';
 import { useVerticalProfileContext } from '../contexts/VerticalProfileContext';
 import { useProductsUnified } from '../hooks/useProductsUnified';
@@ -37,6 +38,7 @@ import {
   resolveCategoryIcon,
 } from '../utils/categoryDisplay';
 import { orderCategories, orderProductsByCategory, pickFavoriteProducts } from '../utils/posUiChrome';
+import { formatPrice } from '../utils/formatPrice';
 
 /** Breakpoint: tablet = 768+ for grid columns. */
 const TABLET_MIN_WIDTH = 768;
@@ -125,6 +127,8 @@ export const ProductList: React.FC<ProductListProps> = ({
   ListFooterComponent,
 }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createProductListStyles(theme), [theme]);
   const { width: screenWidth } = useWindowDimensions();
   const isTablet = screenWidth >= TABLET_MIN_WIDTH;
   const contentPaddingH = getContentPaddingHorizontal(screenWidth);
@@ -224,19 +228,22 @@ export const ProductList: React.FC<ProductListProps> = ({
     }
   }, [refreshData]);
 
-  const handleProductSelect = (product: Product) => {
-    if (onProductSelect) onProductSelect(product);
-  };
+  const handleProductSelect = useCallback(
+    (product: Product) => {
+      if (onProductSelect) onProductSelect(product);
+    },
+    [onProductSelect]
+  );
 
   // Soft stock status colors
   const getStockStatusColor = (quantity: number, minLevel: number) => {
-    if (quantity <= 0) return SoftColors.error;
-    if (quantity <= minLevel) return SoftColors.warning;
-    return SoftColors.success;
+    if (quantity <= 0) return theme.error;
+    if (quantity <= minLevel) return theme.warning;
+    return theme.success;
   };
 
   // Grid product card: inline Extras + Add veya eski tek tıkla seçim
-  const renderGridProduct = ({ item }: { item: Product }) => {
+  const renderGridProduct = useCallback(({ item }: { item: Product }) => {
     const card =
       useInlineExtras && onAddProduct ? (
         <ProductGridCard
@@ -273,16 +280,25 @@ export const ProductList: React.FC<ProductListProps> = ({
             {item.name}
           </Text>
           <View style={styles.priceBadge}>
-            <Text style={styles.priceText}>€{item.price?.toFixed(2) || '0.00'}</Text>
+            <Text style={styles.priceText}>{formatPrice(item.price)}</Text>
           </View>
         </View>
       </Pressable>
       );
     return <View style={[styles.gridCell, gridCellStyle]}>{card}</View>;
-  };
+  }, [
+    gridCellStyle,
+    handleProductSelect,
+    onAddAddOn,
+    onAddProduct,
+    onOpenAddOnSheet,
+    pendingModifiersByProduct,
+    styles,
+    useInlineExtras,
+  ]);
 
   // List product card: inline Extras (Zutaten) + Add butonu veya eski tek tıkla seçim
-  const renderListProduct = ({ item }: { item: Product }) => {
+  const renderListProduct = useCallback(({ item }: { item: Product }) => {
     if (useInlineExtras && onAddProduct) {
       return (
         <ProductRow
@@ -321,13 +337,22 @@ export const ProductList: React.FC<ProductListProps> = ({
           )}
           <View style={styles.listMeta}>
             <View style={styles.priceBadgeSm}>
-              <Text style={styles.priceTextSm}>€{item.price?.toFixed(2)}</Text>
+              <Text style={styles.priceTextSm}>{formatPrice(item.price)}</Text>
             </View>
           </View>
         </View>
       </Pressable>
     );
-  };
+  }, [
+    handleProductSelect,
+    onAddAddOn,
+    onAddProduct,
+    onLongPressProduct,
+    onOpenAddOnSheet,
+    pendingModifiersByProduct,
+    styles,
+    useInlineExtras,
+  ]);
 
   // View mode toggle (soft pills)
   const renderViewModeToggle = () => (
@@ -379,8 +404,8 @@ export const ProductList: React.FC<ProductListProps> = ({
     if (!cacheLoading || products.length === 0) return null;
     return (
       <View style={styles.loadingFooter}>
-        <WaveLoader size={18} color={SoftColors.accent} />
-        <Text style={styles.loadingText}>{t('common.loadingMore')}</Text>
+        <WaveLoader size={18} color={theme.accent} />
+        <Text style={styles.loadingText}>{t('loadingMore')}</Text>
       </View>
     );
   };
@@ -399,7 +424,7 @@ export const ProductList: React.FC<ProductListProps> = ({
         }}
         testID="pos-catalog-retry"
         accessibilityRole="button">
-        <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
+        <Text style={styles.retryButtonText}>{t('retry')}</Text>
       </Pressable>
     </View>
   ) : null;
@@ -415,12 +440,16 @@ export const ProductList: React.FC<ProductListProps> = ({
         style={styles.list}
         data={products}
         renderItem={viewMode === 'grid' ? renderGridProduct : renderListProduct}
-        keyExtractor={(item) => item.id || Math.random().toString()}
+        keyExtractor={(item, index) => item.id || `product-${index}`}
         numColumns={listNumColumns}
         key={`products-${viewMode}-${listNumColumns}`}
         columnWrapperStyle={listNumColumns > 1 ? styles.gridRow : undefined}
         keyboardShouldPersistTaps="handled"
         removeClippedSubviews={false}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        updateCellsBatchingPeriod={50}
         contentContainerStyle={[
           styles.listContainer,
           viewMode === 'grid' && styles.gridContainer,
@@ -430,8 +459,8 @@ export const ProductList: React.FC<ProductListProps> = ({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={[SoftColors.accent]}
-            tintColor={SoftColors.accent}
+            colors={[theme.accent]}
+            tintColor={theme.accent}
           />
         }
         ListHeaderComponent={
@@ -449,7 +478,7 @@ export const ProductList: React.FC<ProductListProps> = ({
                   <Ionicons
                     name="flame-outline"
                     size={18}
-                    color={SoftColors.accentDark}
+                    color={theme.accentDark}
                     accessibilityElementsHidden
                   />
                   <Text style={styles.productsSectionTitle} accessibilityRole="header">
@@ -519,10 +548,11 @@ export const ProductList: React.FC<ProductListProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+function createProductListStyles(theme: SoftPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: SoftColors.bgPrimary,
+    backgroundColor: theme.bgPrimary,
   },
   list: {
     flex: 1,
@@ -550,7 +580,7 @@ const styles = StyleSheet.create({
   gridCard: {
     width: '100%',
     alignSelf: 'stretch',
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.xl,
     overflow: 'hidden',
     ...SoftShadows.sm,
@@ -561,7 +591,7 @@ const styles = StyleSheet.create({
   },
   gridImageWrapper: {
     aspectRatio: 1,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -574,20 +604,20 @@ const styles = StyleSheet.create({
   },
   gridCategory: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     textTransform: 'uppercase',
   },
   gridName: {
     ...SoftTypography.body,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
 
   // List Card
   listCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.lg,
     padding: SoftSpacing.md,
     marginBottom: SoftSpacing.sm,
@@ -597,7 +627,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.bgSecondary,
+    backgroundColor: theme.bgSecondary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -612,11 +642,11 @@ const styles = StyleSheet.create({
   listName: {
     ...SoftTypography.body,
     fontWeight: '600',
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
   },
   listDescription: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
   },
   listMeta: {
     flexDirection: 'row',
@@ -626,25 +656,25 @@ const styles = StyleSheet.create({
 
   // Price Badge
   priceBadge: {
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: SoftSpacing.xs,
     borderRadius: SoftRadius.sm,
     alignSelf: 'flex-start',
   },
   priceBadgeSm: {
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
     paddingHorizontal: SoftSpacing.sm,
     paddingVertical: 2,
     borderRadius: SoftRadius.sm,
   },
   priceText: {
     ...SoftTypography.price,
-    color: SoftColors.accentDark,
+    color: theme.accentDark,
   },
   priceTextSm: {
     ...SoftTypography.priceSmall,
-    color: SoftColors.accentDark,
+    color: theme.accentDark,
   },
 
   // Stock
@@ -661,7 +691,7 @@ const styles = StyleSheet.create({
   },
   stockText: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
   },
 
   // View Toggle
@@ -674,12 +704,12 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     ...SoftTypography.caption,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     width: 14,
   },
   productsSectionTitle: {
     ...SoftTypography.h2,
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     flex: 1,
   },
   favoritesSection: {
@@ -701,16 +731,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.lg,
-    backgroundColor: SoftColors.accentLight,
+    backgroundColor: theme.accentLight,
     borderWidth: 1,
-    borderColor: SoftColors.accent,
+    borderColor: theme.accent,
     alignItems: 'center',
     justifyContent: 'center',
     ...SoftShadows.sm,
   },
   favoriteChipText: {
     ...SoftTypography.body,
-    color: SoftColors.accentDark,
+    color: theme.accentDark,
     fontWeight: '600',
   },
   viewToggleContainer: {
@@ -719,7 +749,7 @@ const styles = StyleSheet.create({
   },
   viewToggle: {
     flexDirection: 'row',
-    backgroundColor: SoftColors.bgCard,
+    backgroundColor: theme.bgCard,
     borderRadius: SoftRadius.full,
     padding: SoftSpacing.xs,
     ...SoftShadows.sm,
@@ -732,14 +762,14 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.full,
   },
   toggleBtnActive: {
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accent,
   },
   toggleBtnText: {
     ...SoftTypography.label,
-    color: SoftColors.textSecondary,
+    color: theme.textSecondary,
   },
   toggleBtnTextActive: {
-    color: SoftColors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: '600',
   },
 
@@ -752,7 +782,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginLeft: SoftSpacing.sm,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
   },
   errorBanner: {
     alignItems: 'center',
@@ -761,12 +791,12 @@ const styles = StyleSheet.create({
   },
   errorText: {
     ...SoftTypography.body,
-    color: SoftColors.error,
+    color: theme.error,
     textAlign: 'center',
     marginBottom: SoftSpacing.lg,
   },
   retryButton: {
-    backgroundColor: SoftColors.accent,
+    backgroundColor: theme.accent,
     paddingHorizontal: SoftSpacing.xl,
     paddingVertical: SoftSpacing.md,
     borderRadius: SoftRadius.md,
@@ -774,7 +804,7 @@ const styles = StyleSheet.create({
   },
   retryButtonText: {
     ...SoftTypography.label,
-    color: SoftColors.textInverse,
+    color: theme.textInverse,
   },
   emptyContainer: {
     flex: 1,
@@ -784,7 +814,8 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     ...SoftTypography.body,
-    color: SoftColors.textMuted,
+    color: theme.textMuted,
     textAlign: 'center',
   },
 });
+}
