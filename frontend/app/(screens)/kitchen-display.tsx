@@ -69,7 +69,6 @@ export default function KitchenDisplayScreen() {
     hasPermission(user, 'payment.cancel') || hasPermission(user, 'order.cancel');
   const { clearCart } = useCart();
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
-  const [nowMs, setNowMs] = useState(() => Date.now());
   const [autoClearMinutes, setAutoClearMinutes] = useState(KDS_AUTO_CLEAR_MINUTES);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -119,11 +118,6 @@ export default function KitchenDisplayScreen() {
       syncKitchenPendingFromOrders([]);
     });
   }, [reload]);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const selected = useMemo(
     () => orders.find((row) => row.id === selectedId) ?? null,
@@ -381,7 +375,6 @@ export default function KitchenDisplayScreen() {
                         key={order.id}
                         column={status}
                         order={order}
-                        nowMs={nowMs}
                         canUpdate={canUpdate}
                         canServe={canServe}
                         canRecall={canRecall}
@@ -430,7 +423,7 @@ export default function KitchenDisplayScreen() {
               {selected ? (
                 <>
                   <Text style={styles.modalTitle}>{tableLabel(t, selected)}</Text>
-                  <OrderAge createdAtUtc={selected.createdAtUtc} nowMs={nowMs} t={t} />
+                  <OrderAge createdAtUtc={selected.createdAtUtc} t={t} />
                   {selected.notes ? (
                     <Text style={styles.notes}>{selected.notes}</Text>
                   ) : null}
@@ -529,7 +522,6 @@ export default function KitchenDisplayScreen() {
 function KitchenOrderCard({
   column,
   order,
-  nowMs,
   canUpdate,
   canServe,
   canRecall,
@@ -543,7 +535,6 @@ function KitchenOrderCard({
   t }: {
   column: KitchenOrderStatus;
   order: KitchenOrder;
-  nowMs: number;
   canUpdate: boolean;
   canServe: boolean;
   canRecall: boolean;
@@ -566,7 +557,6 @@ function KitchenOrderCard({
         <Text style={styles.cardTitle}>{tableLabel(t, order)}</Text>
         <OrderAge
           createdAtUtc={order.createdAtUtc}
-          nowMs={nowMs}
           t={t}
           testID={`kds-age-${column}-${order.id}`}
         />
@@ -628,15 +618,18 @@ function KitchenOrderCard({
 
 function OrderAge({
   createdAtUtc,
-  nowMs,
   t,
   testID = 'kds-age' }: {
   createdAtUtc: string;
-  nowMs: number;
   t: (key: string) => string;
   testID?: string;
 }) {
   const { styles } = useKitchenChrome();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const age = formatKitchenOrderAge(createdAtUtc, nowMs);
   return (
     <Text

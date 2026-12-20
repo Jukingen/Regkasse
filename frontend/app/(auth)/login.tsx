@@ -144,6 +144,7 @@ export default function LoginScreen() {
     if (isBootstrapping || !isAuthReady || isAuthenticated) return;
 
     let cancelled = false;
+    let focusTimer: ReturnType<typeof setTimeout> | undefined;
     const loadSavedLoginIdentifier = async () => {
       try {
         const saved =
@@ -158,7 +159,7 @@ export default function LoginScreen() {
           requestAnimationFrame(() => passwordInputRef.current?.focus());
         } else {
           // First visit: auto-focus username after layout settles.
-          setTimeout(() => {
+          focusTimer = setTimeout(() => {
             if (!cancelled) usernameInputRef.current?.focus();
           }, 100);
         }
@@ -167,7 +168,7 @@ export default function LoginScreen() {
         await storage.removeItem('savedPassword');
       } catch {
         if (!cancelled) {
-          setTimeout(() => usernameInputRef.current?.focus(), 100);
+          focusTimer = setTimeout(() => usernameInputRef.current?.focus(), 100);
         }
       }
     };
@@ -175,6 +176,7 @@ export default function LoginScreen() {
     void loadSavedLoginIdentifier();
     return () => {
       cancelled = true;
+      if (focusTimer) clearTimeout(focusTimer);
     };
   }, [isBootstrapping, isAuthReady, isAuthenticated]);
 
@@ -224,7 +226,9 @@ export default function LoginScreen() {
       await storage.removeItem(LEGACY_SAVED_USERNAME_KEY);
     } catch (err: unknown) {
       const { userMessage, technicalMessage, errorCode } = getLoginFailure(err);
-      console.error('[Login Technical]', technicalMessage || err);
+      if (__DEV__) {
+        console.warn('[Login Technical]', technicalMessage || err);
+      }
 
       if (errorCode === 'LICENSE_ACCESS_DENIED') {
         router.replace('/(auth)/license-expired');

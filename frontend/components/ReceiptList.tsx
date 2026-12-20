@@ -314,6 +314,10 @@ export function ReceiptList({
         numColumns={columnCount}
         keyExtractor={(item) => item.receiptId}
         renderItem={renderItem}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        updateCellsBatchingPeriod={50}
         columnWrapperStyle={tabletColumns ? styles.columnWrap : undefined}
         refreshControl={
           <RefreshControl
