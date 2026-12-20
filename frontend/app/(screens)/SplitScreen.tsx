@@ -15,9 +15,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PosSplitBillVisual } from '../../components/charts/PosSplitBillVisual';
-import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../../constants/SoftTheme';
+import { SoftRadius, SoftSpacing, SoftTypography, type SoftPalette } from '../../constants/SoftTheme';
 import { useCart } from '../../contexts/CartContext';
 import { useNotify } from '../../contexts/NotificationContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import {
   splitService,
   type SplitItemDto,
@@ -72,6 +73,8 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
   const notify = useNotify();
   const { t } = useTranslation(['tables']);
   const { fetchTableCart, getCartForTable, splitCartItems } = useCart();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createSplitScreenStyles(theme), [theme]);
 
   const [session, setSession] = useState<SplitSessionDto | null>(null);
   const [seats, setSeats] = useState<Seat[]>([{ id: 1, customerName: '', itemIds: [] }]);
@@ -300,7 +303,7 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
   if (loading) {
     return (
       <View style={styles.centered}>
-        <WaveLoader size={32} color={SoftColors.accent} />
+        <WaveLoader size={32} color={theme.accentText} />
         <Text style={styles.loadingText}>Rechnung wird vorbereitet…</Text>
       </View>
     );
@@ -314,7 +317,7 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
             router.back();
           }}
           style={styles.iconBtn}>
-          <Ionicons name="arrow-back" size={24} color={SoftColors.textPrimary} />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </Pressable>
         <View style={styles.headerText}>
           <Text style={styles.title}>Rechnung teilen</Text>
@@ -388,7 +391,7 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
                   <Ionicons
                     name={checked ? 'checkbox' : 'square-outline'}
                     size={22}
-                    color={checked ? SoftColors.accent : SoftColors.textMuted}
+                    color={checked ? theme.accentText : theme.textMuted}
                   />
                   <Text style={styles.itemName} numberOfLines={1}>
                     {item.productName} ×{item.qty}
@@ -425,7 +428,7 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
               <TextInput
                 style={styles.seatInput}
                 placeholder="Kundenname"
-                placeholderTextColor={SoftColors.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={seat.customerName}
                 onChangeText={(text) => {
                   updateSeatName(seat.id, text);
@@ -446,7 +449,7 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
                         <Text style={styles.seatItemText} numberOfLines={1}>
                           {item.productName} ×{item.quantity}
                         </Text>
-                        <Ionicons name="close-circle" size={16} color={SoftColors.textMuted} />
+                        <Ionicons name="close-circle" size={16} color={theme.textMuted} />
                       </Pressable>
                     );
                   })}
@@ -455,7 +458,7 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
             </Pressable>
           ))}
           <Pressable style={styles.addSeatButton} onPress={addSeat}>
-            <Ionicons name="add" size={20} color={SoftColors.accent} />
+            <Ionicons name="add" size={20} color={theme.accentText} />
             <Text style={styles.addSeatText}>Platz hinzufügen</Text>
           </Pressable>
         </ScrollView>
@@ -511,7 +514,7 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
 
       <View style={styles.actions}>
         <Pressable style={styles.mergeButton} onPress={handleMerge} disabled={busy}>
-          <Ionicons name="git-merge-outline" size={18} color={SoftColors.textPrimary} />
+          <Ionicons name="git-merge-outline" size={18} color={theme.textPrimary} />
           <Text style={styles.mergeButtonText}>Rechnungen zusammenführen</Text>
         </Pressable>
         <Pressable
@@ -519,10 +522,10 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
           onPress={() => void handleCompleteSplit()}
           disabled={busy}>
           {busy ? (
-            <WaveLoader size={20} color={SoftColors.textInverse} />
+            <WaveLoader size={20} color={theme.textInverse} />
           ) : (
             <>
-              <Ionicons name="cut-outline" size={18} color={SoftColors.textInverse} />
+              <Ionicons name="cut-outline" size={18} color={theme.textInverse} />
               <Text style={styles.splitButtonText}>Separate Rechnungen erstellen</Text>
             </>
           )}
@@ -535,6 +538,8 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
 }
 
 export default function SplitScreenRoute() {
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createSplitScreenStyles(theme), [theme]);
   const router = useRouter();
   const params = useLocalSearchParams<{ tableNumber?: string }>();
   const tableNumber = Number(params.tableNumber ?? '1');
@@ -566,7 +571,7 @@ export default function SplitScreenRoute() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.centered}>
-          <WaveLoader size={32} color={SoftColors.accent} />
+          <WaveLoader size={32} color={theme.accentText} />
         </View>
       </SafeAreaView>
     );
@@ -599,163 +604,165 @@ export default function SplitScreenRoute() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: SoftColors.bgPrimary },
-  container: { flex: 1, backgroundColor: SoftColors.bgPrimary, padding: SoftSpacing.md },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SoftSpacing.lg },
-  loadingText: { marginTop: SoftSpacing.md, color: SoftColors.textMuted },
-  errorText: { ...SoftTypography.body, color: SoftColors.textPrimary, textAlign: 'center' },
-  backBtn: {
-    marginTop: SoftSpacing.md,
-    paddingVertical: SoftSpacing.sm,
-    paddingHorizontal: SoftSpacing.lg,
-    borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
-  },
-  backBtnText: { color: SoftColors.textInverse, fontWeight: '600' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: SoftSpacing.md,
-    gap: SoftSpacing.sm,
-  },
-  iconBtn: { padding: SoftSpacing.xs },
-  headerText: { flex: 1 },
-  title: { ...SoftTypography.h2, color: SoftColors.textPrimary },
-  subtitle: { ...SoftTypography.caption, color: SoftColors.textMuted, marginTop: 2 },
-  seatList: { marginBottom: SoftSpacing.md },
-  seatScroll: { gap: SoftSpacing.sm, paddingVertical: SoftSpacing.xs },
-  seatCard: {
-    width: 168,
-    padding: SoftSpacing.sm,
-    borderRadius: SoftRadius.md,
-    borderWidth: 1,
-    borderColor: SoftColors.border,
-    backgroundColor: SoftColors.bgSecondary,
-  },
-  selectedSeat: { borderColor: SoftColors.accent, borderWidth: 2 },
-  seatTitle: { fontWeight: '700', color: SoftColors.textPrimary, marginBottom: SoftSpacing.xs },
-  seatInput: {
-    borderWidth: 1,
-    borderColor: SoftColors.border,
-    borderRadius: SoftRadius.sm,
-    paddingHorizontal: SoftSpacing.sm,
-    paddingVertical: 6,
-    marginBottom: SoftSpacing.xs,
-    color: SoftColors.textPrimary,
-    backgroundColor: SoftColors.bgPrimary,
-  },
-  seatMeta: { fontSize: 12, color: SoftColors.textMuted },
-  seatTotal: { fontWeight: '700', color: SoftColors.textPrimary, marginTop: 2 },
-  seatItems: { marginTop: SoftSpacing.xs, gap: 4 },
-  seatItemRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  seatItemText: { flex: 1, fontSize: 11, color: SoftColors.textSecondary },
-  addSeatButton: {
-    width: 120,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: SoftRadius.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: SoftColors.accent,
-    gap: 4,
-  },
-  addSeatText: { color: SoftColors.accent, fontWeight: '600', fontSize: 12 },
-  itemsList: { flex: 1 },
-  sectionLabel: {
-    ...SoftTypography.caption,
-    color: SoftColors.textSecondary,
-    marginBottom: SoftSpacing.xs,
-  },
-  list: { flex: 1 },
-  empty: { color: SoftColors.textMuted, textAlign: 'center', marginTop: SoftSpacing.lg },
-  itemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: SoftSpacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: SoftColors.border,
-    gap: SoftSpacing.sm,
-  },
-  itemInfo: { flex: 1 },
-  itemName: { fontSize: 15, color: SoftColors.textPrimary },
-  itemPrice: { fontSize: 13, color: SoftColors.textMuted, marginTop: 2 },
-  assignBtn: {
-    paddingVertical: SoftSpacing.xs,
-    paddingHorizontal: SoftSpacing.sm,
-    borderRadius: SoftRadius.sm,
-    backgroundColor: SoftColors.accentLight,
-  },
-  assignBtnDisabled: { opacity: 0.5 },
-  assignBtnText: { color: SoftColors.accent, fontWeight: '600', fontSize: 12 },
-  actions: { gap: SoftSpacing.sm, marginTop: SoftSpacing.md },
-  mergeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SoftSpacing.xs,
-    paddingVertical: SoftSpacing.md,
-    borderRadius: SoftRadius.md,
-    borderWidth: 1,
-    borderColor: SoftColors.border,
-  },
-  mergeButtonText: { color: SoftColors.textPrimary, fontWeight: '600' },
-  splitButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SoftSpacing.xs,
-    paddingVertical: SoftSpacing.md,
-    borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
-  },
-  splitButtonDisabled: { opacity: 0.6 },
-  splitButtonText: { color: SoftColors.textInverse, fontWeight: '700' },
-  viewTabs: {
-    flexDirection: 'row',
-    gap: SoftSpacing.xs,
-    marginBottom: SoftSpacing.md,
-  },
-  viewTab: {
-    flex: 1,
-    paddingVertical: SoftSpacing.sm,
-    borderRadius: SoftRadius.md,
-    borderWidth: 1,
-    borderColor: SoftColors.border,
-    alignItems: 'center',
-  },
-  viewTabActive: { backgroundColor: SoftColors.accent, borderColor: SoftColors.accent },
-  viewTabText: { fontWeight: '600', color: SoftColors.textPrimary },
-  viewTabTextActive: { color: SoftColors.textInverse },
-  tableSplitSection: {
-    flex: 1,
-  },
-  tableRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.xs, marginBottom: SoftSpacing.sm },
-  tableChip: {
-    minWidth: 44,
-    paddingVertical: SoftSpacing.sm,
-    paddingHorizontal: SoftSpacing.md,
-    borderRadius: SoftRadius.md,
-    borderWidth: 1,
-    borderColor: SoftColors.border,
-    alignItems: 'center',
-  },
-  tableChipActive: { backgroundColor: SoftColors.accent, borderColor: SoftColors.accent },
-  tableChipText: { fontWeight: '600', color: SoftColors.textPrimary },
-  tableChipTextActive: { color: SoftColors.textInverse },
-  tableSplitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SoftSpacing.sm,
-    paddingVertical: SoftSpacing.sm,
-  },
-  tableSplitButton: {
-    marginTop: SoftSpacing.sm,
-    paddingVertical: SoftSpacing.md,
-    borderRadius: SoftRadius.md,
-    borderWidth: 1,
-    borderColor: SoftColors.accent,
-    alignItems: 'center',
-  },
-  tableSplitButtonText: { color: SoftColors.accent, fontWeight: '700' },
-});
+function createSplitScreenStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: theme.bgPrimary },
+    container: { flex: 1, backgroundColor: theme.bgPrimary, padding: SoftSpacing.md },
+    centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SoftSpacing.lg },
+    loadingText: { marginTop: SoftSpacing.md, color: theme.textMuted },
+    errorText: { ...SoftTypography.body, color: theme.textPrimary, textAlign: 'center' },
+    backBtn: {
+      marginTop: SoftSpacing.md,
+      paddingVertical: SoftSpacing.sm,
+      paddingHorizontal: SoftSpacing.lg,
+      borderRadius: SoftRadius.md,
+      backgroundColor: theme.accentDark,
+    },
+    backBtnText: { color: theme.textInverse, fontWeight: '600' },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: SoftSpacing.md,
+      gap: SoftSpacing.sm,
+    },
+    iconBtn: { padding: SoftSpacing.xs },
+    headerText: { flex: 1 },
+    title: { ...SoftTypography.h2, color: theme.textPrimary },
+    subtitle: { ...SoftTypography.caption, color: theme.textMuted, marginTop: 2 },
+    seatList: { marginBottom: SoftSpacing.md },
+    seatScroll: { gap: SoftSpacing.sm, paddingVertical: SoftSpacing.xs },
+    seatCard: {
+      width: 168,
+      padding: SoftSpacing.sm,
+      borderRadius: SoftRadius.md,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.bgSecondary,
+    },
+    selectedSeat: { borderColor: theme.accentText, borderWidth: 2 },
+    seatTitle: { fontWeight: '700', color: theme.textPrimary, marginBottom: SoftSpacing.xs },
+    seatInput: {
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: SoftRadius.sm,
+      paddingHorizontal: SoftSpacing.sm,
+      paddingVertical: 6,
+      marginBottom: SoftSpacing.xs,
+      color: theme.textPrimary,
+      backgroundColor: theme.bgPrimary,
+    },
+    seatMeta: { fontSize: 12, color: theme.textMuted },
+    seatTotal: { fontWeight: '700', color: theme.textPrimary, marginTop: 2 },
+    seatItems: { marginTop: SoftSpacing.xs, gap: 4 },
+    seatItemRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    seatItemText: { flex: 1, fontSize: 11, color: theme.textSecondary },
+    addSeatButton: {
+      width: 120,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: SoftRadius.md,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: theme.accentText,
+      gap: 4,
+    },
+    addSeatText: { color: theme.accentText, fontWeight: '600', fontSize: 12 },
+    itemsList: { flex: 1 },
+    sectionLabel: {
+      ...SoftTypography.caption,
+      color: theme.textSecondary,
+      marginBottom: SoftSpacing.xs,
+    },
+    list: { flex: 1 },
+    empty: { color: theme.textMuted, textAlign: 'center', marginTop: SoftSpacing.lg },
+    itemRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: SoftSpacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+      gap: SoftSpacing.sm,
+    },
+    itemInfo: { flex: 1 },
+    itemName: { fontSize: 15, color: theme.textPrimary },
+    itemPrice: { fontSize: 13, color: theme.textMuted, marginTop: 2 },
+    assignBtn: {
+      paddingVertical: SoftSpacing.xs,
+      paddingHorizontal: SoftSpacing.sm,
+      borderRadius: SoftRadius.sm,
+      backgroundColor: theme.accentLight,
+    },
+    assignBtnDisabled: { opacity: 0.5 },
+    assignBtnText: { color: theme.accentText, fontWeight: '600', fontSize: 12 },
+    actions: { gap: SoftSpacing.sm, marginTop: SoftSpacing.md },
+    mergeButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: SoftSpacing.xs,
+      paddingVertical: SoftSpacing.md,
+      borderRadius: SoftRadius.md,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    mergeButtonText: { color: theme.textPrimary, fontWeight: '600' },
+    splitButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: SoftSpacing.xs,
+      paddingVertical: SoftSpacing.md,
+      borderRadius: SoftRadius.md,
+      backgroundColor: theme.accentDark,
+    },
+    splitButtonDisabled: { opacity: 0.6 },
+    splitButtonText: { color: theme.textInverse, fontWeight: '700' },
+    viewTabs: {
+      flexDirection: 'row',
+      gap: SoftSpacing.xs,
+      marginBottom: SoftSpacing.md,
+    },
+    viewTab: {
+      flex: 1,
+      paddingVertical: SoftSpacing.sm,
+      borderRadius: SoftRadius.md,
+      borderWidth: 1,
+      borderColor: theme.border,
+      alignItems: 'center',
+    },
+    viewTabActive: { backgroundColor: theme.accentDark, borderColor: theme.accentDark },
+    viewTabText: { fontWeight: '600', color: theme.textPrimary },
+    viewTabTextActive: { color: theme.textInverse },
+    tableSplitSection: {
+      flex: 1,
+    },
+    tableRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.xs, marginBottom: SoftSpacing.sm },
+    tableChip: {
+      minWidth: 44,
+      paddingVertical: SoftSpacing.sm,
+      paddingHorizontal: SoftSpacing.md,
+      borderRadius: SoftRadius.md,
+      borderWidth: 1,
+      borderColor: theme.border,
+      alignItems: 'center',
+    },
+    tableChipActive: { backgroundColor: theme.accentDark, borderColor: theme.accentDark },
+    tableChipText: { fontWeight: '600', color: theme.textPrimary },
+    tableChipTextActive: { color: theme.textInverse },
+    tableSplitRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SoftSpacing.sm,
+      paddingVertical: SoftSpacing.sm,
+    },
+    tableSplitButton: {
+      marginTop: SoftSpacing.sm,
+      paddingVertical: SoftSpacing.md,
+      borderRadius: SoftRadius.md,
+      borderWidth: 1,
+      borderColor: theme.accentText,
+      alignItems: 'center',
+    },
+    tableSplitButtonText: { color: theme.accentText, fontWeight: '700' },
+  });
+}

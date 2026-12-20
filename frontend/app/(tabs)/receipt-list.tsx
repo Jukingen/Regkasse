@@ -1,12 +1,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ReceiptList } from '../../components/ReceiptList';
 import { SoftColors, SoftSpacing, SoftTypography } from '../../constants/SoftTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessContext';
 import { usePosStatusOverview } from '../../contexts/PosStatusOverviewContext';
 import { getFormattingLocaleForTextLocale } from '../../i18n/localeUtils';
@@ -34,6 +35,7 @@ export default function ReceiptListScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation(['receipts', 'common']);
   const { user } = useAuth();
+  const notify = useNotify();
   const canReprint = hasPermission(user, 'receipt.reprint');
   const canStorno = hasPosReceiptStornoPermission(user);
   const {
@@ -77,14 +79,14 @@ export default function ReceiptListScreen() {
         hasLoadedOnce.current = true;
       } catch {
         if (!opts?.silent) {
-          Alert.alert(t('common:error'), t('receipts:loadError'));
+          notify.error(notifyMessage(t('common:error'), t('receipts:loadError')));
         }
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [registerId, t]
+    [notify, registerId, t]
   );
 
   useFocusEffect(

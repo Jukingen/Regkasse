@@ -2,29 +2,26 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
-} from 'react-native';
+  View } from 'react-native';
 
 import {
   AppUpdateError,
   checkForAppUpdate,
   downloadApk,
   launchApkInstaller,
-  type AppUpdateCheckResult,
-} from '../services/appUpdate/appUpdateService';
+  type AppUpdateCheckResult } from '../services/appUpdate/appUpdateService';
 import {
   SoftPosUi,
   SoftRadius,
   SoftSpacing,
   SoftTypography,
-  type SoftPalette,
-} from '../constants/SoftTheme';
+  type SoftPalette } from '../constants/SoftTheme';
 import { useSoftTheme } from '../hooks/useSoftTheme';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 /**
  * Kasa-app güncelleme denetleyicisi (Settings ▸ "App-Aktualisierung" bölümü).
@@ -37,6 +34,7 @@ import { useSoftTheme } from '../hooks/useSoftTheme';
 type Phase = 'idle' | 'checking' | 'downloading' | 'ready_to_install' | 'error';
 
 export const AppUpdateChecker: React.FC = () => {
+  const notify = useNotify();
   const { t } = useTranslation(['settings', 'common']);
   const theme = useSoftTheme();
   const colorStyles = useMemo(() => createUpdateColorStyles(theme), [theme]);
@@ -97,7 +95,7 @@ export const AppUpdateChecker: React.FC = () => {
           : err instanceof Error
             ? err.message
             : String(err);
-      Alert.alert(tx('installFailedTitle', 'Installation fehlgeschlagen'), message);
+      notify.error(notifyMessage(tx('installFailedTitle', 'Installation fehlgeschlagen'), message));
     }
   }, [downloadedFileUri, tx]);
 
@@ -237,12 +235,10 @@ const layoutStyles = StyleSheet.create({
     justifyContent: 'center',
     flexGrow: 1,
     minWidth: 160,
-    minHeight: SoftPosUi.touchTargetMin,
-  },
+    minHeight: SoftPosUi.touchTargetMin },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { ...SoftTypography.body, fontWeight: '600' },
-  note: { ...SoftTypography.caption, marginTop: 12, lineHeight: 16 },
-});
+  note: { ...SoftTypography.caption, marginTop: 12, lineHeight: 16 } });
 
 function createUpdateColorStyles(theme: SoftPalette) {
   return StyleSheet.create({
@@ -260,8 +256,7 @@ function createUpdateColorStyles(theme: SoftPalette) {
     buttonPrimary: { backgroundColor: theme.accentDark },
     buttonText: { color: theme.textPrimary },
     buttonTextPrimary: { color: theme.textInverse },
-    note: { color: theme.textMuted },
-  });
+    note: { color: theme.textMuted } });
 }
 
 type UpdateColorStyles = ReturnType<typeof createUpdateColorStyles>;
@@ -285,6 +280,5 @@ function composeUpdateStyles(colorStyles: UpdateColorStyles) {
     buttonDisabled: layoutStyles.buttonDisabled,
     buttonText: [layoutStyles.buttonText, colorStyles.buttonText],
     buttonTextPrimary: colorStyles.buttonTextPrimary,
-    note: [layoutStyles.note, colorStyles.note],
-  };
+    note: [layoutStyles.note, colorStyles.note] };
 }

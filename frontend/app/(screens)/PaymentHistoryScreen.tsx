@@ -16,7 +16,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PosPieChart } from '../../components/charts/PosPieChart';
 import { PosListSkeleton } from '../../components/PosListSkeleton';
+import { type SoftPalette } from '../../constants/SoftTheme';
 import { useNotify } from '../../contexts/NotificationContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessContext';
 import { usePosStatusOverview } from '../../contexts/PosStatusOverviewContext';
 import {
@@ -70,6 +72,8 @@ export default function PaymentHistoryScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation(['paymentHistory', 'common']);
   const notify = useNotify();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createPaymentHistoryStyles(theme), [theme]);
   const {
     data: registerData,
     loading: registerLoading,
@@ -136,10 +140,10 @@ export default function PaymentHistoryScreen() {
 
   const methodSlices = useMemo(() => {
     const colors = {
-      cash: '#2F6B3A',
-      card: '#1D4E89',
-      voucher: '#7A5420',
-      other: '#6B625A',
+      cash: theme.successText,
+      card: theme.infoText,
+      voucher: theme.warningText,
+      other: theme.textMuted,
     } as const;
     const labels = {
       cash: t('paymentHistory:methods.cash'),
@@ -153,7 +157,7 @@ export default function PaymentHistoryScreen() {
       value: slice.value,
       color: colors[slice.key],
     }));
-  }, [filteredPayments, t]);
+  }, [filteredPayments, t, theme]);
 
   const closeModal = useCallback(() => {
     setModalVisible(false);
@@ -399,14 +403,14 @@ export default function PaymentHistoryScreen() {
             style={styles.backButton}
             accessibilityRole="button"
             accessibilityLabel={t('common:back')}>
-            <Ionicons name="arrow-back" size={24} color="#333" />
+            <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
           </Pressable>
           <View style={styles.headerText}>
             <Text style={styles.title}>{t('paymentHistory:title')}</Text>
           </View>
         </View>
         <View style={styles.centerContainer}>
-          <Ionicons name="warning-outline" size={48} color="#ef6c00" accessibilityElementsHidden />
+          <Ionicons name="warning-outline" size={48} color={theme.warningText} accessibilityElementsHidden />
           <Text style={styles.warningTitle}>{t('paymentHistory:noRegisterTitle')}</Text>
           <Text style={styles.warningText}>{t('paymentHistory:noRegister')}</Text>
           <Pressable
@@ -457,7 +461,7 @@ export default function PaymentHistoryScreen() {
           style={styles.backButton}
           accessibilityRole="button"
           accessibilityLabel={t('common:back')}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
+          <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
         </Pressable>
         <View style={styles.headerText}>
           <Text style={styles.title}>{t('paymentHistory:title')}</Text>
@@ -615,379 +619,383 @@ export default function PaymentHistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-    gap: 12,
-  },
-  skeletonWrap: {
-    alignSelf: 'stretch',
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 16,
-    color: '#666',
-    textAlign: 'center',
-  },
-  warningTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#333',
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  warningText: {
-    fontSize: 15,
-    color: '#666',
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  selectRegisterButton: {
-    marginTop: 16,
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-    minWidth: 200,
-    alignItems: 'center',
-  },
-  selectRegisterButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  retryLinkButton: {
-    marginTop: 8,
-    padding: 8,
-  },
-  retryLinkText: {
-    color: '#007AFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 16,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  backButton: {
-    padding: 8,
-    marginRight: 4,
-  },
-  headerText: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 2,
-  },
-  errorBanner: {
-    backgroundColor: '#ffebee',
-    padding: 12,
-    marginHorizontal: 12,
-    marginTop: 8,
-    borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  errorText: {
-    flex: 1,
-    color: '#c62828',
-    fontSize: 14,
-  },
-  retryButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#fff',
-    borderRadius: 6,
-  },
-  retryText: {
-    color: '#007AFF',
-    fontWeight: '600',
-  },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 4,
-    backgroundColor: '#fff',
-  },
-  filterChip: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    backgroundColor: '#f8f9fa',
-    alignItems: 'center',
-  },
-  filterChipActive: {
-    borderColor: '#007AFF',
-    backgroundColor: '#e3f2fd',
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#666',
-  },
-  filterChipTextActive: {
-    color: '#007AFF',
-  },
-  stats: {
-    flexDirection: 'row',
-    padding: 16,
-    backgroundColor: '#fff',
-    marginBottom: 8,
-    gap: 12,
-  },
-  chartCard: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    marginBottom: 8,
-    padding: 12,
-    borderRadius: 8,
-  },
-  chartTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 8,
-  },
-  statBox: {
-    flex: 1,
-    alignItems: 'center',
-    padding: 12,
-    backgroundColor: '#f8f9fa',
-    borderRadius: 8,
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#007AFF',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  listContent: {
-    paddingBottom: 24,
-  },
-  emptyList: {
-    flexGrow: 1,
-  },
-  empty: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: '#666',
-    textAlign: 'center',
-  },
-  paymentItem: {
-    flexDirection: 'row',
-    backgroundColor: '#fff',
-    marginHorizontal: 12,
-    marginVertical: 6,
-    padding: 12,
-    borderRadius: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
-    gap: 8,
-  },
-  paymentLeft: {
-    width: 88,
-  },
-  time: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333',
-  },
-  receiptNumber: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 2,
-  },
-  table: {
-    fontSize: 11,
-    color: '#888',
-    marginTop: 2,
-  },
-  badgeStorno: {
-    marginTop: 4,
-    fontSize: 10,
-    color: '#c62828',
-    fontWeight: '700',
-  },
-  badgeRefund: {
-    marginTop: 4,
-    fontSize: 10,
-    color: '#ef6c00',
-    fontWeight: '700',
-  },
-  paymentCenter: {
-    flex: 1,
-    minWidth: 0,
-  },
-  customerName: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-  },
-  paymentMethod: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 2,
-  },
-  amount: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#007AFF',
-    marginTop: 4,
-  },
-  paymentRight: {
-    justifyContent: 'center',
-    gap: 6,
-    maxWidth: 110,
-  },
-  actionButton: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 6,
-    alignItems: 'center',
-  },
-  actionButtonStorno: {
-    backgroundColor: '#ffebee',
-  },
-  actionButtonRefund: {
-    backgroundColor: '#fff3e0',
-  },
-  actionText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#333',
-    textAlign: 'center',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    padding: 20,
-    maxHeight: '85%',
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 12,
-  },
-  modalLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  reasonOption: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    marginBottom: 8,
-  },
-  reasonSelected: {
-    borderColor: '#007AFF',
-    backgroundColor: '#e3f2fd',
-  },
-  reasonOptionText: {
-    fontSize: 14,
-    color: '#333',
-  },
-  textArea: {
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 8,
-    padding: 12,
-    minHeight: 80,
-    textAlignVertical: 'top',
-    marginTop: 4,
-    marginBottom: 12,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-    fontSize: 16,
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
-  },
-  cancelButton: {
-    flex: 1,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: '#f0f0f0',
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    fontSize: 16,
-    color: '#333',
-    fontWeight: '600',
-  },
-  confirmButton: {
-    flex: 1,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: '#007AFF',
-    alignItems: 'center',
-  },
-  confirmDisabled: {
-    opacity: 0.6,
-  },
-  confirmButtonText: {
-    fontSize: 16,
-    color: '#fff',
-    fontWeight: '700',
-  },
-});
+function createPaymentHistoryStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+    },
+    loadingContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    centerContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 32,
+      gap: 12,
+    },
+    skeletonWrap: {
+      alignSelf: 'stretch',
+    },
+    loadingText: {
+      marginTop: 12,
+      fontSize: 16,
+      color: theme.textSecondary,
+      textAlign: 'center',
+    },
+    warningTitle: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      textAlign: 'center',
+      marginTop: 8,
+    },
+    warningText: {
+      fontSize: 15,
+      color: theme.textSecondary,
+      textAlign: 'center',
+      lineHeight: 22,
+    },
+    selectRegisterButton: {
+      marginTop: 16,
+      backgroundColor: theme.accentDark,
+      paddingHorizontal: 24,
+      paddingVertical: 12,
+      borderRadius: 8,
+      minWidth: 200,
+      alignItems: 'center',
+    },
+    selectRegisterButtonText: {
+      color: theme.textInverse,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    retryLinkButton: {
+      marginTop: 8,
+      padding: 8,
+    },
+    retryLinkText: {
+      color: theme.accentText,
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      paddingVertical: 16,
+      backgroundColor: theme.bgCard,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    backButton: {
+      padding: 8,
+      marginRight: 4,
+    },
+    headerText: {
+      flex: 1,
+    },
+    title: {
+      fontSize: 22,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    subtitle: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginTop: 2,
+    },
+    errorBanner: {
+      backgroundColor: theme.errorBg,
+      padding: 12,
+      marginHorizontal: 12,
+      marginTop: 8,
+      borderRadius: 8,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    errorText: {
+      flex: 1,
+      color: theme.errorText,
+      fontSize: 14,
+    },
+    retryButton: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      backgroundColor: theme.bgCard,
+      borderRadius: 6,
+    },
+    retryText: {
+      color: theme.accentText,
+      fontWeight: '600',
+    },
+    filterRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingHorizontal: 12,
+      paddingTop: 8,
+      paddingBottom: 4,
+      backgroundColor: theme.bgCard,
+    },
+    filterChip: {
+      flex: 1,
+      paddingVertical: 10,
+      paddingHorizontal: 8,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.bgSecondary,
+      alignItems: 'center',
+    },
+    filterChipActive: {
+      borderColor: theme.accentText,
+      backgroundColor: theme.infoBg,
+    },
+    filterChipText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    filterChipTextActive: {
+      color: theme.accentText,
+    },
+    stats: {
+      flexDirection: 'row',
+      padding: 16,
+      backgroundColor: theme.bgCard,
+      marginBottom: 8,
+      gap: 12,
+    },
+    chartCard: {
+      backgroundColor: theme.bgCard,
+      marginHorizontal: 16,
+      marginBottom: 8,
+      padding: 12,
+      borderRadius: 8,
+    },
+    chartTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      marginBottom: 8,
+    },
+    statBox: {
+      flex: 1,
+      alignItems: 'center',
+      padding: 12,
+      backgroundColor: theme.bgSecondary,
+      borderRadius: 8,
+    },
+    statValue: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: theme.accentText,
+    },
+    statLabel: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      marginTop: 4,
+      textAlign: 'center',
+    },
+    listContent: {
+      paddingBottom: 24,
+    },
+    emptyList: {
+      flexGrow: 1,
+    },
+    empty: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 32,
+    },
+    emptyText: {
+      fontSize: 16,
+      color: theme.textSecondary,
+      textAlign: 'center',
+    },
+    paymentItem: {
+      flexDirection: 'row',
+      backgroundColor: theme.bgCard,
+      marginHorizontal: 12,
+      marginVertical: 6,
+      padding: 12,
+      borderRadius: 10,
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.08,
+      shadowRadius: 3,
+      elevation: 2,
+      gap: 8,
+    },
+    paymentLeft: {
+      width: 88,
+    },
+    time: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: theme.textPrimary,
+    },
+    receiptNumber: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      marginTop: 2,
+    },
+    table: {
+      fontSize: 11,
+      color: theme.textMuted,
+      marginTop: 2,
+    },
+    badgeStorno: {
+      marginTop: 4,
+      fontSize: 10,
+      color: theme.errorText,
+      fontWeight: '700',
+    },
+    badgeRefund: {
+      marginTop: 4,
+      fontSize: 10,
+      color: theme.warningText,
+      fontWeight: '700',
+    },
+    paymentCenter: {
+      flex: 1,
+      minWidth: 0,
+    },
+    customerName: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.textPrimary,
+    },
+    paymentMethod: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      marginTop: 2,
+    },
+    amount: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: theme.accentText,
+      marginTop: 4,
+    },
+    paymentRight: {
+      justifyContent: 'center',
+      gap: 6,
+      maxWidth: 110,
+    },
+    actionButton: {
+      paddingHorizontal: 8,
+      paddingVertical: 6,
+      borderRadius: 6,
+      alignItems: 'center',
+    },
+    actionButtonStorno: {
+      backgroundColor: theme.errorBg,
+    },
+    actionButtonRefund: {
+      backgroundColor: theme.warningBg,
+    },
+    actionText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      textAlign: 'center',
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: theme.overlay,
+      justifyContent: 'flex-end',
+    },
+    modalContent: {
+      backgroundColor: theme.bgCard,
+      borderTopLeftRadius: 16,
+      borderTopRightRadius: 16,
+      padding: 20,
+      maxHeight: '85%',
+    },
+    modalTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 12,
+    },
+    modalLabel: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.textPrimary,
+      marginBottom: 8,
+    },
+    reasonOption: {
+      padding: 12,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: theme.border,
+      marginBottom: 8,
+    },
+    reasonSelected: {
+      borderColor: theme.accentText,
+      backgroundColor: theme.infoBg,
+    },
+    reasonOptionText: {
+      fontSize: 14,
+      color: theme.textPrimary,
+    },
+    textArea: {
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 8,
+      padding: 12,
+      minHeight: 80,
+      textAlignVertical: 'top',
+      marginTop: 4,
+      marginBottom: 12,
+      color: theme.textPrimary,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 8,
+      padding: 12,
+      marginBottom: 12,
+      fontSize: 16,
+      color: theme.textPrimary,
+    },
+    modalButtons: {
+      flexDirection: 'row',
+      gap: 12,
+      marginTop: 8,
+    },
+    cancelButton: {
+      flex: 1,
+      padding: 14,
+      borderRadius: 8,
+      backgroundColor: theme.bgSecondary,
+      alignItems: 'center',
+    },
+    cancelButtonText: {
+      fontSize: 16,
+      color: theme.textPrimary,
+      fontWeight: '600',
+    },
+    confirmButton: {
+      flex: 1,
+      padding: 14,
+      borderRadius: 8,
+      backgroundColor: theme.accentDark,
+      alignItems: 'center',
+    },
+    confirmDisabled: {
+      opacity: 0.6,
+    },
+    confirmButtonText: {
+      fontSize: 16,
+      color: theme.textInverse,
+      fontWeight: '700',
+    },
+  });
+}

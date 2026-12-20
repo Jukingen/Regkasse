@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import { OfflineQueueLimitBar } from '../components/OfflineQueueLimitBar';
+import { SoftColorsLight } from '../constants/SoftTheme';
+import { ThemeProvider } from '../contexts/ThemeContext';
 
 function flattenStyle(style: unknown): Record<string, unknown> {
   if (!style) return {};
@@ -22,11 +24,13 @@ describe('OfflineQueueLimitBar', () => {
     'renders $percent fill in $tone at $current of 50',
     async ({ current, percent, tone }) => {
       await render(
-        <OfflineQueueLimitBar
-          current={current}
-          limit={50}
-          label={`${current} von 50 Offline-Transaktionen verwendet`}
-        />
+        <ThemeProvider>
+          <OfflineQueueLimitBar
+            current={current}
+            limit={50}
+            label={`${current} von 50 Offline-Transaktionen verwendet`}
+          />
+        </ThemeProvider>
       );
 
       expect(screen.getByTestId('offline-queue-limit-bar')).toBeTruthy();
@@ -34,13 +38,13 @@ describe('OfflineQueueLimitBar', () => {
       const style = flattenStyle(fill.props.style);
       expect(style.width).toBe(percent);
       if (tone === 'yellow') {
-        expect(style.backgroundColor).toBe('#eab308');
+        expect(style.backgroundColor).toBe(SoftColorsLight.warningText);
       }
       if (tone === 'red') {
-        expect(style.backgroundColor).toBe('#dc2626');
+        expect(style.backgroundColor).toBe(SoftColorsLight.errorText);
       }
       if (tone === 'green') {
-        expect(style.backgroundColor).toBe('#16a34a');
+        expect(style.backgroundColor).toBe(SoftColorsLight.successText);
       }
       expect(
         screen.getByText(`${current} von 50 Offline-Transaktionen verwendet`)

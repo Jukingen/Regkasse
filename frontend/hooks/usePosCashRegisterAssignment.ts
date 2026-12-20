@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Alert } from 'react-native';
 
 import { POS_ENSURE_READY_ON_ENTRY } from '../constants/posFeatureFlags';
+import { getNotifyApi, notifyMessage } from '../contexts/NotificationContext';
 import { usePosRegisterReadiness } from '../contexts/PosRegisterReadinessContext';
 import {
   getCachedPosSettingsSnapshot,
@@ -258,7 +258,7 @@ export function usePosCashRegisterAssignment(enabled: boolean) {
           setCashRegisterId(trimmed);
         }
         await posReadiness.refreshAsync();
-        Alert.alert('Gespeichert', 'Kasse wurde zugewiesen.');
+        getNotifyApi().success(notifyMessage('Gespeichert', 'Kasse wurde zugewiesen.'));
       } catch (e) {
         console.warn('[usePosCashRegisterAssignment] Failed to persist cash register:', e);
         const snap = readinessSnapshotRef.current;
@@ -276,7 +276,7 @@ export function usePosCashRegisterAssignment(enabled: boolean) {
           void posReadiness.refreshAsync();
         }
         const { title, message } = cashRegisterPersistFailureAlertDe(e, retain);
-        Alert.alert(title, message);
+        getNotifyApi().error(notifyMessage(title, message));
       } finally {
         setSavingRegisterId(null);
       }

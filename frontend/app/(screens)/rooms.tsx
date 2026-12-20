@@ -3,13 +3,11 @@ import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  View,
-} from 'react-native';
+  View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CheckInModal } from '../../components/lodging/CheckInModal';
@@ -33,9 +31,9 @@ import {
   type GuestFolioDto,
   type GuestFolioItemDto,
   type RoomDto,
-  type RoomStatusName,
-} from '../../services/api/lodgingService';
+  type RoomStatusName } from '../../services/api/lodgingService';
 import { getAllProducts } from '../../services/api/productService';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 
 function roomStatusLabel(t: (key: string) => string, status: RoomStatusName): string {
   switch (status) {
@@ -51,6 +49,7 @@ function roomStatusLabel(t: (key: string) => string, status: RoomStatusName): st
 }
 
 export default function RoomsScreen() {
+  const notify = useNotify();
   const { t } = useTranslation('verticalProfiles');
   const router = useRouter();
   const { profileId, posLayout } = useVerticalFeatures();
@@ -80,7 +79,7 @@ export default function RoomsScreen() {
       return rows;
     } catch {
       setRooms([]);
-      Alert.alert(t('pos.rooms.gridTitle'), t('pos.rooms.loadFailed'));
+      notify.error(notifyMessage(t('pos.rooms.gridTitle'), t('pos.rooms.loadFailed')));
       return [];
     } finally {
       setLoading(false);
@@ -101,7 +100,7 @@ export default function RoomsScreen() {
       } catch {
         setFolio(null);
         setItems([]);
-        Alert.alert(t('pos.rooms.detailTitle', { number: room.number }), t('pos.rooms.loadFailed'));
+        notify.error(notifyMessage(t('pos.rooms.detailTitle', { number: room.number }), t('pos.rooms.loadFailed')));
       } finally {
         setBusy(false);
       }
@@ -126,7 +125,7 @@ export default function RoomsScreen() {
     setBusy(true);
     try {
       await createFolio(body);
-      Alert.alert(t('pos.checkIn.savedTitle'), t('pos.checkIn.saved'));
+      notify.success(notifyMessage(t('pos.checkIn.savedTitle'), t('pos.checkIn.saved')));
       setCheckInOpen(false);
       const rows = await load();
       const refreshed = rows.find((row) => row.id === body.roomId);
@@ -134,7 +133,7 @@ export default function RoomsScreen() {
         await openRoom({ ...refreshed, status: 'Occupied', occupied: true });
       }
     } catch {
-      Alert.alert(t('pos.checkIn.saveFailedTitle'), t('pos.checkIn.saveFailed'));
+      notify.error(notifyMessage(t('pos.checkIn.saveFailedTitle'), t('pos.checkIn.saveFailed')));
     } finally {
       setBusy(false);
     }
@@ -144,27 +143,22 @@ export default function RoomsScreen() {
     if (!folio) return;
     const amount = Number(chargeAmount.replace(',', '.'));
     if (!Number.isFinite(amount) || amount <= 0) {
-      Alert.alert(t('pos.rooms.validationTitle'), t('pos.rooms.amountInvalid'));
+      notify.error(notifyMessage(t('pos.rooms.validationTitle'), t('pos.rooms.amountInvalid')));
       return;
     }
     setBusy(true);
     try {
       const updated = await chargeFolio(folio.id, {
         description: chargeDescription.trim() || t('pos.rooms.chargeDefault'),
-        amount,
-      });
+        amount });
       setFolio(updated.id ? { ...folio, ...updated } : folio);
       setItems(await listFolioItems(folio.id));
       setChargeDescription('');
       setChargeAmount('');
-      Alert.alert(
-        t('pos.rooms.chargedTitle'),
-        t('pos.rooms.chargedBalance', {
-          amount: (updated.balance || folio.balance + amount).toFixed(2),
-        })
-      );
+      notify.success(notifyMessage(t('pos.rooms.chargedTitle'), t('pos.rooms.chargedBalance', {
+          amount: (updated.balance || folio.balance + amount).toFixed(2) })));
     } catch {
-      Alert.alert(t('pos.rooms.saveFailedTitle'), t('pos.rooms.chargeFailed'));
+      notify.error(notifyMessage(t('pos.rooms.saveFailedTitle'), t('pos.rooms.chargeFailed')));
     } finally {
       setBusy(false);
     }
@@ -181,7 +175,7 @@ export default function RoomsScreen() {
       if (next) setSelected(next);
       setDetailOpen(Boolean(next));
     } catch {
-      Alert.alert(t('pos.rooms.saveFailedTitle'), t('pos.folio.moveFailed'));
+      notify.error(notifyMessage(t('pos.rooms.saveFailedTitle'), t('pos.folio.moveFailed')));
     } finally {
       setBusy(false);
     }
@@ -190,14 +184,14 @@ export default function RoomsScreen() {
   const sendToRegister = async () => {
     if (!folio || !selected) return;
     if (folio.balance <= 0) {
-      Alert.alert(t('pos.checkout.stageFailedTitle'), t('pos.checkout.zeroBalance'));
+      notify.error(notifyMessage(t('pos.checkout.stageFailedTitle'), t('pos.checkout.zeroBalance')));
       return;
     }
     setBusy(true);
     try {
       const carrier = pickStayCarrier(await getAllProducts());
       if (!carrier) {
-        Alert.alert(t('pos.checkout.noProductTitle'), t('pos.checkout.noProduct'));
+        notify.error(notifyMessage(t('pos.checkout.noProductTitle'), t('pos.checkout.noProduct')));
         return;
       }
       const staged = await stageCheckout(folio.id, carrier.id);
@@ -205,13 +199,12 @@ export default function RoomsScreen() {
         folioId: folio.id,
         roomNumber: selected.number,
         balance: Number(staged.balance || folio.balance),
-        tableNumber: staged.tableNumber || 1,
-      });
+        tableNumber: staged.tableNumber || 1 });
       setConfirmingOut(false);
       setDetailOpen(false);
       router.push('/(tabs)/cash-register');
     } catch {
-      Alert.alert(t('pos.checkout.stageFailedTitle'), t('pos.checkout.stageFailed'));
+      notify.error(notifyMessage(t('pos.checkout.stageFailedTitle'), t('pos.checkout.stageFailed')));
     } finally {
       setBusy(false);
     }
@@ -222,7 +215,7 @@ export default function RoomsScreen() {
     setBusy(true);
     try {
       await updateFolio(folio.id, { status: 'Closed' });
-      Alert.alert(t('pos.rooms.checkedOutTitle'), t('pos.rooms.checkedOut'));
+      notify.success(notifyMessage(t('pos.rooms.checkedOutTitle'), t('pos.rooms.checkedOut')));
       setSelected(null);
       setFolio(null);
       setItems([]);
@@ -230,7 +223,7 @@ export default function RoomsScreen() {
       setDetailOpen(false);
       await load();
     } catch {
-      Alert.alert(t('pos.rooms.saveFailedTitle'), t('pos.rooms.checkOutFailed'));
+      notify.error(notifyMessage(t('pos.rooms.saveFailedTitle'), t('pos.rooms.checkOutFailed')));
     } finally {
       setBusy(false);
     }
@@ -243,9 +236,9 @@ export default function RoomsScreen() {
       const updated = await updateRoomStatus(selected.id, status);
       setSelected(updated);
       await load();
-      Alert.alert(t('pos.rooms.statusSavedTitle'), t('pos.rooms.statusSaved'));
+      notify.success(notifyMessage(t('pos.rooms.statusSavedTitle'), t('pos.rooms.statusSaved')));
     } catch {
-      Alert.alert(t('pos.rooms.saveFailedTitle'), t('pos.rooms.statusFailed'));
+      notify.error(notifyMessage(t('pos.rooms.saveFailedTitle'), t('pos.rooms.statusFailed')));
     } finally {
       setBusy(false);
     }
@@ -286,8 +279,7 @@ export default function RoomsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('pos.rooms.openRoom', {
                   number: room.number,
-                  status: label,
-                })}
+                  status: label })}
                 onPress={() => openRoom(room)}
                 style={[
                   styles.card,
@@ -340,7 +332,7 @@ export default function RoomsScreen() {
         initialRoomId={assignRoomId}
         busy={busy}
         onClose={() => setCheckInOpen(false)}
-        onValidation={(message) => Alert.alert(t('pos.checkIn.validationTitle'), message)}
+        onValidation={(message) => notify.error(notifyMessage(t('pos.checkIn.validationTitle'), message))}
         onSubmit={(body) => submitCheckIn(body)}
       />
     </SafeAreaView>
@@ -354,8 +346,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   title: { fontSize: 20, fontWeight: '700', color: SoftColors.textPrimary, marginBottom: SoftSpacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.sm },
   card: {
@@ -364,8 +355,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.sm,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   number: { fontSize: 22, fontWeight: '700', color: SoftColors.textPrimary },
   meta: { color: SoftColors.textSecondary, marginTop: 2 },
   status: { marginTop: 4, fontWeight: '700' },
@@ -376,7 +366,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: SoftRadius.sm,
     backgroundColor: SoftColors.accent,
-    paddingHorizontal: SoftSpacing.md,
-  },
-  buttonText: { color: SoftColors.textInverse, fontWeight: '700' },
-});
+    paddingHorizontal: SoftSpacing.md },
+  buttonText: { color: SoftColors.textInverse, fontWeight: '700' } });

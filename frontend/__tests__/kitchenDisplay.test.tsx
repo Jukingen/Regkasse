@@ -8,6 +8,10 @@ import { changeLanguage, i18nReady } from '../i18n';
 import type { KitchenOrder } from '../services/api/kitchenOrderService';
 import { showAlert } from '../utils/alert';
 
+jest.mock('../hooks/useSoftTheme', () => ({
+  useSoftTheme: () => require('../constants/SoftTheme').SoftColorsLight,
+}));
+
 const mockPush = jest.fn();
 
 jest.mock('expo-router', () => ({

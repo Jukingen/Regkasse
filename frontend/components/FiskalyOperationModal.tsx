@@ -21,6 +21,7 @@ import {
   postCreateStartbeleg,
 } from '../services/api/rksvSpecialReceiptsService';
 import { getViennaYearMonth } from '../utils/resolvePosMonatsbelegTarget';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 import {
   isMonatsbelegForceRequired,
   readPosApiErrorMessage,
@@ -57,6 +58,7 @@ export function FiskalyOperationModal({
   onClose,
   onSuccess,
 }: FiskalyOperationModalProps) {
+  const notify = useNotify();
   const { t } = useTranslation(['receipts', 'common', 'paymentHistory']);
   const vienna = useMemo(() => getViennaYearMonth(), []);
   const prev = previousViennaMonth(vienna.year, vienna.month);
@@ -73,7 +75,7 @@ export function FiskalyOperationModal({
       reason: reason.trim() || 'POS Monatsbeleg',
       force,
     });
-    Alert.alert(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`);
+    notify.success(notifyMessage(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`));
     onSuccess?.();
     onClose();
   };
@@ -90,9 +92,11 @@ export function FiskalyOperationModal({
             try {
               await submitMonatsbeleg(true);
             } catch (forceErr) {
-              Alert.alert(
-                t('common:error'),
-                readPosApiErrorMessage(forceErr, t('receipts:fiskalyOps.failed'))
+              notify.error(
+                notifyMessage(
+                  t('common:error'),
+                  readPosApiErrorMessage(forceErr, t('receipts:fiskalyOps.failed'))
+                )
               );
             } finally {
               setBusy(false);
@@ -121,7 +125,7 @@ export function FiskalyOperationModal({
           cashRegisterId,
           reason: trimmedReason || 'POS Startbeleg',
         });
-        Alert.alert(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`);
+        notify.success(notifyMessage(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`));
       } else if (operation === 'nullbeleg') {
         const result = await postCreateNullbeleg({
           cashRegisterId,
@@ -129,7 +133,7 @@ export function FiskalyOperationModal({
           month: vienna.month,
           reason: trimmedReason || 'POS Nullbeleg',
         });
-        Alert.alert(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`);
+        notify.success(notifyMessage(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`));
       } else if (operation === 'monatsbeleg') {
         // Previous Vienna month is always a past month. The execute button is the
         // confirmation, so the first POST already carries force=true. A web Alert
@@ -150,21 +154,21 @@ export function FiskalyOperationModal({
           year: vienna.year,
           reason: trimmedReason || 'POS Jahresbeleg',
         });
-        Alert.alert(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`);
+        notify.success(notifyMessage(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`));
       } else if (operation === 'schlussbeleg') {
         const result = await postCreateSchlussbeleg({
           cashRegisterId,
           reason: trimmedReason || 'POS Schlussbeleg',
         });
-        Alert.alert(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`);
+        notify.success(notifyMessage(t('common:success'), `${t('receipts:fiskalyOps.success')}\n${result.receiptNumber}`));
       } else {
         const id = paymentId.trim();
         if (!id) {
-          Alert.alert(t('common:error'), t('receipts:fiskalyOps.paymentIdRequired'));
+          notify.error(notifyMessage(t('common:error'), t('receipts:fiskalyOps.paymentIdRequired')));
           return;
         }
         if (trimmedReason.length < 5) {
-          Alert.alert(t('common:error'), t('receipts:stornoReasonTooShort'));
+          notify.error(notifyMessage(t('common:error'), t('receipts:stornoReasonTooShort')));
           return;
         }
         const result = await postStorno({
@@ -174,15 +178,15 @@ export function FiskalyOperationModal({
         });
         if (!result.success) {
           const key = result.errorKey ? paymentHistoryLabelKeyToI18n(result.errorKey) : '';
-          Alert.alert(t('common:error'), key ? t(key) : t('receipts:stornoFailed'));
+          notify.error(notifyMessage(t('common:error'), key ? t(key) : t('receipts:stornoFailed')));
           return;
         }
-        Alert.alert(t('common:success'), t('receipts:stornoSuccess'));
+        notify.success(notifyMessage(t('common:success'), t('receipts:stornoSuccess')));
       }
       onSuccess?.();
       onClose();
     } catch (err) {
-      Alert.alert(t('common:error'), readPosApiErrorMessage(err, t('receipts:fiskalyOps.failed')));
+      notify.error(notifyMessage(t('common:error'), readPosApiErrorMessage(err, t('receipts:fiskalyOps.failed'))));
     } finally {
       setBusy(false);
     }

@@ -3,25 +3,25 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../../../constants/SoftTheme';
 import {
   buildLicenseRenewalMailtoUrl,
-  LICENSE_SUPPORT_EMAIL,
-} from '../../../constants/licenseRenewal';
+  LICENSE_SUPPORT_EMAIL } from '../../../constants/licenseRenewal';
 import { openAdmin } from '../../../utils/openAdmin';
 import { openMailtoUrl } from '../../../utils/openLink';
+import { notifyMessage, useNotify } from '../../../contexts/NotificationContext';
 import {
   clearLicenseLockoutSnapshot,
-  loadLicenseLockoutSnapshot,
-} from '../../../utils/licenseLockoutSnapshot';
+  loadLicenseLockoutSnapshot } from '../../../utils/licenseLockoutSnapshot';
 
 /**
  * Full-screen POS lockout when mandant license is Locked/Archived (compliance block).
  */
 export default function LicenseExpiredScreen() {
+  const notify = useNotify();
   const { t } = useTranslation('license');
   const router = useRouter();
   const [daysOverdue, setDaysOverdue] = useState<number | null>(null);
@@ -44,10 +44,9 @@ export default function LicenseExpiredScreen() {
     const ok = await openAdmin('mandantLicense', undefined, {
       fallbackToMail: true,
       mailtoSubject: 'Lizenzverlängerung',
-      mailtoBody: t('expiredScreen.mailtoBody'),
-    });
+      mailtoBody: t('expiredScreen.mailtoBody') });
     if (!ok) {
-      Alert.alert(t('renewOpenFailedTitle'), t('renewOpenFailedBody'));
+      notify.error(notifyMessage(t('renewOpenFailedTitle'), t('renewOpenFailedBody')));
     }
   }, [t]);
 
@@ -57,11 +56,10 @@ export default function LicenseExpiredScreen() {
         machineHash: null,
         daysRemaining: 0,
         isTrial: false,
-        isExpired: true,
-      })
+        isExpired: true })
     );
     if (!ok) {
-      Alert.alert(t('renewOpenFailedTitle'), t('renewOpenFailedMailBody'));
+      notify.error(notifyMessage(t('renewOpenFailedTitle'), t('renewOpenFailedMailBody')));
     }
   }, [t]);
 
@@ -135,15 +133,13 @@ export default function LicenseExpiredScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: SoftColors.bgSecondary,
-  },
+    backgroundColor: SoftColors.bgSecondary },
   container: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: SoftSpacing.lg,
-    paddingVertical: SoftSpacing.xl,
-  },
+    paddingVertical: SoftSpacing.xl },
   iconWrap: {
     marginBottom: SoftSpacing.lg,
     width: 88,
@@ -151,22 +147,19 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.full,
     backgroundColor: SoftColors.errorBg,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   title: {
     ...SoftTypography.h2,
     fontSize: 24,
     lineHeight: 30,
     color: SoftColors.error,
     textAlign: 'center',
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   subtitle: {
     ...SoftTypography.body,
     color: SoftColors.textSecondary,
     textAlign: 'center',
-    marginBottom: SoftSpacing.lg,
-  },
+    marginBottom: SoftSpacing.lg },
   infoBox: {
     backgroundColor: SoftColors.errorBg,
     borderWidth: 1,
@@ -175,13 +168,11 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.sm,
     marginBottom: SoftSpacing.lg,
     width: '100%',
-    maxWidth: 480,
-  },
+    maxWidth: 480 },
   infoText: {
     ...SoftTypography.bodySmall,
     color: SoftColors.error,
-    marginBottom: SoftSpacing.xs,
-  },
+    marginBottom: SoftSpacing.xs },
   primaryButton: {
     backgroundColor: SoftColors.error,
     paddingVertical: SoftSpacing.md,
@@ -193,12 +184,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
     gap: SoftSpacing.sm,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   primaryButtonText: {
     ...SoftTypography.h3,
-    color: SoftColors.textInverse,
-  },
+    color: SoftColors.textInverse },
   secondaryButton: {
     paddingVertical: SoftSpacing.md,
     paddingHorizontal: SoftSpacing.lg,
@@ -212,26 +201,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: SoftColors.info,
     backgroundColor: SoftColors.bgCard,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   secondaryButtonText: {
     ...SoftTypography.h3,
-    color: SoftColors.info,
-  },
+    color: SoftColors.info },
   supportEmail: {
     ...SoftTypography.caption,
     color: SoftColors.textMuted,
-    marginBottom: SoftSpacing.lg,
-  },
+    marginBottom: SoftSpacing.lg },
   backLink: {
-    padding: SoftSpacing.sm,
-  },
+    padding: SoftSpacing.sm },
   backLinkText: {
     ...SoftTypography.bodySmall,
     color: SoftColors.textSecondary,
-    textDecorationLine: 'underline',
-  },
+    textDecorationLine: 'underline' },
   pressed: {
-    opacity: 0.9,
-  },
-});
+    opacity: 0.9 } });

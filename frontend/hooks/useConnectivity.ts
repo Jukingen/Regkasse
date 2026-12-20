@@ -1,7 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
-
+import { getNotifyApi, notifyMessage } from '../contexts/NotificationContext';
 import { isDevSimulatePosNetworkOffline } from '../constants/devSimulatePosOffline';
 import { fetchIsNetworkOnline, isNetworkOnline } from '../utils/isNetworkOnline';
 
@@ -27,18 +26,20 @@ export const useConnectivity = (options?: UseConnectivityOptions) => {
         forceOnlineRef.current || (connectedRaw && !isDevSimulatePosNetworkOffline());
 
       if (!connected && !wasOfflineRef.current) {
-        Alert.alert(
-          'Offline-Modus',
-          'Keine Verbindung zum Server. Gutscheine können nicht eingelöst werden. Zahlungen werden in Warteschlange gestellt.',
-          [{ text: 'Verstanden' }]
+        getNotifyApi().warning(
+          notifyMessage(
+            'Offline-Modus',
+            'Keine Verbindung zum Server. Gutscheine können nicht eingelöst werden. Zahlungen werden in Warteschlange gestellt.'
+          )
         );
         wasOfflineRef.current = true;
         setWasOffline(true);
       } else if (connected && wasOfflineRef.current) {
-        Alert.alert(
-          'Online-Modus wiederhergestellt',
-          'Ausstehende Zahlungen werden jetzt verarbeitet.',
-          [{ text: 'OK' }]
+        getNotifyApi().success(
+          notifyMessage(
+            'Online-Modus wiederhergestellt',
+            'Ausstehende Zahlungen werden jetzt verarbeitet.'
+          )
         );
         wasOfflineRef.current = false;
         setWasOffline(false);

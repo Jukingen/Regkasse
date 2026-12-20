@@ -1,14 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  View,
-} from 'react-native';
+  View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppointmentDayCalendar } from '../../components/AppointmentDayCalendar';
@@ -17,7 +15,6 @@ import { DynamicField } from '../../components/DynamicField';
 import { IfVerticalFeature } from '../../components/IfVerticalFeature';
 import { MobileServiceRoutePanel } from '../../components/MobileServiceRoutePanel';
 import { StaffPicker } from '../../components/StaffPicker';
-import { ToastContainer } from '../../components/ToastNotification';
 import { SoftColors, SoftRadius, SoftSpacing } from '../../constants/SoftTheme';
 import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
 import {
@@ -25,16 +22,17 @@ import {
   combineLocalDateTime,
   createAppointment,
   listAppointments,
-  type AppointmentDto,
-} from '../../services/api/appointmentService';
+  type AppointmentDto } from '../../services/api/appointmentService';
 import { getAllProducts, type Product } from '../../services/api/productService';
 import { listPosStaff, type PosStaffMember } from '../../services/api/staffService';
 import { formatLocalDate } from '../../services/appointmentDay';
 import { scheduleAppointmentReminder } from '../../services/appointmentNotifications';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 
 type AppointmentView = 'day' | 'form';
 
 export default function AppointmentScreen() {
+  const notify = useNotify();
   const { t } = useTranslation('verticalProfiles');
   const { profileId, posFeatures } = useVerticalFeatures();
   const [view, setView] = useState<AppointmentView>('day');
@@ -49,18 +47,6 @@ export default function AppointmentScreen() {
   const [appointments, setAppointments] = useState<AppointmentDto[]>([]);
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
-  const [toasts, setToasts] = useState<
-    { id: string; type: 'success' | 'error' | 'info' | 'warning'; message: string; duration?: number }[]
-  >([]);
-
-  const pushToast = useCallback((message: string) => {
-    const id = `toast-${Date.now()}`;
-    setToasts((prev) => [...prev, { id, type: 'success', message, duration: 3500 }]);
-  }, []);
-
-  const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((item) => item.id !== id));
-  }, []);
 
   const reloadDay = useCallback(async () => {
     setConflict(false);
@@ -102,7 +88,7 @@ export default function AppointmentScreen() {
 
   const saveBooking = async () => {
     if (!customerName.trim() || !date.trim() || !time.trim() || !selectedService) {
-      Alert.alert(t('screens.appointments.validationTitle'), t('screens.appointments.required'));
+      notify.error(notifyMessage(t('screens.appointments.validationTitle'), t('screens.appointments.required')));
       return;
     }
 
@@ -122,15 +108,12 @@ export default function AppointmentScreen() {
             : (selectedService.staffId ?? null),
         startUtc: start.toISOString(),
         endUtc: end.toISOString(),
-        expectedVersion: 0,
-      });
-      pushToast(t('screens.appointments.saved'));
+        expectedVersion: 0 });
+      notify.success(t('screens.appointments.saved'));
       scheduleAppointmentReminder(created.id, created.startUtc ?? start.toISOString(), {
         title: t('screens.appointments.reminderTitle'),
         body: t('screens.appointments.reminderBody', {
-          customer: customerName.trim(),
-        }),
-      }).catch(() => undefined);
+          customer: customerName.trim() }) }).catch(() => undefined);
       setCustomerName('');
       setDate('');
       setTime('');
@@ -143,7 +126,7 @@ export default function AppointmentScreen() {
         setConflict(true);
         return;
       }
-      Alert.alert(t('screens.appointments.saveFailedTitle'), t('screens.appointments.saveFailed'));
+      notify.error(notifyMessage(t('screens.appointments.saveFailedTitle'), t('screens.appointments.saveFailed')));
     } finally {
       setSaving(false);
     }
@@ -159,7 +142,6 @@ export default function AppointmentScreen() {
       }
     >
       <SafeAreaView style={styles.container}>
-        <ToastContainer toasts={toasts} onRemove={removeToast} />
         <View style={styles.tabs}>
           <Pressable
             accessibilityRole="button"
@@ -279,8 +261,7 @@ export default function AppointmentScreen() {
                       {service.name}
                       {posFeatures.serviceDuration === true && service.durationMinutes
                         ? ` · ${t('screens.appointments.duration', {
-                            minutes: service.durationMinutes,
-                          })}`
+                            minutes: service.durationMinutes })}`
                         : ''}
                     </Text>
                   </Pressable>
@@ -318,14 +299,12 @@ export default function AppointmentScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: SoftColors.bgPrimary,
-  },
+    backgroundColor: SoftColors.bgPrimary },
   tabs: {
     flexDirection: 'row',
     gap: SoftSpacing.sm,
     paddingHorizontal: SoftSpacing.lg,
-    paddingTop: SoftSpacing.md,
-  },
+    paddingTop: SoftSpacing.md },
   tab: {
     flex: 1,
     minHeight: 40,
@@ -334,46 +313,36 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.md,
     borderWidth: 1,
     borderColor: SoftColors.border,
-    backgroundColor: SoftColors.bgCard,
-  },
+    backgroundColor: SoftColors.bgCard },
   tabActive: {
     borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.accent,
-  },
+    backgroundColor: SoftColors.accent },
   tabText: {
     color: SoftColors.textPrimary,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   tabTextActive: {
-    color: SoftColors.textInverse,
-  },
+    color: SoftColors.textInverse },
   dayPane: {
     flex: 1,
-    padding: SoftSpacing.lg,
-  },
+    padding: SoftSpacing.lg },
   content: {
-    padding: SoftSpacing.lg,
-  },
+    padding: SoftSpacing.lg },
   title: {
     fontSize: 24,
     fontWeight: '700',
     color: SoftColors.textPrimary,
-    marginBottom: SoftSpacing.xs,
-  },
+    marginBottom: SoftSpacing.xs },
   subtitle: {
     color: SoftColors.textSecondary,
     lineHeight: 20,
-    marginBottom: SoftSpacing.lg,
-  },
+    marginBottom: SoftSpacing.lg },
   field: {
     gap: 6,
-    marginBottom: SoftSpacing.md,
-  },
+    marginBottom: SoftSpacing.md },
   label: {
     color: SoftColors.textSecondary,
     fontSize: 13,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   input: {
     minHeight: 44,
     borderWidth: 1,
@@ -381,56 +350,45 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
     color: SoftColors.textPrimary,
-    backgroundColor: SoftColors.bgCard,
-  },
+    backgroundColor: SoftColors.bgCard },
   serviceList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   serviceChip: {
     borderWidth: 1,
     borderColor: SoftColors.border,
     borderRadius: SoftRadius.md,
     paddingHorizontal: SoftSpacing.md,
     paddingVertical: SoftSpacing.sm,
-    backgroundColor: SoftColors.bgCard,
-  },
+    backgroundColor: SoftColors.bgCard },
   serviceChipSelected: {
     borderColor: SoftColors.accent,
-    backgroundColor: SoftColors.accent,
-  },
+    backgroundColor: SoftColors.accent },
   serviceText: {
-    color: SoftColors.textPrimary,
-  },
+    color: SoftColors.textPrimary },
   serviceTextSelected: {
     color: SoftColors.textInverse,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   saveButton: {
     marginTop: SoftSpacing.sm,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
-  },
+    backgroundColor: SoftColors.accent },
   saveButtonText: {
     color: SoftColors.textInverse,
     fontWeight: '700',
-    fontSize: 16,
-  },
+    fontSize: 16 },
   disabled: {
-    opacity: 0.6,
-  },
+    opacity: 0.6 },
   empty: {
     color: SoftColors.textMuted,
     textAlign: 'center',
-    marginTop: SoftSpacing.xl,
-  },
+    marginTop: SoftSpacing.xl },
   emptyInline: {
-    color: SoftColors.textMuted,
-  },
+    color: SoftColors.textMuted },
   conflictBanner: {
     borderWidth: 1,
     borderColor: SoftColors.error,
@@ -438,27 +396,21 @@ const styles = StyleSheet.create({
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.md,
     marginBottom: SoftSpacing.lg,
-    gap: SoftSpacing.sm,
-  },
+    gap: SoftSpacing.sm },
   conflictTitle: {
     color: SoftColors.textPrimary,
     fontWeight: '700',
-    fontSize: 16,
-  },
+    fontSize: 16 },
   conflictBody: {
     color: SoftColors.textSecondary,
-    lineHeight: 20,
-  },
+    lineHeight: 20 },
   reloadButton: {
     alignSelf: 'flex-start',
     minHeight: 40,
     justifyContent: 'center',
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.md,
-    backgroundColor: SoftColors.accent,
-  },
+    backgroundColor: SoftColors.accent },
   reloadButtonText: {
     color: SoftColors.textInverse,
-    fontWeight: '700',
-  },
-});
+    fontWeight: '700' } });

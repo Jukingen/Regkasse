@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
 import { chargeFolio, listFolios, type GuestFolioDto } from '../services/api/lodgingService';
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 
 export function FolioChargeBar(props: {
   amount: number;
@@ -24,14 +25,14 @@ function FolioChargeFields({
   amount,
   description,
   customerId,
-  onCharged,
-}: {
+  onCharged }: {
   amount: number;
   description?: string;
   customerId?: string | null;
   onCharged?: () => void;
 }) {
   const { t } = useTranslation('verticalProfiles');
+  const notify = useNotify();
   const [folios, setFolios] = useState<GuestFolioDto[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,15 +55,14 @@ function FolioChargeFields({
 
   const post = async () => {
     if (!selectedId) {
-      Alert.alert(t('screens.lodging.validationTitle'), t('screens.lodging.folioRequired'));
+      notify.error(notifyMessage(t('screens.lodging.validationTitle'), t('screens.lodging.folioRequired')));
       return;
     }
     setBusy(true);
     try {
       const updated = await chargeFolio(selectedId, {
         description: description?.trim() || t('screens.lodging.chargeDefault'),
-        amount,
-      });
+        amount });
       if (updated?.id) {
         setFolios((rows) =>
           rows.map((row) =>
@@ -73,16 +73,12 @@ function FolioChargeFields({
         );
         setSelectedId(updated.id);
       }
-      Alert.alert(
-        t('screens.lodging.chargedTitle'),
-        t('screens.lodging.chargedBalance', {
-          amount: Number(updated?.balance ?? 0).toFixed(2),
-        })
-      );
+      notify.success(notifyMessage(t('screens.lodging.chargedTitle'), t('screens.lodging.chargedBalance', {
+          amount: Number(updated?.balance ?? 0).toFixed(2) })));
       onCharged?.();
       await load();
     } catch {
-      Alert.alert(t('screens.lodging.saveFailedTitle'), t('screens.lodging.chargeFailed'));
+      notify.error(notifyMessage(t('screens.lodging.saveFailedTitle'), t('screens.lodging.chargeFailed')));
     } finally {
       setBusy(false);
     }
@@ -96,8 +92,7 @@ function FolioChargeFields({
           key={folio.id}
           accessibilityRole="button"
           accessibilityLabel={t('screens.lodging.chargeFolio', {
-            room: folio.roomNumber ?? folio.id,
-          })}
+            room: folio.roomNumber ?? folio.id })}
           onPress={() => setSelectedId(folio.id)}
           style={[styles.row, selectedId === folio.id && styles.selected]}
         >
@@ -125,8 +120,7 @@ const styles = StyleSheet.create({
     padding: SoftSpacing.md,
     borderRadius: SoftRadius.md,
     borderWidth: 1,
-    borderColor: SoftColors.border,
-  },
+    borderColor: SoftColors.border },
   title: { fontWeight: '700', color: SoftColors.textPrimary, marginBottom: SoftSpacing.sm },
   row: {
     minHeight: 44,
@@ -135,16 +129,13 @@ const styles = StyleSheet.create({
     borderColor: SoftColors.border,
     borderRadius: SoftRadius.sm,
     paddingHorizontal: SoftSpacing.sm,
-    marginBottom: SoftSpacing.sm,
-  },
+    marginBottom: SoftSpacing.sm },
   selected: { borderColor: SoftColors.accent },
   button: {
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SoftRadius.sm,
-    backgroundColor: SoftColors.accent,
-  },
+    backgroundColor: SoftColors.accent },
   buttonText: { color: SoftColors.textInverse, fontWeight: '700' },
-  disabled: { opacity: 0.6 },
-});
+  disabled: { opacity: 0.6 } });

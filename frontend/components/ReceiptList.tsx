@@ -1,8 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -12,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { notifyMessage, useNotify } from '../contexts/NotificationContext';
 import { ReceiptPreviewActions } from './ReceiptPreviewActions';
 import { ReceiptTemplate } from './ReceiptTemplate';
 import { StornoModal } from './StornoModal';
@@ -31,11 +31,12 @@ import {
 import { PosListSkeleton } from './PosListSkeleton';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import {
-  SoftColors,
   SoftRadius,
   SoftSpacing,
   SoftTypography,
+  type SoftPalette,
 } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import type { ReceiptDTO } from '../types/ReceiptDTO';
 import { formatUserDateTime } from '../utils/dateFormatter';
 import { isPrintCancelled } from '../utils/expoPrintShare';
@@ -83,6 +84,9 @@ export function ReceiptList({
   emptyMessage,
 }: ReceiptListProps) {
   const { t } = useTranslation(['receipts', 'common']);
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createReceiptListStyles(theme), [theme]);
+  const notify = useNotify();
   const windowWidth = usePosWindowWidth();
   const columnCount = posTwoColumnCount(windowWidth);
   const tabletColumns = columnCount === 2;
@@ -93,12 +97,12 @@ export function ReceiptList({
   const [reprintingId, setReprintingId] = useState<string | null>(null);
   const [stornoTarget, setStornoTarget] = useState<PosReceiptListItem | null>(null);
   const [stornoSubmitting, setStornoSubmitting] = useState(false);
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-
-  const showToast = useCallback((type: 'success' | 'error', message: string) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 4000);
-  }, []);
+  const showToast = useCallback(
+    (type: 'success' | 'error', message: string) => {
+      notify.toast(type, message);
+    },
+    [notify]
+  );
 
   const rowAllowsStorno = useCallback(
     (row: PosReceiptListItem) =>
@@ -151,18 +155,18 @@ export function ReceiptList({
       });
       setDetailLoading(false);
       if (!dto) {
-        Alert.alert(t('common:error'), t('receipts:detailLoadError'));
+        notify.error(notifyMessage(t('common:error'), t('receipts:detailLoadError')));
         return;
       }
       setDetail(normalizeReceiptDto(dto));
     },
-    [cashRegisterId, t]
+    [cashRegisterId, notify, t]
   );
 
   const handleReprint = useCallback(
     async (row: PosReceiptListItem) => {
       if (!canReprint) {
-        Alert.alert(t('common:error'), t('receipts:reprintNoPermission'));
+        notify.error(notifyMessage(t('common:error'), t('receipts:reprintNoPermission')));
         return;
       }
       setReprintingId(row.receiptId);
@@ -175,28 +179,28 @@ export function ReceiptList({
         await receiptPrinter.print(result.paymentId);
       } catch (err) {
         if (!isPrintCancelled(err)) {
-          Alert.alert(t('common:error'), t('receipts:reprintFailed'));
+          notify.error(notifyMessage(t('common:error'), t('receipts:reprintFailed')));
         }
       } finally {
         setReprintingId(null);
       }
     },
-    [canReprint, cashRegisterId, t]
+    [canReprint, cashRegisterId, notify, t]
   );
 
   const openStorno = useCallback(
     (row: PosReceiptListItem) => {
       if (!canStorno) {
-        Alert.alert(t('common:error'), t('receipts:stornoNoPermission'));
+        notify.error(notifyMessage(t('common:error'), t('receipts:stornoNoPermission')));
         return;
       }
       if (!rowAllowsStorno(row)) {
-        Alert.alert(t('common:error'), t('receipts:stornoNotAvailable'));
+        notify.error(notifyMessage(t('common:error'), t('receipts:stornoNotAvailable')));
         return;
       }
       setStornoTarget(row);
     },
-    [canStorno, rowAllowsStorno, t]
+    [canStorno, notify, rowAllowsStorno, t]
   );
 
   const submitStorno = useCallback(
@@ -267,7 +271,7 @@ export function ReceiptList({
                 accessibilityRole="button"
                 accessibilityLabel={t('receipts:reprintA11y', { number: item.receiptNumber })}>
                 {busy && reprintingId === item.receiptId ? (
-                  <ActivityIndicator size="small" color={SoftColors.textInverse} />
+                  <ActivityIndicator size="small" color={theme.textInverse} />
                 ) : (
                   <Text style={styles.reprintButtonText}>{t('receipts:reprint')}</Text>
                 )}
@@ -281,7 +285,7 @@ export function ReceiptList({
                 accessibilityRole="button"
                 accessibilityLabel={t('receipts:stornoA11y', { number: item.receiptNumber })}>
                 {busy && stornoTarget?.receiptId === item.receiptId ? (
-                  <ActivityIndicator size="small" color={SoftColors.textInverse} />
+                  <ActivityIndicator size="small" color={theme.errorText} />
                 ) : (
                   <Text style={styles.stornoButtonText}>{t('receipts:storno')}</Text>
                 )}
@@ -291,7 +295,7 @@ export function ReceiptList({
         </View>
       );
     },
-    [canReprint, formatLocale, handleReprint, openDetail, openStorno, reprintingId, rowAllowsStorno, stornoTarget, t, tabletColumns]
+    [canReprint, formatLocale, handleReprint, openDetail, openStorno, reprintingId, rowAllowsStorno, stornoTarget, styles, t, tabletColumns, theme]
   );
 
   if (loading && receipts.length === 0) {
@@ -315,7 +319,7 @@ export function ReceiptList({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={SoftColors.accent}
+            tintColor={theme.accentText}
           />
         }
         contentContainerStyle={receipts.length === 0 ? styles.emptyList : styles.listContent}
@@ -342,7 +346,7 @@ export function ReceiptList({
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('receipts:detailTitle')}</Text>
             {detailLoading ? (
-              <WaveLoader size={28} color={SoftColors.accent} />
+              <WaveLoader size={28} color={theme.accentText} />
             ) : (
               <>
                 <Text style={styles.modalLabel}>{t('receipts:receiptNumber')}</Text>
@@ -423,238 +427,236 @@ export function ReceiptList({
         }}
       />
 
-      {toast ? (
-        <View
-          style={[styles.toast, toast.type === 'error' ? styles.toastError : styles.toastSuccess]}
-          accessibilityLiveRegion="polite">
-          <Text style={styles.toastText}>{toast.message}</Text>
-        </View>
-      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  listContent: {
-    paddingHorizontal: SoftSpacing.md,
-    paddingBottom: SoftSpacing.lg,
-  },
-  emptyList: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: SoftSpacing.lg,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  empty: {
-    alignItems: 'center',
-  },
-  emptyText: {
-    ...SoftTypography.body,
-    color: SoftColors.textMuted,
-    textAlign: 'center',
-  },
-  columnWrap: {
-    gap: SoftSpacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: SoftColors.bgCard,
-    borderRadius: SoftRadius.md,
-    padding: SoftSpacing.md,
-    marginBottom: SoftSpacing.sm,
-    gap: SoftSpacing.sm,
-    minHeight: 44,
-  },
-  rowTablet: {
-    flex: 1,
-    flexDirection: 'column',
-    alignItems: 'stretch',
-  },
-  rowMain: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SoftSpacing.sm,
-  },
-  rowMainTablet: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-  },
-  receiptNumber: {
-    ...SoftTypography.label,
-    fontWeight: '700',
-    color: SoftColors.textPrimary,
-  },
-  meta: {
-    ...SoftTypography.caption,
-    color: SoftColors.textMuted,
-  },
-  amount: {
-    ...SoftTypography.label,
-    fontWeight: '700',
-    color: SoftColors.textPrimary,
-    textAlign: 'right',
-  },
-  status: {
-    ...SoftTypography.caption,
-    color: SoftColors.textMuted,
-    fontWeight: '600',
-  },
-  columnHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SoftSpacing.sm,
-    paddingHorizontal: SoftSpacing.md,
-    paddingBottom: SoftSpacing.xs,
-    marginBottom: SoftSpacing.xs,
-  },
-  columnHeaderText: {
-    ...SoftTypography.caption,
-    color: SoftColors.textMuted,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    fontSize: 11,
-  },
-  colNumber: {
-    flex: 1.1,
-    minWidth: 72,
-  },
-  colDate: {
-    flex: 1.4,
-    minWidth: 96,
-  },
-  colAmount: {
-    width: 80,
-    textAlign: 'right',
-  },
-  colStatus: {
-    width: 84,
-  },
-  colAction: {
-    minWidth: 88,
-    alignItems: 'flex-end',
-    gap: 6,
-  },
-  reprintButton: {
-    backgroundColor: SoftColors.accent,
-    paddingHorizontal: SoftSpacing.sm,
-    paddingVertical: 6,
-    borderRadius: SoftRadius.full,
-    minHeight: 44,
-    minWidth: 88,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reprintButtonDisabled: {
-    opacity: 0.7,
-  },
-  reprintButtonText: {
-    ...SoftTypography.label,
-    fontSize: 12,
-    fontWeight: '700',
-    color: SoftColors.textInverse,
-  },
-  stornoButton: {
-    backgroundColor: SoftColors.error,
-    paddingHorizontal: SoftSpacing.sm,
-    paddingVertical: 6,
-    borderRadius: SoftRadius.full,
-    minHeight: 44,
-    minWidth: 88,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stornoButtonText: {
-    ...SoftTypography.label,
-    fontSize: 12,
-    fontWeight: '700',
-    color: SoftColors.textInverse,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    backgroundColor: SoftColors.bgCard,
-    borderTopLeftRadius: SoftRadius.lg,
-    borderTopRightRadius: SoftRadius.lg,
-    padding: SoftSpacing.lg,
-    gap: 4,
-    maxHeight: '90%',
-  },
-  previewBlock: {
-    maxHeight: 420,
-    marginTop: SoftSpacing.sm,
-  },
-  modalTitle: {
-    ...SoftTypography.h3,
-    color: SoftColors.textPrimary,
-    marginBottom: SoftSpacing.sm,
-  },
-  modalLabel: {
-    ...SoftTypography.caption,
-    color: SoftColors.textMuted,
-    marginTop: SoftSpacing.sm,
-  },
-  modalValue: {
-    ...SoftTypography.body,
-    color: SoftColors.textPrimary,
-    fontWeight: '600',
-  },
-  itemsBlock: {
-    marginTop: SoftSpacing.sm,
-    gap: 4,
-  },
-  itemLine: {
-    ...SoftTypography.caption,
-    color: SoftColors.textPrimary,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: SoftSpacing.sm,
-    marginTop: SoftSpacing.md,
-  },
-  modalSecondary: {
-    paddingHorizontal: SoftSpacing.md,
-    paddingVertical: 8,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  modalSecondaryText: {
-    ...SoftTypography.label,
-    color: SoftColors.textMuted,
-  },
-  toast: {
-    position: 'absolute',
-    left: SoftSpacing.md,
-    right: SoftSpacing.md,
-    bottom: SoftSpacing.lg,
-    borderRadius: SoftRadius.md,
-    paddingHorizontal: SoftSpacing.md,
-    paddingVertical: SoftSpacing.sm,
-  },
-  toastSuccess: {
-    backgroundColor: SoftColors.success,
-  },
-  toastError: {
-    backgroundColor: SoftColors.error,
-  },
-  toastText: {
-    ...SoftTypography.label,
-    color: SoftColors.textInverse,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-});
+function createReceiptListStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+    },
+    listContent: {
+      paddingHorizontal: SoftSpacing.md,
+      paddingBottom: SoftSpacing.lg,
+    },
+    emptyList: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      padding: SoftSpacing.lg,
+    },
+    centered: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    empty: {
+      alignItems: 'center',
+    },
+    emptyText: {
+      ...SoftTypography.body,
+      color: theme.textMuted,
+      textAlign: 'center',
+    },
+    columnWrap: {
+      gap: SoftSpacing.sm,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.bgCard,
+      borderRadius: SoftRadius.md,
+      padding: SoftSpacing.md,
+      marginBottom: SoftSpacing.sm,
+      gap: SoftSpacing.sm,
+      minHeight: 44,
+    },
+    rowTablet: {
+      flex: 1,
+      flexDirection: 'column',
+      alignItems: 'stretch',
+    },
+    rowMain: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SoftSpacing.sm,
+    },
+    rowMainTablet: {
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+    },
+    receiptNumber: {
+      ...SoftTypography.label,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    meta: {
+      ...SoftTypography.caption,
+      color: theme.textMuted,
+    },
+    amount: {
+      ...SoftTypography.label,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      textAlign: 'right',
+    },
+    status: {
+      ...SoftTypography.caption,
+      color: theme.textMuted,
+      fontWeight: '600',
+    },
+    columnHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SoftSpacing.sm,
+      paddingHorizontal: SoftSpacing.md,
+      paddingBottom: SoftSpacing.xs,
+      marginBottom: SoftSpacing.xs,
+    },
+    columnHeaderText: {
+      ...SoftTypography.caption,
+      color: theme.textMuted,
+      fontWeight: '700',
+      textTransform: 'uppercase',
+      fontSize: 11,
+    },
+    colNumber: {
+      flex: 1.1,
+      minWidth: 72,
+    },
+    colDate: {
+      flex: 1.4,
+      minWidth: 96,
+    },
+    colAmount: {
+      width: 80,
+      textAlign: 'right',
+    },
+    colStatus: {
+      width: 84,
+    },
+    colAction: {
+      minWidth: 88,
+      alignItems: 'flex-end',
+      gap: 6,
+    },
+    reprintButton: {
+      backgroundColor: theme.accentDark,
+      paddingHorizontal: SoftSpacing.sm,
+      paddingVertical: 6,
+      borderRadius: SoftRadius.full,
+      minHeight: 44,
+      minWidth: 88,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    reprintButtonDisabled: {
+      opacity: 0.7,
+    },
+    reprintButtonText: {
+      ...SoftTypography.label,
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.textInverse,
+    },
+    stornoButton: {
+      backgroundColor: theme.errorBg,
+      borderWidth: 1,
+      borderColor: theme.errorText,
+      paddingHorizontal: SoftSpacing.sm,
+      paddingVertical: 6,
+      borderRadius: SoftRadius.full,
+      minHeight: 44,
+      minWidth: 88,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stornoButtonText: {
+      ...SoftTypography.label,
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.errorText,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: theme.overlay,
+      justifyContent: 'flex-end',
+    },
+    modalCard: {
+      backgroundColor: theme.bgCard,
+      borderTopLeftRadius: SoftRadius.lg,
+      borderTopRightRadius: SoftRadius.lg,
+      padding: SoftSpacing.lg,
+      gap: 4,
+      maxHeight: '90%',
+    },
+    previewBlock: {
+      maxHeight: 420,
+      marginTop: SoftSpacing.sm,
+    },
+    modalTitle: {
+      ...SoftTypography.h3,
+      color: theme.textPrimary,
+      marginBottom: SoftSpacing.sm,
+    },
+    modalLabel: {
+      ...SoftTypography.caption,
+      color: theme.textMuted,
+      marginTop: SoftSpacing.sm,
+    },
+    modalValue: {
+      ...SoftTypography.body,
+      color: theme.textPrimary,
+      fontWeight: '600',
+    },
+    itemsBlock: {
+      marginTop: SoftSpacing.sm,
+      gap: 4,
+    },
+    itemLine: {
+      ...SoftTypography.caption,
+      color: theme.textPrimary,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: SoftSpacing.sm,
+      marginTop: SoftSpacing.md,
+    },
+    modalSecondary: {
+      paddingHorizontal: SoftSpacing.md,
+      paddingVertical: 8,
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    modalSecondaryText: {
+      ...SoftTypography.label,
+      color: theme.textMuted,
+    },
+    toast: {
+      position: 'absolute',
+      left: SoftSpacing.md,
+      right: SoftSpacing.md,
+      bottom: SoftSpacing.lg,
+      borderRadius: SoftRadius.md,
+      paddingHorizontal: SoftSpacing.md,
+      paddingVertical: SoftSpacing.sm,
+    },
+    toastSuccess: {
+      backgroundColor: theme.successBg,
+    },
+    toastError: {
+      backgroundColor: theme.errorBg,
+    },
+    toastText: {
+      ...SoftTypography.label,
+      color: theme.textPrimary,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+  });
+}

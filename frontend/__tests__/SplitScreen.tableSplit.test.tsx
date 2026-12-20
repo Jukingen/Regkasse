@@ -45,6 +45,7 @@ jest.mock('../components/charts/PosSplitBillVisual', () => ({
 
 import { SplitScreenContent } from '../app/(screens)/SplitScreen';
 import { NotificationProvider } from '../contexts/NotificationContext';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import { changeLanguage } from '../i18n';
 
 describe('SplitScreen table split', () => {
@@ -80,9 +81,11 @@ describe('SplitScreen table split', () => {
 
   it('moves selected items to a new table', async () => {
     const view = await render(
-      <NotificationProvider>
-        <SplitScreenContent cartRowId="cart-row-1" tableNumber={1} />
-      </NotificationProvider>
+      <ThemeProvider>
+        <NotificationProvider>
+          <SplitScreenContent cartRowId="cart-row-1" tableNumber={1} />
+        </NotificationProvider>
+      </ThemeProvider>
     );
 
     expect(mockStart).toHaveBeenCalledWith('cart-row-1');

@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PosShareBars } from '../../components/reports/PosShareBars';
@@ -12,6 +12,7 @@ import {
   SoftTypography,
   type SoftPalette,
 } from '../../constants/SoftTheme';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import { usePosRegisterReadiness } from '../../contexts/PosRegisterReadinessContext';
 import { usePosStatusOverview } from '../../contexts/PosStatusOverviewContext';
 import { useSoftTheme } from '../../hooks/useSoftTheme';
@@ -29,6 +30,7 @@ function resolveRegisterId(readinessId?: string | null, overviewId?: string | nu
 
 export default function TagesumsatzScreen() {
   const { t } = useTranslation(['reports', 'common']);
+  const notify = useNotify();
   const theme = useSoftTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { data: registerData } = usePosRegisterReadiness();
@@ -51,14 +53,14 @@ export default function TagesumsatzScreen() {
         hasLoadedOnce.current = true;
       } catch {
         if (!opts?.silent) {
-          Alert.alert(t('common:error'), t('reports:tagesumsatz.loadError'));
+          notify.error(notifyMessage(t('common:error'), t('reports:tagesumsatz.loadError')));
         }
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [registerId, t]
+    [notify, registerId, t]
   );
 
   useFocusEffect(

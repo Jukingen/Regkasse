@@ -66,6 +66,8 @@ export type SoftPalette = {
   accent: string;
   accentLight: string;
   accentDark: string;
+  /** Accent as text/icon. Light uses mocha; dark uses the light gold so contrast stays >= 4.5:1. */
+  accentText: string;
   success: string;
   successBg: string;
   successText: string;
@@ -115,6 +117,7 @@ export const SoftColorsLight = {
   accent: '#C8A87C',
   accentLight: '#E8D5B5',
   accentDark: '#7A6244',
+  accentText: '#7A6244',
 
   success: '#7DB87D',
   successBg: '#F0F7F0',
@@ -166,6 +169,7 @@ export const SoftColorsDark = {
   accent: '#D4B88A',
   accentLight: '#3D3428',
   accentDark: '#7A6244',
+  accentText: '#D4B88A',
 
   success: '#B7E0B0',
   successBg: '#1E2A1E',

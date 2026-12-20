@@ -3,7 +3,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,6 +27,7 @@ import {
   type SoftPalette,
 } from '../../constants/SoftTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import { useSoftTheme } from '../../hooks/useSoftTheme';
 /** Settings sync uses OfflineOrderManager only (legacy offlineOrderQueue removed). */
 import { useOfflineOrderManager } from '../../hooks/useOfflineOrderManager';
@@ -48,6 +48,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { t } = useTranslation(['settings', 'auth', 'common', 'license']);
   const { logout } = useAuth();
+  const notify = useNotify();
   const { status, loading, error, refetch } = useTimeSyncStatus();
   const { effectiveRegisterId } = usePosRegisterSelection();
   const { canCreateSonderbeleg } = usePosPermissions();
@@ -64,80 +65,88 @@ export default function SettingsScreen() {
 
   const openReceiptList = useCallback(() => {
     if (!effectiveRegisterId) {
-      Alert.alert(
-        t('settings:paymentHistory.noRegisterTitle'),
-        t('settings:paymentHistory.noRegisterMessage')
+      notify.warning(
+        notifyMessage(
+          t('settings:paymentHistory.noRegisterTitle'),
+          t('settings:paymentHistory.noRegisterMessage')
+        )
       );
       return;
     }
     router.push('/(tabs)/receipt-list' as const);
-  }, [effectiveRegisterId, router, t]);
+  }, [effectiveRegisterId, notify, router, t]);
 
   const openFiskalyOps = useCallback(() => {
     if (!effectiveRegisterId) {
-      Alert.alert(
-        t('settings:paymentHistory.noRegisterTitle'),
-        t('settings:paymentHistory.noRegisterMessage')
+      notify.warning(
+        notifyMessage(
+          t('settings:paymentHistory.noRegisterTitle'),
+          t('settings:paymentHistory.noRegisterMessage')
+        )
       );
       return;
     }
     router.push('/(tabs)/fiskaly-operations' as const);
-  }, [effectiveRegisterId, router, t]);
+  }, [effectiveRegisterId, notify, router, t]);
 
   const openPaymentHistory = useCallback(() => {
     if (!effectiveRegisterId) {
-      Alert.alert(
-        t('settings:paymentHistory.noRegisterTitle'),
-        t('settings:paymentHistory.noRegisterMessage')
+      notify.warning(
+        notifyMessage(
+          t('settings:paymentHistory.noRegisterTitle'),
+          t('settings:paymentHistory.noRegisterMessage')
+        )
       );
       return;
     }
     router.push('/(screens)/PaymentHistoryScreen' as const);
-  }, [effectiveRegisterId, router, t]);
+  }, [effectiveRegisterId, notify, router, t]);
 
   const handleOfflineSync = useCallback(async () => {
     if (syncBusy) return;
     if (offlineStatus?.isOnline === false) {
-      Alert.alert(t('settings:offlineSync.alertTitle'), t('settings:offlineSync.alertOffline'), [
-        { text: t('settings:offlineSync.ok') },
-      ]);
+      notify.warning(
+        notifyMessage(t('settings:offlineSync.alertTitle'), t('settings:offlineSync.alertOffline'))
+      );
       return;
     }
     setIsSyncing(true);
     try {
       const result = await syncNow();
       if (result.errors > 0 && result.synced === 0) {
-        Alert.alert(t('settings:offlineSync.alertTitle'), t('settings:offlineSync.alertFailed'), [
-          { text: t('settings:offlineSync.ok') },
-        ]);
-        return;
-      }
-      if (result.errors > 0) {
-        Alert.alert(
-          t('settings:offlineSync.alertTitle'),
-          t('settings:offlineSync.alertPartial', {
-            synced: result.synced,
-            errors: result.errors,
-          }),
-          [{ text: t('settings:offlineSync.ok') }]
+        notify.error(
+          notifyMessage(t('settings:offlineSync.alertTitle'), t('settings:offlineSync.alertFailed'))
         );
         return;
       }
-      Alert.alert(
-        t('settings:offlineSync.alertTitle'),
-        result.synced === 1
-          ? t('settings:offlineSync.alertSuccessOne')
-          : t('settings:offlineSync.alertSuccess', { synced: result.synced }),
-        [{ text: t('settings:offlineSync.ok') }]
+      if (result.errors > 0) {
+        notify.warning(
+          notifyMessage(
+            t('settings:offlineSync.alertTitle'),
+            t('settings:offlineSync.alertPartial', {
+              synced: result.synced,
+              errors: result.errors,
+            })
+          )
+        );
+        return;
+      }
+      notify.success(
+        notifyMessage(
+          t('settings:offlineSync.alertTitle'),
+          result.synced === 1
+            ? t('settings:offlineSync.alertSuccessOne')
+            : t('settings:offlineSync.alertSuccess', { synced: result.synced })
+        )
       );
     } catch {
-      Alert.alert(t('settings:offlineSync.alertTitle'), t('settings:offlineSync.alertFailed'), [
-        { text: t('settings:offlineSync.ok') },
-      ]);
+      notify.error(
+        notifyMessage(t('settings:offlineSync.alertTitle'), t('settings:offlineSync.alertFailed'))
+      );
     } finally {
       setIsSyncing(false);
     }
-  }, [offlineStatus?.isOnline, syncBusy, syncNow, t]);
+  }, [notify, offlineStatus?.isOnline, syncBusy, syncNow, t]);
 
   // CRITICAL FIX: Translation değerlerini useMemo ile cache'le
   const translations = useMemo(
