@@ -1206,7 +1206,6 @@ scripts\create-bat-wrappers.bat
 | [`docs/DOCKER.md`](DOCKER.md) | Docker Compose overview |
 | [`docs/DOCKER_WINDOWS_SETUP.md`](DOCKER_WINDOWS_SETUP.md) | Docker Desktop setup on Windows |
 | [`docs/DOCKER_WINDOWS_TROUBLESHOOTING.md`](DOCKER_WINDOWS_TROUBLESHOOTING.md) | Windows Docker troubleshooting |
-| [`docs/SCRIPTS_COMPLETION_SUMMARY.md`](SCRIPTS_COMPLETION_SUMMARY.md) | Delivery summary, team checklist, what’s next |
 | [`docs/SCRIPTS_ECOSYSTEM.md`](SCRIPTS_ECOSYSTEM.md) | Visual decision map (mermaid) |
 | [`docs/SCRIPTS_QUICK_REF.md`](SCRIPTS_QUICK_REF.md) | One-screen icon quick card |
 | [`docs/SCRIPTS_TEST_PLAN.md`](SCRIPTS_TEST_PLAN.md) | Automated dry-run + manual checklist for `.bat` scripts |

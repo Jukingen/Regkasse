@@ -67,17 +67,17 @@ Sibling `.bat` files also exist for other `scripts/*.ps1` (DEP verify, Redis, do
 
 | Doc | Purpose |
 |-----|---------|
-| [`SCRIPTS_REFERENCE.md`](SCRIPTS_REFERENCE.md) | Full catalog (purpose / when / prerequisites / output / errors) |
-| [`SCRIPTS_ECOSYSTEM.md`](SCRIPTS_ECOSYSTEM.md) | Mermaid decision map |
-| [`SCRIPTS_QUICK_REF.md`](SCRIPTS_QUICK_REF.md) | Icon pocket card |
-| [`SCRIPTS_TEST_PLAN.md`](SCRIPTS_TEST_PLAN.md) | Automated + manual script test checklist |
-| [`SCRIPTS_TEST_CHECKLIST.md`](SCRIPTS_TEST_CHECKLIST.md) | Filled PASS/FAIL session checklist |
-| [`BATCH_FILES.md`](BATCH_FILES.md) | Short inventory |
+| [`SCRIPTS_REFERENCE.md`](../SCRIPTS_REFERENCE.md) | Full catalog (purpose / when / prerequisites / output / errors) |
+| [`SCRIPTS_ECOSYSTEM.md`](../SCRIPTS_ECOSYSTEM.md) | Mermaid decision map |
+| [`SCRIPTS_QUICK_REF.md`](../SCRIPTS_QUICK_REF.md) | Icon pocket card |
+| [`SCRIPTS_TEST_PLAN.md`](../SCRIPTS_TEST_PLAN.md) | Automated + manual script test checklist |
+| [`SCRIPTS_TEST_CHECKLIST.md`](../SCRIPTS_TEST_CHECKLIST.md) | Filled PASS/FAIL session checklist |
+| [`BATCH_FILES.md`](../BATCH_FILES.md) | Short inventory |
 | [`SCRIPTS_COMPLETION_SUMMARY.md`](SCRIPTS_COMPLETION_SUMMARY.md) | This summary |
-| Root [`README.md`](../README.md) | Scripts (Windows) section |
-| [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Scripts section + PR gates |
-| [`DEVELOPMENT.md`](../DEVELOPMENT.md) | Prefer scripts table |
-| [`scripts/README.md`](../scripts/README.md) | Folder conventions + how to add scripts |
+| Root [`README.md`](../../README.md) | Scripts (Windows) section |
+| [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | Scripts section + PR gates |
+| [`DEVELOPMENT.md`](../../DEVELOPMENT.md) | Prefer scripts table |
+| [`scripts/README.md`](../../scripts/README.md) | Folder conventions + how to add scripts |
 
 **Documented for CI:** every root `*.bat` and every `scripts/*.ps1` must appear in `SCRIPTS_REFERENCE.md` (`validate-scripts.ps1`).
 
@@ -92,7 +92,7 @@ Sibling `.bat` files also exist for other `scripts/*.ps1` (DEP verify, Redis, do
 | Structural dry-run | `npm run test:scripts` | Pass (does not start servers) |
 | Manual start/docker/smoke | Team checklist below | Env-dependent |
 
-CI workflow: [`.github/workflows/scripts-bat-ps1-pairing.yml`](../.github/workflows/scripts-bat-ps1-pairing.yml) runs pairing + `validate-scripts.ps1` + `test-scripts.ps1`.
+CI workflow: [`.github/workflows/scripts-bat-ps1-pairing.yml`](../../.github/workflows/scripts-bat-ps1-pairing.yml) runs pairing + `validate-scripts.ps1` + `test-scripts.ps1`.
 
 ---
 
@@ -114,10 +114,10 @@ CI workflow: [`.github/workflows/scripts-bat-ps1-pairing.yml`](../.github/workfl
 - [ ] Share [`SCRIPTS_TEAM_ANNOUNCEMENT.md`](SCRIPTS_TEAM_ANNOUNCEMENT.md) (Slack / Teams / email — optional)
 - [ ] All developers have run `scripts/validate-scripts.ps1` (or `npm run validate:scripts`)
 - [ ] All developers have run `npm run test:scripts`
-- [ ] All developers have read [`docs/SCRIPTS_REFERENCE.md`](SCRIPTS_REFERENCE.md)
+- [ ] All developers have read [`docs/SCRIPTS_REFERENCE.md`](../SCRIPTS_REFERENCE.md)
 - [ ] All developers have tried `start-dev.bat`
 - [ ] All developers have tried `docker-up.bat` and `docker-down.bat`
-- [ ] Optional: skim [`SCRIPTS_QUICK_REF.md`](SCRIPTS_QUICK_REF.md) and pin [`SCRIPTS_ECOSYSTEM.md`](SCRIPTS_ECOSYSTEM.md)
+- [ ] Optional: skim [`SCRIPTS_QUICK_REF.md`](../SCRIPTS_QUICK_REF.md) and pin [`SCRIPTS_ECOSYSTEM.md`](../SCRIPTS_ECOSYSTEM.md)
 
 ---
 

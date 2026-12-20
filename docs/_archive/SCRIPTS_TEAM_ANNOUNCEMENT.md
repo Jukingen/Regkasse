@@ -23,12 +23,12 @@ We've added `.bat` files for all common Windows tasks — double-click from the 
 
 | Doc | Use when |
 |-----|----------|
-| [`SCRIPTS_REFERENCE.md`](SCRIPTS_REFERENCE.md) | **Full reference** (every script) |
-| [`SCRIPTS_QUICK_REF.md`](SCRIPTS_QUICK_REF.md) | One-screen pocket card |
-| [`SCRIPTS_ECOSYSTEM.md`](SCRIPTS_ECOSYSTEM.md) | “Which script?” decision map |
+| [`SCRIPTS_REFERENCE.md`](../SCRIPTS_REFERENCE.md) | **Full reference** (every script) |
+| [`SCRIPTS_QUICK_REF.md`](../SCRIPTS_QUICK_REF.md) | One-screen pocket card |
+| [`SCRIPTS_ECOSYSTEM.md`](../SCRIPTS_ECOSYSTEM.md) | “Which script?” decision map |
 | [`SCRIPTS_COMPLETION_SUMMARY.md`](SCRIPTS_COMPLETION_SUMMARY.md) | Delivery checklist + gaps |
 
-Also linked from the root [`README.md`](../README.md#scripts-windows) and [`CONTRIBUTING.md`](../CONTRIBUTING.md#scripts).
+Also linked from the root [`README.md`](../../README.md#scripts-windows) and [`CONTRIBUTING.md`](../../CONTRIBUTING.md#scripts).
 
 ## Validate (optional)
 

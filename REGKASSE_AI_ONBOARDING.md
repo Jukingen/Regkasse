@@ -90,6 +90,8 @@ Pinned / package evidence (FA `package.json`, POS `package.json`, `backend/Kasse
 ### Frontend POS
 
 - Router: **expo-router**; cashier cart/payment/receipts; German UI (`de-DE`)
+- Cashier UI: split payment (multiple tenders, cash change), product barcode scan when `barcodeScan` is on, payment-history pie chart and reports sales-trend line chart, header offline indicator (green online, yellow offline with an empty queue, red offline with queued items), and table merge, move, and split (`BillSplitMergeSheet`)
+- Responsive layout: phone stack, tablet split, FavoritesBar 44dp touch floor. Guide: [`docs/RESPONSIVE_TESTING.md`](docs/RESPONSIVE_TESTING.md)
 
 ### Frontend Admin
 
@@ -883,7 +885,7 @@ TSE availability is tracked with configurable health intervals and failure count
 Typical flow:
 
 1. Cashier adds products to cart.
-2. POS opens payment flow.
+2. POS opens payment flow. Split payment can apply more than one tender; cash overpay is change, and the sale completes only when the applied tenders cover the total.
 3. POS submits payment to backend.
 4. Backend validates register readiness.
 5. Backend validates payment method.
