@@ -475,6 +475,7 @@ function PosTabsInner({
           grandTotalGross={totals.grandTotalGross}
           customerId={saleCustomer?.id ?? '00000000-0000-0000-0000-000000000000'}
           tableNumber={activeTableId}
+          localCartId={currentCart?.cartId}
         />
         <OfflineLimitReachedModal
           visible={limitModalVisible}

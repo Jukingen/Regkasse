@@ -2333,7 +2333,7 @@ namespace KasseAPI_Final.Data
                     .WithMany()
                     .HasForeignKey(e => e.SyncedPaymentId)
                     .OnDelete(DeleteBehavior.SetNull);
-                entity.Property(e => e.SyncedInvoiceNumber).HasColumnName("synced_invoice_number").HasMaxLength(50);
+                entity.Property(e => e.SyncedInvoiceNumber).HasColumnName("synced_invoice_number").HasMaxLength(256);
                 entity.Property(e => e.SyncAttempts).HasColumnName("sync_attempts").HasDefaultValue(0);
                 entity.Property(e => e.LastSyncAttemptUtc).HasColumnName("last_sync_attempt_utc");
                 entity.Property(e => e.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();

@@ -12,13 +12,17 @@ import type { AddItemToCartRequest } from '../services/api/cartService';
 import { apiClient } from '../services/api/config';
 import type { Customer } from '../services/api/customerService';
 import type { AddOnSelection } from '../services/api/productModifiersService';
+import { enqueueCartMutation } from '../services/cart/pendingCartMutationQueue';
+import { isTablePendingPaid } from '../services/cart/offlinePendingPaidTables';
 import { storage } from '../utils/storage';
 import { applyOptimisticCartAdd } from '../utils/optimisticCartAdd';
+import { isCartTransportFailure } from '../utils/isCartTransportFailure';
 import {
   createEmptyCart,
   getCartDisplayTotals,
   getCartForTableNumber,
   isCartEmpty,
+  withSummedLineGross,
 } from '../utils/tableCartUtils';
 
 // Re-export pure cart helpers (kept here for existing import paths).
@@ -297,6 +301,15 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setLoading(true);
       safeLog(`🔄 [CartContext] Fetching fresh data for Table ${tableNumber}...`);
       try {
+        if (await isTablePendingPaid(tableNumber)) {
+          const empty = createEmptyCart();
+          setCartsByTable((prev) => ({
+            ...prev,
+            [tableNumber]: empty,
+          }));
+          return empty;
+        }
+
         // GET /pos/cart/current?tableNumber=X (equivalent to GET /Table/{id})
         const response = await apiClient.get<AddItemResponse['cart']>(
           `/pos/cart/current?tableNumber=${tableNumber}`
@@ -400,12 +413,11 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Unknown error';
         console.error(`❌ [CartContext] Failed to fetch table ${tableNumber}:`, err);
-        // setError causes global error state which might block UI.
-        // Better to show toast or just log? User asked for English error message.
-        setError(`Failed to load table ${tableNumber}: ${message}`);
-
-        // Allow retry if failed
         lastFetchedTableIdRef.current = null;
+        if (isCartTransportFailure(err)) {
+          return cartsByTableRef.current[tableNumber] ?? null;
+        }
+        setError(`Failed to load table ${tableNumber}: ${message}`);
         return null;
       } finally {
         setLoading(false);
@@ -600,6 +612,29 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           }));
         }
       } catch (err: any) {
+        if (isCartTransportFailure(err)) {
+          try {
+            await enqueueCartMutation(activeTableId, {
+              kind: 'add_item',
+              productId,
+              quantity,
+              options: {
+                modifiers,
+                productName: options?.productName,
+                unitPrice: options?.unitPrice,
+              },
+            });
+          } catch (queueErr) {
+            console.warn('[CartContext] Failed to queue offline add-item:', queueErr);
+          }
+          setCartsByTable((prev) => ({
+            ...prev,
+            [activeTableId]: withSummedLineGross(prev[activeTableId] ?? optimisticCart),
+          }));
+          setError(null);
+          return;
+        }
+
         const msg = err?.data?.message || err?.message || 'Failed to add item';
         console.error('❌ [CartContext] Failed:', msg);
         setError(msg);
@@ -646,8 +681,23 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
 
       if (!item.itemId) {
-        console.error('❌ [remove] Item missing itemId', { productId, item });
-        setError('Cannot remove item: missing item ID');
+        const updatedItems = currentCart.items.filter((i) => i.productId !== productId);
+        setCartsByTable((prev) => ({
+          ...prev,
+          [activeTableId]: withSummedLineGross({
+            ...currentCart,
+            items: updatedItems,
+            updatedAt: Date.now(),
+          }),
+        }));
+        try {
+          await enqueueCartMutation(activeTableId, {
+            kind: 'remove_item',
+            productId,
+          });
+        } catch (queueErr) {
+          console.warn('[CartContext] Failed to queue offline remove:', queueErr);
+        }
         return;
       }
 
@@ -677,6 +727,22 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
         safeLog('✅ [remove] Item removed successfully');
       } catch (err: any) {
+        if (isCartTransportFailure(err)) {
+          setCartsByTable((prev) => ({
+            ...prev,
+            [activeTableId]: withSummedLineGross(prev[activeTableId] ?? currentCart),
+          }));
+          try {
+            await enqueueCartMutation(activeTableId, {
+              kind: 'remove_item',
+              productId,
+              itemId: item.itemId,
+            });
+          } catch (queueErr) {
+            console.warn('[CartContext] Failed to queue offline remove:', queueErr);
+          }
+          return;
+        }
         console.error('❌ [remove] Failed to remove item', err);
         setError(err.message || 'Failed to remove item');
 
@@ -714,8 +780,28 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
 
       if (!item.itemId) {
-        console.error('❌ [updateItemQuantity] Item missing itemId', { productId, item });
-        setError('Cannot update item: missing item ID');
+        const updatedItems = currentCart.items.map((i) => {
+          if (i.productId !== productId) return i;
+          const unit = i.unitPrice ?? i.price ?? 0;
+          return { ...i, qty: quantity, totalPrice: unit * quantity };
+        });
+        setCartsByTable((prev) => ({
+          ...prev,
+          [activeTableId]: withSummedLineGross({
+            ...currentCart,
+            items: updatedItems,
+            updatedAt: Date.now(),
+          }),
+        }));
+        try {
+          await enqueueCartMutation(activeTableId, {
+            kind: 'update_quantity',
+            quantity,
+            productId,
+          });
+        } catch (queueErr) {
+          console.warn('[CartContext] Failed to queue offline quantity update:', queueErr);
+        }
         return;
       }
 
@@ -749,6 +835,23 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         safeLog('✅ [updateItemQuantity] Quantity updated successfully');
         await fetchTableCart(activeTableId, true);
       } catch (e: any) {
+        if (isCartTransportFailure(e)) {
+          setCartsByTable((prev) => ({
+            ...prev,
+            [activeTableId]: withSummedLineGross(prev[activeTableId] ?? currentCart),
+          }));
+          try {
+            await enqueueCartMutation(activeTableId, {
+              kind: 'update_quantity',
+              quantity,
+              productId,
+              itemId: item.itemId,
+            });
+          } catch (queueErr) {
+            console.warn('[CartContext] Failed to queue offline quantity update:', queueErr);
+          }
+          return;
+        }
         console.error('❌ [updateItemQuantity] Failed to update quantity', e);
         setError(e.message || 'Failed to update quantity');
 
@@ -1058,9 +1161,13 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
 
       const item = currentCart.items.find((i) => i.productId === productId);
-      if (!item?.itemId) {
-        console.error('❌ [increment] Item or itemId missing', { productId, item });
+      if (!item) {
+        console.error('❌ [increment] Item missing', { productId, item });
         setError('Invalid cart item');
+        return;
+      }
+      if (!item.itemId) {
+        await updateItemQuantity(productId, item.qty + 1);
         return;
       }
 
@@ -1106,6 +1213,23 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         // Totals'ı güncellemek için backend'den taze veri çek (FE KDV hesaplamaz)
         await fetchTableCart(activeTableId, true);
       } catch (e: any) {
+        if (isCartTransportFailure(e)) {
+          setCartsByTable((prev) => ({
+            ...prev,
+            [activeTableId]: withSummedLineGross(prev[activeTableId] ?? currentCart),
+          }));
+          try {
+            await enqueueCartMutation(activeTableId, {
+              kind: 'update_quantity',
+              quantity: newQuantity,
+              productId,
+              itemId: item.itemId,
+            });
+          } catch (queueErr) {
+            console.warn('[CartContext] Failed to queue offline increment:', queueErr);
+          }
+          return;
+        }
         console.error('❌ [increment] Failed to update quantity', e);
         setError('Failed to update item quantity');
 
@@ -1118,7 +1242,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setLoading(false);
       }
     },
-    [activeTableId, cartsByTable, setLoading, setError, fetchTableCart]
+    [activeTableId, cartsByTable, setLoading, setError, fetchTableCart, updateItemQuantity]
   );
 
   const decrement = useCallback(
@@ -1130,8 +1254,8 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
 
       const item = currentCart.items.find((i) => i.productId === productId);
-      if (!item?.itemId) {
-        console.error('❌ [decrement] Item or itemId missing', { productId, item });
+      if (!item) {
+        console.error('❌ [decrement] Item missing', { productId, item });
         setError('Invalid cart item');
         return;
       }
@@ -1140,6 +1264,11 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (item.qty <= 1) {
         safeLog('🔽 [decrement] Quantity is 1, removing item instead');
         await remove(productId);
+        return;
+      }
+
+      if (!item.itemId) {
+        await updateItemQuantity(productId, item.qty - 1);
         return;
       }
 
@@ -1184,6 +1313,23 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         safeLog('✅ [decrement] Quantity updated successfully');
         await fetchTableCart(activeTableId, true);
       } catch (e: any) {
+        if (isCartTransportFailure(e)) {
+          setCartsByTable((prev) => ({
+            ...prev,
+            [activeTableId]: withSummedLineGross(prev[activeTableId] ?? currentCart),
+          }));
+          try {
+            await enqueueCartMutation(activeTableId, {
+              kind: 'update_quantity',
+              quantity: newQuantity,
+              productId,
+              itemId: item.itemId,
+            });
+          } catch (queueErr) {
+            console.warn('[CartContext] Failed to queue offline decrement:', queueErr);
+          }
+          return;
+        }
         console.error('❌ [decrement] Failed to update quantity', e);
         setError('Failed to update item quantity');
 
@@ -1196,7 +1342,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setLoading(false);
       }
     },
-    [activeTableId, cartsByTable, remove, setLoading, setError, fetchTableCart]
+    [activeTableId, cartsByTable, remove, setLoading, setError, fetchTableCart, updateItemQuantity]
   );
 
   const clearCart = useCallback(
@@ -1212,6 +1358,18 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           [target]: createEmptyCart(),
         }));
       } catch (e) {
+        if (isCartTransportFailure(e)) {
+          setCartsByTable((prev) => ({
+            ...prev,
+            [target]: createEmptyCart(),
+          }));
+          try {
+            await enqueueCartMutation(target, { kind: 'clear_cart' });
+          } catch (queueErr) {
+            console.warn('[CartContext] Failed to queue offline clear:', queueErr);
+          }
+          return;
+        }
         console.error(e);
         throw e; // Re-throw to allow component to handle error
       } finally {

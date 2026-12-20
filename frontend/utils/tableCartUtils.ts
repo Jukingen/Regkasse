@@ -65,6 +65,27 @@ export function getCartDisplayTotals(cart: Cart | null | undefined): {
   };
 }
 
+/** Sum of displayed line gross amounts — used when the backend cart cannot be refreshed. */
+export function sumCartLineGross(cart: Cart | null | undefined): number {
+  return (cart?.items ?? []).reduce((sum, item) => {
+    if (typeof item.totalPrice === 'number' && Number.isFinite(item.totalPrice)) {
+      return sum + item.totalPrice;
+    }
+    const unit = item.unitPrice ?? item.price ?? 0;
+    return sum + unit * (item.qty ?? 0);
+  }, 0);
+}
+
+/** Keep local line items and refresh gross totals from those lines. */
+export function withSummedLineGross(cart: Cart): Cart {
+  const gross = sumCartLineGross(cart);
+  return {
+    ...cart,
+    subtotalGross: gross,
+    grandTotalGross: gross,
+  };
+}
+
 /** True when cart has no order lines (empty table / cleared cart). */
 export function isCartEmpty(cart: Cart | null | undefined): boolean {
   return (cart?.items?.length ?? 0) === 0;

@@ -37,6 +37,8 @@ import {
 } from '../features/payment/paymentErrors';
 import { useCashRegisterOutage } from '../hooks/useCashRegisterOutage';
 import { cartService } from '../services/api/cartService';
+import { resolvePaymentCartId } from '../utils/resolvePaymentCartId';
+import { markTablePendingPaid } from '../services/cart/offlinePendingPaidTables';
 import { getPreorderByReceipt } from '../services/api/preorderService';
 import {
   customerService,
@@ -284,6 +286,8 @@ interface PaymentModalProps {
   grandTotalGross?: number;
   customerId?: string;
   tableNumber?: number;
+  /** Last known local cart id — used when GET /pos/cart/current is unreachable. */
+  localCartId?: string | null;
 }
 
 export default function PaymentModal({
@@ -294,6 +298,7 @@ export default function PaymentModal({
   grandTotalGross,
   customerId = '00000000-0000-0000-0000-000000000000', // Default Guid format?nda
   tableNumber,
+  localCartId,
   onPosToast,
 }: PaymentModalProps) {
   const theme = useSoftTheme();
@@ -1333,12 +1338,7 @@ export default function PaymentModal({
       logPay('Step 4: Payload construction (before cart id)');
       let currentCartId: string;
       try {
-        const cart = await cartService.getCurrentCart(resolvedTableNumber);
-
-        if (!cart?.cartId) {
-          throw new Error('Active table cart not found.');
-        }
-        currentCartId = cart.cartId;
+        currentCartId = await resolvePaymentCartId(resolvedTableNumber, localCartId);
       } catch (cartErr) {
         console.error('Cart fetch failed:', cartErr);
         debugPosPaymentTrace('submit_blocked_cart_fetch', {
@@ -1571,6 +1571,19 @@ export default function PaymentModal({
           t('checkout:posFlow.payment.alerts.hintTitle'),
           t('checkout:posFlow.payment.alerts.fiscalPending')
         );
+        try {
+          await markTablePendingPaid(resolvedTableNumber);
+        } catch (markErr) {
+          console.warn('[PaymentModal] Failed to mark table pending-paid:', markErr);
+        }
+        try {
+          await cartService.resetCartAfterPayment(currentCartId, 'Payment queued offline');
+        } catch (resetErr) {
+          console.warn('[CART] Reset warning (non-fiscal pending):', resetErr);
+        }
+        const pseudoId = response.pendingQueueId || 'offline-queued';
+        await Promise.resolve(onSuccess(pseudoId, resolvedTableNumber));
+        handleSuccessAndClose(pseudoId);
         return;
       }
 

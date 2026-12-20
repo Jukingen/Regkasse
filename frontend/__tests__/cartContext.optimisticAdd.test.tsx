@@ -19,6 +19,9 @@ jest.mock('../utils/storage', () => ({
   storage: {
     getJson: jest.fn(async () => null),
     setJson: jest.fn(async () => undefined),
+    getItem: jest.fn(async () => null),
+    setItem: jest.fn(async () => undefined),
+    removeItem: jest.fn(async () => undefined),
   },
 }));
 
@@ -190,6 +193,26 @@ describe('CartContext addItem: optimistic add with rollback', () => {
     });
 
     expect(result.current.error).toBe('Produkt nicht verfügbar');
+  });
+
+  it('keeps the optimistic line and queues the add when the network is down', async () => {
+    mockPost.mockRejectedValueOnce(
+      Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' })
+    );
+
+    const { result } = await renderHook(() => useCart(), { wrapper });
+
+    await act(async () => {
+      await result.current.addItem('p-kaffee', 1, { productName: 'Kaffee', unitPrice: 3.5 });
+    });
+
+    expect(result.current.currentCart.items).toHaveLength(1);
+    expect(result.current.currentCart.items[0]).toMatchObject({
+      productId: 'p-kaffee',
+      productName: 'Kaffee',
+      qty: 1,
+    });
+    expect(result.current.error).toBeNull();
   });
 
   it('clears an earlier error when the next add starts', async () => {

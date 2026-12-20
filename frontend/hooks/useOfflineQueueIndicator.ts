@@ -120,6 +120,7 @@ export function useOfflineQueueIndicator(): OfflineQueueIndicatorState & {
     eventEmitter.on('sync:completed', onChange);
     eventEmitter.on('sync:error', onChange);
     eventEmitter.on('offline:order-saved', onChange);
+    eventEmitter.on('offline:queue-changed', onChange);
 
     const interval = setInterval(onChange, OFFLINE_CONFIG.STATUS_POLL_INTERVAL_SECONDS * 1000);
     return () => {
@@ -129,6 +130,7 @@ export function useOfflineQueueIndicator(): OfflineQueueIndicatorState & {
       eventEmitter.off('sync:completed', onChange);
       eventEmitter.off('sync:error', onChange);
       eventEmitter.off('offline:order-saved', onChange);
+      eventEmitter.off('offline:queue-changed', onChange);
       clearInterval(interval);
     };
   }, [refresh]);
