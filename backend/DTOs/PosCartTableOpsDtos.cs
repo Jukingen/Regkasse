@@ -24,6 +24,15 @@ public sealed class MergeTableCartsRequest
     public int TargetTableNumber { get; set; }
 }
 
+public sealed class MoveTableCartsRequest
+{
+    [Range(1, 99)]
+    public int SourceTableNumber { get; set; }
+
+    [Range(1, 99)]
+    public int TargetTableNumber { get; set; }
+}
+
 public sealed class CustomerQrLookupRequest
 {
     [Required]

@@ -187,6 +187,8 @@ interface CartContextType {
   splitCartItems: (sourceTable: number, targetTable: number, itemIds: string[]) => Promise<void>;
   /** Merge all items from source table into target table. */
   mergeTableCarts: (sourceTable: number, targetTable: number) => Promise<void>;
+  /** Move all items from source table onto an empty target table. */
+  moveTableCart: (sourceTable: number, targetTable: number) => Promise<void>;
 
   // Helpers
   setLoading: (loading: boolean) => void;
@@ -1268,6 +1270,28 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     [fetchTableCart, setLoading]
   );
 
+  const moveTableCart = useCallback(
+    async (sourceTable: number, targetTable: number) => {
+      setLoading(true);
+      try {
+        await apiClient.post('/pos/cart/move-table', {
+          sourceTableNumber: sourceTable,
+          targetTableNumber: targetTable,
+        });
+        lastFetchedTableIdRef.current = null;
+        setCartsByTable((prev) => {
+          const next = { ...prev };
+          delete next[sourceTable];
+          return next;
+        });
+        await fetchTableCart(targetTable, true);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [fetchTableCart, setLoading]
+  );
+
   return (
     <CartContext.Provider
       value={{
@@ -1300,6 +1324,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         removeModifier,
         splitCartItems,
         mergeTableCarts,
+        moveTableCart,
         setLoading,
         setError,
       }}>

@@ -177,6 +177,8 @@ interface TableSelectorProps {
   layout?: 'scroll' | 'wrap';
   /** Wide cash register: fill the catalog table band and scroll the floor inside it. */
   fill?: boolean;
+  onMergeTables?: () => void;
+  onMoveTable?: () => void;
 }
 
 export const TableSelector: React.FC<TableSelectorProps> = ({
@@ -188,8 +190,10 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   onClearAllTables,
   layout = 'scroll',
   fill = false,
+  onMergeTables,
+  onMoveTable,
 }) => {
-  const { t } = useTranslation(['checkout']);
+  const { t } = useTranslation(['checkout', 'tables']);
   const { user } = useAuth();
   const windowWidth = usePosWindowWidth();
   const { posFeatures, profileId, posLayout, posChrome } = useVerticalFeatures();
@@ -499,6 +503,30 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
           {layoutStatus}
         </Text>
       ) : null}
+      {onMergeTables || onMoveTable ? (
+        <View style={styles.tableOpsActions} testID="pos-table-ops">
+          {onMergeTables ? (
+            <Pressable
+              testID="pos-table-merge"
+              style={styles.layoutButton}
+              onPress={onMergeTables}
+              accessibilityRole="button"
+              accessibilityLabel={t('tables:billSplitMerge.mergeAction')}>
+              <Text style={styles.layoutButtonText}>{t('tables:billSplitMerge.mergeAction')}</Text>
+            </Pressable>
+          ) : null}
+          {onMoveTable ? (
+            <Pressable
+              testID="pos-table-move"
+              style={styles.layoutButton}
+              onPress={onMoveTable}
+              accessibilityRole="button"
+              accessibilityLabel={t('tables:billSplitMerge.moveAction')}>
+              <Text style={styles.layoutButtonText}>{t('tables:billSplitMerge.moveAction')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       <TableStatusLegend />
       {useCanvas ? (
         <ScrollView
@@ -711,6 +739,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   layoutActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SoftSpacing.xs,
+    marginBottom: SoftSpacing.sm,
+  },
+  tableOpsActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SoftSpacing.xs,

@@ -96388,6 +96388,8 @@ Tenant rows include membership metadata; optional tenantId filters one mandant.
 Requires `user.view`. Non–Super Admin actors only receive users with an active membership in the
 ambient business tenant (platform operators and other mandants are omitted). `platform` and the
 cross-tenant default listing stay Super Admin only.
+The cross-tenant default listing is paged (page, pageSize,
+max KasseAPI_Final.Controllers.AdminUsersController.MaxAdminUserListPageSize) and returns KasseAPI_Final.Models.DTOs.AdminUserListPageDto.
  */
 export const getApiAdminUsers = (
   params?: GetApiAdminUsersParams,
@@ -96437,6 +96439,8 @@ Tenant rows include membership metadata; optional tenantId filters one mandant.
 Requires `user.view`. Non–Super Admin actors only receive users with an active membership in the
 ambient business tenant (platform operators and other mandants are omitted). `platform` and the
 cross-tenant default listing stay Super Admin only.
+The cross-tenant default listing is paged (page, pageSize,
+max KasseAPI_Final.Controllers.AdminUsersController.MaxAdminUserListPageSize) and returns KasseAPI_Final.Models.DTOs.AdminUserListPageDto.
  */
 export function useGetApiAdminUsers<
   TData = Awaited<ReturnType<typeof getApiAdminUsers>>,
@@ -96463,6 +96467,8 @@ Tenant rows include membership metadata; optional tenantId filters one mandant.
 Requires `user.view`. Non–Super Admin actors only receive users with an active membership in the
 ambient business tenant (platform operators and other mandants are omitted). `platform` and the
 cross-tenant default listing stay Super Admin only.
+The cross-tenant default listing is paged (page, pageSize,
+max KasseAPI_Final.Controllers.AdminUsersController.MaxAdminUserListPageSize) and returns KasseAPI_Final.Models.DTOs.AdminUserListPageDto.
  */
 export function useGetApiAdminUsers<
   TData = Awaited<ReturnType<typeof getApiAdminUsers>>,
@@ -96489,6 +96495,8 @@ Tenant rows include membership metadata; optional tenantId filters one mandant.
 Requires `user.view`. Non–Super Admin actors only receive users with an active membership in the
 ambient business tenant (platform operators and other mandants are omitted). `platform` and the
 cross-tenant default listing stay Super Admin only.
+The cross-tenant default listing is paged (page, pageSize,
+max KasseAPI_Final.Controllers.AdminUsersController.MaxAdminUserListPageSize) and returns KasseAPI_Final.Models.DTOs.AdminUserListPageDto.
  */
 export function useGetApiAdminUsers<
   TData = Awaited<ReturnType<typeof getApiAdminUsers>>,
@@ -96507,6 +96515,8 @@ Tenant rows include membership metadata; optional tenantId filters one mandant.
 Requires `user.view`. Non–Super Admin actors only receive users with an active membership in the
 ambient business tenant (platform operators and other mandants are omitted). `platform` and the
 cross-tenant default listing stay Super Admin only.
+The cross-tenant default listing is paged (page, pageSize,
+max KasseAPI_Final.Controllers.AdminUsersController.MaxAdminUserListPageSize) and returns KasseAPI_Final.Models.DTOs.AdminUserListPageDto.
  */
 export function useGetApiAdminUsers<
   TData = Awaited<ReturnType<typeof getApiAdminUsers>>,

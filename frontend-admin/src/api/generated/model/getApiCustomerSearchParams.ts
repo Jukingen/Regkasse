@@ -10,4 +10,5 @@ export type GetApiCustomerSearchParams = {
   name?: string;
   email?: string;
   phone?: string;
+  tenantId?: string;
 };

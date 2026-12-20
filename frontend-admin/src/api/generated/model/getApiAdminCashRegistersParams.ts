@@ -10,7 +10,6 @@ export type GetApiAdminCashRegistersParams = {
   tenantId?: string;
   cashRegisterId?: string;
   excludeStatus?: string;
-  /** When true, omit registers whose number starts with LT- or K6- (load-test inventory). */
   excludeLoadTest?: boolean;
   page?: number;
   pageSize?: number;

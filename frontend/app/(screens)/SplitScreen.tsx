@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   FlatList,
@@ -69,13 +70,17 @@ function buildSeatsFromSession(session: SplitSessionDto): Seat[] {
 export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: SplitScreenProps) {
   const router = useRouter();
   const notify = useNotify();
-  const { fetchTableCart } = useCart();
+  const { t } = useTranslation(['tables']);
+  const { fetchTableCart, getCartForTable, splitCartItems } = useCart();
 
   const [session, setSession] = useState<SplitSessionDto | null>(null);
   const [seats, setSeats] = useState<Seat[]>([{ id: 1, customerName: '', itemIds: [] }]);
   const [selectedSeat, setSelectedSeat] = useState(1);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [tableSplitTarget, setTableSplitTarget] = useState<number | null>(null);
+  const [tableSplitIds, setTableSplitIds] = useState<Set<string>>(new Set());
+  const [splitView, setSplitView] = useState<'seats' | 'tables'>('seats');
 
   useEffect(() => {
     let cancelled = false;
@@ -240,6 +245,58 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
     router.back();
   }, [onComplete, router]);
 
+  const sourceCartItems = getCartForTable(tableNumber).items.filter((item) => Boolean(item.itemId));
+  const tableSplitTargets = VALID_TABLE_NUMBERS.filter((n) => n !== tableNumber);
+
+  const toggleTableSplitItem = useCallback((itemId: string) => {
+    setTableSplitIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }, []);
+
+  const handleTableSplit = useCallback(async () => {
+    if (tableSplitTarget == null) {
+      notify.warning(t('tables:billSplitMerge.alerts.selectTargetTable'));
+      return;
+    }
+    if (tableSplitIds.size === 0) {
+      notify.warning(t('tables:billSplitMerge.alerts.selectAtLeastOne'));
+      return;
+    }
+    setBusy(true);
+    try {
+      await splitCartItems(tableNumber, tableSplitTarget, Array.from(tableSplitIds));
+      notify.success(
+        t('tables:billSplitMerge.toasts.split', { source: tableNumber, target: tableSplitTarget })
+      );
+      setTableSplitIds(new Set());
+      await fetchTableCart(tableNumber, true);
+      const remaining = getCartForTable(tableNumber).items.length;
+      if (remaining === 0) {
+        onComplete?.('split');
+        router.back();
+      }
+    } catch {
+      notify.error(t('tables:billSplitMerge.alerts.splitFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }, [
+    tableSplitTarget,
+    tableSplitIds,
+    notify,
+    t,
+    splitCartItems,
+    tableNumber,
+    fetchTableCart,
+    getCartForTable,
+    onComplete,
+    router,
+  ]);
+
   if (loading) {
     return (
       <View style={styles.centered}>
@@ -265,6 +322,93 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
         </View>
       </View>
 
+      <View style={styles.viewTabs}>
+        <Pressable
+          testID="pos-split-tab-seats"
+          style={[styles.viewTab, splitView === 'seats' && styles.viewTabActive]}
+          onPress={() => {
+            setSplitView('seats');
+          }}>
+          <Text style={[styles.viewTabText, splitView === 'seats' && styles.viewTabTextActive]}>
+            {t('tables:billSplitMerge.seatTab')}
+          </Text>
+        </Pressable>
+        <Pressable
+          testID="pos-split-tab-tables"
+          style={[styles.viewTab, splitView === 'tables' && styles.viewTabActive]}
+          onPress={() => {
+            setSplitView('tables');
+          }}>
+          <Text style={[styles.viewTabText, splitView === 'tables' && styles.viewTabTextActive]}>
+            {t('tables:billSplitMerge.tableTab')}
+          </Text>
+        </Pressable>
+      </View>
+
+      {splitView === 'tables' ? (
+        <View style={styles.tableSplitSection} testID="pos-split-table-section">
+          <Text style={styles.sectionLabel}>{t('tables:billSplitMerge.tableSplitTitle')}</Text>
+          <View style={styles.tableRow}>
+            {tableSplitTargets.map((n) => (
+            <Pressable
+              key={n}
+              testID={`pos-split-target-${n}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: tableSplitTarget === n }}
+              style={[styles.tableChip, tableSplitTarget === n && styles.tableChipActive]}
+              onPress={() => {
+                setTableSplitTarget(n);
+              }}>
+                <Text
+                  style={[
+                    styles.tableChipText,
+                    tableSplitTarget === n && styles.tableChipTextActive,
+                  ]}>
+                  {n}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <FlatList
+            data={sourceCartItems}
+            keyExtractor={(item) => item.itemId ?? item.productId}
+            style={styles.list}
+            renderItem={({ item }) => {
+              const id = item.itemId ?? item.productId;
+              const checked = tableSplitIds.has(id);
+              return (
+                <Pressable
+                  testID={`pos-split-item-${id}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: checked }}
+                  style={styles.tableSplitRow}
+                  onPress={() => {
+                    toggleTableSplitItem(id);
+                  }}>
+                  <Ionicons
+                    name={checked ? 'checkbox' : 'square-outline'}
+                    size={22}
+                    color={checked ? SoftColors.accent : SoftColors.textMuted}
+                  />
+                  <Text style={styles.itemName} numberOfLines={1}>
+                    {item.productName} ×{item.qty}
+                  </Text>
+                </Pressable>
+              );
+            }}
+          />
+          <Pressable
+            testID="pos-split-table-confirm"
+            style={[styles.tableSplitButton, busy && styles.splitButtonDisabled]}
+            onPress={() => void handleTableSplit()}
+            disabled={busy}>
+            <Text style={styles.tableSplitButtonText}>
+              {t('tables:billSplitMerge.tableSplitConfirm')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : (
+        <>
       <View style={styles.seatList}>
         <ScrollView
           horizontal
@@ -384,6 +528,8 @@ export function SplitScreenContent({ cartRowId, tableNumber, onComplete }: Split
           )}
         </Pressable>
       </View>
+        </>
+      )}
     </View>
   );
 }
@@ -565,4 +711,51 @@ const styles = StyleSheet.create({
   },
   splitButtonDisabled: { opacity: 0.6 },
   splitButtonText: { color: SoftColors.textInverse, fontWeight: '700' },
+  viewTabs: {
+    flexDirection: 'row',
+    gap: SoftSpacing.xs,
+    marginBottom: SoftSpacing.md,
+  },
+  viewTab: {
+    flex: 1,
+    paddingVertical: SoftSpacing.sm,
+    borderRadius: SoftRadius.md,
+    borderWidth: 1,
+    borderColor: SoftColors.border,
+    alignItems: 'center',
+  },
+  viewTabActive: { backgroundColor: SoftColors.accent, borderColor: SoftColors.accent },
+  viewTabText: { fontWeight: '600', color: SoftColors.textPrimary },
+  viewTabTextActive: { color: SoftColors.textInverse },
+  tableSplitSection: {
+    flex: 1,
+  },
+  tableRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.xs, marginBottom: SoftSpacing.sm },
+  tableChip: {
+    minWidth: 44,
+    paddingVertical: SoftSpacing.sm,
+    paddingHorizontal: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    borderWidth: 1,
+    borderColor: SoftColors.border,
+    alignItems: 'center',
+  },
+  tableChipActive: { backgroundColor: SoftColors.accent, borderColor: SoftColors.accent },
+  tableChipText: { fontWeight: '600', color: SoftColors.textPrimary },
+  tableChipTextActive: { color: SoftColors.textInverse },
+  tableSplitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.sm,
+  },
+  tableSplitButton: {
+    marginTop: SoftSpacing.sm,
+    paddingVertical: SoftSpacing.md,
+    borderRadius: SoftRadius.md,
+    borderWidth: 1,
+    borderColor: SoftColors.accent,
+    alignItems: 'center',
+  },
+  tableSplitButtonText: { color: SoftColors.accent, fontWeight: '700' },
 });

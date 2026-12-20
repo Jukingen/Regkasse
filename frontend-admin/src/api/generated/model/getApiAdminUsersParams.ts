@@ -13,4 +13,6 @@ export type GetApiAdminUsersParams = {
   scope?: string;
   tenantId?: string;
   search?: string;
+  page?: number;
+  pageSize?: number;
 };

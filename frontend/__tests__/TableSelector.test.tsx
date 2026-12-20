@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import { TableSelector } from '../components/TableSelector';
@@ -174,5 +174,29 @@ describe('TableSelector', () => {
     expect(screen.getByTestId('pos-table-range')).toBeTruthy();
     expect(screen.getByText('tile-1')).toBeTruthy();
     expect(screen.getByText('tile-20')).toBeTruthy();
+  });
+
+  it('exposes merge and move actions for table operations', async () => {
+    const onMergeTables = jest.fn();
+    const onMoveTable = jest.fn();
+    await render(
+      <TableSelector
+        selectedTable={1}
+        onTableSelect={() => undefined}
+        tableCarts={new Map()}
+        recoveryData={null}
+        tableSelectionLoading={null}
+        onClearAllTables={() => undefined}
+        onMergeTables={onMergeTables}
+        onMoveTable={onMoveTable}
+      />
+    );
+
+    expect(await screen.findByText('Tische zusammenführen')).toBeTruthy();
+    expect(screen.getByText('Tisch wechseln')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('pos-table-merge'));
+    fireEvent.press(screen.getByTestId('pos-table-move'));
+    expect(onMergeTables).toHaveBeenCalledTimes(1);
+    expect(onMoveTable).toHaveBeenCalledTimes(1);
   });
 });

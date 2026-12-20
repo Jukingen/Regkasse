@@ -773,6 +773,33 @@ namespace KasseAPI_Final.Controllers
             }
         }
 
+        /// <summary>Move all items from source table cart to an empty target table.</summary>
+        [HttpPost("move-table")]
+        public async Task<IActionResult> MoveTableCarts([FromBody] MoveTableCartsRequest request)
+        {
+            var userId = User.GetActorUserId();
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized(new { message = "User not authenticated" });
+
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            try
+            {
+                var cart = await _cartTableOps.MoveTablesAsync(userId, request);
+                return Ok(new { message = "Table moved successfully", cart });
+            }
+            catch (PosCartTableOpsException ex)
+            {
+                return StatusCode(ex.StatusCode, new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error moving table cart");
+                return StatusCode(500, new { message = "Internal server error" });
+            }
+        }
+
         // POST: api/cart/clear - Belirli masadaki sepeti temizle
         [HttpPost("clear")]
         public async Task<IActionResult> ClearCartByTable([FromQuery] int tableNumber)

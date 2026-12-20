@@ -457,7 +457,15 @@ function usePOSOrderFlow(
  * (Restaurant schedule is display-only via Header / WorkingHoursStatus.)
  */
 export default function CashRegisterScreen() {
-  const { t } = useTranslation(['checkout', 'common', 'receipts', 'settings', 'verticalProfiles', 'cart']);
+  const { t } = useTranslation([
+    'checkout',
+    'common',
+    'receipts',
+    'settings',
+    'verticalProfiles',
+    'cart',
+    'tables',
+  ]);
   const { posLayout, posFeatures, profileId, posChrome } = useVerticalFeatures();
   const cartOnRight = posChrome.cartPosition === 'right';
   const tableCount = posChrome.tableCount;
@@ -474,7 +482,7 @@ export default function CashRegisterScreen() {
   const [shortcutHelpVisible, setShortcutHelpVisible] = useState(false);
   const [screenFocused, setScreenFocused] = useState(true);
   const [generateTickets, setGenerateTickets] = useState(true);
-  const [splitMergeMode, setSplitMergeMode] = useState<'split' | 'merge'>('split');
+  const [splitMergeMode, setSplitMergeMode] = useState<'split' | 'merge' | 'move'>('split');
   const { favorites, removeFavorite, toggleFavorite, isFavorite } = useFavorites();
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [imeiValue, setImeiValue] = useState('');
@@ -531,6 +539,7 @@ export default function CashRegisterScreen() {
     setSaleCustomer,
     splitCartItems,
     mergeTableCarts,
+    moveTableCart,
   } = useCart();
 
   const posReadiness = usePosRegisterReadiness();
@@ -1246,6 +1255,14 @@ export default function CashRegisterScreen() {
         onClearAllTables={handleClearAllTables}
         layout={splitLayout ? 'wrap' : 'scroll'}
         fill={splitLayout}
+        onMergeTables={() => {
+          setSplitMergeMode('merge');
+          setSplitMergeVisible(true);
+        }}
+        onMoveTable={() => {
+          setSplitMergeMode('move');
+          setSplitMergeVisible(true);
+        }}
       />
       {shiftOpenUx ? (
         <View style={styles.tableNotice}>
@@ -1397,11 +1414,38 @@ export default function CashRegisterScreen() {
         mode={splitMergeMode}
         activeTableId={activeTableId}
         cartItems={cart?.items ?? []}
+        occupiedTables={Array.from(tableCartsMap.entries())
+          .filter(([, data]) => (data.totalItems ?? 0) > 0)
+          .map(([tableNum]) => tableNum)}
         onClose={() => {
           setSplitMergeVisible(false);
         }}
-        onSplitItems={(target, ids) => splitCartItems(activeTableId, target, ids)}
-        onMergeTables={(source, target) => mergeTableCarts(source, target)}
+        onSplitItems={async (target, ids) => {
+          await splitCartItems(activeTableId, target, ids);
+          addToast(
+            'success',
+            t('tables:billSplitMerge.toasts.split', { source: activeTableId, target }),
+            3000
+          );
+        }}
+        onMergeTables={async (source, target) => {
+          await mergeTableCarts(source, target);
+          await switchTable(target);
+          addToast(
+            'success',
+            t('tables:billSplitMerge.toasts.merged', { source, target }),
+            3000
+          );
+        }}
+        onMoveTable={async (source, target) => {
+          await moveTableCart(source, target);
+          await switchTable(target);
+          addToast(
+            'success',
+            t('tables:billSplitMerge.toasts.moved', { source, target }),
+            3000
+          );
+        }}
       />
 
       {/* Add-on selection bottom sheet: base + add-ons as flat cart lines */}
