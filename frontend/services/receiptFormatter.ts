@@ -102,6 +102,43 @@ export function resolveTaxLineNet(rate: {
 /** Exact RKSV notice on an unsigned fiscal receipt while the signature device is down. */
 export const RKSV_OUTAGE_RECEIPT_NOTICE = 'Sicherheitseinrichtung ausgefallen';
 
+/** True when the receipt must print the outage notice instead of a TSE signature or QR. */
+export function isUnsignedOutageReceipt(
+  data: Pick<ReceiptDTO, 'isOutageReceipt' | 'outageNotice'> & {
+    signature?: { value?: string | null } | null;
+  }
+): boolean {
+  if (data.isOutageReceipt === true) return true;
+  if ((data.outageNotice?.trim() ?? '') !== RKSV_OUTAGE_RECEIPT_NOTICE) return false;
+  return !(data.signature?.value?.trim());
+}
+
+const EMPTY_RECEIPT_SIGNATURE: ReceiptDTO['signature'] = {
+  algorithm: '',
+  value: '',
+  serialNumber: '',
+  timestamp: '',
+  qrData: '',
+};
+
+/** Drop leftover signature/QR fields so an unsigned copy cannot print TSE codes. */
+export function sanitizeReceiptForPrint(data: ReceiptDTO): ReceiptDTO {
+  if (!isUnsignedOutageReceipt(data)) {
+    return {
+      ...data,
+      isOutageReceipt: false,
+      outageNotice: null,
+    };
+  }
+  return {
+    ...data,
+    isOutageReceipt: true,
+    outageNotice: RKSV_OUTAGE_RECEIPT_NOTICE,
+    signature: { ...EMPTY_RECEIPT_SIGNATURE },
+    verificationUrl: undefined,
+  };
+}
+
 /**
  * Unsigned receipts cannot carry the RKSV-Beleg-QR (that payload is the compact JWS).
  * The signed QR is printed after replay / Wiederinbetriebnahme.
@@ -148,14 +185,18 @@ function resolveSignatureValue(signature: ReceiptDTO['signature'] | undefined): 
  * sum(taxSummary.netAmount)==subtotalNet, sum(taxSummary.taxAmount)==includedTaxTotal, sum(taxSummary.grossAmount)==grandTotalGross.
  */
 export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams): string {
-  const items = data.items || [];
-  const company = data.company || { name: '', address: '', taxNumber: '' };
-  const taxRates = [...(data.taxRates || [])].sort((a, b) => (a.rate ?? 0) - (b.rate ?? 0));
-  const payments = data.payments || [];
-  const signature = data.signature;
-  const qrBase64 = params?.qrBase64;
-  const verificationUrl = params?.verificationUrl ?? (data as any).verificationUrl;
-  const { label: rksvFooterLabel, showDemoLabel: isDemoFooter } = resolveReceiptRksvFooter(data);
+  const receipt = sanitizeReceiptForPrint(data);
+  const items = receipt.items || [];
+  const company = receipt.company || { name: '', address: '', taxNumber: '' };
+  const taxRates = [...(receipt.taxRates || [])].sort((a, b) => (a.rate ?? 0) - (b.rate ?? 0));
+  const payments = receipt.payments || [];
+  const signature = receipt.signature;
+  const outageReceipt = isUnsignedOutageReceipt(receipt);
+  const qrBase64 = outageReceipt ? undefined : params?.qrBase64;
+  const verificationUrl = outageReceipt
+    ? undefined
+    : (params?.verificationUrl ?? receipt.verificationUrl);
+  const { label: rksvFooterLabel, showDemoLabel: isDemoFooter } = resolveReceiptRksvFooter(receipt);
 
   const itemsHtml = items
     .map(
@@ -209,57 +250,58 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
     )
     .join('');
 
-  const grandTotalGross = data.grandTotal ?? 0;
-  const includedTaxTotal = data.taxAmount ?? data.totals?.totalVat ?? 0;
+  const grandTotalGross = receipt.grandTotal ?? 0;
+  const includedTaxTotal = receipt.taxAmount ?? receipt.totals?.totalVat ?? 0;
   const subtotalNet = resolveReceiptNetAmount({
-    netTotal: data.netTotal,
-    totalNet: data.totals?.totalNet,
-    subtotal: data.subtotal,
+    netTotal: receipt.netTotal,
+    totalNet: receipt.totals?.totalNet,
+    subtotal: receipt.subtotal,
     grandTotal: grandTotalGross,
     taxAmount: includedTaxTotal,
   });
 
-  const thankYouMessage = resolveThankYouMessage(data);
-  const companyDescription = resolveCompanyDescription(data, thankYouMessage);
+  const thankYouMessage = resolveThankYouMessage(receipt);
+  const companyDescription = resolveCompanyDescription(receipt, thankYouMessage);
   const companyDescriptionHtml = companyDescription
     ? `<div>${escapeHtml(companyDescription)}</div>`
     : '';
 
-  const rksvVerificationLine = verificationUrl
-    ? `<div class="rksv-url">${escapeHtml(verificationUrl)}</div>`
-    : '<div class="rksv-url">RKSV-Prüfung: QR-Code oben scannen</div>';
+  const rksvVerificationLine = outageReceipt
+    ? ''
+    : verificationUrl
+      ? `<div class="rksv-url">${escapeHtml(verificationUrl)}</div>`
+      : '<div class="rksv-url">RKSV-Prüfung: QR-Code oben scannen</div>';
 
   const reversalBanner =
-    data.fiscalTraceKind === 'Storno'
+    receipt.fiscalTraceKind === 'Storno'
       ? '<div class="reversal-banner" style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:8px;color:#b71c1c;">STORNO BELEG</div>'
-      : data.fiscalTraceKind === 'Refund'
+      : receipt.fiscalTraceKind === 'Refund'
         ? '<div class="reversal-banner" style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:8px;color:#e65100;">ERSTATTUNGSBELEG</div>'
         : '';
-  const paidAmount = data.preorderPaidAmount ?? grandTotalGross;
-  const remainingAmount = data.preorderRemainingAmount ?? 0;
-  const pickupWeeks = data.preorderPickupWeeks && data.preorderPickupWeeks > 0 ? data.preorderPickupWeeks : 4;
-  const policyText = data.preorderPolicyText?.trim() || 'Keine Rücknahme von Artikeln!';
-  const preorderBanner = data.isPreorder
+  const paidAmount = receipt.preorderPaidAmount ?? grandTotalGross;
+  const remainingAmount = receipt.preorderRemainingAmount ?? 0;
+  const pickupWeeks = receipt.preorderPickupWeeks && receipt.preorderPickupWeeks > 0 ? receipt.preorderPickupWeeks : 4;
+  const policyText = receipt.preorderPolicyText?.trim() || 'Keine Rücknahme von Artikeln!';
+  const preorderBanner = receipt.isPreorder
     ? `<div class="preorder-banner" style="text-align:center;font-weight:bold;font-size:13px;margin:8px 0;">VORBESTELLUNG / BESORGERZETTEL${
-        data.preorderNumber?.trim()
-          ? `<br/><span style="font-size:14px;">${escapeHtml(data.preorderNumber.trim())}</span>`
+        receipt.preorderNumber?.trim()
+          ? `<br/><span style="font-size:14px;">${escapeHtml(receipt.preorderNumber.trim())}</span>`
           : ''
       }</div>`
     : '';
-  const preorderTotals = data.isPreorder
+  const preorderTotals = receipt.isPreorder
     ? `<div class="totals" style="margin:6px 0;">
           <div class="total-row"><span>Anzahlungsbetrag:</span><span class="total-value">EUR ${safeCurrency(paidAmount)}</span></div>
           <div class="total-row"><span>Offener Betrag:</span><span class="total-value">EUR ${safeCurrency(remainingAmount)}</span></div>
         </div>`
     : '';
-  const preorderFooter = data.isPreorder
+  const preorderFooter = receipt.isPreorder
     ? `<div class="preorder-footer" style="text-align:center;font-weight:bold;font-size:11px;margin:8px 0;">*** Besorger innerhalb von ${pickupWeeks} Wochen abholen! ***<br/>*** ${escapeHtml(policyText)} ***</div>`
     : '';
 
   const demoLabel = isDemoFooter
     ? `<div class="qr-demo-label">${escapeHtml(rksvFooterLabel)}</div>`
     : `<div class="qr-fiscal-label">${escapeHtml(rksvFooterLabel)}</div>`;
-  const outageReceipt = data.isOutageReceipt === true;
   const signatureValue = resolveSignatureValue(signature);
   const tseSignatureHtml = outageReceipt
     ? `<div class="outage-notice">${escapeHtml(RKSV_OUTAGE_RECEIPT_NOTICE)}</div>`
@@ -285,7 +327,7 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Beleg ${escapeHtml(data.receiptNumber) || 'N/A'}</title>
+        <title>Beleg ${escapeHtml(receipt.receiptNumber) || 'N/A'}</title>
         <style>
           body { font-family: 'Courier New', Courier, monospace; max-width: 320px; margin: 16px auto; padding: 8px 10px; color: #000; }
           h1 { text-align: center; font-size: 15px; margin: 2px 0 4px; font-weight: bold; letter-spacing: 0.2px; }
@@ -326,12 +368,12 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
         </div>
         ${sepDouble}
         <div class="meta-info">
-          <div>Beleg: ${escapeHtml(data.receiptNumber)}</div>
-          <div>Datum: ${escapeHtml(formatUserDateTime(data.date))}</div>
-          ${data.branchName?.trim() ? `<div>Filiale: ${escapeHtml(data.branchName.trim())}</div>` : ''}
-          <div>Kassen-ID: ${escapeHtml(data.kassenID)}</div>
-          ${data.terminalNumber?.trim() ? `<div>Terminal: ${escapeHtml(data.terminalNumber.trim())}</div>` : ''}
-          <div>Kassierer: ${escapeHtml(data.cashierDisplayName?.trim() || (data.cashierId && data.cashierId.trim()) || '—')}</div>
+          <div>Beleg: ${escapeHtml(receipt.receiptNumber)}</div>
+          <div>Datum: ${escapeHtml(formatUserDateTime(receipt.date))}</div>
+          ${receipt.branchName?.trim() ? `<div>Filiale: ${escapeHtml(receipt.branchName.trim())}</div>` : ''}
+          <div>Kassen-ID: ${escapeHtml(receipt.kassenID)}</div>
+          ${receipt.terminalNumber?.trim() ? `<div>Terminal: ${escapeHtml(receipt.terminalNumber.trim())}</div>` : ''}
+          <div>Kassierer: ${escapeHtml(receipt.cashierDisplayName?.trim() || (receipt.cashierId && receipt.cashierId.trim()) || '—')}</div>
         </div>
         ${preorderBanner}
         ${sepSingle}
@@ -385,7 +427,11 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
               ? `<div class="outage-followup">${escapeHtml(RKSV_OUTAGE_QR_FOLLOWUP)}</div>`
               : tseSignatureHtml
           }
-          ${signature?.serialNumber && signature?.timestamp ? `<div style="margin-top: 4px; font-size: 9px;">${escapeHtml(signature.serialNumber)} | ${escapeHtml(signature.timestamp)}</div>` : ''}
+          ${
+            !outageReceipt && signature?.serialNumber && signature?.timestamp
+              ? `<div style="margin-top: 4px; font-size: 9px;">${escapeHtml(signature.serialNumber)} | ${escapeHtml(signature.timestamp)}</div>`
+              : ''
+          }
         </div>
         ${sepSingle}
         <div class="footer">
