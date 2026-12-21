@@ -76,7 +76,9 @@ export function FavoritesBar({
   if (favorites.length === 0) {
     return (
       <View style={styles.emptyFavorites}>
-        <Text style={styles.emptyText}>⭐ Favorit hinzufügen: Produkt lange gedrückt halten</Text>
+        <Text style={styles.emptyText}>
+          ⭐ Menge oder Favorit: Produkt lange gedrückt halten
+        </Text>
       </View>
     );
   }

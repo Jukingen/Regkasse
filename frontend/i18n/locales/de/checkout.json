@@ -484,5 +484,17 @@
     "orders": "Bestellungen",
     "pending": "Ausstehende",
     "tables": "Tische"
+  },
+  "quickQuantity": {
+    "title": "Menge wählen",
+    "add": "Hinzufügen",
+    "cancel": "Abbrechen",
+    "pieces": "{{count}} Stück",
+    "longPressHint": "Lange drücken, um die Menge zu wählen",
+    "favoriteAdd": "Zu Favoriten",
+    "favoriteRemove": "Aus Favoriten",
+    "favoriteAddedToast": "Zu Favoriten hinzugefügt",
+    "favoriteRemovedToast": "Aus Favoriten entfernt",
+    "favoriteSaveError": "Favorit konnte nicht gespeichert werden"
   }
 }

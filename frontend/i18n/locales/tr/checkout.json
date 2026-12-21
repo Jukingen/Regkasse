@@ -484,5 +484,17 @@
     "orders": "Siparişler",
     "pending": "Bekleyen",
     "tables": "Masalar"
+  },
+  "quickQuantity": {
+    "title": "Miktar seç",
+    "add": "Ekle",
+    "cancel": "İptal",
+    "pieces": "{{count}} adet",
+    "longPressHint": "Miktar seçmek için uzun basın",
+    "favoriteAdd": "Favorilere ekle",
+    "favoriteRemove": "Favorilerden çıkar",
+    "favoriteAddedToast": "Favorilere eklendi",
+    "favoriteRemovedToast": "Favorilerden çıkarıldı",
+    "favoriteSaveError": "Favori kaydedilemedi"
   }
 }

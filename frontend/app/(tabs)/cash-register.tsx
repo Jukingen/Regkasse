@@ -47,6 +47,7 @@ import { MonatsbelegSalesWarningBanner } from '../../components/MonatsbelegSales
 import { MonatsbelegSessionBlockModal } from '../../components/MonatsbelegSessionBlockModal';
 import { ProductBarcodeScan } from '../../components/ProductBarcodeScan';
 import { ProductList } from '../../components/ProductList';
+import { QuickQuantitySheet } from '../../components/QuickQuantitySheet';
 import { TableSelector } from '../../components/TableSelector';
 import { ImeiPickerModal } from '../../components/ImeiPickerModal';
 import { VariantPickerModal } from '../../components/VariantPickerModal';
@@ -413,7 +414,11 @@ function usePOSOrderFlow(
   >({});
 
   const handleAddProduct = useCallback(
-    async (product: Product, variant?: { id: string; label: string; unitPrice: number }) => {
+    async (
+      product: Product,
+      variant?: { id: string; label: string; unitPrice: number },
+      quantity: number = 1
+    ) => {
       if (!activeTableId) {
         addToast('error', t('checkout:posFlow.toast.selectTableFirst'), 3000);
         return;
@@ -421,7 +426,8 @@ function usePOSOrderFlow(
       try {
         const baseName = resolveProductDisplayName(product, displayLocale);
         const displayName = variant ? variantCartLineLabel(baseName, variant.label) : baseName;
-        await addItem(product.id, 1, {
+        const qty = Number.isFinite(quantity) && quantity >= 1 ? Math.floor(quantity) : 1;
+        await addItem(product.id, qty, {
           productName: displayName,
           unitPrice: variant?.unitPrice ?? product.price ?? 0,
           variantId: variant?.id,
@@ -527,6 +533,9 @@ export default function CashRegisterScreen() {
   const { reserve: reserveImei } = useImeiSelections();
   /** Add-on bottom sheet: product with add-on groups; on Fertig → addItemWithAddOns (base + add-on lines). */
   const [modifierSheetProduct, setModifierSheetProduct] = useState<Product | null>(null);
+  /** Long-press quantity sheet: 1–10 units in one add. */
+  const [quickQuantityProduct, setQuickQuantityProduct] = useState<Product | null>(null);
+  const [pendingAddQuantity, setPendingAddQuantity] = useState(1);
   /** Assignment-level benefit count for current sale customer; null when not loaded or guest. */
   const [benefitSummaryCount, setBenefitSummaryCount] = useState<number | null>(null);
   const benefitFetchRef = useRef<string | null>(null);
@@ -793,9 +802,11 @@ export default function CashRegisterScreen() {
   }, [addToast, canTakeOrders, t]);
 
   const onAddProductGuarded = useCallback(
-    (product: Parameters<typeof handleAddProduct>[0]) => {
+    (product: Parameters<typeof handleAddProduct>[0], quantity: number = 1) => {
       if (!guardTakeOrder()) return;
+      const qty = Number.isFinite(quantity) && quantity >= 1 ? Math.floor(quantity) : 1;
       if (productRequiresVariantPicker(product)) {
+        setPendingAddQuantity(qty);
         setPendingVariantProduct(product);
         return;
       }
@@ -803,7 +814,7 @@ export default function CashRegisterScreen() {
         setPendingImeiProduct(product);
         return;
       }
-      return handleAddProduct(product);
+      return handleAddProduct(product, undefined, qty);
     },
     [guardTakeOrder, handleAddProduct]
   );
@@ -824,13 +835,18 @@ export default function CashRegisterScreen() {
       if (!pendingVariantProduct) return;
       const product = pendingVariantProduct;
       setPendingVariantProduct(null);
-      await handleAddProduct(product, {
-        id: variant.id,
-        label: variant.variantLabel,
-        unitPrice: (product.price ?? 0) + variant.priceDelta,
-      });
+      await handleAddProduct(
+        product,
+        {
+          id: variant.id,
+          label: variant.variantLabel,
+          unitPrice: (product.price ?? 0) + variant.priceDelta,
+        },
+        pendingAddQuantity
+      );
+      setPendingAddQuantity(1);
     },
-    [handleAddProduct, pendingVariantProduct]
+    [handleAddProduct, pendingAddQuantity, pendingVariantProduct]
   );
 
   const onAddAddOnGuarded = useCallback(
@@ -1447,7 +1463,10 @@ export default function CashRegisterScreen() {
         productId={pendingVariantProduct?.id ?? null}
         productName={pendingVariantProduct?.name}
         productPrice={pendingVariantProduct?.price ?? 0}
-        onClose={() => setPendingVariantProduct(null)}
+        onClose={() => {
+          setPendingVariantProduct(null);
+          setPendingAddQuantity(1);
+        }}
         onSelect={(variant) => {
           void onVariantPicked(variant);
         }}
@@ -1511,6 +1530,39 @@ export default function CashRegisterScreen() {
             t('tables:billSplitMerge.toasts.moved', { source, target }),
             3000
           );
+        }}
+      />
+
+      <QuickQuantitySheet
+        visible={quickQuantityProduct != null}
+        product={quickQuantityProduct}
+        isFavorite={quickQuantityProduct ? isFavorite(quickQuantityProduct.id) : false}
+        onToggleFavorite={() => {
+          if (!quickQuantityProduct) return;
+          const product = quickQuantityProduct;
+          const wasFavorite = isFavorite(product.id);
+          void toggleFavorite(product.id)
+            .then(() => {
+              addToast(
+                'info',
+                wasFavorite
+                  ? t('checkout:quickQuantity.favoriteRemovedToast')
+                  : t('checkout:quickQuantity.favoriteAddedToast'),
+                2000
+              );
+            })
+            .catch(() => {
+              addToast('error', t('checkout:quickQuantity.favoriteSaveError'), 3000);
+            });
+        }}
+        onClose={() => {
+          setQuickQuantityProduct(null);
+        }}
+        onConfirm={(quantity) => {
+          const product = quickQuantityProduct;
+          setQuickQuantityProduct(null);
+          if (!product) return;
+          onAddProductGuarded(product, quantity);
         }}
       />
 
@@ -1610,18 +1662,8 @@ export default function CashRegisterScreen() {
           setModifierSheetProduct(product);
         }}
         onLongPressProduct={(product) => {
-          const wasFavorite = isFavorite(product.id);
-          void toggleFavorite(product.id)
-            .then(() => {
-              addToast(
-                'info',
-                wasFavorite ? 'Aus Favoriten entfernt' : 'Zu Favoriten hinzugefügt',
-                2000
-              );
-            })
-            .catch(() => {
-              addToast('error', 'Favorit konnte nicht gespeichert werden', 3000);
-            });
+          if (!guardTakeOrder()) return;
+          setQuickQuantityProduct(product);
         }}
         showStockInfo={false}
         showTaxInfo

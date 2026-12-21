@@ -64,6 +64,8 @@ interface ProductGridCardProps {
   onAddAddOn?: OnAddAddOn;
   /** When product has add-on groups, open bottom sheet (base + add-ons as flat cart). */
   onOpenAddOnSheet?: (product: Product) => void;
+  /** Long-press opens the quick quantity sheet (and keeps tap-to-add-1 intact). */
+  onLongPressProduct?: (product: Product) => void;
   getCategoryEmoji?: (category?: string) => string;
 }
 
@@ -73,6 +75,7 @@ function ProductGridCardInner({
   onAdd,
   onAddAddOn,
   onOpenAddOnSheet,
+  onLongPressProduct,
   getCategoryEmoji,
 }: ProductGridCardProps) {
   const displayLocale = useProductDisplayLocale();
@@ -105,12 +108,23 @@ function ProductGridCardInner({
     else onAdd(product);
   };
 
+  const handleLongPress = onLongPressProduct
+    ? () => {
+        onLongPressProduct(product);
+      }
+    : undefined;
+
   return (
     <Pressable
+      testID={`product-grid-card-${product.id}`}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       onPress={handlePress}
+      onLongPress={handleLongPress}
       accessibilityRole="button"
-      accessibilityLabel={`${displayName}, ${formatPrice(product.price)}, ${t('checkout:addToCart')}`}>
+      accessibilityLabel={`${displayName}, ${formatPrice(product.price)}, ${t('checkout:addToCart')}`}
+      accessibilityHint={
+        onLongPressProduct ? t('checkout:quickQuantity.longPressHint') : undefined
+      }>
       <View
         style={[
           styles.imageWrapper,
@@ -217,5 +231,6 @@ export const ProductGridCard = memo(ProductGridCardInner, (prev, next) => {
   if (prev.product.imageUrl !== next.product.imageUrl) return false;
   if (modifiersKey(prev.pendingModifiers) !== modifiersKey(next.pendingModifiers)) return false;
   if (prev.onAddAddOn !== next.onAddAddOn) return false;
+  if (prev.onLongPressProduct !== next.onLongPressProduct) return false;
   return true;
 });

@@ -102,7 +102,7 @@ interface ProductListProps {
   onAddAddOn?: OnAddAddOn;
   /** Add-on grupları olan ürün tıklandığında bottom sheet aç (base + add-on'lar flat cart). */
   onOpenAddOnSheet?: (product: Product) => void;
-  /** Long-press product row (e.g. toggle cashier favorite). */
+  /** Long-press product card (quick quantity; favorite stays available in the sheet). */
   onLongPressProduct?: (product: Product) => void;
   showStockInfo?: boolean;
   showTaxInfo?: boolean;
@@ -252,6 +252,7 @@ export const ProductList: React.FC<ProductListProps> = ({
           onAdd={onAddProduct}
           onAddAddOn={onAddAddOn}
           onOpenAddOnSheet={onOpenAddOnSheet}
+          onLongPressProduct={onLongPressProduct}
         />
       ) : (
       <Pressable
@@ -291,6 +292,7 @@ export const ProductList: React.FC<ProductListProps> = ({
     handleProductSelect,
     onAddAddOn,
     onAddProduct,
+    onLongPressProduct,
     onOpenAddOnSheet,
     pendingModifiersByProduct,
     styles,
