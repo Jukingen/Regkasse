@@ -99,7 +99,8 @@ export function PosRegisterReadinessProvider({ children }: { children: React.Rea
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e : new Error(String(e)));
-          setData(overviewRegisterRef.current ?? null);
+          // Keep the last successful ensure-ready snapshot so offline sales stay possible.
+          setData((current) => current ?? overviewRegisterRef.current ?? null);
         }
       } finally {
         ensureReadyInFlightRef.current = false;

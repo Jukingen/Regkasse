@@ -12,6 +12,7 @@
       "title": "Kitchen display",
       "subtitle": "Open kitchen orders for this tenant.",
       "empty": "No open orders.",
+      "offlineUnavailable": "Kitchen display cannot refresh while offline. Cached orders stay visible after they have been loaded.",
       "menu": "Kitchen",
       "takeAway": "Take away",
       "table": "Table {{table}}",

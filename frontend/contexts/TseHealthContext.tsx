@@ -1,7 +1,7 @@
 /**
  * Polls POS TSE status for the header chip + offline queue counter (German UI).
  */
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getNotifyApi, notifyMessage } from './NotificationContext';
 import { usePosRegisterReadiness } from './PosRegisterReadinessContext';
@@ -15,6 +15,7 @@ import {
   type PosTseStatusApiResponse,
   type TseOperationalHealthStatus,
 } from '../services/api/tseHealthApi';
+import { subscribePosStatusReconnectRefresh } from '../services/pos/posStatusOverviewSyncNotifier';
 
 export type TseBannerVariant = 'online' | 'slow' | 'offline';
 
@@ -90,8 +91,8 @@ export function TseHealthProvider({ children }: { children: React.ReactNode }) {
       prevQueueRef.current = q;
       return body;
     } catch {
-      setPayload(null);
-      setLastLatencyMs(null);
+      // Network loss is not a TSE outage. Keep the last successful snapshot so the
+      // chip does not flip to Inactive for the rest of the 5-minute poll window.
       return null;
     } finally {
       setLoading(false);
@@ -101,6 +102,12 @@ export function TseHealthProvider({ children }: { children: React.ReactNode }) {
   useConditionalPolling(() => {
     void refresh();
   }, POS_TSE_HEALTH_POLL_MS);
+
+  useEffect(() => {
+    return subscribePosStatusReconnectRefresh(() => {
+      void refresh();
+    });
+  }, [refresh]);
 
   const value = useMemo<TseHealthContextValue>(() => {
     const indicatorRaw = (payload?.status ?? 'Inactive').toString();

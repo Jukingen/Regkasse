@@ -276,11 +276,18 @@ export async function enqueuePendingPayment(
   return entry.queueId;
 }
 
+function comparePendingPaymentOrder(a: PendingPaymentEntry, b: PendingPaymentEntry): number {
+  const seqA = a.clientSequenceNumber;
+  const seqB = b.clientSequenceNumber;
+  if (typeof seqA === 'number' && typeof seqB === 'number' && seqA !== seqB) {
+    return seqA - seqB;
+  }
+  return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+}
+
 export async function getPendingPaymentQueue(): Promise<PendingPaymentEntry[]> {
   const q = (await readQueue()).map(normalizeEntry);
-  return q
-    .filter((e) => e.status === 'Pending')
-    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  return q.filter((e) => e.status === 'Pending').sort(comparePendingPaymentOrder);
 }
 
 /**
@@ -326,7 +333,22 @@ async function touchAttempt(
  * Replay all pending offline transactions against backend in original order.
  * Updates local status; never generates fiscal receipt/signature on offline entries.
  */
+let paymentQueueSyncInFlight: Promise<{ processed: number; failed: number }> | null = null;
+
 export async function syncPendingPaymentQueue(): Promise<{
+  processed: number;
+  failed: number;
+}> {
+  if (paymentQueueSyncInFlight) {
+    return await paymentQueueSyncInFlight;
+  }
+  paymentQueueSyncInFlight = syncPendingPaymentQueueUnlocked().finally(() => {
+    paymentQueueSyncInFlight = null;
+  });
+  return await paymentQueueSyncInFlight;
+}
+
+async function syncPendingPaymentQueueUnlocked(): Promise<{
   processed: number;
   failed: number;
 }> {

@@ -378,6 +378,9 @@ export default function PaymentModal({
   const [cardPaymentIntentId, setCardPaymentIntentId] = useState<string | undefined>();
   const [paymentBusy, setPaymentBusy] = useState(false);
   const onlinePaymentAbortRef = useRef<AbortController | null>(null);
+  /** Sync lock: React state is too late to stop a second Zahlen tap during offline queueing. */
+  const paymentSubmitLockRef = useRef(false);
+  const paymentSubmitOwnedByHandleRef = useRef(false);
 
   /** RKSV: separate wizard for Storno vs Teilr�ckerstattung (elevated permissions). */
   const [stornoRefundWizardVisible, setStornoRefundWizardVisible] = useState(false);
@@ -1078,6 +1081,21 @@ export default function PaymentModal({
       debugPosPaymentTrace(step, detail);
     };
 
+    const lockHeldByHandle = paymentSubmitOwnedByHandleRef.current;
+    if (paymentSubmitLockRef.current && !lockHeldByHandle) {
+      debugPosPaymentTrace('submit_blocked_busy', { paymentBusy, purchaseState, lock: true });
+      notifyPayment(
+        t('checkout:posFlow.payment.alerts.hintTitle'),
+        t('checkout:posFlow.payment.guards.busy')
+      );
+      return;
+    }
+    const acquiredSubmitLock = !paymentSubmitLockRef.current;
+    if (acquiredSubmitLock) {
+      paymentSubmitLockRef.current = true;
+    }
+
+    try {
     if (timeSyncCritical) {
       logPay('Guard exit: system time / NTP critical (fiscal payments blocked)');
       return;
@@ -1724,6 +1742,11 @@ export default function PaymentModal({
     } finally {
       setPaymentBusy(false);
     }
+    } finally {
+      if (acquiredSubmitLock) {
+        paymentSubmitLockRef.current = false;
+      }
+    }
   };
 
   const resolveTseGateMessage = () => {
@@ -1742,6 +1765,16 @@ export default function PaymentModal({
   };
 
   const handlePayment = async () => {
+    if (paymentSubmitLockRef.current) {
+      notifyPayment(
+        t('checkout:posFlow.payment.alerts.hintTitle'),
+        t('checkout:posFlow.payment.guards.busy')
+      );
+      return;
+    }
+    paymentSubmitLockRef.current = true;
+    paymentSubmitOwnedByHandleRef.current = true;
+    try {
     if (!canMakePayment) {
       notifyPayment(
         t('checkout:posFlow.payment.alerts.paymentNotPossibleTitle'),
@@ -1815,8 +1848,9 @@ export default function PaymentModal({
             {
               text: 'Fortfahren',
               onPress: () => {
-                void executePaymentSubmission();
-                resolve();
+                void executePaymentSubmission().finally(() => {
+                  resolve();
+                });
               },
             },
           ],
@@ -1831,6 +1865,10 @@ export default function PaymentModal({
       return;
     }
     await executePaymentSubmission();
+    } finally {
+      paymentSubmitOwnedByHandleRef.current = false;
+      paymentSubmitLockRef.current = false;
+    }
   };
 
   // Close after success UI; cart is already cleared via onSuccess right after payment settlement.
@@ -1902,6 +1940,7 @@ export default function PaymentModal({
 
   return (
     <>
+      {(visible || Platform.OS !== 'web') && (
       <Modal
         visible={visible}
         animationType="slide"
@@ -2991,6 +3030,7 @@ export default function PaymentModal({
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      )}
 
       <Modal
         visible={visible && showStartbelegSaleModal}

@@ -69,6 +69,7 @@ export default function KitchenDisplayScreen() {
     hasPermission(user, 'payment.cancel') || hasPermission(user, 'order.cancel');
   const { clearCart } = useCart();
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [autoClearMinutes, setAutoClearMinutes] = useState(KDS_AUTO_CLEAR_MINUTES);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -93,6 +94,7 @@ export default function KitchenDisplayScreen() {
       retainKitchenOrderForDisplay(row, canBill, Date.now(), autoClearMinutes)
     );
     setOrders(active);
+    setLoadFailed(false);
     syncKitchenPendingFromOrders(active);
   }, [autoClearMinutes, canBill]);
 
@@ -114,8 +116,7 @@ export default function KitchenDisplayScreen() {
 
   useEffect(() => {
     void reload().catch(() => {
-      setOrders([]);
-      syncKitchenPendingFromOrders([]);
+      setLoadFailed(true);
     });
   }, [reload]);
 
@@ -283,6 +284,11 @@ export default function KitchenDisplayScreen() {
             <Text style={styles.subtitle}>
               {t('screens.kitchen.autoClearHint', { minutes: autoClearMinutes })}
             </Text>
+            {loadFailed ? (
+              <Text style={styles.subtitle} testID="kds-offline-unavailable">
+                {t('screens.kitchen.offlineUnavailable')}
+              </Text>
+            ) : null}
           </View>
           <View
             testID="kds-connection"

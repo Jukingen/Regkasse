@@ -10,8 +10,7 @@ import { isDevSimulatePosNetworkOffline } from '../constants/devSimulatePosOffli
 import { POS_HEALTH_POLL_MS } from '../constants/posPollingIntervals';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL } from '../services/api/config';
-import { paymentService } from '../services/api/paymentService';
-import { syncOfflineOrderSnapshots } from '../services/offline/offlineOrderManager';
+import { OfflineSyncService } from '../services/offline/offlineSyncService';
 import { notifyOfflineSyncComplete } from '../services/payment/offlineQueueSyncNotifier';
 import { notifyPosStatusReconnectRefresh } from '../services/pos/posStatusOverviewSyncNotifier';
 import { sessionManager } from '../services/session/sessionManager';
@@ -148,40 +147,20 @@ export const useApiManager = () => {
         if (ok) {
           if (wasOffline) {
             notifyPosStatusReconnectRefresh();
+            void OfflineSyncService.getInstance()
+              .syncAll()
+              .then((result) => {
+                if (result.synced > 0 || result.errors > 0) {
+                  safeLog(
+                    `[OfflineSync] Reconnect sync synced=${result.synced} errors=${result.errors}`
+                  );
+                  notifyOfflineSyncComplete(result.synced, result.errors);
+                }
+              })
+              .catch((e) => {
+                console.warn('[OfflineSync] Reconnect sync failed:', e);
+              });
           }
-          void import('@/services/cart/pendingCartMutationQueue')
-            .then(({ syncPendingCartMutations }) => syncPendingCartMutations())
-            .catch((e) => {
-              console.warn('[CartQueue] Background cart mutation sync failed:', e);
-            });
-          void paymentService
-            .syncPendingPaymentQueue()
-            .then(({ processed, failed }) => {
-              if (processed > 0 || failed > 0) {
-                safeLog(
-                  `[PaymentQueue] Synced ${processed} pending payment(s) after reconnect, failed: ${failed}`
-                );
-                notifyOfflineSyncComplete(processed, failed);
-              }
-            })
-            .catch((e) => {
-              console.warn('[PaymentQueue] Background sync failed:', e);
-            });
-          void syncOfflineOrderSnapshots()
-            .then((result) => {
-              const details = result.details ?? [];
-              const synced = details.filter((d) => d.success).length;
-              const failed = details.filter((d) => !d.success).length;
-              if (synced > 0 || failed > 0) {
-                safeLog(
-                  `[OfflineOrderManager] synced=${synced} failed=${failed} message=${result.message}`
-                );
-                notifyOfflineSyncComplete(synced, failed);
-              }
-            })
-            .catch((e) => {
-              console.warn('[OfflineOrderManager] Background sync failed:', e);
-            });
         }
         return ok;
       } catch (fetchError) {
