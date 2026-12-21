@@ -12,6 +12,7 @@
       "title": "Küchenanzeige",
       "subtitle": "Offene Küchenbestellungen für diesen Mandanten.",
       "empty": "Keine offenen Bestellungen.",
+      "offlineUnavailable": "Küchenanzeige offline nicht aktualisierbar. Zwischengespeicherte Bestellungen bleiben sichtbar, sobald sie geladen wurden.",
       "menu": "Küche",
       "takeAway": "Außer Haus",
       "table": "Tisch {{table}}",

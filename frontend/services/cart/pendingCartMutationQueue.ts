@@ -214,6 +214,17 @@ export async function markCartMutationSynced(mutationId: string): Promise<void> 
   await writeQueue(q);
 }
 
+/** Drop completed outbox rows so a long offline session does not retain unbounded Synced history. */
+export async function pruneSyncedCartMutations(): Promise<number> {
+  const q = (await readQueue()).map(normalizeEntry);
+  const kept = q.filter((e) => e.status !== 'Synced');
+  const removed = q.length - kept.length;
+  if (removed > 0) {
+    await writeQueue(kept);
+  }
+  return removed;
+}
+
 export async function markCartMutationFailed(
   mutationId: string,
   errorMessage: string
@@ -300,6 +311,9 @@ export async function syncPendingCartMutations(): Promise<CartMutationSyncResult
       await markCartMutationFailed(entry.mutationId, message);
       failed += 1;
     }
+  }
+  if (processed > 0) {
+    await pruneSyncedCartMutations();
   }
   return { processed, failed };
 }

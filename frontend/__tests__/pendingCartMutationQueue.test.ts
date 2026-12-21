@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import {
   enqueueCartMutation,
   getPendingCartMutations,
+  getAllCartMutationEntries,
   countPendingCartMutations,
   clearCartMutationQueueForTests,
   syncPendingCartMutations,
@@ -114,5 +115,6 @@ describe('pendingCartMutationQueue', () => {
       tableNumber: 3,
     });
     expect(await countPendingCartMutations()).toBe(0);
+    expect(await getAllCartMutationEntries()).toHaveLength(0);
   });
 });

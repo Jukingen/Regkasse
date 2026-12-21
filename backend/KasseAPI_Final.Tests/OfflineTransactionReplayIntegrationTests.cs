@@ -1602,5 +1602,173 @@ public class OfflineTransactionReplayIntegrationTests
 
         Assert.Single(context.Receipts.ToList());
     }
+
+    [Fact]
+    public async Task ReplayOfflineTransactions_OrdersByClientSequence_WhenRequestOrderIsReversed()
+    {
+        await using var context = CreateContext();
+
+        var categoryId = Guid.NewGuid();
+        var productId = Guid.NewGuid();
+        var customerId = Guid.NewGuid();
+        var cashRegisterId = Guid.NewGuid();
+
+        TenantTestDoubles.EnsurePlatformTenant(context);
+        context.Categories.Add(new Category
+        {
+            TenantId = SystemTenantIds.Platform,
+            Id = categoryId,
+            Name = "Speisen",
+            VatRate = 10m
+        });
+        context.Products.Add(new Product
+        {
+            Id = productId,
+            TenantId = SystemTenantIds.Platform,
+            Name = "Döner",
+            Price = 6.90m,
+            CategoryId = categoryId,
+            Category = "Speisen",
+            StockQuantity = 100,
+            MinStockLevel = 0,
+            Unit = "Stk",
+            TaxType = 2,
+            TaxRate = TaxTypes.GetTaxRate(2),
+            Barcode = $"t-{productId:N}",
+            IsFiscalCompliant = true,
+            IsTaxable = true,
+            RksvProductType = RksvProductTypes.Standard,
+            IsActive = true
+        });
+        context.Customers.Add(new Customer { Id = customerId, Name = "Test", Email = "t@t.com", Phone = "1", IsActive = true });
+        context.CashRegisters.Add(new CashRegister
+        {
+            TenantId = SystemTenantIds.Platform,
+            Id = cashRegisterId,
+            RegisterNumber = "KASSE-01",
+            Location = "T",
+            StartingBalance = 0,
+            CurrentBalance = 0,
+            LastBalanceUpdate = DateTime.UtcNow,
+            Status = RegisterStatus.Open,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
+        await context.SaveChangesAsync();
+
+        var companyProfile = new CompanyProfileOptions
+        {
+            CompanyName = "Test",
+            TaxNumber = "ATU12345678",
+            Street = "S1",
+            ZipCode = "1010",
+            City = "Wien",
+            FooterText = ""
+        };
+
+        var auditMock = new Mock<IAuditLogService>();
+        auditMock.Setup(x => x.LogPaymentOperationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid?>(),
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal?>(),
+                It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(),
+                It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<object?>(),
+                It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<AuditLogStatus>(),
+                It.IsAny<string?>(), It.IsAny<double?>()))
+            .ReturnsAsync(new AuditLog());
+        auditMock.Setup(x => x.LogSystemOperationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<AuditLogStatus>(),
+                It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>()))
+            .ReturnsAsync(new AuditLog());
+
+        var tseMock = new Mock<ITseService>();
+        tseMock.Setup(x => x.CreateInvoiceSignatureAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<decimal>(),
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<string?>(),
+                It.IsAny<IDbContextTransaction?>()))
+            .ReturnsAsync(new TseSignatureResult("eyJ.eyJ.sign", "prev"));
+        tseMock.Setup(x => x.GetTseCertificateInfoAsync(It.IsAny<string>()))
+            .ReturnsAsync(new TseCertificateInfo { CertificateNumber = "cert123" });
+
+        var receiptSeqMock = new Mock<IReceiptSequenceService>();
+        var seq = 0;
+        receiptSeqMock.Setup(x => x.AllocateNextBelegNrAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<DateTime>()))
+            .ReturnsAsync((Guid _, string reg, DateTime d) => $"AT-{reg}-{d:yyyyMMdd}-{++seq}");
+        receiptSeqMock.Setup(x => x.AllocateNextBelegNrInTransactionAsync(
+                It.IsAny<IDbContextTransaction>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime>()))
+            .ReturnsAsync((IDbContextTransaction _, Guid _, string reg, DateTime d) => $"AT-{reg}-{d:yyyyMMdd}-{++seq}");
+
+        var (_, offlineService) = CreateServices(context, companyProfile, auditMock, tseMock, receiptSeqMock);
+
+        var offlineIdFirst = Guid.NewGuid();
+        var offlineIdSecond = Guid.NewGuid();
+        var createdAt = new DateTime(2026, 3, 18, 10, 0, 0, DateTimeKind.Utc);
+
+        CreatePaymentRequest BuildPayload(string idempotencyKey) => new()
+        {
+            CustomerId = customerId,
+            TableNumber = 1,
+            TotalAmount = 6.90m,
+            Steuernummer = "ATU12345678",
+            CashRegisterId = cashRegisterId,
+            Payment = new PaymentMethodRequest { Method = "cash", TseRequired = true },
+            Items = new List<PaymentItemRequest>
+            {
+                new() { ProductId = productId, Quantity = 1, TaxType = TaxType.Reduced }
+            },
+            IdempotencyKey = idempotencyKey
+        };
+
+        using var docFirst = JsonDocument.Parse(CreatePayloadJson(BuildPayload(Guid.NewGuid().ToString("N"))));
+        using var docSecond = JsonDocument.Parse(CreatePayloadJson(BuildPayload(Guid.NewGuid().ToString("N"))));
+
+        var replayReq = new ReplayOfflineTransactionsRequest
+        {
+            Transactions = new List<ReplayOfflineTransactionItem>
+            {
+                new()
+                {
+                    OfflineTransactionId = offlineIdSecond,
+                    CreatedAtUtc = createdAt.AddSeconds(1),
+                    CashRegisterId = cashRegisterId,
+                    Payload = docSecond.RootElement.Clone(),
+                    DeviceId = "dev1",
+                    ClientSequenceNumber = 12
+                },
+                new()
+                {
+                    OfflineTransactionId = offlineIdFirst,
+                    CreatedAtUtc = createdAt,
+                    CashRegisterId = cashRegisterId,
+                    Payload = docFirst.RootElement.Clone(),
+                    DeviceId = "dev1",
+                    ClientSequenceNumber = 10
+                }
+            }
+        };
+
+        var resp = await offlineService.ReplayOfflineTransactionsAsync(replayReq, "u1", "Cashier");
+        Assert.Equal(2, resp.Items.Count);
+        Assert.Equal(offlineIdFirst, resp.Items[0].RequestedOfflineTransactionId);
+        Assert.Equal(offlineIdSecond, resp.Items[1].RequestedOfflineTransactionId);
+
+        var firstPaymentId = resp.Items[0].SyncedPaymentId;
+        var secondPaymentId = resp.Items[1].SyncedPaymentId;
+        Assert.NotNull(firstPaymentId);
+        Assert.NotNull(secondPaymentId);
+
+        var firstReceipt = await context.Receipts.FirstAsync(r => r.PaymentId == firstPaymentId);
+        var secondReceipt = await context.Receipts.FirstAsync(r => r.PaymentId == secondPaymentId);
+        Assert.EndsWith("-1", firstReceipt.ReceiptNumber);
+        Assert.EndsWith("-2", secondReceipt.ReceiptNumber);
+    }
 }
 

@@ -71,8 +71,12 @@ public class OfflineTransactionService : IOfflineTransactionService
         var replayBatchCorrelationId = Guid.NewGuid();
         var replayBatchAuditKey = replayBatchCorrelationId.ToString("N");
 
-        // Replay order must be kept as provided by the client.
-        var ordered = request.Transactions.ToList();
+        // Fiscal replay must follow client sequence, then offline created time.
+        // Do not trust request order: concurrent POS sync callers can reverse near-simultaneous sales.
+        var ordered = request.Transactions
+            .OrderBy(x => x.ClientSequenceNumber ?? int.MaxValue)
+            .ThenBy(x => x.CreatedAtUtc)
+            .ToList();
         var results = new List<ReplayOfflineTransactionsResponseItem>(ordered.Count);
 
         // Serialize per-register replay across API instances (PostgreSQL only).

@@ -12,6 +12,7 @@
       "title": "Mutfak ekranı",
       "subtitle": "Bu kiracı için açık mutfak siparişleri.",
       "empty": "Açık sipariş yok.",
+      "offlineUnavailable": "Mutfak ekranı çevrimdışıyken yenilenemez. Daha önce yüklenen siparişler görünür kalır.",
       "menu": "Mutfak",
       "takeAway": "Paket",
       "table": "Masa {{table}}",
