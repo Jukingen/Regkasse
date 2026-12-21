@@ -102,6 +102,13 @@ export function resolveTaxLineNet(rate: {
 /** Exact RKSV notice on an unsigned fiscal receipt while the signature device is down. */
 export const RKSV_OUTAGE_RECEIPT_NOTICE = 'Sicherheitseinrichtung ausgefallen';
 
+/**
+ * Unsigned receipts cannot carry the RKSV-Beleg-QR (that payload is the compact JWS).
+ * The signed QR is printed after replay / Wiederinbetriebnahme.
+ */
+export const RKSV_OUTAGE_QR_FOLLOWUP =
+  'Der signierte RKSV-QR-Code folgt nach Wiederherstellung der Verbindung.';
+
 /** RKSV TSE compact JWS display (matches backend ReceiptService.GetTseSignatureDisplay). */
 export function formatTseSignatureDisplay(signatureValue: string | undefined | null): string {
   const signature = signatureValue?.trim();
@@ -304,6 +311,7 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
           .qr-fiscal-label { font-weight: bold; color: #2e7d32; font-size: 11px; margin-bottom: 6px; }
           .tse-signature { font-size: 9px; line-height: 1.35; word-break: break-all; overflow-wrap: anywhere; margin-top: 6px; text-align: left; }
           .qr-fallback { font-size: 10px; color: #666; text-align: center; margin: 8px 0; }
+          .outage-followup { font-size: 10px; text-align: center; margin-top: 6px; }
           .rksv-url { font-size: 9px; word-break: break-all; margin-top: 6px; text-align: center; }
           @media print { body { margin: 0; padding: 4px; } }
         </style>
@@ -372,7 +380,11 @@ export function formatReceiptHtml(data: ReceiptDTO, params?: FormatReceiptParams
         <div class="signature-block">
           <div class="section-title">${outageReceipt ? escapeHtml(RKSV_OUTAGE_RECEIPT_NOTICE) : 'Registrierkassensicherheitsverordnung'}</div>
           ${qrBlockForReceipt}
-          ${outageReceipt ? '' : tseSignatureHtml}
+          ${
+            outageReceipt
+              ? `<div class="outage-followup">${escapeHtml(RKSV_OUTAGE_QR_FOLLOWUP)}</div>`
+              : tseSignatureHtml
+          }
           ${signature?.serialNumber && signature?.timestamp ? `<div style="margin-top: 4px; font-size: 9px;">${escapeHtml(signature.serialNumber)} | ${escapeHtml(signature.timestamp)}</div>` : ''}
         </div>
         ${sepSingle}

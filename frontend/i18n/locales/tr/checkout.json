@@ -152,6 +152,7 @@
         "cancelFailed": "Iptal basarisiz. Lutfen tekrar deneyin.",
         "cancelRequestFailed": "Odeme iptali basarisiz oldu.",
         "fiscalPending": "Kasa baglantisi yok. Odeme mali olarak islenmedi ve kuyruga alindi.",
+        "offlineCustomerReceipt": "Gecici fis: Sicherheitseinrichtung ausgefallen. Imzali RKSV fisi ve QR kod senkronizasyondan sonra yazdirilir.",
         "invoiceReconcileAttention": "Odeme basarili. Fis mutabakati hala dikkatinizi gerektiriyor."
       },
       "buttons": {

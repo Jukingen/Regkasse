@@ -216,6 +216,16 @@ export class OfflineSyncService {
       const orderResult = await this.orderManager.syncPendingOrders();
       const { syncPendingPaymentQueue } = await import('@/services/payment/pendingPaymentQueue');
       const paymentResult = await syncPendingPaymentQueue();
+      if (paymentResult.processed > 0) {
+        try {
+          const { printSyncedOfflineReceipts } = await import(
+            '@/services/offline/printSyncedOfflineReceipts'
+          );
+          await printSyncedOfflineReceipts();
+        } catch {
+          // Signed receipts stay reprintable from the receipt list if the printer fails.
+        }
+      }
       const { synced, errors } = countSyncResults(orderResult.details);
       const totalSynced = synced + paymentResult.processed;
       const totalErrors = errors + paymentResult.failed;

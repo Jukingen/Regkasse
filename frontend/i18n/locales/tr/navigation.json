@@ -26,7 +26,7 @@
   "offlineQueue": {
     "title": "Cevrimdisi kuyruk",
     "syncSummaryPartial": "{{processed}} odeme senkronize edildi. {{failed}} basarisiz.",
-    "syncSummarySuccess": "{{processed}} odeme basariyla senkronize edildi.",
+    "syncSummarySuccess": "{{processed}} odeme basariyla senkronize edildi. Imzali fisler ve QR kodlari yazdirilir.",
     "syncSummaryAllFailed": "Hic odeme senkronize edilmedi. {{failed}} basarisiz — Ayarlar > cevrimdisi kuyruga bakin ve gerekirse tekrar deneyin.",
     "indicator": {
       "online": "Cevrimici",

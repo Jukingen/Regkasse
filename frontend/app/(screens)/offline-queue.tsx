@@ -13,6 +13,7 @@ import { type SoftPalette } from '../../constants/SoftTheme';
 import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { useOfflineQueueIndicator } from '../../hooks/useOfflineQueueIndicator';
 import { getOfflineOrderManager } from '../../services/offline/offlineOrderManager';
+import { printSyncedOfflineReceipts } from '../../services/offline/printSyncedOfflineReceipts';
 import type { OfflineQueueListItem } from '../../services/offline/offlineQueueSnapshot';
 import { notifyMessage, useNotify } from '../../contexts/NotificationContext';
 import {
@@ -96,6 +97,13 @@ export default function OfflineQueueScreen() {
       await syncPendingCartMutations();
       const orderResult = await getOfflineOrderManager().retryPendingAndFailedOrders();
       const paymentResult = await syncPendingPaymentQueue();
+      if (paymentResult.processed > 0) {
+        try {
+          await printSyncedOfflineReceipts();
+        } catch {
+          // Signed receipts stay reprintable from the receipt list if the printer fails.
+        }
+      }
       const failed =
         (orderResult.details?.filter((row) => !row.success).length ?? 0) + paymentResult.failed;
       const processed =

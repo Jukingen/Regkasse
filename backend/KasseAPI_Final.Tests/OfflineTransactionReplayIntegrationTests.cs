@@ -277,6 +277,10 @@ public class OfflineTransactionReplayIntegrationTests
 
         var receiptRow = await context.Receipts.FirstOrDefaultAsync(r => r.PaymentId == paymentRow.Id);
         Assert.NotNull(receiptRow);
+        Assert.False(string.IsNullOrWhiteSpace(paymentRow.TseSignature));
+        var sammelbelegCount = await context.PaymentDetails.CountAsync(
+            p => p.RksvSpecialReceiptKind == RksvSpecialReceiptKinds.Sammelbeleg);
+        Assert.Equal(0, sammelbelegCount);
 
         var exportService = new FiscalExportService(context, new Mock<ILogger<FiscalExportService>>().Object, new DisclaimerService());
         var fromUtc = offlineCreatedAt.AddHours(-1);

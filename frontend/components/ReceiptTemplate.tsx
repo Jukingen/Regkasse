@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { RksvQrCodeSvg } from './RksvQrCodeSvg';
 import {
   formatTseSignatureDisplay,
+  RKSV_OUTAGE_QR_FOLLOWUP,
   RKSV_OUTAGE_RECEIPT_NOTICE,
   truncateTseSignature,
 } from '../services/receiptFormatter';
@@ -198,9 +199,12 @@ export const ReceiptTemplate: React.FC<ReceiptTemplateProps> = ({ receipt }) => 
       {/* RKSV Signature */}
       <View style={styles.signatureBlock}>
         {receipt.isOutageReceipt ? (
-          <Text style={styles.signatureHeader} testID="outage-receipt-notice">
-            {RKSV_OUTAGE_RECEIPT_NOTICE}
-          </Text>
+          <>
+            <Text style={styles.signatureHeader} testID="outage-receipt-notice">
+              {RKSV_OUTAGE_RECEIPT_NOTICE}
+            </Text>
+            <Text style={styles.signatureMeta}>{RKSV_OUTAGE_QR_FOLLOWUP}</Text>
+          </>
         ) : (
           <>
             <Text style={styles.signatureHeader}>Sicherheitseinrichtung</Text>

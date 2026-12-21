@@ -106,6 +106,18 @@ Example values: [`backend/appsettings.example.json`](../backend/appsettings.exam
 
 ---
 
+## Customer receipt while the POS is offline
+
+When `POST /api/pos/payment` fails with a transport error, POS queues the sale (`NON_FISCAL_PENDING`) and gives the customer a local copy:
+
+- Signature block: **Sicherheitseinrichtung ausgefallen**
+- No RKSV-Beleg-QR on that copy (the QR payload is the compact JWS)
+- After replay, POS prints the signed receipt with the real QR
+
+This is separate from TSE Ausfall receipts and from the Sammelbeleg. Replay signs each queued sale. It does not create a Sammelbeleg. See [`RKSV_OUTAGE_MODE.md`](RKSV_OUTAGE_MODE.md).
+
+Queue cap: default **50** (`maxOfflineTransactions`). At 80% the POS warns. At the cap it blocks the next offline sale (`LIMIT_EXCEEDED` / Offline-Limit modal). See [`TENANT_LIMITS.md`](TENANT_LIMITS.md).
+
 ## POS configuration
 
 Source: [`frontend/constants/offlineConfig.ts`](../frontend/constants/offlineConfig.ts)

@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { getCompanySettings, type PosCompanyInfo } from '../services/api/companyService';
+import {
+  loadCachedCompanySettings,
+  persistCompanySettingsCache,
+} from '../services/offline/companySettingsCache';
 
 const COMPANY_POLL_MS = 5 * 60_000;
 
@@ -13,7 +17,7 @@ export type UseCompanySettingsResult = {
 
 /**
  * Tenant company settings for POS (RKSV header + working hours).
- * Source: <c>GET /api/pos/company</c>.
+ * Source: <c>GET /api/pos/company</c>. Last success is cached for offline receipts.
  */
 export function useCompanySettings(): UseCompanySettingsResult {
   const [data, setData] = useState<PosCompanyInfo | null>(null);
@@ -26,15 +30,22 @@ export function useCompanySettings(): UseCompanySettingsResult {
       const next = await getCompanySettings();
       setData(next);
       setError(null);
+      await persistCompanySettingsCache(next);
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Failed to load company settings'));
+      const cached = await loadCachedCompanySettings();
+      if (cached) setData(cached);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void refresh();
+    void (async () => {
+      const cached = await loadCachedCompanySettings();
+      if (cached) setData(cached);
+      await refresh();
+    })();
     const interval = setInterval(() => {
       void refresh();
     }, COMPANY_POLL_MS);

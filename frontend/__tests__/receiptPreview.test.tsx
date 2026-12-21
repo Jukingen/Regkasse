@@ -41,6 +41,23 @@ describe('receipt preview', () => {
     expect(screen.getByTestId('receipt-preview-datetime')).toBeTruthy();
   });
 
+  it('shows Sicherheitseinrichtung ausgefallen on an unsigned offline receipt', async () => {
+    await render(
+      <ReceiptTemplate
+        receipt={{
+          ...receipt,
+          isOutageReceipt: true,
+          signature: { ...receipt.signature, value: '', qrData: '' },
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('outage-receipt-notice')).toHaveTextContent(
+      'Sicherheitseinrichtung ausgefallen'
+    );
+    expect(screen.queryByTestId('receipt-preview-qr')).toBeNull();
+  });
+
   it('calls print and download handlers from the preview actions', async () => {
     await changeLanguage('de');
     const onPrint = jest.fn();

@@ -116,6 +116,18 @@ The receipts list (`sale.view`) accepts `manualOnly=true` on `GET /api/Receipts/
 
 ---
 
+## Network-offline queue (not an Ausfall)
+
+A POS that cannot reach the API stores the sale as `NON_FISCAL_PENDING`. That path is **not** the TSE outage receipt path:
+
+| Step | Behavior |
+|------|----------|
+| While offline | The cashier prints or shows a local customer copy. The signature block is **Sicherheitseinrichtung ausgefallen**. The copy has no RKSV-Beleg-QR, because that QR is the compact JWS and the sale is not signed yet. |
+| After reconnect | Replay creates one **signed** receipt per queued sale. POS then prints that signed receipt, including the RKSV QR. There is no receipt-email API. |
+| Sammelbeleg | Replay does **not** create a Sammelbeleg. Each replayed sale is already signed and belongs in DEP. A Sammelbeleg after that replay would count the same turnover twice. Sammelbeleg stays the Wiederinbetriebnahme receipt for unsigned Ausfall sales (Phase 2). |
+
+Queue cap, warning, and block behavior: [`TENANT_LIMITS.md`](TENANT_LIMITS.md) § POS TSE offline queue.
+
 ## What this mode does not change
 
 - Offline TSE payment intents (`offline_transactions`) and offline order snapshots (`offline_orders`) stay separate. See [`OFFLINE_SYSTEM_INDEX.md`](OFFLINE_SYSTEM_INDEX.md).

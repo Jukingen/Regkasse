@@ -7,6 +7,7 @@ import type { PaymentRequest } from '../services/api/paymentService';
 import paymentService from '../services/api/paymentService';
 import { saveOfflineOrderSnapshot } from '../services/offline/offlineOrderManager';
 import {
+  getPendingPaymentQueue,
   paymentPayloadContainsVoucherSecrets,
   shouldBlockVoucherOfflineQueue,
 } from '../services/payment/pendingPaymentQueue';
@@ -195,6 +196,28 @@ describe('paymentService.processPayment taxType normalization', () => {
     expect(jest.mocked(saveOfflineOrderSnapshot)).not.toHaveBeenCalled();
     expect(res.error).toBe('VOUCHER_REQUIRES_ONLINE');
     expect(res.message).toMatch(/Gutschein/i);
+  });
+
+  it('blocks a new offline sale when the local queue is at the tenant cap', async () => {
+    mockPost.mockRejectedValue({
+      response: undefined,
+      message: 'Network Error',
+      code: 'ERR_NETWORK',
+    });
+    const fullQueue = Array.from({ length: 50 }, (_, index) => ({
+      queueId: `pending-${index}`,
+      status: 'Pending',
+    }));
+    jest.mocked(getPendingPaymentQueue).mockResolvedValueOnce(fullQueue as never);
+
+    const res = await paymentService.processPayment(baseRequest({ idempotencyKey: 'offline-full' }));
+
+    expect(res.fiscalStatus).toBe('FAILED');
+    expect(res.success).toBe(false);
+    expect(res.error).toBe('LIMIT_EXCEEDED');
+    expect(res.limitKey).toBe('maxOfflineTransactions');
+    expect(mockEnqueuePendingPayment).not.toHaveBeenCalled();
+    expect(jest.mocked(saveOfflineOrderSnapshot)).not.toHaveBeenCalled();
   });
 
   it('does not snapshot an empty cart on transport failure', async () => {

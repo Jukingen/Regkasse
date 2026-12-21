@@ -70,6 +70,15 @@ class ReceiptPrinter {
     });
   }
 
+  /**
+   * Print a local receipt DTO (offline customer copy). Does not fetch the server QR.
+   */
+  async printLocalReceipt(receiptData: ReceiptDTO): Promise<void> {
+    const normalizedData = this.normalizeReceiptDTO(receiptData);
+    const html = formatReceiptHtml(normalizedData);
+    await this.printHtml(html);
+  }
+
   /** Download / share the fiscal receipt as PDF. */
   async downloadPdf(paymentId: string): Promise<void> {
     const html = await this.buildReceiptHtml(paymentId);
