@@ -135,6 +135,24 @@ public sealed class PaymentCommitFailureHandlerTests
     }
 
     [Fact]
+    public async Task Map_CheckAndUnknownUniqueConflicts_ReturnDeterministicCodes()
+    {
+        await using var ctx = PaymentServiceCoverageHarness.CreateContext();
+        var sut = Create(ctx);
+
+        var check = await sut.MapFiscalCommitFailureAsync(Unique("CK_voucher_remaining_amount", "23514"), null, Guid.NewGuid());
+        var oneStorno = await sut.MapFiscalCommitFailureAsync(Unique("IX_payment_details_one_storno_per_original"), null, Guid.NewGuid());
+
+        Assert.Equal("CHECK_VIOLATION", check.Result!.DiagnosticCode);
+        Assert.Equal("UNIQUE_VIOLATION", oneStorno.Result!.DiagnosticCode);
+        Assert.True(check.Result.IsDeterministicFailure);
+        Assert.True(oneStorno.Result.IsDeterministicFailure);
+        Assert.False(check.Rethrow);
+        Assert.False(oneStorno.Rethrow);
+        await AssertNoWrite(ctx);
+    }
+
+    [Fact]
     public async Task Map_UnmappedDatabaseAndUnknownExceptions_Rethrow()
     {
         await using var ctx = PaymentServiceCoverageHarness.CreateContext();
