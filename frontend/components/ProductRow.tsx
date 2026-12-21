@@ -113,19 +113,23 @@ function ProductRowInner({
     else onAdd(product);
   };
 
+  const handleLongPress = onLongPressProduct
+    ? () => {
+        onLongPressProduct(product);
+      }
+    : undefined;
+
   return (
     <Pressable
+      testID={`product-row-${product.id}`}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       onPress={handleRowPress}
-      onLongPress={
-        onLongPressProduct
-          ? () => {
-              onLongPressProduct(product);
-            }
-          : undefined
-      }
+      onLongPress={handleLongPress}
       accessibilityRole="button"
-      accessibilityLabel={`${displayName}, ${formatPrice(product.price)}, ${t('checkout:addToCart')}`}>
+      accessibilityLabel={`${displayName}, ${formatPrice(product.price)}, ${t('checkout:addToCart')}`}
+      accessibilityHint={
+        onLongPressProduct ? t('checkout:quickQuantity.longPressHint') : undefined
+      }>
       <View style={styles.mainRow}>
         <View
           style={[
@@ -260,5 +264,6 @@ export const ProductRow = memo(ProductRowInner, (prev, next) => {
   if (prev.product.imageUrl !== next.product.imageUrl) return false;
   if (modifiersKey(prev.pendingModifiers) !== modifiersKey(next.pendingModifiers)) return false;
   if (prev.onAddAddOn !== next.onAddAddOn) return false;
+  if (prev.onLongPressProduct !== next.onLongPressProduct) return false;
   return true;
 });

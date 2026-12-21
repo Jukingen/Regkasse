@@ -484,5 +484,17 @@
     "orders": "Orders",
     "pending": "Pending",
     "tables": "Tables"
+  },
+  "quickQuantity": {
+    "title": "Choose quantity",
+    "add": "Add",
+    "cancel": "Cancel",
+    "pieces": "{{count}} pieces",
+    "longPressHint": "Long-press to choose a quantity",
+    "favoriteAdd": "Add to favorites",
+    "favoriteRemove": "Remove from favorites",
+    "favoriteAddedToast": "Added to favorites",
+    "favoriteRemovedToast": "Removed from favorites",
+    "favoriteSaveError": "Favorite could not be saved"
   }
 }
