@@ -165,6 +165,53 @@ describe('receiptPrinter', () => {
     expect(html).not.toContain('TSE-Signatur: nicht verfügbar');
     expect(html).not.toContain('QR konnte nicht geladen werden');
     expect(html).not.toContain('RKSV QR Code');
+    expect(html).not.toContain('TSE-Signatur:');
+  });
+
+  it('strips leftover TSE signature and QR from an unsigned offline receipt PDF/HTML', () => {
+    const leakedJws = 'eyJhbGciOiJFUzI1NiJ9.leaked.offline.signature';
+    const data = baseReceipt({
+      grandTotal: 12.5,
+      isOutageReceipt: true,
+      signature: {
+        algorithm: 'ES256',
+        value: leakedJws,
+        serialNumber: 'TSE-LEAK',
+        timestamp: '2026-12-21T10:00:00',
+        qrData: '_R1-AT1_LEAKED_QR',
+      },
+    });
+    const html = formatReceiptHtml(data, {
+      qrBase64: 'data:image/png;base64,AAAA',
+    });
+    expect(html).toContain('Sicherheitseinrichtung ausgefallen');
+    expect(html).not.toContain(leakedJws);
+    expect(html).not.toContain('TSE-Signatur:');
+    expect(html).not.toContain('TSE-LEAK');
+    expect(html).not.toContain('RKSV QR Code');
+    expect(html).not.toContain('_R1-AT1_LEAKED_QR');
+  });
+
+  it('prints the real TSE signature on a signed online receipt and omits the offline note', () => {
+    const jws = 'eyJhbGciOiJFUzI1NiJ9.online.replay.sign';
+    const data = baseReceipt({
+      grandTotal: 10,
+      isOutageReceipt: false,
+      signature: {
+        algorithm: 'ES256',
+        value: jws,
+        serialNumber: 'TSE-001',
+        timestamp: '2026-07-12T12:00:00',
+        qrData: '_R1-AT1_ONLINE',
+      },
+    });
+    const html = formatReceiptHtml(data, {
+      qrBase64: 'data:image/png;base64,AAAA',
+    });
+    expect(html).toContain('TSE-Signatur:');
+    expect(html).toContain(jws);
+    expect(html).toContain('RKSV QR Code');
+    expect(html).not.toContain('Sicherheitseinrichtung ausgefallen');
   });
 
   it('does not invent DEMO label from isDemoFiscal when backend omitted rksvFooterLabel', () => {

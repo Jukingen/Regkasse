@@ -95,7 +95,10 @@ public sealed class ReceiptPdfService : IReceiptPdfService
 
         var payment = receipt.Payment;
         var registerLabel = payment.CashRegister?.RegisterNumber ?? payment.CashRegisterId.ToString();
-        var qrPayload = ResolveQrPayloadForPdf(receipt.QrCodePayload, receipt.SignatureValue, payment.TseSignature);
+        var unsignedOutage = receipt.IsOutageReceipt || payment.OutageFlag;
+        var qrPayload = unsignedOutage
+            ? null
+            : ResolveQrPayloadForPdf(receipt.QrCodePayload, receipt.SignatureValue, payment.TseSignature);
 
         byte[]? qrEmbedPng = null;
         string? qrFallbackChunk = null;
@@ -296,8 +299,16 @@ public sealed class ReceiptPdfService : IReceiptPdfService
                             column.Item().AlignCenter().Text(line).FontSize(5).FontColor(Colors.Grey.Darken1);
                     }
 
-                    var sigPreview = TruncateSignature(payment.TseSignature, SignaturePreviewMaxChars);
-                    column.Item().Text($"Sig: {sigPreview}").FontSize(6).FontColor(Colors.Grey.Darken2);
+                    if (unsignedOutage)
+                    {
+                        column.Item().AlignCenter().Text(RksvOutageCodes.ReceiptNoticeDe)
+                            .FontSize(8).SemiBold();
+                    }
+                    else
+                    {
+                        var sigPreview = TruncateSignature(payment.TseSignature, SignaturePreviewMaxChars);
+                        column.Item().Text($"Sig: {sigPreview}").FontSize(6).FontColor(Colors.Grey.Darken2);
+                    }
                 });
             });
         }).GeneratePdf();

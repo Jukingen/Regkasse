@@ -78,5 +78,6 @@ describe('offlineCustomerReceipt', () => {
     expect(html).toContain('Suppe');
     expect(html).not.toContain('RKSV QR Code');
     expect(html).not.toContain('QR konnte nicht geladen werden');
+    expect(html).not.toContain('TSE-Signatur:');
   });
 });

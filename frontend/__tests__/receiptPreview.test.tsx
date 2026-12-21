@@ -56,6 +56,29 @@ describe('receipt preview', () => {
       'Sicherheitseinrichtung ausgefallen'
     );
     expect(screen.queryByTestId('receipt-preview-qr')).toBeNull();
+    expect(screen.queryByTestId('receipt-preview-signature')).toBeNull();
+  });
+
+  it('hides a leftover TSE signature on an unsigned offline receipt preview', async () => {
+    await render(
+      <ReceiptTemplate
+        receipt={{
+          ...receipt,
+          isOutageReceipt: true,
+          signature: {
+            ...receipt.signature,
+            value: 'eyJ.leaked.preview.signature',
+            qrData: '_R1-AT1_LEAK',
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('outage-receipt-notice')).toHaveTextContent(
+      'Sicherheitseinrichtung ausgefallen'
+    );
+    expect(screen.queryByTestId('receipt-preview-signature')).toBeNull();
+    expect(screen.queryByTestId('receipt-preview-qr')).toBeNull();
   });
 
   it('calls print and download handlers from the preview actions', async () => {

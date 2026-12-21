@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import printerService from './PrinterService';
 import { paymentService } from './api/paymentService';
-import { formatReceiptHtml } from './receiptFormatter';
+import { formatReceiptHtml, isUnsignedOutageReceipt } from './receiptFormatter';
 import {
   formatRefundReceiptHtml,
   formatStornoReceiptHtml,
@@ -56,6 +56,11 @@ class ReceiptPrinter {
       throw new Error('Failed to fetch receipt data');
     }
 
+    const normalizedData = this.normalizeReceiptDTO(receiptData);
+    if (isUnsignedOutageReceipt(normalizedData)) {
+      return formatReceiptHtml(normalizedData);
+    }
+
     let qrBase64: string | undefined = qrCache.get(paymentId);
     if (!qrBase64) {
       const fetched = await paymentService.getQrPngAsBase64(paymentId);
@@ -63,9 +68,20 @@ class ReceiptPrinter {
       if (qrBase64) qrCache.set(paymentId, qrBase64);
     }
 
-    const normalizedData = this.normalizeReceiptDTO(receiptData);
     return formatReceiptHtml(normalizedData, {
       qrBase64: qrBase64 ?? undefined,
+      verificationUrl: normalizedData.verificationUrl,
+    });
+  }
+
+  /** HTML used for print and PDF. Outage copies never include a TSE signature or QR. */
+  buildReceiptHtmlFromDto(receiptData: ReceiptDTO, qrBase64?: string): string {
+    const normalizedData = this.normalizeReceiptDTO(receiptData);
+    if (isUnsignedOutageReceipt(normalizedData)) {
+      return formatReceiptHtml(normalizedData);
+    }
+    return formatReceiptHtml(normalizedData, {
+      qrBase64,
       verificationUrl: normalizedData.verificationUrl,
     });
   }
@@ -74,14 +90,11 @@ class ReceiptPrinter {
    * Print a local receipt DTO (offline customer copy). Does not fetch the server QR.
    */
   async printLocalReceipt(receiptData: ReceiptDTO): Promise<void> {
-    const normalizedData = this.normalizeReceiptDTO(receiptData);
-    const html = formatReceiptHtml(normalizedData);
+    const html = this.buildReceiptHtmlFromDto(receiptData);
     await this.printHtml(html);
   }
 
-  /** Download / share the fiscal receipt as PDF. */
-  async downloadPdf(paymentId: string): Promise<void> {
-    const html = await this.buildReceiptHtml(paymentId);
+  private async sharePdfFromHtml(html: string, fileStem: string): Promise<void> {
     const file = await Print.printToFileAsync({
       html,
       width: THERMAL_RECEIPT_PRINT_WIDTH,
@@ -89,7 +102,7 @@ class ReceiptPrinter {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const link = document.createElement('a');
       link.href = file.uri;
-      link.download = `beleg-${paymentId}.pdf`;
+      link.download = `${fileStem}.pdf`;
       link.rel = 'noopener';
       document.body.appendChild(link);
       link.click();
@@ -101,6 +114,19 @@ class ReceiptPrinter {
       dialogTitle: 'PDF herunterladen',
       UTI: 'com.adobe.pdf',
     });
+  }
+
+  /** Download / share the fiscal receipt as PDF. */
+  async downloadPdf(paymentId: string): Promise<void> {
+    const html = await this.buildReceiptHtml(paymentId);
+    await this.sharePdfFromHtml(html, `beleg-${paymentId}`);
+  }
+
+  /** PDF of a local unsigned customer copy. Uses the same HTML as print. */
+  async downloadLocalPdf(receiptData: ReceiptDTO): Promise<void> {
+    const html = this.buildReceiptHtmlFromDto(receiptData);
+    const stem = receiptData.receiptNumber?.trim() || receiptData.receiptId || 'offline-beleg';
+    await this.sharePdfFromHtml(html, `beleg-${stem}`);
   }
 
   /**
