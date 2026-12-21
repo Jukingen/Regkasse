@@ -7,6 +7,7 @@ public static class FeatureFlagNames
     public const string EnableDepExportV2 = "EnableDepExportV2";
     public const string EnableOnlineOrdersV2 = "EnableOnlineOrdersV2";
     public const string EnableAutoAusfall = "EnableAutoAusfall";
+    public const string EnableGastroExtraButtons = "EnableGastroExtraButtons";
 
     public const string FiscalRksvAt = "Fiscal.RksvAt";
     public const string FiscalKassenSicherheitDe = "Fiscal.KassenSicherheitDe";
@@ -34,6 +35,7 @@ public static class FeatureFlagNames
             EnableDepExportV2,
             EnableOnlineOrdersV2,
             EnableAutoAusfall,
+            EnableGastroExtraButtons,
         };
 
     public static readonly IReadOnlyList<string> All =
@@ -42,6 +44,7 @@ public static class FeatureFlagNames
         EnableDepExportV2,
         EnableOnlineOrdersV2,
         EnableAutoAusfall,
+        EnableGastroExtraButtons,
         FiscalRksvAt,
         FiscalKassenSicherheitDe,
         FiscalMwstCh,

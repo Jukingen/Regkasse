@@ -24,6 +24,7 @@
     "EnableDepExportV2": "DEP-Export setzt den Header X-Regkasse-Dep-Export-Schema: v2. Der BMF-JSON-Body bleibt gleich.",
     "EnableOnlineOrdersV2": "Online-Bestellungen markieren intakeVersion v2.",
     "EnableAutoAusfall": "TSE-Failover darf einen FON-Ausfall sofort einreihen, wenn Ausfall:AutoEnqueue an ist.",
+    "EnableGastroExtraButtons": "POS zeigt die Gastro-Extra-Schaltfläche. Nur Sichtbarkeit, Standard aus.",
     "fiscalRksvAt": "Österreichische RKSV-Signatur. Für AT gesperrt und immer an.",
     "fiscalKassenSicherheitDe": "Deutsche KassenSichV. Profil-Default aus, bis das Paket produktionsreif ist.",
     "fiscalMwstCh": "Schweizer MWST. Für CH-Profile an.",

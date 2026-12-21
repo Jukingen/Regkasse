@@ -29,6 +29,7 @@ import { NotificationProvider } from '../contexts/NotificationContext';
 import { PosStatusOverviewProvider } from '../contexts/PosStatusOverviewContext';
 import { SystemProvider } from '../contexts/SystemContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
+import { FeatureFlagProvider } from '../contexts/FeatureFlagContext';
 import { VerticalProfileProvider } from '../contexts/VerticalProfileContext';
 import { MobileServiceJobProvider } from '../contexts/MobileServiceJobContext';
 import { TaxiTripProvider } from '../contexts/TaxiTripContext';
@@ -146,6 +147,7 @@ export default function RootLayout() {
           <AuthProvider>
             <DeepLinkNavigationBridge />
             <VerticalProfileProvider>
+            <FeatureFlagProvider>
               <TaxiTripProvider>
               <MobileServiceJobProvider>
               <ImeiSelectionProvider>
@@ -188,6 +190,7 @@ export default function RootLayout() {
               </ImeiSelectionProvider>
               </MobileServiceJobProvider>
               </TaxiTripProvider>
+            </FeatureFlagProvider>
             </VerticalProfileProvider>
           </AuthProvider>
           </NotificationProvider>

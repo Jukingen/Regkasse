@@ -31,6 +31,10 @@
       "category": "Category",
       "summary": "Summary"
     },
+    "gastroExtra": {
+      "button": "Gastro Extra",
+      "toast": "Gastro Extra"
+    },
     "tableSelector": {
       "statusFree": "Free",
       "statusOccupied": "Occupied",

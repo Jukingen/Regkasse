@@ -170,7 +170,7 @@ Country gates live on `FeatureFlagNames`. Defaults below are the country-profile
 
 ## 4. Feature flags
 
-**Today (implemented and verified):** `IFeatureFlagService` persists overrides in **`tenant_settings`** under key `FeatureFlags:{Name}`, where `tenant_id = null` means a global override. Config defaults come from the appsettings `FeatureFlags` section via `FeatureFlagsOptions`. Canonical names: `EnableNewPaymentFlow`, `EnableDepExportV2`, `EnableOnlineOrdersV2`, `EnableAutoAusfall`, plus the country/fiscal names below. Management API: `/api/admin/feature-flags` (Super Admin). See [`FEATURE_FLAGS.md`](FEATURE_FLAGS.md).
+**Today (implemented and verified):** `IFeatureFlagService` persists overrides in **`tenant_settings`** under key `FeatureFlags:{Name}`, where `tenant_id = null` means a global override. Config defaults come from the appsettings `FeatureFlags` section via `FeatureFlagsOptions`. Canonical names: `EnableNewPaymentFlow`, `EnableDepExportV2`, `EnableOnlineOrdersV2`, `EnableAutoAusfall`, `EnableGastroExtraButtons`, plus the country/fiscal names below. Management API: `/api/admin/feature-flags` (Super Admin). See [`FEATURE_FLAGS.md`](FEATURE_FLAGS.md).
 
 Flags do **not** live on `company_settings`. Country is read from `CompanySettings.Country` and resolved through `ICountryProfileRegistry`.
 

@@ -48706,6 +48706,49 @@
         }
       }
     },
+    "/api/pos/feature-flags": {
+      "get": {
+        "tags": [
+          "POS"
+        ],
+        "summary": "Effective POS-visible flags for the ambient tenant.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pos/kitchen-orders": {
       "post": {
         "tags": [
@@ -71144,7 +71187,6 @@
           "email": {
             "maxLength": 100,
             "type": "string",
-            "format": "email",
             "nullable": true
           },
           "phone": {
@@ -120298,6 +120340,10 @@
       "name": "PosFavorites"
     },
     {
+      "name": "PosFeatureFlags",
+      "description": "Tenant-scoped POS UI feature flags. Fiscal and payment-path flags are not returned.\r\nTenant comes from the JWT / ambient accessor; query and body cannot override it."
+    },
+    {
       "name": "PosKitchenOrders"
     },
     {
@@ -120335,7 +120381,7 @@
     },
     {
       "name": "PosSplit",
-      "description": "POS bill split: start session, assign items to guests/seats, complete into separate carts."
+      "description": "POS bill split: start or resume a session, assign items to guests/seats, complete into separate carts."
     },
     {
       "name": "PosStaff",

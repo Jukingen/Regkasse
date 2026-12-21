@@ -890,6 +890,7 @@ export * from './getApiPaymentStatisticsParams';
 export * from './getApiPosAppointmentsParams';
 export * from './getApiPosCartCurrentParams';
 export * from './getApiPosCustomersByQrParams';
+export * from './getApiPosFeatureFlags200';
 export * from './getApiPosFoliosParams';
 export * from './getApiPosKitchenOrdersParams';
 export * from './getApiPosListParams';

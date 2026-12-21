@@ -38,6 +38,7 @@ import CategoryFilter from '../../components/CategoryFilter';
 import CustomerSelectionSheet from '../../components/CustomerSelectionSheet';
 import { DynamicField } from '../../components/DynamicField';
 import { FavoritesBar } from '../../components/FavoritesBar';
+import { GastroExtraButton } from '../../components/GastroExtraButton';
 import { IfVerticalFeature } from '../../components/IfVerticalFeature';
 import { LicenseModeIndicator } from '../../components/LicenseModeIndicator';
 import { ModifierSelectionBottomSheet } from '../../components/ModifierSelectionBottomSheet';
@@ -1718,6 +1719,7 @@ export default function CashRegisterScreen() {
             <View style={styles.categorySection}>
               <View style={styles.categoryHeaderRow}>
                 <SectionHeader step="2" title={t('checkout:posFlow.section.category')} />
+                <GastroExtraButton />
                 <ProductBarcodeScan
                   enabled={posFeatures.barcodeScan === true}
                   scanBlocked={pendingVariantProduct != null}

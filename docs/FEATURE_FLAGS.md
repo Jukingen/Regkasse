@@ -1,6 +1,6 @@
 # Feature flags
 
-**Last updated:** 2026-11-13  
+**Last updated:** 2026-12-21  
 **Related:** [`ENVIRONMENT_CONFIGURATION.md`](ENVIRONMENT_CONFIGURATION.md) · [`COUNTRIES.md`](COUNTRIES.md) · [`COUNTRY_LAYER_CUTOVER.md`](COUNTRY_LAYER_CUTOVER.md)
 
 Ship code with new behavior **off by default**, then enable it globally or per tenant without redeploying binaries.
@@ -17,6 +17,7 @@ Ship code with new behavior **off by default**, then enable it globally or per t
 | `EnableDepExportV2` | DEP export adds header `X-Regkasse-Dep-Export-Schema: v2`. The BMF JSON body is unchanged | Off |
 | `EnableOnlineOrdersV2` | Online-order intake marker `intakeVersion: "v2"` | Off |
 | `EnableAutoAusfall` | TSE failover may enqueue a FON Ausfall immediately, and only when `Ausfall:AutoEnqueue=true` | Off |
+| `EnableGastroExtraButtons` | POS cash-register **Gastro Extra** button. Visibility only; the button does not call a new API | Off |
 | `Fiscal.RksvAt` | Austrian RKSV signing. Locked on when the mandant profile is `RKSV_AT` | On for AT, off otherwise. No appsettings property |
 | `Fiscal.KassenSicherheitDe` | German KassenSichV signing. Profile default stays off until that package is production-ready | Off |
 | `Fiscal.MwstCh` | Swiss VAT | On for CH, off otherwise |
@@ -45,6 +46,12 @@ Env example: `FeatureFlags__EnableAutoAusfall=true`.
 
 Changes are audited (`AuditEventType.FeatureFlagChanged`). Overrides live in `tenant_settings` under `FeatureFlags:{Name}`. `tenant_id` null is the global row.
 
+## 2b. POS API
+
+`GET /api/pos/feature-flags` (`product.view`) returns only `PosFeatureFlagAllowlist` for the JWT tenant. Today that list is `{ "EnableGastroExtraButtons": false }`. Fiscal, e-invoicing, and payment-path flags are omitted. Missing ambient tenant → HTTP 404. Query and body cannot select another tenant.
+
+POS reads the payload after login (`FeatureFlagProvider` / `useFeatureFlag`). Unknown or unloaded flags are `false`.
+
 ---
 
 ## 3. FA UI
@@ -65,6 +72,7 @@ Route `/admin/feature-flags` (sidebar, `system.critical` only).
 
 ```bash
 dotnet test backend/KasseAPI_Final.sln --filter "FullyQualifiedName~FeatureFlag"
+dotnet test backend/KasseAPI_Final.sln --filter "FullyQualifiedName~PosFeatureFlags"
 cd frontend-admin && npx vitest run src/features/feature-flags/__tests__/FeatureFlagsScreen.test.tsx
 cd frontend-admin && npx playwright test tests/e2e/feature-flags.spec.ts
 ```
