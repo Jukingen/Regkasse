@@ -21,6 +21,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { paymentKeyboardAvoidingBehavior } from '../../utils/paymentKeyboard';
+
 import {
   SoftPosUi,
   SoftRadius,
@@ -304,7 +306,7 @@ export default function LoginScreen() {
       <StatusBar style="light" />
       <TouchableWithoutFeedback onPress={handleDismissKeyboard} accessible={false}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={paymentKeyboardAvoidingBehavior()}
           style={styles.container}>
           {/* Branded gradient header */}
           <LinearGradient

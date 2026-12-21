@@ -2,10 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, View, Text, StyleSheet, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PosCameraView } from './camera/PosCameraView';
 
-import { SoftColors, SoftRadius, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
+import { SoftColors, SoftPosUi, SoftRadius, SoftSpacing, SoftTypography } from '../constants/SoftTheme';
 import { POS_PRODUCT_BARCODE_TYPES, POS_RETAIL_BARCODE_TYPES } from '../constants/posCameraScan';
 import { usePosCameraPermission } from '../hooks/usePosCameraPermission';
 
@@ -34,6 +35,7 @@ export function BarcodeScannerModal({
   onScan,
 }: BarcodeScannerModalProps) {
   const { t } = useTranslation(['common']);
+  const insets = useSafeAreaInsets();
   const { ui, requestPermission, openSettings } = usePosCameraPermission(visible);
   const scannedRef = useRef(false);
   const [cameraError, setCameraError] = useState(false);
@@ -121,7 +123,7 @@ export function BarcodeScannerModal({
       presentationStyle="fullScreen"
       onRequestClose={onClose}>
       <View style={styles.container}>
-        <View style={styles.header}>
+        <View style={[styles.header, { paddingTop: insets.top + SoftSpacing.sm }]}>
           <Pressable
             onPress={onClose}
             style={styles.closeBtn}
@@ -134,7 +136,11 @@ export function BarcodeScannerModal({
 
         {renderBody()}
 
-        {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+        {hint ? (
+          <Text style={[styles.hint, { paddingBottom: insets.bottom + SoftSpacing.md }]}>{hint}</Text>
+        ) : (
+          <View style={{ height: insets.bottom }} />
+        )}
       </View>
     </Modal>
   );
@@ -149,19 +155,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: SoftSpacing.lg,
     paddingHorizontal: SoftSpacing.md,
     paddingBottom: SoftSpacing.sm,
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
-  closeBtn: { padding: SoftSpacing.xs },
+  closeBtn: {
+    padding: SoftSpacing.xs,
+    minWidth: SoftPosUi.touchTargetMin,
+    minHeight: SoftPosUi.touchTargetMin,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: {
     ...SoftTypography.h2,
     color: SoftColors.textInverse,
     flex: 1,
     textAlign: 'center',
   },
-  headerSpacer: { width: 40 },
+  headerSpacer: { width: SoftPosUi.touchTargetMin },
   camera: { flex: 1 },
   hint: {
     ...SoftTypography.caption,
@@ -187,6 +198,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SoftSpacing.lg,
     paddingVertical: SoftSpacing.sm,
     borderRadius: SoftRadius.md,
+    minHeight: SoftPosUi.touchTargetMin,
+    justifyContent: 'center',
   },
   permissionBtnText: {
     color: SoftColors.textInverse,

@@ -3429,6 +3429,7 @@ function createPaymentModalStyles(theme: SoftPalette) {
     color: theme.textPrimary,
     textAlign: 'right',
     minWidth: 120,
+    minHeight: 44,
   },
   changeRow: {
     flexDirection: 'row',
@@ -3470,6 +3471,8 @@ function createPaymentModalStyles(theme: SoftPalette) {
   retryLink: {
     marginTop: SoftSpacing.sm,
     padding: SoftSpacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   retryLinkText: {
     ...SoftTypography.label,
@@ -3685,6 +3688,8 @@ function createPaymentModalStyles(theme: SoftPalette) {
     borderColor: theme.accent,
     borderRadius: SoftRadius.md,
     padding: SoftSpacing.sm,
+    minWidth: 44,
+    minHeight: 44,
     justifyContent: 'center',
     alignItems: 'center',
   },

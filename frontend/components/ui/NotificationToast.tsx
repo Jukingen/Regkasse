@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
 
 import { useTheme } from '../../contexts/ThemeContext';
+import { shadowStyles } from '../../utils/shadowUtils';
 
 export interface NotificationToastProps {
   visible: boolean;
@@ -145,14 +146,7 @@ const styles = StyleSheet.create({
   toast: {
     borderRadius: 12,
     padding: 16,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+    ...shadowStyles.card,
   },
   content: {
     flex: 1,
@@ -175,6 +169,10 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     padding: 4,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   closeText: {
     fontSize: 16,

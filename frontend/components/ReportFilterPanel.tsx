@@ -13,6 +13,8 @@ import {
   TextInput,
 } from 'react-native';
 
+import { shadowStyles } from '../utils/shadowUtils';
+
 import { DatePicker, POS_DATE_TIME_ZONE } from './DatePicker';
 import { endOfLocalDay, normalizePickerSelection, startOfLocalDay } from '../utils/dateFormatter';
 
@@ -446,7 +448,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderRadius: 8,
     marginBottom: 16,
-    elevation: 2,
+    ...shadowStyles.small,
   },
   mainFilterArea: {
     padding: 16,

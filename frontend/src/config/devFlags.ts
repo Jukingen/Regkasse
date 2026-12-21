@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Development-only flags (Expo public env + optional runtime overrides).
  * Blocked unless both React dev mode and non-production NODE_ENV (when process.env exists).
@@ -73,7 +75,7 @@ if (isDevelopmentSimulationEnvironment() && typeof globalThis !== 'undefined') {
     setRuntimeNetworkDelayMsOverride(ms);
     console.warn(`⚠️ DEV: Network delay override (ms) = ${ms === null ? 'use .env' : ms}`);
   };
-  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined') {
     window.__toggleOfflineSimulation = g.__toggleOfflineSimulation;
     window.__setDevNetworkDelayMs = g.__setDevNetworkDelayMs;
   }

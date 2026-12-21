@@ -5,6 +5,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Alert, ScrollView } from 'rea
 
 import { useAuth } from '../contexts/AuthContext';
 import { PermissionHelper, UserRole } from '../shared/utils/PermissionHelper';
+import { shadowStyles } from '../utils/shadowUtils';
 
 interface NavigationItem {
   id: string;
@@ -356,7 +357,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 16,
     marginBottom: 8,
-    elevation: 1,
+    ...shadowStyles.small,
   },
   activeNavItem: {
     backgroundColor: '#1976d2',

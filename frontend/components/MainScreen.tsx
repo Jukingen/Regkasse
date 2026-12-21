@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
 import { TableSlotContext } from '../contexts/TableSlotContext';
+import { shadowStyles } from '../utils/shadowUtils';
 
 const SLOT_COUNT = 9;
 
@@ -61,7 +62,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#e0e0e0',
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 2,
+    ...shadowStyles.small,
   },
   activeButton: {
     backgroundColor: '#1976d2',

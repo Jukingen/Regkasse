@@ -13,8 +13,14 @@ type WebDocumentTarget = {
   createElement: (tag: string) => { setAttribute: (name: string, value: string) => void };
 };
 
-/** Sets title, language, and meta description. Safe to call after the web document exists. */
-export function applyPosWebDocument(doc: WebDocumentTarget = document as unknown as WebDocumentTarget): void {
+function resolveWebDocument(): WebDocumentTarget | undefined {
+  if (typeof document === 'undefined') return undefined;
+  return document as unknown as WebDocumentTarget;
+}
+
+/** Sets title, language, and meta description. No-ops when the web document is missing (native). */
+export function applyPosWebDocument(doc: WebDocumentTarget | undefined = resolveWebDocument()): void {
+  if (!doc) return;
   doc.title = POS_WEB_DOCUMENT.title;
   doc.documentElement.lang = POS_WEB_DOCUMENT.lang;
   let meta = doc.querySelector('meta[name="description"]');

@@ -368,7 +368,6 @@ function createMigratedStyles(theme: SoftPalette) {
     justifyContent: 'center',
     minWidth: 200,
     ...shadowStyles.small,
-    elevation: 3,
   },
   confirmOrderBtnText: {
     color: theme.textInverse,
