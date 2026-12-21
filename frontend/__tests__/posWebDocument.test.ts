@@ -27,4 +27,8 @@ describe('POS web document', () => {
     expect(meta.name).toBe('description');
     expect(meta.content).toBe('Regkasse Kassensystem für den Verkauf an der Kasse.');
   });
+
+  it('no-ops when the web document is missing', () => {
+    expect(() => applyPosWebDocument(undefined)).not.toThrow();
+  });
 });

@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { paymentKeyboardAvoidingBehavior } from '../utils/paymentKeyboard';
 
 export type ManualSaleProductOption = {
   id: string;
@@ -57,7 +67,11 @@ export function ManualSaleForm({
   if (!visible) return null;
 
   return (
-    <View style={styles.sheet} testID="manual-sale-form">
+    <KeyboardAvoidingView
+      style={styles.sheet}
+      behavior={paymentKeyboardAvoidingBehavior()}
+      testID="manual-sale-form">
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetContent}>
         <Text style={styles.title}>{t('posFlow.payment.manualSale.title')}</Text>
 
         <Text style={styles.label}>{t('posFlow.payment.manualSale.product')}</Text>
@@ -162,12 +176,14 @@ export function ManualSaleForm({
         <Pressable testID="manual-sale-close" onPress={onClose} style={styles.close}>
           <Text>{t('posFlow.payment.manualSale.close')}</Text>
         </Pressable>
-      </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, padding: 16, gap: 8 },
+  sheet: { flex: 1 },
+  sheetContent: { padding: 16, gap: 8 },
   title: { fontSize: 20, fontWeight: '700' },
   label: { fontWeight: '600', marginTop: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

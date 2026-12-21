@@ -3,6 +3,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -199,7 +201,11 @@ export default function SettingsScreen() {
   );
 
   return (
-    <ScrollView style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      testID="pos-settings-keyboard">
+    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.header}>
         <Text style={styles.title}>{translations.settings}</Text>
       </View>
@@ -343,6 +349,7 @@ export default function SettingsScreen() {
       </View>
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 
+import { shadowStyles } from '../utils/shadowUtils';
+
 // Hata kodları ve çok dilli mesajlar
 const ERROR_MESSAGES = {
   CARD_DECLINED: {
@@ -118,7 +120,7 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     maxWidth: 300,
-    elevation: 5,
+    ...shadowStyles.card,
   },
   icon: {
     marginBottom: 12,

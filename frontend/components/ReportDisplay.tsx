@@ -8,6 +8,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'rea
 import ReportFilterPanel, { ReportFilter } from './ReportFilterPanel';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { formatUserDate } from '../utils/dateFormatter';
+import { shadowStyles } from '../utils/shadowUtils';
 
 export interface ReportData {
   id: string;
@@ -496,7 +497,7 @@ const styles = StyleSheet.create({
     margin: 16,
     borderRadius: 8,
     padding: 16,
-    elevation: 2,
+    ...shadowStyles.small,
   },
   reportTitle: {
     fontSize: 20,

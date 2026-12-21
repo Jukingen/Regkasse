@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { useNativeCameraPermissions } from './camera/useNativeCameraPermissions';
 
@@ -35,6 +35,8 @@ export function usePosCameraPermission(enabled: boolean) {
   })();
 
   const openSettings = useCallback(() => {
+    // Browsers have no app-settings URL; Linking.openSettings is native-only.
+    if (Platform.OS === 'web') return;
     void Linking.openSettings();
   }, []);
 

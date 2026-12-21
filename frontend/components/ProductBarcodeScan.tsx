@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { BarcodeScannerModal } from './BarcodeScannerModal';
-import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
+import { SoftColors, SoftPosUi, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
 import { getProductByBarcode, type Product } from '../services/api/productService';
 import { readPosApiErrorMessage } from '../utils/readPosApiErrorMessage';
 
@@ -84,7 +84,7 @@ export function ProductBarcodeScan({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 36,
+    minHeight: SoftPosUi.touchTargetMin,
     paddingHorizontal: SoftSpacing.md,
     borderRadius: SoftRadius.md,
     backgroundColor: SoftColors.accentDark,

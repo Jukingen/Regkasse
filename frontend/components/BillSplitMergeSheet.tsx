@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { SoftRadius, SoftSpacing, SoftTypography, type SoftPalette } from '../constants/SoftTheme';
+import { SoftPosUi, SoftRadius, SoftSpacing, SoftTypography, type SoftPalette } from '../constants/SoftTheme';
 import type { CartItem } from '../contexts/CartContext';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { VALID_TABLE_NUMBERS } from '../utils/tableCartUtils';
@@ -272,7 +272,13 @@ function createBillSplitMergeSheetStyles(theme: SoftPalette) {
       alignItems: 'flex-start',
       marginBottom: SoftSpacing.md,
       gap: SoftSpacing.sm },
-    iconBtn: { padding: SoftSpacing.xs },
+    iconBtn: {
+      padding: SoftSpacing.xs,
+      minWidth: SoftPosUi.touchTargetMin,
+      minHeight: SoftPosUi.touchTargetMin,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     headerText: { flex: 1 },
     title: { ...SoftTypography.h2, color: theme.textPrimary },
     subtitle: { ...SoftTypography.caption, color: theme.textMuted, marginTop: 4 },
@@ -283,13 +289,15 @@ function createBillSplitMergeSheetStyles(theme: SoftPalette) {
       marginTop: SoftSpacing.sm },
     tableRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SoftSpacing.xs },
     tableChip: {
-      minWidth: 44,
+      minWidth: SoftPosUi.touchTargetMin,
+      minHeight: SoftPosUi.touchTargetMin,
       paddingVertical: SoftSpacing.sm,
       paddingHorizontal: SoftSpacing.md,
       borderRadius: SoftRadius.md,
       borderWidth: 1,
       borderColor: theme.border,
-      alignItems: 'center' },
+      alignItems: 'center',
+      justifyContent: 'center' },
     tableChipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
     tableChipText: { fontWeight: '600', color: theme.textPrimary },
     tableChipTextActive: { color: theme.textInverse },
@@ -308,6 +316,8 @@ function createBillSplitMergeSheetStyles(theme: SoftPalette) {
       paddingVertical: SoftSpacing.md,
       borderRadius: SoftRadius.md,
       alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: SoftPosUi.touchTargetMin,
       marginTop: SoftSpacing.md },
     confirmBtnDisabled: { opacity: 0.6 },
     confirmText: { color: theme.textInverse, fontWeight: '700', fontSize: 16 } });

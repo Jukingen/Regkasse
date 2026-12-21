@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
+import { shadowStyles } from '../utils/shadowUtils';
+
 type WaiterShortcutsProps = {
   totalAmount: number;
   onQuickAction: (action: string, amount?: number) => void;
@@ -110,7 +112,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
-    elevation: 2,
+    ...shadowStyles.small,
   },
   shortcutLabel: {
     color: '#fff',
