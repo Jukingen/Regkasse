@@ -2,7 +2,7 @@
 
 One-page start for a new chat. Canonical rules stay in `AGENTS.md` and `.cursor/rules/`.
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-21
 
 ## What this project is
 
@@ -39,6 +39,7 @@ Regkasse is a multi-tenant SaaS point-of-sale system for Austria. The production
 - Cutover checklist: `docs/PRODUCTION_CUTOVER.md`.
 - Tenant cashier UI (Storno, Gutschein, cart side): `docs/TENANT_UI_CONFIG.md`.
 - POS responsive layout / touch targets / layout E2E: `docs/RESPONSIVE_TESTING.md`.
+- POS cashier UI: split payment, barcode scan (`barcodeScan`), charts, offline indicator, table merge/move/split, toast notifications, and light/dark/system theme.
 
 ## Recent milestones
 

@@ -1,7 +1,9 @@
+> **Archived.** Current guides live in `docs/`. This file is kept for history.
+
 # Next steps after the script ecosystem
 
 > **Date:** 2026-07-29  
-> **Context:** Windows `.bat` DX is complete, including **Legacy vs Docker** modes (`start.bat`, `scripts/legacy/`, `scripts/docker/`). See [`DOCKER_VS_LEGACY.md`](DOCKER_VS_LEGACY.md).
+> **Context:** Windows `.bat` DX is complete, including **Legacy vs Docker** modes (`start.bat`, `scripts/legacy/`, `scripts/docker/`). See [`DOCKER_VS_LEGACY.md`](../DOCKER_VS_LEGACY.md).
 
 ---
 
@@ -10,7 +12,7 @@
 - [x] `scripts/legacy/` — host multi-window starters (from `C:\Scripts`)
 - [x] `scripts/docker/` — Compose bats with `C:\Scripts\logs`
 - [x] Root `start.bat` mode chooser
-- [x] Comparison guide [`DOCKER_VS_LEGACY.md`](DOCKER_VS_LEGACY.md)
+- [x] Comparison guide [`DOCKER_VS_LEGACY.md`](../DOCKER_VS_LEGACY.md)
 - [x] Smoke: `scripts\test-mode-scripts.bat` (Compose live tests need Docker Desktop)
 
 **Rollback:** If Docker Desktop is unavailable, use Legacy (`start.bat` → `[1]`).
@@ -31,13 +33,13 @@
 
 The repo **already has**:
 
-- [`deploy-production.yml`](../.github/workflows/deploy-production.yml), [`deploy-canary.yml`](../.github/workflows/deploy-canary.yml), [`backend-ci.yml`](../.github/workflows/backend-ci.yml)
-- Compliance gate docs: [`DEPLOYMENT_COMPLIANCE.md`](DEPLOYMENT_COMPLIANCE.md)
-- Backup system (Tenant/System, schedules, FA UI) — see [`BACKUP_AND_DISASTER_RECOVERY.md`](BACKUP_AND_DISASTER_RECOVERY.md)
+- [`deploy-production.yml`](../../.github/workflows/deploy-production.yml), [`deploy-canary.yml`](../../.github/workflows/deploy-canary.yml), [`backend-ci.yml`](../../.github/workflows/backend-ci.yml)
+- Compliance gate docs: [`DEPLOYMENT_COMPLIANCE.md`](../DEPLOYMENT_COMPLIANCE.md)
+- Backup system (Tenant/System, schedules, FA UI) — see [`BACKUP_AND_DISASTER_RECOVERY.md`](../BACKUP_AND_DISASTER_RECOVERY.md)
 
 **Gap:** prove the **prod Compose + secrets + TSE fail-closed** path on a real host, then tighten automation around what already exists.
 
-**Gate doc:** complete [`DOCKER_PRODUCTION_READINESS.md`](DOCKER_PRODUCTION_READINESS.md) (checklist 1–9 + migration Steps 1–2) **before** production Step 3.
+**Gate doc:** complete [`DOCKER_PRODUCTION_READINESS.md`](../DOCKER_PRODUCTION_READINESS.md) (checklist 1–9 + migration Steps 1–2) **before** production Step 3.
 
 ### Why not monitoring first?
 
@@ -57,8 +59,8 @@ Without a known-good production/staging stack, alerts are noisy. Health endpoint
 
 **In scope**
 
-1. Verify [`docker-compose.prod.yml`](../docker-compose.prod.yml) + [`.env.production.example`](../.env.production.example) on a **non-prod** host (staging VM or spare machine with Docker Desktop/Engine).
-2. Align with [`TSE_PRODUCTION_CONFIG_LOCK.md`](TSE_PRODUCTION_CONFIG_LOCK.md) and [`DOCKER_SETUP.md`](DOCKER_SETUP.md) (Profile C).
+1. Verify [`docker-compose.prod.yml`](../../docker-compose.prod.yml) + [`.env.production.example`](../../.env.production.example) on a **non-prod** host (staging VM or spare machine with Docker Desktop/Engine).
+2. Align with [`TSE_PRODUCTION_CONFIG_LOCK.md`](../TSE_PRODUCTION_CONFIG_LOCK.md) and [`DOCKER_SETUP.md`](../DOCKER_SETUP.md) (Profile C).
 3. Harden operator path: `scripts\docker-deploy.ps1` / `deploy.bat` vs GitHub Actions — document which is for **host Compose** vs **cloud CD**.
 4. Add/confirm **pre-deploy backup** step (API/FA) into the operator checklist and, if feasible, a CI job that calls existing backup trigger before production Environment deploy.
 5. Smoke: `/api/health`, Admin login, one RKSV status read (no fiscal write in dry-run).
@@ -116,7 +118,7 @@ Without a known-good production/staging stack, alerts are noisy. Health endpoint
 
 1. **CI/CD hardening** — enable/ greening Environments, canary, compliance sign-off on real tokens.  
 2. **Backup automation** — scheduled System backup + explicit pre-prod job (reuse APIs).  
-3. **Monitoring** — enable [`MONITORING.md`](MONITORING.md) stack; Slack Alertmanager; fiscal alert routing (FON failure, TSE degraded); Sentry release tags.  
+3. **Monitoring** — enable [`MONITORING.md`](../MONITORING.md) stack; Slack Alertmanager; fiscal alert routing (FON failure, TSE degraded); Sentry release tags.  
 4. **Docs** — onboarding checklist linking scripts + this staging path.  
 5. **Test debt** — separate epic for Admin React dual-copy + backend DemoProductImport failures.
 
@@ -124,13 +126,13 @@ Without a known-good production/staging stack, alerts are noisy. Health endpoint
 
 ## Immediate actions (this week)
 
-1. Complete Part A of [`DOCKER_PRODUCTION_READINESS.md`](DOCKER_PRODUCTION_READINESS.md) using [`DOCKER_TEST_PLAN.md`](DOCKER_TEST_PLAN.md) (Track B).  
+1. Complete Part A of [`DOCKER_PRODUCTION_READINESS.md`](../DOCKER_PRODUCTION_READINESS.md) using [`DOCKER_TEST_PLAN.md`](../DOCKER_TEST_PLAN.md) (Track B).  
 2. Assign a **staging host** with Docker; run readiness Steps 1–2 (dry run) — **do not** production Step 3 until the gate says YES.  
-3. Walk [`DOCKER_PRODUCTION.md`](DOCKER_PRODUCTION.md) + [`TSE_PRODUCTION_CONFIG_LOCK.md`](TSE_PRODUCTION_CONFIG_LOCK.md).  
-4. Prefer **Deploy Production** (compliance) for fiscal cutover — see [`CI_CD.md`](CI_CD.md).  
-5. Point operators at [`SCRIPTS_REFERENCE.md`](SCRIPTS_REFERENCE.md) and [`GETTING_STARTED_SCRIPTS.md`](GETTING_STARTED_SCRIPTS.md) so DX lands while the prod path is verified.
+3. Walk [`DOCKER_PRODUCTION.md`](../DOCKER_PRODUCTION.md) + [`TSE_PRODUCTION_CONFIG_LOCK.md`](../TSE_PRODUCTION_CONFIG_LOCK.md).  
+4. Prefer **Deploy Production** (compliance) for fiscal cutover — see [`CI_CD.md`](../CI_CD.md).  
+5. Point operators at [`SCRIPTS_REFERENCE.md`](../SCRIPTS_REFERENCE.md) and [`GETTING_STARTED_SCRIPTS.md`](../GETTING_STARTED_SCRIPTS.md) so DX lands while the prod path is verified.
 
-**Operator entrypoints:** `docker-up-prod.bat`, `deploy-docker.bat`, `docker-build-prod.bat` · gate: [`DOCKER_PRODUCTION_READINESS.md`](DOCKER_PRODUCTION_READINESS.md) · CD: [`CI_CD.md`](CI_CD.md).
+**Operator entrypoints:** `docker-up-prod.bat`, `deploy-docker.bat`, `docker-build-prod.bat` · gate: [`DOCKER_PRODUCTION_READINESS.md`](../DOCKER_PRODUCTION_READINESS.md) · CD: [`CI_CD.md`](../CI_CD.md).
 
 ---
 

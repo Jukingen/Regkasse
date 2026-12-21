@@ -399,7 +399,7 @@ Optional: Docker Desktop → Containers → select backend → **Stats**.
 - [ ] Backend restart + health OK  
 - [ ] `docker stats` understood  
 
-When all are green on **Track B**, you are ready for staging-host / cloud discussions in [`DOCKER_PRODUCTION.md`](DOCKER_PRODUCTION.md) and [`NEXT_STEPS_AFTER_SCRIPTS.md`](NEXT_STEPS_AFTER_SCRIPTS.md).
+When all are green on **Track B**, you are ready for staging-host / cloud discussions in [`DOCKER_PRODUCTION.md`](DOCKER_PRODUCTION.md) and [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md).
 
 ---
 

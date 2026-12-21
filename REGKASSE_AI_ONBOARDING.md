@@ -90,7 +90,7 @@ Pinned / package evidence (FA `package.json`, POS `package.json`, `backend/Kasse
 ### Frontend POS
 
 - Router: **expo-router**; cashier cart/payment/receipts; German UI (`de-DE`)
-- Cashier UI: split payment (multiple tenders, cash change), product barcode scan when `barcodeScan` is on, payment-history pie chart and reports sales-trend line chart, header offline indicator (green online, yellow offline with an empty queue, red offline with queued items), and table merge, move, and split (`BillSplitMergeSheet`)
+- Cashier UI: split payment (multiple tenders, cash change), product barcode scan when `barcodeScan` is on, payment-history pie chart and reports sales-trend line chart, header offline indicator (green online, yellow offline with an empty queue, red offline with queued items), table merge, move, and split (`BillSplitMergeSheet`), in-app toast notifications (`NotificationProvider` / `useNotify`), and light/dark/system theme (`ThemeSelector` on Settings, persisted as `themeMode`)
 - Responsive layout: phone stack, tablet split, FavoritesBar 44dp touch floor. Guide: [`docs/RESPONSIVE_TESTING.md`](docs/RESPONSIVE_TESTING.md)
 
 ### Frontend Admin

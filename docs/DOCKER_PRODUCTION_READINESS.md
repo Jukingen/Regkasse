@@ -15,7 +15,7 @@ Use this document as the **gate** before real fiscal traffic on a production (or
 | Cutover | [`RKSV_PRODUCTION_CUTOVER_CHECKLIST.md`](RKSV_PRODUCTION_CUTOVER_CHECKLIST.md) |
 | Deploy / Actions | [`../DEPLOYMENT.md`](../DEPLOYMENT.md) · [`CI_CD.md`](CI_CD.md) |
 | Monitoring | [`MONITORING.md`](MONITORING.md) · [`ALERTING.md`](ALERTING.md) |
-| Next steps | [`NEXT_STEPS_AFTER_SCRIPTS.md`](NEXT_STEPS_AFTER_SCRIPTS.md) |
+| Cutover sequence | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) |
 
 ---
 
