@@ -444,6 +444,7 @@ public sealed class KitchenOrderService : IKitchenOrderService
 
         if (cart.Items.Count > 0)
             _db.CartItems.RemoveRange(cart.Items);
+        await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(_db, new[] { cart.Id }, cancellationToken);
         _db.Carts.Remove(cart);
     }
 
