@@ -331,6 +331,7 @@ public sealed class FeatureFlagService : IFeatureFlagService
             FeatureFlagNames.EnableDepExportV2 => opts.EnableDepExportV2,
             FeatureFlagNames.EnableOnlineOrdersV2 => opts.EnableOnlineOrdersV2,
             FeatureFlagNames.EnableAutoAusfall => opts.EnableAutoAusfall,
+            FeatureFlagNames.EnableGastroExtraButtons => opts.EnableGastroExtraButtons,
             FeatureFlagNames.FiscalKassenSicherheitDe => opts.Fiscal?.KassenSicherheitDe ?? false,
             FeatureFlagNames.FiscalMwstCh => opts.Fiscal?.MwstCh ?? false,
             FeatureFlagNames.EInvoicingZugferd => opts.EInvoicing?.Zugferd ?? false,

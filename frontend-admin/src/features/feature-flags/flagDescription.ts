@@ -11,6 +11,8 @@ export function describeFeatureFlag(t: Translator, name: string): string {
       return t('featureFlags.descriptions.EnableOnlineOrdersV2');
     case 'EnableAutoAusfall':
       return t('featureFlags.descriptions.EnableAutoAusfall');
+    case 'EnableGastroExtraButtons':
+      return t('featureFlags.descriptions.EnableGastroExtraButtons');
     case 'Fiscal.RksvAt':
       return t('featureFlags.descriptions.fiscalRksvAt');
     case 'Fiscal.KassenSicherheitDe':

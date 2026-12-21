@@ -140,8 +140,8 @@ public sealed class FeatureFlagServiceTests
     {
         Assert.Equal(FeatureFlagNames.FiscalRksvAt, FeatureFlagNames.Normalize("Fiscal.RksvAt"));
         Assert.Equal(FeatureFlagNames.EInvoicingEn16931, FeatureFlagNames.Normalize("einvoicing.en16931"));
-        Assert.Equal(12, FeatureFlagNames.All.Count);
-        Assert.Equal(4, FeatureFlagNames.Experimental.Count);
+        Assert.Equal(13, FeatureFlagNames.All.Count);
+        Assert.Equal(5, FeatureFlagNames.Experimental.Count);
     }
 
     [Fact]
@@ -289,6 +289,50 @@ public sealed class FeatureFlagServiceTests
         await svc.SetEnabledAsync(FeatureFlagNames.EnableOnlineOrdersV2, true, tenantId.ToString("D"), "admin");
         Assert.True(svc.IsEnabled(FeatureFlagNames.EnableOnlineOrdersV2, tenantId.ToString("D")));
         Assert.False(svc.IsEnabled(FeatureFlagNames.EnableOnlineOrdersV2));
+    }
+
+    [Fact]
+    public void EnableGastroExtraButtons_UsesConfigDefault()
+    {
+        var (factory, _) = CreateFactory();
+        var off = CreateService(factory);
+        Assert.False(off.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons));
+
+        var on = CreateService(factory, new FeatureFlagsOptions { EnableGastroExtraButtons = true });
+        Assert.True(on.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons));
+        Assert.True(on.IsEnabled("GastroExtraButtons"));
+    }
+
+    [Fact]
+    public async Task EnableGastroExtraButtons_TenantOverride_BeatsGlobalAndConfig()
+    {
+        var (factory, _) = CreateFactory();
+        var svc = CreateService(factory, new FeatureFlagsOptions { EnableGastroExtraButtons = false });
+        var tenantA = Guid.NewGuid();
+        var tenantB = Guid.NewGuid();
+
+        await svc.SetEnabledAsync(
+            FeatureFlagNames.EnableGastroExtraButtons,
+            enabled: true,
+            tenantId: null,
+            actorUserId: "admin");
+        Assert.True(svc.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, tenantA.ToString("D")));
+        Assert.True(svc.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, tenantB.ToString("D")));
+
+        await svc.SetEnabledAsync(
+            FeatureFlagNames.EnableGastroExtraButtons,
+            enabled: false,
+            tenantId: tenantA.ToString("D"),
+            actorUserId: "admin");
+        await svc.SetEnabledAsync(
+            FeatureFlagNames.EnableGastroExtraButtons,
+            enabled: true,
+            tenantId: tenantB.ToString("D"),
+            actorUserId: "admin");
+
+        Assert.False(svc.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, tenantA.ToString("D")));
+        Assert.True(svc.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, tenantB.ToString("D")));
+        Assert.True(svc.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons));
     }
 
     [Fact]

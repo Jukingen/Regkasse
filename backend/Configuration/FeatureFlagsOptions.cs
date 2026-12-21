@@ -24,6 +24,12 @@ public sealed class FeatureFlagsOptions
     /// </summary>
     public bool EnableAutoAusfall { get; set; }
 
+    /// <summary>
+    /// POS gastro extra buttons. Visibility only; default off.
+    /// Super Admin may override per tenant. Not a fiscal flag.
+    /// </summary>
+    public bool EnableGastroExtraButtons { get; set; }
+
     /// <summary>Fiscal module flags. Does not include <c>Fiscal.RksvAt</c>.</summary>
     public FiscalFeatureFlagsOptions Fiscal { get; set; } = new();
 

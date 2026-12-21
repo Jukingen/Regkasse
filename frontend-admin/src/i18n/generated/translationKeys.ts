@@ -5697,6 +5697,7 @@ export const ADMIN_TRANSLATION_KEYS = [
   'featureFlags.descriptions.eInvoicingZugferd',
   'featureFlags.descriptions.EnableAutoAusfall',
   'featureFlags.descriptions.EnableDepExportV2',
+  'featureFlags.descriptions.EnableGastroExtraButtons',
   'featureFlags.descriptions.EnableNewPaymentFlow',
   'featureFlags.descriptions.EnableOnlineOrdersV2',
   'featureFlags.descriptions.fiscalKassenSicherheitDe',

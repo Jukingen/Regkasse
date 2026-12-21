@@ -67,6 +67,7 @@ import type {
   GetApiPosAppointmentsParams,
   GetApiPosCartCurrentParams,
   GetApiPosCustomersByQrParams,
+  GetApiPosFeatureFlags200,
   GetApiPosFoliosParams,
   GetApiPosKitchenOrdersParams,
   GetApiPosListParams,
@@ -7506,6 +7507,128 @@ export const usePutApiPosFavoritesReorder = <TError = unknown, TContext = unknow
 > => {
   return useMutation(getPutApiPosFavoritesReorderMutationOptions(options), queryClient);
 };
+/**
+ * @summary Effective POS-visible flags for the ambient tenant.
+ */
+export const getApiPosFeatureFlags = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<GetApiPosFeatureFlags200>(
+    { url: `/api/pos/feature-flags`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiPosFeatureFlagsQueryKey = () => {
+  return [`/api/pos/feature-flags`] as const;
+};
+
+export const getGetApiPosFeatureFlagsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiPosFeatureFlags>>,
+  TError = ProblemDetails,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getApiPosFeatureFlags>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiPosFeatureFlagsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPosFeatureFlags>>> = ({ signal }) =>
+    getApiPosFeatureFlags(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiPosFeatureFlags>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiPosFeatureFlagsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiPosFeatureFlags>>
+>;
+export type GetApiPosFeatureFlagsQueryError = ProblemDetails;
+
+/** @summary Effective POS-visible flags for the ambient tenant. */
+export function useGetApiPosFeatureFlags<
+  TData = Awaited<ReturnType<typeof getApiPosFeatureFlags>>,
+  TError = ProblemDetails,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosFeatureFlags>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosFeatureFlags>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosFeatureFlags>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Effective POS-visible flags for the ambient tenant. */
+export function useGetApiPosFeatureFlags<
+  TData = Awaited<ReturnType<typeof getApiPosFeatureFlags>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosFeatureFlags>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosFeatureFlags>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosFeatureFlags>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Effective POS-visible flags for the ambient tenant. */
+export function useGetApiPosFeatureFlags<
+  TData = Awaited<ReturnType<typeof getApiPosFeatureFlags>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosFeatureFlags>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Effective POS-visible flags for the ambient tenant. */
+export function useGetApiPosFeatureFlags<
+  TData = Awaited<ReturnType<typeof getApiPosFeatureFlags>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosFeatureFlags>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiPosFeatureFlagsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const postApiPosKitchenOrders = (
   createKitchenOrderRequest?: CreateKitchenOrderRequest,
   options?: SecondParameter<typeof customInstance>,
