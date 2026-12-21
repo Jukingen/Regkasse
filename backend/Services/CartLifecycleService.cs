@@ -116,6 +116,9 @@ namespace KasseAPI_Final.Services
                         .Where(c => cartIds.Contains(c.CartId))
                         .ToListAsync();
 
+                    await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(
+                        context,
+                        cartsToDelete.Select(c => c.Id).ToList());
                     context.Carts.RemoveRange(cartsToDelete);
 
                     // Değişiklikleri kaydet
@@ -180,6 +183,9 @@ namespace KasseAPI_Final.Services
                         .Where(c => cartIds.Contains(c.CartId))
                         .ToListAsync();
 
+                    await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(
+                        context,
+                        cartsToDelete.Select(c => c.Id).ToList());
                     context.Carts.RemoveRange(cartsToDelete);
 
                     // Değişiklikleri kaydet
@@ -286,6 +292,9 @@ namespace KasseAPI_Final.Services
                             .Where(c => activeCartIds.Contains(c.CartId))
                             .ToListAsync();
 
+                        await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(
+                            context,
+                            cartsToDelete.Select(c => c.Id).ToList());
                         context.Carts.RemoveRange(cartsToDelete);
 
                         // Değişiklikleri kaydet
@@ -401,6 +410,9 @@ namespace KasseAPI_Final.Services
                             .Where(c => cartIds.Contains(c.CartId))
                             .ToListAsync();
 
+                        await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(
+                            context,
+                            cartsToDelete.Select(c => c.Id).ToList());
                         context.Carts.RemoveRange(cartsToDelete);
 
                         // Değişiklikleri kaydet

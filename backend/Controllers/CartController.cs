@@ -673,6 +673,7 @@ namespace KasseAPI_Final.Controllers
                     .ToListAsync();
 
                 _context.CartItems.RemoveRange(cartItems);
+                await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(_context, new[] { cart.Id });
                 _context.Carts.Remove(cart);
                 await _context.SaveChangesAsync();
 
@@ -851,6 +852,7 @@ namespace KasseAPI_Final.Controllers
                             cart.Items.Count, cart.CartId, tableNumber, cart.UserId);
                     }
 
+                    await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(_context, new[] { cart.Id });
                     // Sepeti sil
                     _context.Carts.Remove(cart);
                     totalCartsCleared++;
@@ -937,6 +939,7 @@ namespace KasseAPI_Final.Controllers
                             itemsCount, cart.TableNumber, cart.CartId, userId);
                     }
 
+                    await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(_context, new[] { cart.Id });
                     // Sepeti sil
                     _context.Carts.Remove(cart);
                     _logger.LogInformation("🗑️ Removed cart from table {TableNumber}, CartId: {CartId}, UserId: {UserId}",
@@ -1242,6 +1245,7 @@ namespace KasseAPI_Final.Controllers
 
                         // Sepet ürünlerini sil
                         _context.CartItems.RemoveRange(cart.Items);
+                        await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(_context, new[] { cart.Id });
                         // Sepeti sil
                         _context.Carts.Remove(cart);
 
@@ -1274,6 +1278,7 @@ namespace KasseAPI_Final.Controllers
 
                         // Sepet ürünlerini sil
                         _context.CartItems.RemoveRange(cart.Items);
+                        await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(_context, new[] { cart.Id });
                         // Sepeti sil
                         _context.Carts.Remove(cart);
 

@@ -53,6 +53,10 @@ internal static class CartTenantCleanup
             return 0;
 
         context.CartItems.RemoveRange(carts.SelectMany(c => c.Items));
+        await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(
+            context,
+            carts.Select(c => c.Id).ToList(),
+            cancellationToken).ConfigureAwait(false);
         context.Carts.RemoveRange(carts);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return carts.Count;

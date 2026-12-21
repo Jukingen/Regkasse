@@ -77,6 +77,10 @@ public sealed class PosCartTableOpsService : IPosCartTableOpsService
             item.UpdatedAt = DateTime.UtcNow;
         }
 
+        await CartSplitSessionCleanup.RemoveSessionsForCartsAsync(
+            _context,
+            new[] { sourceCart.Id },
+            cancellationToken);
         _context.Carts.Remove(sourceCart);
         targetCart.UpdatedAt = DateTime.UtcNow;
 
