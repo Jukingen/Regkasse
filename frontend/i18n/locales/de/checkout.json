@@ -152,6 +152,7 @@
         "cancelFailed": "Stornierung fehlgeschlagen. Bitte erneut versuchen.",
         "cancelRequestFailed": "Stornierung der Zahlung fehlgeschlagen.",
         "fiscalPending": "Keine Verbindung zur Kasse. Die Zahlung ist nicht fiskalisch verbucht und steht in der Warteschlange.",
+        "offlineCustomerReceipt": "Vorläufiger Beleg mit dem Hinweis „Sicherheitseinrichtung ausgefallen“. Der signierte RKSV-Beleg mit QR-Code wird nach der Synchronisierung gedruckt.",
         "invoiceReconcileAttention": "Zahlung erfolgreich. Die Belegabstimmung erfordert jedoch Ihre Aufmerksamkeit."
       },
       "buttons": {

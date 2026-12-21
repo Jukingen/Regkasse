@@ -26,7 +26,7 @@
   "offlineQueue": {
     "title": "Offline Queue",
     "syncSummaryPartial": "{{processed}} payment(s) synchronized. {{failed}} failed.",
-    "syncSummarySuccess": "{{processed}} payment(s) synchronized successfully.",
+    "syncSummarySuccess": "{{processed}} payment(s) synchronized successfully. Signed receipts with QR codes are printed.",
     "syncSummaryAllFailed": "No payments synchronized. {{failed}} failed — check Offline Queue in Settings and retry if needed.",
     "indicator": {
       "online": "Online",

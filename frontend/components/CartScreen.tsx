@@ -610,6 +610,12 @@ const CartScreen: React.FC = () => {
               productId: item.productId ?? item.ProductId,
               quantity: item.quantity ?? item.Quantity,
               taxType: item.taxType ?? item.TaxType,
+              productName: item.name ?? item.productName ?? item.ProductName,
+              unitPrice: item.price ?? item.unitPrice ?? item.UnitPrice,
+              totalPrice:
+                item.totalAmount ??
+                item.totalPrice ??
+                (item.price ?? item.unitPrice ?? 0) * (item.quantity ?? item.Quantity ?? 0),
             }))}
             tableNumber={1}
             onPaymentSuccess={handlePaymentSuccess}

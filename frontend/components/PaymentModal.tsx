@@ -92,7 +92,12 @@ import { OfflineLimitReachedModal } from './OfflineLimitReachedModal';
 import { isOfflineQueueAtCap, isOfflineQueueLimitFailure } from '../utils/offlineQueueLimit';
 import { resolveEffectiveOfflineTenantLimit } from '../services/offline/offlineTenantLimit';
 import { retryOfflineQueuesNow } from '../services/offline/retryOfflineQueues';
+import { buildOfflineCustomerReceipt } from '../services/offline/offlineCustomerReceipt';
 import { getPendingPaymentQueue } from '../services/payment/pendingPaymentQueue';
+import {
+  RKSV_OUTAGE_QR_FOLLOWUP,
+  RKSV_OUTAGE_RECEIPT_NOTICE,
+} from '../services/receiptFormatter';
 import { IfVerticalFeature } from './IfVerticalFeature';
 import { parseTaxiKm, useOptionalTaxiTrip } from '../contexts/TaxiTripContext';
 import { useOptionalImeiSelections } from '../contexts/ImeiSelectionContext';
@@ -372,6 +377,8 @@ export default function PaymentModal({
   const [completedPaymentTse, setCompletedPaymentTse] = useState<PaymentTseInfo | null>(null);
   /** Receipt payload for summary � GET /api/pos/payment/{id}/receipt */
   const [receiptData, setReceiptData] = useState<ReceiptDTO | null>(null);
+  /** Local unsigned customer copy while the sale is queued offline. */
+  const [localOutageReceipt, setLocalOutageReceipt] = useState(false);
   const [limitModalVisible, setLimitModalVisible] = useState(false);
   /** Prevents double-submit during async work before purchaseState becomes 'processing'. */
   const [cardSimVisible, setCardSimVisible] = useState(false);
@@ -993,6 +1000,9 @@ export default function PaymentModal({
       setReceiptData(null);
       return;
     }
+    if (localOutageReceipt) {
+      return;
+    }
     paymentService
       .getReceipt(completedPaymentId)
       .then((raw: any) => {
@@ -1005,7 +1015,7 @@ export default function PaymentModal({
         console.warn('[PaymentModal] Receipt fetch failed:', err);
         setReceiptData(null);
       });
-  }, [completedPaymentId]);
+  }, [completedPaymentId, localOutageReceipt]);
 
   // Handler for preset buttons
   const handlePresetPress = (amount: number) => {
@@ -1584,11 +1594,14 @@ export default function PaymentModal({
         debugPosPaymentTrace('payment_non_fiscal_pending_ui', {
           pendingQueueId: response.pendingQueueId,
         });
-        setPurchaseState('input');
-        notifyPayment(
-          t('checkout:posFlow.payment.alerts.hintTitle'),
-          t('checkout:posFlow.payment.alerts.fiscalPending')
+        notify.warning(
+          notifyMessage(
+            t('checkout:posFlow.payment.alerts.hintTitle'),
+            t('checkout:posFlow.payment.alerts.offlineCustomerReceipt')
+          )
         );
+        const pseudoId = response.pendingQueueId || 'offline-queued';
+        await presentOfflineCustomerReceipt(pseudoId, resolvedTableNumber);
         try {
           await markTablePendingPaid(resolvedTableNumber);
         } catch (markErr) {
@@ -1599,9 +1612,7 @@ export default function PaymentModal({
         } catch (resetErr) {
           console.warn('[CART] Reset warning (non-fiscal pending):', resetErr);
         }
-        const pseudoId = response.pendingQueueId || 'offline-queued';
         await Promise.resolve(onSuccess(pseudoId, resolvedTableNumber));
-        handleSuccessAndClose(pseudoId);
         return;
       }
 
@@ -1609,19 +1620,18 @@ export default function PaymentModal({
         debugPosPaymentTrace('payment_server_offline_queued', {
           offlineTransactionId: response.offlineTransactionId ?? null,
         });
-        setPurchaseState('input');
         onPosToast?.({
           type: 'success',
           message: t('checkout:posFlow.payment.offlineQueued'),
         });
+        const pseudoId = response.paymentId || response.offlineTransactionId || 'offline-queued';
+        await presentOfflineCustomerReceipt(pseudoId, resolvedTableNumber);
         try {
           await cartService.resetCartAfterPayment(currentCartId, 'Payment queued offline (TSE)');
         } catch (resetErr) {
           console.warn('[CART] Reset warning (offline queue):', resetErr);
         }
-        const pseudoId = response.paymentId || response.offlineTransactionId || 'offline-queued';
         await Promise.resolve(onSuccess(pseudoId, resolvedTableNumber));
-        handleSuccessAndClose(pseudoId);
         return;
       }
 
@@ -1871,6 +1881,58 @@ export default function PaymentModal({
     }
   };
 
+  const presentOfflineCustomerReceipt = async (
+    queueId: string,
+    tableNumberForReceipt: number
+  ): Promise<void> => {
+    const registerNumber =
+      registerPicklist.find((row) => row.id === cashRegisterId)?.registerNumber ||
+      cashRegisterId ||
+      '';
+    const cashierDisplayName =
+      [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || '';
+    const method = splitEnabled
+      ? splitHasCard
+        ? 'card'
+        : (splitTenders[0]?.method ?? selectedPaymentMethod ?? 'cash')
+      : (selectedPaymentMethod ?? 'cash');
+    const receipt = await buildOfflineCustomerReceipt({
+      queueId,
+      cashRegisterId: cashRegisterId || '',
+      kassenID: registerNumber,
+      cashierId: user?.id,
+      cashierDisplayName,
+      tableNumber: tableNumberForReceipt,
+      paymentMethod: method,
+      grandTotal: totalAmount,
+      cashTendered: Number.isFinite(cashTender.parsed) ? cashTender.parsed : totalAmount,
+      cashChange: changeAmount,
+      items: cartItems.map((item) => ({
+        name: item.productName,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        totalPrice: item.totalPrice ?? item.quantity * item.unitPrice,
+        taxType: item.taxType,
+      })),
+    });
+    setLocalOutageReceipt(true);
+    setReceiptData(receipt);
+    setCompletedPaymentId(queueId);
+    setCompletedPaymentTse(null);
+    setPurchaseState('printing');
+    try {
+      await receiptPrinter.printLocalReceipt(receipt);
+      setPurchaseState('completed');
+    } catch (printErr) {
+      if (isPrintCancelled(printErr)) {
+        setPurchaseState('completed');
+      } else {
+        console.error('[PRINT] Offline customer receipt failed:', printErr);
+        setPurchaseState('print_error');
+      }
+    }
+  };
+
   // Close after success UI; cart is already cleared via onSuccess right after payment settlement.
   const handleSuccessAndClose = (_paymentId: string) => {
     handleClose();
@@ -1881,6 +1943,11 @@ export default function PaymentModal({
     if (!completedPaymentId) return;
     setPurchaseState('printing');
     try {
+      if (localOutageReceipt && receiptData) {
+        await receiptPrinter.printLocalReceipt(receiptData);
+        setPurchaseState('completed');
+        return;
+      }
       if (canReprintReceipt && cashRegisterId) {
         try {
           await reprintReceipt({
@@ -1932,6 +1999,7 @@ export default function PaymentModal({
     setCompletedPaymentId(null);
     setCompletedPaymentTse(null);
     setReceiptData(null);
+    setLocalOutageReceipt(false);
     setPaymentBusy(false);
     setEligibilityPreview(null);
     setEligibilityPreviewLoading(false);
@@ -2965,12 +3033,19 @@ export default function PaymentModal({
                         </View>
                       ) : null;
                     })()}
-                    <PaymentSuccessQr
-                      tse={completedPaymentTse}
-                      paymentId={completedPaymentId}
-                      fetchServerPng
-                      size={160}
-                    />
+                    {localOutageReceipt ? (
+                      <View style={styles.statusBlock}>
+                        <Text style={styles.successTitle}>{RKSV_OUTAGE_RECEIPT_NOTICE}</Text>
+                        <Text style={styles.statusText}>{RKSV_OUTAGE_QR_FOLLOWUP}</Text>
+                      </View>
+                    ) : (
+                      <PaymentSuccessQr
+                        tse={completedPaymentTse}
+                        paymentId={completedPaymentId}
+                        fetchServerPng
+                        size={160}
+                      />
+                    )}
                     <View style={styles.successActionsRow}>
                       <Pressable
                         onPress={() =>
@@ -3003,12 +3078,19 @@ export default function PaymentModal({
                         </View>
                       ) : null;
                     })()}
-                    <PaymentSuccessQr
-                      tse={completedPaymentTse}
-                      paymentId={completedPaymentId}
-                      fetchServerPng
-                      size={140}
-                    />
+                    {localOutageReceipt ? (
+                      <View style={styles.statusBlock}>
+                        <Text style={styles.successTitle}>{RKSV_OUTAGE_RECEIPT_NOTICE}</Text>
+                        <Text style={styles.statusText}>{RKSV_OUTAGE_QR_FOLLOWUP}</Text>
+                      </View>
+                    ) : (
+                      <PaymentSuccessQr
+                        tse={completedPaymentTse}
+                        paymentId={completedPaymentId}
+                        fetchServerPng
+                        size={140}
+                      />
+                    )}
                     <View style={styles.printErrorActions}>
                       <Pressable onPress={handleSkipPrint} style={styles.printErrorBtnSecondary}>
                         <Text style={styles.printErrorBtnSecondaryText}>

@@ -207,7 +207,7 @@ Local pending intents are merged with the server count (`max(server, localPendin
 | Surface | Behavior |
 |---------|----------|
 | Offline queue panel | Label `X von 50 Offline-Transaktionen verwendet` plus a progress bar: green 0–79%, yellow (`limitWarning`) 80–99%, red (`limitExceeded`) 100% |
-| At cap (50) or HTTP 409 `LIMIT_EXCEEDED` | Dismissible modal (`offline.limit.*`): *Offline-Limit erreicht. Verkäufe blockiert, bis die Synchronisierung abgeschlossen ist.* Actions: Retry sync now / Cancel. The sale UI stays usable after Cancel so the queue can still be opened and retried. |
+| At cap (50) or HTTP 409 `LIMIT_EXCEEDED` | POS blocks the new offline sale. Dismissible modal (`offline.limit.*`): *Offline-Limit erreicht. Verkäufe blockiert, bis die Synchronisierung abgeschlossen ist.* Actions: Retry sync now / Cancel. After Cancel the cashier can open the queue and retry sync; a new offline sale stays blocked until usage drops below the cap. |
 | Friendly 409 copy | `payment:errors.limitOfflineQueue` |
 
 Admin activity at ≥80% of `maxOfflineTransactions` publishes **`OfflineQueueApproachingLimit`** (`ActivityEventType` **34**, `TenantLimitAlertService`, `entityId=maxOfflineTransactions`). Other tenant caps still use **`LimitApproaching`**. The approaching event is **one per crossing**: `tenant_settings` key `Activity:OfflineQueueApproachingLimit.Emitted` is set on first ≥80% publish and cleared when usage drops below 80%. At 100% the same service publishes **`LimitExceeded`**. Server queue enforcement is unchanged (HTTP 409 `LIMIT_EXCEEDED`).

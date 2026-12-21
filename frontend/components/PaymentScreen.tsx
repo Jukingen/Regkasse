@@ -33,6 +33,8 @@ import paymentService, {
   type PosPaymentMethodCode,
 } from '../services/api/paymentService';
 import { receiptPrinter } from '../services/receiptPrinter';
+import { buildOfflineCustomerReceipt } from '../services/offline/offlineCustomerReceipt';
+import { RKSV_OUTAGE_RECEIPT_NOTICE } from '../services/receiptFormatter';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { PaymentCancelResponse } from '../types/cart';
 import { formatUserDateTime } from '../utils/dateFormatter';
@@ -67,6 +69,9 @@ export type PaymentScreenCartLine = {
   quantity: number;
   /** Cart API returns numeric TaxType (1–4) or legacy string labels. */
   taxType?: string | number;
+  productName?: string;
+  unitPrice?: number;
+  totalPrice?: number;
 };
 
 type PaymentScreenProps = {
@@ -360,9 +365,33 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
       const response = await paymentService.processPayment(paymentRequest);
 
       if (response.fiscalStatus === 'NON_FISCAL_PENDING') {
+        const pendingId = response.pendingQueueId || 'offline-queued';
+        try {
+          const receipt = await buildOfflineCustomerReceipt({
+            queueId: pendingId,
+            cashRegisterId: cashRegisterId || '',
+            kassenID: cashRegisterId,
+            tableNumber: tableNumber || 1,
+            paymentMethod: dominant,
+            grandTotal: totalAmount,
+            cashTendered: dominant === 'cash' ? parseFloat(payments.cash) || totalAmount : null,
+            items: cartLines.map((line) => ({
+              name: line.productName?.trim() || 'Artikel',
+              quantity: line.quantity,
+              unitPrice: line.unitPrice ?? 0,
+              totalPrice: line.totalPrice ?? (line.unitPrice ?? 0) * line.quantity,
+              taxType: line.taxType,
+            })),
+          });
+          await receiptPrinter.printLocalReceipt(receipt);
+        } catch (printErr) {
+          if (!isPrintCancelled(printErr)) {
+            console.error('[PaymentScreen] Offline customer receipt print failed:', printErr);
+          }
+        }
         Alert.alert(
           t('checkout:posFlow.payment.alerts.hintTitle'),
-          t('checkout:posFlow.payment.alerts.fiscalPending')
+          `${RKSV_OUTAGE_RECEIPT_NOTICE}\n\n${t('checkout:posFlow.payment.alerts.offlineCustomerReceipt')}`
         );
         try {
           await markTablePendingPaid(tableNumber || 1);
@@ -374,7 +403,7 @@ const PaymentScreen: React.FC<PaymentScreenProps> = ({
         } catch (resetErr) {
           console.warn('[PaymentScreen] resetCartAfterPayment (offline queue):', resetErr);
         }
-        onPaymentSuccess?.(response.pendingQueueId || 'offline-queued');
+        onPaymentSuccess?.(pendingId);
         return;
       }
 

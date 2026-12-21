@@ -152,6 +152,7 @@
         "cancelFailed": "Cancellation failed. Please try again.",
         "cancelRequestFailed": "Cancelling payment failed.",
         "fiscalPending": "No register connection. The payment is not fiscally posted and is queued.",
+        "offlineCustomerReceipt": "Provisional receipt marked Sicherheitseinrichtung ausgefallen. The signed RKSV receipt with QR code prints after synchronization.",
         "invoiceReconcileAttention": "Payment successful. Receipt reconciliation still requires your attention."
       },
       "buttons": {

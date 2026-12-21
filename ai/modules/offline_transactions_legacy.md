@@ -36,7 +36,7 @@
 ## Business rules (high risk)
 
 1. **Voucher** — must not enter NonFiscalPending offline queue (`PaymentService.TseOffline`).
-2. **TSE offline limit** — max 50 transactions per register (`TseOptions.MaxOfflineTransactionsPerCashRegister`).
+2. **TSE offline limit** — tenant cap `tenant_limits.max_offline_transactions` (default **50**). POS warns at 80% and blocks new offline sales at the cap (`LIMIT_EXCEEDED`). `TseOptions.MaxOfflineTransactionsPerCashRegister` is obsolete.
 3. **Replay** — advisory lock per register; payload hash dedup; audit + correlation IDs.
 4. **Do not** migrate order-snapshot logic here; use `offline_orders` instead.
 

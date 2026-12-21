@@ -11,6 +11,7 @@ import {
   wrapAtWidth,
   RECEIPT_SEP_DOUBLE,
   RECEIPT_SEP_SINGLE,
+  RKSV_OUTAGE_QR_FOLLOWUP,
   RKSV_OUTAGE_RECEIPT_NOTICE,
 } from '../services/receiptFormatter';
 import type { ReceiptDTO } from '../types/ReceiptDTO';
@@ -160,8 +161,10 @@ describe('receiptPrinter', () => {
     const html = formatReceiptHtml(data);
     expect(html).toContain(RKSV_OUTAGE_RECEIPT_NOTICE);
     expect(html).toContain('Sicherheitseinrichtung ausgefallen');
+    expect(html).toContain(RKSV_OUTAGE_QR_FOLLOWUP);
     expect(html).not.toContain('TSE-Signatur: nicht verfügbar');
     expect(html).not.toContain('QR konnte nicht geladen werden');
+    expect(html).not.toContain('RKSV QR Code');
   });
 
   it('does not invent DEMO label from isDemoFiscal when backend omitted rksvFooterLabel', () => {
