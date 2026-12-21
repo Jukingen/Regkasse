@@ -64,7 +64,7 @@ Detail: [`POS_PRODUCTION_ARCHITECTURE.md`](POS_PRODUCTION_ARCHITECTURE.md), [`MU
 | Package | Path | Purpose |
 |---------|------|---------|
 | API | `backend/` | ASP.NET Core 10 — auth, payments, RKSV/TSE, FinanzOnline, backup, billing, OpenAPI |
-| POS | `frontend/` | Expo SDK 56 + React Native — cashier UI (**German de-DE**) |
+| POS | `frontend/` | Expo SDK 58 + React Native — cashier UI (**German de-DE**) |
 | Admin | `frontend-admin/` | Next.js 16 + Ant Design 6 — Mandanten + Super Admin (**i18n de/en/tr**) |
 | Sites | `frontend-sites/` | Next.js storefronts `/[slug]`, online orders (non-fiscal) |
 | Marketing | `frontend-marketing/` | Next.js landing for `regkasse.at` (port 3002) |

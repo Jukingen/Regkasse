@@ -46,6 +46,8 @@ Restart Metro after changing `.env`. In `__DEV__` the dev tenant order is: `DevT
 
 `(tabs)/_layout.tsx` is the POS shell. It composes: register readiness and TSE health providers, banners (offline, TSE status/offline restriction, time sync, license expiry/warning, grace period, maintenance, Startbeleg required, Tagesabschluss reminder, Monatsbeleg badge), the `PaymentModal`, an offline queue indicator and limit modal, the kitchen hub bridge, dev tenant switcher (dev only), and role guard `isPosAllowedRole`. The cashier flow is cart → payment modal → receipt.
 
+Cashier UI also includes split payment with cash change, product barcode scan when `barcodeScan` is on, payment-history and sales charts, the header offline indicator, table merge/move/split (`BillSplitMergeSheet`), in-app toasts (`NotificationProvider` / `useNotify`), and light/dark/system theme on Settings (`themeMode`).
+
 ## 3. Code layout
 
 | Folder | Role |

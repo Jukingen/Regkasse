@@ -1,21 +1,20 @@
-# Known gaps — backup Phase 1 vs production targets
+# Known gaps — backup and disaster recovery
 
-This list is intentional scope debt; Phase 1 ships **boundaries and metadata**, not full infra.
+Current hub: [`BACKUP_AND_DISASTER_RECOVERY.md`](BACKUP_AND_DISASTER_RECOVERY.md). Phase 1 orchestration is historical context in [`backup-phase1-runbook.md`](backup-phase1-runbook.md). Production System Backup uses `pg_dump` when `Backup:ExecutionAdapterKind=PgDump`.
 
 | Gap | Risk | Next step |
 |-----|------|-----------|
-| No real `pg_dump` / `pg_basebackup` / WAL archive in app | No production-grade RPO from API alone | Implement `PostgreSqlBackupExecutionAdapter` + host-level WAL/PITR |
-| `ProductionStub` adapter fails closed | Expected — prevents false confidence | Keep until real adapter ships |
-| ~~Single-process orchestrator gate~~ | ~~Duplicate dequeue if API scaled~~ | **Mitigated (backup + restore verification):** PostgreSQL session `pg_try_advisory_lock` on **separate** key pairs per worker (`Backup:*` vs `RestoreVerification:*`), non-pooled `NpgsqlConnection`. See `docs/backup-orchestrator-distributed-lock.md` and `docs/restore-verification-distributed-lock.md`. |
-| Phase 2 `pg_dump` only | No WAL/PITR / base backup | Phase 3 infra + optional dedicated worker host |
-| Alerting = log publisher only | No paging | Register webhook/email `IBackupAlertPublisher` |
-| No external disk / object-lock automation | Ransomware / operator errors | Phase 3 infra + copy jobs |
-| TSE vendor backup | RKSV crypto not fully covered by DB | Vendor runbook + optional export |
-| No automated restore drill | Untested backups | Monthly drill procedure + Phase 2 automation |
-| Per-tenant backup **dump files** (separate pg_dump per tenant) | Manager sees shared instance dump; `tenant_id` gates access only | Worker/orchestrator per-tenant artifacts — see `docs/BACKUP_PERMISSIONS.md` |
-| Migration drift (if branch already applied old migration with extra `AlterColumn`) | History mismatch | If `AddBackupOrchestrationPhase1` was already applied **with** fiscal `AlterColumn` ops, do not re-run; new clones get backup-only migration. Coordinate with DBA if needed. |
+| `ProductionStub` / `Fake` adapters do not run `pg_dump` | No production-grade dump from the API | Use `PgDump` outside Development. ProductionStub requires `Backup:AcknowledgePhase1NoRealBackup=true`. |
+| Production WAL replay | Point-in-time recovery is a DBA procedure | Follow [`PITR_RESTORE.md`](PITR_RESTORE.md). The API exposes WAL inventory and isolated dry-run only. |
+| Tenant Validation Restore | Manager cannot self-restore a tenant ZIP | Still P2. System dump restore stays validation-only on an isolated database. |
+| Per-tenant physical `pg_dump` files | Tenant ZIP is a logical JSON export; System dump is instance-wide | Access scoping is documented in [`BACKUP_PERMISSIONS.md`](BACKUP_PERMISSIONS.md). |
+| TSE vendor crypto backup | RKSV key material is not fully covered by the DB dump | Vendor runbook + optional export. |
+| External archive / object lock | Missing archive root is a known-gap id (`external-archive-not-set`) | Configure archive + optional Cold/WORM. Super Admin can record acceptance on `/backup/compliance`. |
+| Scheduled restore drill overdue | Recoverability proof goes stale | Weekly drill; PDF report on Passed/Failed rows. See the backup hub. |
 
-## RPO / RTO targets (design goals)
+## RPO / RTO targets
 
-- Stated ops targets (e.g. RPO ≤ 60s with WAL) require **infrastructure** not present in Phase 1 code.
-- Phase 1 **metadata** supports observability; achieving the targets is a **platform** responsibility.
+- Application metadata and scheduled System Backup support observability.
+- Sub-minute RPO still depends on host WAL archive and infrastructure, not on the API alone.
+
+Orchestrator locking: [`backup-orchestrator-distributed-lock.md`](backup-orchestrator-distributed-lock.md).

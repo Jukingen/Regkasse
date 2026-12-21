@@ -13,7 +13,7 @@ Self-hosted **production-oriented** Docker stack: Device/Real TSE (fail-closed),
 | Setup / Dev vs Prod | [`DOCKER_SETUP.md`](DOCKER_SETUP.md) |
 | Deployment (incl. GH Actions) | [`../DEPLOYMENT.md`](../DEPLOYMENT.md) |
 | TSE lock | [`TSE_PRODUCTION_CONFIG_LOCK.md`](TSE_PRODUCTION_CONFIG_LOCK.md) |
-| Next steps | [`NEXT_STEPS_AFTER_SCRIPTS.md`](NEXT_STEPS_AFTER_SCRIPTS.md) |
+| Cutover sequence | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) |
 
 ---
 

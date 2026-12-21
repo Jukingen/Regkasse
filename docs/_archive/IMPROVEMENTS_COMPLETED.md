@@ -1,8 +1,10 @@
+> **Archived.** Current guides live in `docs/`. This file is kept for history.
+
 # Improvements Completed — 2026-08-07
 
 Session summary for DEP export UX/metadata, backup configuration clarity, and related go-live docs.
 
-**Related hubs:** [`CLOUD_PRODUCTION_READINESS.md`](CLOUD_PRODUCTION_READINESS.md) · [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) · [`BACKUP_SYSTEM.md`](BACKUP_SYSTEM.md) · [`DEP_EXPORT_DEVELOPMENT.md`](DEP_EXPORT_DEVELOPMENT.md)
+**Related hubs:** [`CLOUD_PRODUCTION_READINESS.md`](../CLOUD_PRODUCTION_READINESS.md) · [`GO_LIVE_CHECKLIST.md`](../GO_LIVE_CHECKLIST.md) · [`BACKUP_SYSTEM.md`](../BACKUP_SYSTEM.md) · [`DEP_EXPORT_DEVELOPMENT.md`](../DEP_EXPORT_DEVELOPMENT.md)
 
 ---
 
@@ -80,11 +82,11 @@ Already available / used as the go-live pack:
 
 | Doc | Purpose |
 |-----|---------|
-| [`CLOUD_PRODUCTION_READINESS.md`](CLOUD_PRODUCTION_READINESS.md) | SaaS readiness (GDPR, SLA, pricing pointers, deploy) |
-| [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) | Launch checklist |
-| [`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](PRODUCTION_DEPLOYMENT_RUNBOOK.md) | Server preflight + deploy script + Dev/Prod separation |
-| [`DPA_TEMPLATE.md`](DPA_TEMPLATE.md) | Art. 28 DPA / AVV template |
-| [`SLA_CUSTOMER.md`](SLA_CUSTOMER.md) | Customer-facing SLA |
+| [`CLOUD_PRODUCTION_READINESS.md`](../CLOUD_PRODUCTION_READINESS.md) | SaaS readiness (GDPR, SLA, pricing pointers, deploy) |
+| [`GO_LIVE_CHECKLIST.md`](../GO_LIVE_CHECKLIST.md) | Launch checklist |
+| [`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../PRODUCTION_DEPLOYMENT_RUNBOOK.md) | Server preflight + deploy script + Dev/Prod separation |
+| [`DPA_TEMPLATE.md`](../DPA_TEMPLATE.md) | Art. 28 DPA / AVV template |
+| [`SLA_CUSTOMER.md`](../SLA_CUSTOMER.md) | Customer-facing SLA |
 
 ---
 
@@ -133,7 +135,7 @@ dotnet ef database update --project backend
 
 ### Infrastructure (P0)
 
-- [ ] Deploy with `ASPNETCORE_ENVIRONMENT=Production` ([`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](PRODUCTION_DEPLOYMENT_RUNBOOK.md))
+- [ ] Deploy with `ASPNETCORE_ENVIRONMENT=Production` ([`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](../PRODUCTION_DEPLOYMENT_RUNBOOK.md))
 - [ ] Run `./scripts/ops/preflight-production.sh` then `REGKASSE_DEPLOY_CONFIRM=YES ./scripts/ops/deploy-production.sh`
 - [ ] SSL/TLS + DNS (`api` / `admin` / `pos`.regkasse.at)
 - [ ] Production PostgreSQL + verified `pg_dump` path

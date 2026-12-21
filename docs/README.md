@@ -22,6 +22,8 @@ Human-facing guides for operators and developers.
 | [`PERMISSIONS_MATRIX.md`](PERMISSIONS_MATRIX.md) | FA / security | Role × permission defaults |
 | [`PERMISSIONS_MENU_MAPPING.md`](PERMISSIONS_MENU_MAPPING.md) | FA / security | Sidebar menu ↔ permission catalog groups |
 | [`PROJECT_SUMMARY.md`](PROJECT_SUMMARY.md) | All | High-level product summary |
+| [`TENANT_UI_CONFIG.md`](TENANT_UI_CONFIG.md) | FA / POS | Per-tenant Storno, Gutschein, cart side, tables |
+| [`RESPONSIVE_TESTING.md`](RESPONSIVE_TESTING.md) | POS | Phone/tablet layout, 44dp touch floor, layout E2E |
 | [`PROJECT_COMPREHENSIVE_DOCUMENTATION.md`](PROJECT_COMPREHENSIVE_DOCUMENTATION.md) | Dev / ops | Full improvement inventory, TSE ops wave, deploy checklist |
 | [`CUSTOMER_ONBOARDING.md`](CUSTOMER_ONBOARDING.md) | Ops | New mandant onboarding |
 | [`GETTING_STARTED_SCRIPTS.md`](GETTING_STARTED_SCRIPTS.md) | Dev (Windows) | 5-minute scripts onboarding |
@@ -29,7 +31,7 @@ Human-facing guides for operators and developers.
 | [`DOCKER_TEST_PLAN.md`](DOCKER_TEST_PLAN.md) | Dev | Step-by-step local Docker verification checklist |
 | [`DOCKER_PRODUCTION_READINESS.md`](DOCKER_PRODUCTION_READINESS.md) | Ops | Checklist gate + 4-step production migration plan |
 | [`DOCKER_VS_LEGACY.md`](DOCKER_VS_LEGACY.md) | Dev (Windows) | **Legacy vs Docker mode** comparison + switch guide |
-| [`NEXT_STEPS_AFTER_SCRIPTS.md`](NEXT_STEPS_AFTER_SCRIPTS.md) | Dev / ops | Priority matrix + production Docker plan |
+| [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) | Ops | Ordered production cutover sequence |
 | [`MONITORING.md`](MONITORING.md) | Ops | Health, logs, Prometheus/Grafana/Loki |
 | [`ALERTING.md`](ALERTING.md) | Ops | Slack / on-call / fiscal alerts |
 | [`METRICS.md`](METRICS.md) | Ops / SRE | `/metrics` catalog |
@@ -183,7 +185,10 @@ Release notes under [`release/`](release/) (FO reconciliation, offline separatio
 | [`DOCKER_VS_LEGACY.md`](DOCKER_VS_LEGACY.md) | Legacy host scripts vs Docker Compose (Windows bats) |
 | [`DOCKER_SETUP.md`](DOCKER_SETUP.md) / [`DOCKER_SETUP.de.md`](DOCKER_SETUP.de.md) | **Docker migration & setup plan** (EN / DE) |
 | [`DOCKER_WINDOWS_SETUP.de.md`](DOCKER_WINDOWS_SETUP.de.md) / [`DOCKER_WINDOWS_TROUBLESHOOTING.de.md`](DOCKER_WINDOWS_TROUBLESHOOTING.de.md) | Docker Windows (Deutsch) |
-| [`NEXT_STEPS_AFTER_SCRIPTS.md`](NEXT_STEPS_AFTER_SCRIPTS.md) | Post-scripts priority matrix (Docker → CI → monitoring) |
+| [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) | Ordered production cutover sequence |
+| [`SALES_REPORTS.md`](SALES_REPORTS.md) | FA detailed sales report |
+| [`ACCOUNTING_EXPORT.md`](ACCOUNTING_EXPORT.md) | BMD / RZL booking CSV |
+| [`DEMO_GUIDE.md`](DEMO_GUIDE.md) | Dev demo walkthrough (`dev` tenant) |
 | [`ANDROID_RELEASE_SIGNING.md`](ANDROID_RELEASE_SIGNING.md) | Android signing |
 | [`REGKASSE_APK_INSTALLATIONSANLEITUNG.md`](REGKASSE_APK_INSTALLATIONSANLEITUNG.md) | APK install (de) |
 | [`beta-env-matrix.md`](beta-env-matrix.md) / [`beta-smoke-checklist.md`](beta-smoke-checklist.md) | Beta |
@@ -273,6 +278,8 @@ Alphabetical list of Markdown under `docs/` (excluding nested package docs). Top
 | [`PERMISSIONS_MATRIX.md`](PERMISSIONS_MATRIX.md) | Role × permission |
 | [`POSTMAN_GUIDE.md`](POSTMAN_GUIDE.md) | Import and run the Postman collection |
 | [`POS_PRODUCTION_ARCHITECTURE.md`](POS_PRODUCTION_ARCHITECTURE.md) | **Key** — single POS UI |
+| [`RESPONSIVE_TESTING.md`](RESPONSIVE_TESTING.md) | POS layout / touch / layout E2E |
+| [`TENANT_UI_CONFIG.md`](TENANT_UI_CONFIG.md) | Per-tenant cashier UI |
 | [`PROJECT_SUMMARY.md`](PROJECT_SUMMARY.md) | Product summary |
 | [`README.md`](README.md) | This index |
 | [`REGKASSE_APK_INSTALLATIONSANLEITUNG.md`](REGKASSE_APK_INSTALLATIONSANLEITUNG.md) | APK install (de) |
@@ -299,4 +306,4 @@ Engineering / go-live notes (FO reconciliation, offline separation, fiscal expor
 
 Archived delivery notes live under [`_archive/`](_archive/README.md).
 
-**Last reviewed:** 2026-12-20 — POS cashier UI features listed in the root README; redundant script announcement docs moved to `_archive/`.
+**Last reviewed:** 2026-12-21 — POS cashier UI includes notifications and theme; stale next-steps and session-improvement notes moved to `_archive/`.
