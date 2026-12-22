@@ -27,6 +27,8 @@ Missing or expired override on a required action returns HTTP 403 `POS_PIN_REQUI
 
 Verify attempts write `audit_logs` as `POS_PIN_VERIFIED` / `POS_PIN_FAILED` (`AuditEventType` 156 / 157). The PIN is not stored.
 
+Failed-attempt counts and lockout expiry live in `pos_pin_attempts` (one row per tenant and cashier). `FailedCount` expires after `PosPin:LockoutMinutes` from `LastFailedAtUtc`. `LockedUntilUtc` is stored in UTC. The state survives API restarts and is shared across instances.
+
 ## Default required actions
 
 On a live host, a missing `PosPin:RequiredActions` row means every listed action requires the PIN: Nullbeleg, Startbeleg, Tagesabschluss (`tagesbeleg`), Monatsbeleg, Jahresbeleg, special-receipt reads, cash-register open/close, storno, refund, and discount above limit.

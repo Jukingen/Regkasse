@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -11,7 +12,6 @@ using KasseAPI_Final.Services;
 using KasseAPI_Final.Time;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 
 namespace KasseAPI_Final.Services.PosPin;
@@ -43,11 +43,11 @@ public sealed class PosPinService : IPosPinService
     private static readonly Regex FourDigits = new("^[0-9]{4}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private static readonly PasswordHasher<string> Hasher = new();
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> AttemptGates = new(StringComparer.Ordinal);
 
     private readonly AppDbContext _db;
     private readonly IAuditLogService _auditLog;
     private readonly IJwtAccessTokenIssuer _tokenIssuer;
-    private readonly IMemoryCache _cache;
     private readonly IConfiguration _configuration;
     private readonly ILogger<PosPinService> _logger;
 
@@ -55,14 +55,12 @@ public sealed class PosPinService : IPosPinService
         AppDbContext db,
         IAuditLogService auditLog,
         IJwtAccessTokenIssuer tokenIssuer,
-        IMemoryCache cache,
         IConfiguration configuration,
         ILogger<PosPinService> logger)
     {
         _db = db;
         _auditLog = auditLog;
         _tokenIssuer = tokenIssuer;
-        _cache = cache;
         _configuration = configuration;
         _logger = logger;
     }
@@ -109,7 +107,7 @@ public sealed class PosPinService : IPosPinService
             return UnlockedAttemptStatus(config.MaxAttempts, LockDurationFromMinutes(config.LockoutMinutes));
         }
 
-        return ReadAttemptStatus(tenantId, userId, config);
+        return await ReadAttemptStatusAsync(tenantId, userId, config, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<(bool Ok, string? Error, string? Code)> SetPinAsync(
@@ -171,34 +169,62 @@ public sealed class PosPinService : IPosPinService
         var config = await GetAttemptConfigAsync(tenantId, cancellationToken).ConfigureAwait(false);
         var lockDuration = LockDurationFromMinutes(config.LockoutMinutes);
 
-        if (IsLocked(tenantId, userId, lockDuration))
+        var outcome = await WithAttemptRowAsync(
+                tenantId,
+                userId,
+                createIfMissing: true,
+                async (row, ct) =>
+                {
+                    if (row is null)
+                        throw new InvalidOperationException("POS PIN attempt row was not created.");
+
+                    NormalizeAttemptRow(row, lockDuration);
+                    if (IsLocked(row))
+                        return VerifyAttemptOutcome.Locked;
+
+                    if (!IsFourDigitPin(pin))
+                    {
+                        RegisterFailure(row, config.MaxAttempts, lockDuration);
+                        return VerifyAttemptOutcome.Invalid;
+                    }
+
+                    await EnsureDefaultAsync(tenantId, ct).ConfigureAwait(false);
+                    var hash = await ReadHashAsync(tenantId, ct).ConfigureAwait(false);
+                    var matched = !string.IsNullOrEmpty(hash) && VerifyHash(hash, pin);
+                    if (!matched)
+                    {
+                        RegisterFailure(row, config.MaxAttempts, lockDuration);
+                        return VerifyAttemptOutcome.Wrong;
+                    }
+
+                    ClearFailures(row);
+                    return VerifyAttemptOutcome.Success;
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (outcome == VerifyAttemptOutcome.Locked)
         {
             await WriteVerifyAuditAsync(tenantId, userId, userRole, action, ipAddress, success: false, cancellationToken)
                 .ConfigureAwait(false);
             return (false, null, "Too many PIN attempts.", PinLockedCode, StatusCodes.Status429TooManyRequests);
         }
 
-        if (!IsFourDigitPin(pin))
+        if (outcome == VerifyAttemptOutcome.Invalid)
         {
-            RegisterFailure(tenantId, userId, config.MaxAttempts, lockDuration);
             await WriteVerifyAuditAsync(tenantId, userId, userRole, action, ipAddress, success: false, cancellationToken)
                 .ConfigureAwait(false);
             return (false, null, "Invalid PIN.", PinInvalidCode, StatusCodes.Status401Unauthorized);
         }
 
-        await EnsureDefaultAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        var hash = await ReadHashAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        var matched = !string.IsNullOrEmpty(hash) && VerifyHash(hash, pin);
-        if (!matched)
+        if (outcome == VerifyAttemptOutcome.Wrong)
         {
-            RegisterFailure(tenantId, userId, config.MaxAttempts, lockDuration);
             await WriteVerifyAuditAsync(tenantId, userId, userRole, action, ipAddress, success: false, cancellationToken)
                 .ConfigureAwait(false);
             _logger.LogInformation("POS PIN verification failed for user {UserId}", userId);
             return (false, null, "Invalid PIN.", PinInvalidCode, StatusCodes.Status401Unauthorized);
         }
 
-        ClearFailures(tenantId, userId);
         await WriteVerifyAuditAsync(tenantId, userId, userRole, action, ipAddress, success: true, cancellationToken)
             .ConfigureAwait(false);
 
@@ -564,33 +590,40 @@ public sealed class PosPinService : IPosPinService
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private bool IsLocked(Guid tenantId, string userId, TimeSpan lockDuration) =>
-        TryGetLockUntilUtc(tenantId, userId, lockDuration, out _);
-
-    private PosPinAttemptStatusDto ReadAttemptStatus(Guid tenantId, string userId, PosPinAttemptConfigDto config)
+    private async Task<PosPinAttemptStatusDto> ReadAttemptStatusAsync(
+        Guid tenantId,
+        string userId,
+        PosPinAttemptConfigDto config,
+        CancellationToken cancellationToken)
     {
         var lockDuration = LockDurationFromMinutes(config.LockoutMinutes);
-        if (TryGetLockUntilUtc(tenantId, userId, lockDuration, out var lockUntilUtc))
-        {
-            var remainingSeconds = (int)Math.Ceiling((lockUntilUtc - DateTime.UtcNow).TotalSeconds);
-            return new PosPinAttemptStatusDto
-            {
-                IsLocked = true,
-                RemainingAttempts = 0,
-                LockoutRemainingSeconds = Math.Max(0, remainingSeconds),
-                LockoutDurationSeconds = (int)lockDuration.TotalSeconds,
-            };
-        }
+        return await WithAttemptRowAsync(
+                tenantId,
+                userId,
+                createIfMissing: false,
+                (row, _) =>
+                {
+                    if (row is null)
+                        return Task.FromResult(UnlockedAttemptStatus(config.MaxAttempts, lockDuration));
 
-        var failCount = ReadFailCount(tenantId, userId);
-        if (failCount >= config.MaxAttempts)
-        {
-            // Lock window elapsed while a stale fail counter remained; treat as a fresh window.
-            ClearFailures(tenantId, userId);
-            failCount = 0;
-        }
+                    NormalizeAttemptRow(row, lockDuration);
+                    if (row.LockedUntilUtc is DateTime lockUntilUtc && lockUntilUtc > DateTime.UtcNow)
+                    {
+                        var remainingSeconds = (int)Math.Ceiling((lockUntilUtc - DateTime.UtcNow).TotalSeconds);
+                        return Task.FromResult(new PosPinAttemptStatusDto
+                        {
+                            IsLocked = true,
+                            RemainingAttempts = 0,
+                            LockoutRemainingSeconds = Math.Max(0, remainingSeconds),
+                            LockoutDurationSeconds = (int)lockDuration.TotalSeconds,
+                        });
+                    }
 
-        return UnlockedAttemptStatus(Math.Max(0, config.MaxAttempts - failCount), lockDuration);
+                    return Task.FromResult(
+                        UnlockedAttemptStatus(Math.Max(0, config.MaxAttempts - row.FailedCount), lockDuration));
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private static PosPinAttemptStatusDto UnlockedAttemptStatus(int remainingAttempts, TimeSpan lockDuration) =>
@@ -602,46 +635,139 @@ public sealed class PosPinService : IPosPinService
             LockoutDurationSeconds = (int)lockDuration.TotalSeconds,
         };
 
-    private int ReadFailCount(Guid tenantId, string userId) =>
-        _cache.TryGetValue(FailKey(tenantId, userId), out int count) ? count : 0;
-
-    private bool TryGetLockUntilUtc(Guid tenantId, string userId, TimeSpan lockDuration, out DateTime lockUntilUtc)
+    private async Task<T> WithAttemptRowAsync<T>(
+        Guid tenantId,
+        string userId,
+        bool createIfMissing,
+        Func<PosPinAttempt?, CancellationToken, Task<T>> action,
+        CancellationToken cancellationToken)
     {
-        lockUntilUtc = default;
-        if (!_cache.TryGetValue(LockKey(tenantId, userId), out object? raw) || raw is null)
-            return false;
-
-        if (raw is DateTime stored)
-            lockUntilUtc = stored.Kind == DateTimeKind.Utc ? stored : DateTime.SpecifyKind(stored, DateTimeKind.Utc);
-        else if (raw is DateTimeOffset offset)
-            lockUntilUtc = offset.UtcDateTime;
-        else
-            lockUntilUtc = DateTime.UtcNow.Add(lockDuration);
-
-        if (lockUntilUtc <= DateTime.UtcNow)
+        var gate = AttemptGates.GetOrAdd(AttemptGateKey(tenantId, userId), _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            ClearFailures(tenantId, userId);
-            return false;
-        }
+            var relational = _db.Database.IsRelational();
+            await using var transaction = relational
+                ? await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false)
+                : null;
 
-        return true;
+            var row = await LoadAttemptRowAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
+            if (row is null && createIfMissing)
+                row = await CreateAttemptRowAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
+
+            if (row is not null)
+            {
+                await LockAttemptRowAsync(row.Id, cancellationToken).ConfigureAwait(false);
+                if (_db.Database.IsRelational())
+                    await _db.Entry(row).ReloadAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            var result = await action(row, cancellationToken).ConfigureAwait(false);
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return result;
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
-    private void RegisterFailure(Guid tenantId, string userId, int maxAttempts, TimeSpan lockDuration)
+    private async Task<PosPinAttempt?> LoadAttemptRowAsync(
+        Guid tenantId,
+        string userId,
+        CancellationToken cancellationToken) =>
+        await _db.PosPinAttempts
+            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.UserId == userId, cancellationToken)
+            .ConfigureAwait(false);
+
+    private async Task<PosPinAttempt> CreateAttemptRowAsync(
+        Guid tenantId,
+        string userId,
+        CancellationToken cancellationToken)
     {
-        var failKey = FailKey(tenantId, userId);
-        var count = _cache.GetOrCreate(failKey, e =>
+        var row = new PosPinAttempt
         {
-            e.AbsoluteExpirationRelativeToNow = lockDuration;
-            return 0;
-        });
-        count++;
-        _cache.Set(failKey, count, lockDuration);
-        if (count >= maxAttempts)
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            UserId = userId,
+            FailedCount = 0,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            IsActive = true,
+        };
+        _db.PosPinAttempts.Add(row);
+        try
         {
-            var lockUntilUtc = DateTime.UtcNow.Add(lockDuration);
-            _cache.Set(LockKey(tenantId, userId), lockUntilUtc, lockDuration);
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return row;
         }
+        catch (DbUpdateException)
+        {
+            _db.Entry(row).State = EntityState.Detached;
+            var existing = await LoadAttemptRowAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
+            if (existing is null)
+                throw;
+            return existing;
+        }
+    }
+
+    private async Task LockAttemptRowAsync(Guid attemptId, CancellationToken cancellationToken)
+    {
+        var provider = _db.Database.ProviderName ?? string.Empty;
+        if (!provider.Contains("Npgsql", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM pos_pin_attempts WHERE id = {attemptId} FOR UPDATE",
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static void NormalizeAttemptRow(PosPinAttempt row, TimeSpan lockDuration)
+    {
+        var now = DateTime.UtcNow;
+        var lockExpired = row.LockedUntilUtc is DateTime lockedUntil && lockedUntil <= now;
+        var windowExpired = row.LastFailedAtUtc is DateTime lastFailed && now - lastFailed >= lockDuration;
+        if (!lockExpired && !windowExpired)
+            return;
+
+        if (row.FailedCount == 0 && row.LockedUntilUtc is null && row.LastFailedAtUtc is null)
+            return;
+
+        ClearFailures(row);
+    }
+
+    private static bool IsLocked(PosPinAttempt row) =>
+        row.LockedUntilUtc is DateTime lockedUntil && lockedUntil > DateTime.UtcNow;
+
+    private static void RegisterFailure(PosPinAttempt row, int maxAttempts, TimeSpan lockDuration)
+    {
+        var now = DateTime.UtcNow;
+        row.FailedCount++;
+        row.LastFailedAtUtc = now;
+        row.UpdatedAt = now;
+        if (row.FailedCount >= maxAttempts)
+            row.LockedUntilUtc = now.Add(lockDuration);
+    }
+
+    private static void ClearFailures(PosPinAttempt row)
+    {
+        row.FailedCount = 0;
+        row.LastFailedAtUtc = null;
+        row.LockedUntilUtc = null;
+        row.UpdatedAt = DateTime.UtcNow;
+    }
+
+    private static string AttemptGateKey(Guid tenantId, string userId) => $"{tenantId:D}:{userId}";
+
+    private enum VerifyAttemptOutcome
+    {
+        Success,
+        Invalid,
+        Wrong,
+        Locked,
     }
 
     private async Task<int> ReadIntSettingAsync(
@@ -662,15 +788,6 @@ public sealed class PosPinService : IPosPinService
 
     private static TimeSpan LockDurationFromMinutes(int lockoutMinutes) =>
         TimeSpan.FromMinutes(lockoutMinutes);
-
-    private void ClearFailures(Guid tenantId, string userId)
-    {
-        _cache.Remove(FailKey(tenantId, userId));
-        _cache.Remove(LockKey(tenantId, userId));
-    }
-
-    private static string FailKey(Guid tenantId, string userId) => $"pospin:fail:{tenantId:D}:{userId}";
-    private static string LockKey(Guid tenantId, string userId) => $"pospin:lock:{tenantId:D}:{userId}";
 
     public static bool IsFourDigitPin(string? pin) => pin is not null && FourDigits.IsMatch(pin);
 

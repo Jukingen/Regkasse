@@ -169,6 +169,9 @@ namespace KasseAPI_Final.Data
         /// <summary>Key/value settings (feature-flag overrides; TenantId null = global).</summary>
         public DbSet<TenantSetting> TenantSettings { get; set; }
 
+        /// <summary>Per-cashier POS PIN failure counters and lockout expiry.</summary>
+        public DbSet<PosPinAttempt> PosPinAttempts { get; set; }
+
         /// <summary>Per-mandant operational caps (one row per tenant).</summary>
         public DbSet<TenantLimits> TenantLimits { get; set; }
 
@@ -2839,6 +2842,45 @@ namespace KasseAPI_Final.Data
                     .HasForeignKey(e => e.TenantId)
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired(false);
+            });
+
+            builder.Entity<PosPinAttempt>(entity =>
+            {
+                entity.ToTable("pos_pin_attempts");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("gen_random_uuid()");
+                entity.Property(e => e.TenantId)
+                    .HasColumnName("tenant_id")
+                    .IsRequired();
+                entity.Property(e => e.UserId)
+                    .HasColumnName("user_id")
+                    .HasMaxLength(450)
+                    .IsRequired();
+                entity.Property(e => e.FailedCount)
+                    .HasColumnName("failed_count")
+                    .HasDefaultValue(0);
+                entity.Property(e => e.LastFailedAtUtc)
+                    .HasColumnName("last_failed_at_utc");
+                entity.Property(e => e.LockedUntilUtc)
+                    .HasColumnName("locked_until_utc");
+                entity.Property(e => e.CreatedAt)
+                    .HasColumnName("created_at")
+                    .HasDefaultValueSql("now()");
+                entity.Property(e => e.UpdatedAt)
+                    .HasColumnName("updated_at")
+                    .HasDefaultValueSql("now()");
+                entity.Property(e => e.IsActive)
+                    .HasColumnName("is_active")
+                    .HasDefaultValue(true);
+                entity.HasIndex(e => new { e.TenantId, e.UserId })
+                    .IsUnique()
+                    .HasDatabaseName("ux_pos_pin_attempts_tenant_user");
+                entity.HasOne(e => e.Tenant)
+                    .WithMany()
+                    .HasForeignKey(e => e.TenantId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             builder.Entity<TenantLimits>(entity =>
