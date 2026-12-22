@@ -142,6 +142,11 @@ export async function startShiftApi(
   cashRegisterId: string,
   startBalance: number
 ): Promise<CashierShiftDto> {
+  const { ensurePosPinOverride } = await import('../posPin/posPinSession');
+  const allowed = await ensurePosPinOverride('cashDrawerOpen', 'Kassenlade öffnen');
+  if (!allowed) {
+    throw new Error('POS PIN required');
+  }
   const raw = await apiClient.post<unknown>('/pos/shift/start', {
     cashRegisterId,
     startBalance,
@@ -237,6 +242,11 @@ export async function autoCloseShiftApi(): Promise<CashierShiftDto | null> {
 }
 
 export async function endShiftApi(endBalance: number, notes?: string): Promise<EndShiftResponse> {
+  const { ensurePosPinOverride } = await import('../posPin/posPinSession');
+  const allowed = await ensurePosPinOverride('cashDrawerClose', 'Kassenlade schließen');
+  if (!allowed) {
+    throw new Error('POS PIN required');
+  }
   const raw = await apiClient.post<unknown>('/pos/shift/end', {
     endBalance,
     notes: notes?.trim() || undefined,
@@ -547,6 +557,11 @@ export async function performDailyClosingApi(
   notes?: string
 ): Promise<PosDailyClosingResult> {
   try {
+    const { ensurePosPinOverride } = await import('../posPin/posPinSession');
+    const allowed = await ensurePosPinOverride('tagesbeleg', 'Tagesbeleg erstellen');
+    if (!allowed) {
+      throw new Error('POS PIN required');
+    }
     const raw = await apiClient.post<unknown>('/pos/shift/daily-closing', {
       cashCount,
       notes: notes?.trim() || undefined,

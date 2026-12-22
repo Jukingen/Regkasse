@@ -169,6 +169,7 @@ public static class PermissionCatalogMetadata
             AppPermissions.BackupManage => "Backups verwalten (manuell auslösen, Zeitplan bearbeiten)",
             AppPermissions.SettingsBackup => "Backup-Einstellungen (Legacy; bevorzugt backup.manage)",
             AppPermissions.PosUiManage => "POS-Kassenlayout und Kassenfunktionen (Storno, Gutschein) ändern",
+            AppPermissions.PosPinOverride => "Kurzzeitige POS-PIN-Freigabe (nicht über Benutzerrolle)",
             AppPermissions.DailyClosingView => "Tagesabschluss anzeigen",
             AppPermissions.DailyClosingExecute => "Tagesabschluss durchführen",
             AppPermissions.WebsiteManage => "Domain und Website-Anpassung verwalten",

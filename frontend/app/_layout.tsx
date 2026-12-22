@@ -34,6 +34,7 @@ import { VerticalProfileProvider } from '../contexts/VerticalProfileContext';
 import { MobileServiceJobProvider } from '../contexts/MobileServiceJobContext';
 import { TaxiTripProvider } from '../contexts/TaxiTripContext';
 import { ImeiSelectionProvider } from '../contexts/ImeiSelectionContext';
+import { PosPinProvider } from '../contexts/PosPinContext';
 import { i18nReady } from '../i18n';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 import { OfflineSyncService } from '../services/offline/offlineSyncService';
@@ -158,6 +159,7 @@ export default function RootLayout() {
                     <MaintenanceProvider>
                     <SystemProvider>
                       <ThemeProvider>
+                        <PosPinProvider>
                         <AppStateProvider>
                           <CartProvider>
                             <DevelopmentModeProvider>
@@ -181,6 +183,7 @@ export default function RootLayout() {
                             </DevelopmentModeProvider>
                           </CartProvider>
                         </AppStateProvider>
+                        </PosPinProvider>
                       </ThemeProvider>
                     </SystemProvider>
                     </MaintenanceProvider>

@@ -16378,6 +16378,151 @@
         }
       }
     },
+    "/api/admin/pos-pin": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosPinStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPosPinRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosPinStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/pos-pin/reset": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosPinStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/pos-pin/required-actions": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePosPinRequiredActionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosPinStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/pos-pin/audit": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PosPinAuditEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/pos-ui": {
       "get": {
         "tags": [
@@ -49387,6 +49532,73 @@
         }
       }
     },
+    "/api/pos/pin/config": {
+      "get": {
+        "tags": [
+          "POS"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosPinConfigDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pos/pin/verify": {
+      "post": {
+        "tags": [
+          "POS"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPosPinRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyPosPinResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pos/orders/preorders": {
       "get": {
         "tags": [
@@ -61883,7 +62095,9 @@
           152,
           153,
           154,
-          155
+          155,
+          156,
+          157
         ],
         "type": "integer",
         "description": "Standardized audit event types. Every event includes: actor, target, timestamp, actionType.\r\nUSER_UPDATED must include structured changes; USER_ROLE_CHANGED must include role diff in changes.\r\nBacking values preserved for existing logs (safe migration).",
@@ -62042,7 +62256,9 @@
           "TenantDemoSeeded",
           "TenantDemoSeedPartial",
           "MonatsbelegReissued",
-          "TseBreakGlassActivated"
+          "TseBreakGlassActivated",
+          "PosPinVerified",
+          "PosPinFailed"
         ],
         "x-enumNames": [
           "UserCreated",
@@ -62198,7 +62414,9 @@
           "TenantDemoSeeded",
           "TenantDemoSeedPartial",
           "MonatsbelegReissued",
-          "TseBreakGlassActivated"
+          "TseBreakGlassActivated",
+          "PosPinVerified",
+          "PosPinFailed"
         ]
       },
       "AuditExportJobStatus": {
@@ -93009,6 +93227,71 @@
         "additionalProperties": false,
         "description": "On-demand POS day summary for the current tenant (optional cash register)."
       },
+      "PosPinAuditEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "nullable": true
+          },
+          "userEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "action": {
+            "type": "string",
+            "nullable": true
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "timestampUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ipAddress": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PosPinConfigDto": {
+        "type": "object",
+        "properties": {
+          "requiredActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PosPinStatusDto": {
+        "type": "object",
+        "properties": {
+          "isSet": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "requiredActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PosReceiptCancelRequest": {
         "type": "object",
         "properties": {
@@ -101218,6 +101501,16 @@
           "clearOverride": {
             "type": "boolean",
             "description": "When true, remove override instead of setting a value."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetPosPinRequest": {
+        "type": "object",
+        "properties": {
+          "newPin": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -116131,6 +116424,19 @@
         },
         "additionalProperties": false
       },
+      "UpdatePosPinRequiredActionsRequest": {
+        "type": "object",
+        "properties": {
+          "requiredActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdatePosUiConfigRequest": {
         "required": [
           "cartPosition"
@@ -118679,6 +118985,42 @@
         },
         "additionalProperties": false
       },
+      "VerifyPosPinRequest": {
+        "type": "object",
+        "properties": {
+          "pin": {
+            "type": "string",
+            "nullable": true
+          },
+          "action": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "VerifyPosPinResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "scope": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "VerifySignatureRequest": {
         "required": [
           "compactJws"
@@ -119779,6 +120121,10 @@
       "name": "AdminPermissionRequests"
     },
     {
+      "name": "AdminPosPin",
+      "description": "Mandanten-Admin POS PIN management. Never returns the PIN or its hash."
+    },
+    {
       "name": "AdminPosUi",
       "description": "Ambient-tenant POS cashier flags and cart side. Stored on `tenant_vertical_overrides`."
     },
@@ -120357,6 +120703,10 @@
     {
       "name": "PosOnlinePayment",
       "description": "POS online payment initiation (card / PayPal). Fiscal commit remains `POST /api/pos/payment`."
+    },
+    {
+      "name": "PosPin",
+      "description": "POS cashier PIN verify and required-action config. Does not return the PIN."
     },
     {
       "name": "PosPreorder",

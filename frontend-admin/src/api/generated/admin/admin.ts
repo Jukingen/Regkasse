@@ -425,6 +425,7 @@ import type {
   GetApiAdminPeppolSubmissionsParams,
   GetApiAdminPermissionAnalyticsExportParams,
   GetApiAdminPermissionAnalyticsTrendParams,
+  GetApiAdminPosPinAuditParams,
   GetApiAdminPriceHistoryParams,
   GetApiAdminPriceHistoryVersionsCurrentParams,
   GetApiAdminPriceHistoryVersionsParams,
@@ -692,6 +693,8 @@ import type {
   PitrDryRunRequestDto,
   PitrDryRunResponseDto,
   PitrPreRestoreValidationDto,
+  PosPinAuditEntryDto,
+  PosPinStatusDto,
   PosUiConfigDto,
   PostApiAdminBackupArtifactsImportBody,
   PostApiAdminExportEmailSendBody,
@@ -833,6 +836,7 @@ import type {
   SensitiveExportApprovalDto,
   ServicePricingDto,
   SetFeatureFlagRequest,
+  SetPosPinRequest,
   SetProductModifierGroupsRequest,
   SetTenantDomainEnabledRequestDto,
   SetTenantExtensionRequest,
@@ -1058,6 +1062,7 @@ import type {
   UpdateOnlineOrderStatusResponseDto,
   UpdatePaymentGatewaySettingsRequestDto,
   UpdatePaymentMethodDefinitionRequest,
+  UpdatePosPinRequiredActionsRequest,
   UpdatePosUiConfigRequest,
   UpdatePricingRuleRequest,
   UpdateProductVariantRequest,
@@ -46133,6 +46138,471 @@ export const usePostApiAdminPermissionRequestsIdReject = <
     queryClient
   );
 };
+export const getApiAdminPosPin = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosPinStatusDto>(
+    { url: `/api/admin/pos-pin`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiAdminPosPinQueryKey = () => {
+  return [`/api/admin/pos-pin`] as const;
+};
+
+export const getGetApiAdminPosPinQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminPosPin>>,
+  TError = ProblemDetails,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPin>>, TError, TData>>;
+  request?: SecondParameter<typeof customInstance>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiAdminPosPinQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAdminPosPin>>> = ({ signal }) =>
+    getApiAdminPosPin(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminPosPin>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminPosPinQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminPosPin>>
+>;
+export type GetApiAdminPosPinQueryError = ProblemDetails;
+
+export function useGetApiAdminPosPin<
+  TData = Awaited<ReturnType<typeof getApiAdminPosPin>>,
+  TError = ProblemDetails,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPin>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminPosPin>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminPosPin>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminPosPin<
+  TData = Awaited<ReturnType<typeof getApiAdminPosPin>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPin>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminPosPin>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminPosPin>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminPosPin<
+  TData = Awaited<ReturnType<typeof getApiAdminPosPin>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPin>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminPosPin<
+  TData = Awaited<ReturnType<typeof getApiAdminPosPin>>,
+  TError = ProblemDetails,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPin>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminPosPinQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const putApiAdminPosPin = (
+  setPosPinRequest?: SetPosPinRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosPinStatusDto>(
+    {
+      url: `/api/admin/pos-pin`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: setPosPinRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPutApiAdminPosPinMutationKey = () => ['putApiAdminPosPin'] as const;
+
+export const getPutApiAdminPosPinMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putApiAdminPosPin>>,
+    TError,
+    PutApiAdminPosPinMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putApiAdminPosPin>>,
+  TError,
+  PutApiAdminPosPinMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutApiAdminPosPinMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putApiAdminPosPin>>,
+    PutApiAdminPosPinMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return putApiAdminPosPin(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PutApiAdminPosPinMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putApiAdminPosPin>>
+>;
+export type PutApiAdminPosPinMutationBody = SetPosPinRequest | undefined;
+export type PutApiAdminPosPinMutationError = ProblemDetails;
+export type PutApiAdminPosPinMutationVariables = { data?: SetPosPinRequest };
+
+export const usePutApiAdminPosPin = <TError = ProblemDetails, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putApiAdminPosPin>>,
+      TError,
+      PutApiAdminPosPinMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof putApiAdminPosPin>>,
+  TError,
+  PutApiAdminPosPinMutationVariables,
+  TContext
+> => {
+  return useMutation(getPutApiAdminPosPinMutationOptions(options), queryClient);
+};
+export const postApiAdminPosPinReset = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosPinStatusDto>(
+    { url: `/api/admin/pos-pin/reset`, method: 'POST', signal },
+    options
+  );
+};
+
+export const getPostApiAdminPosPinResetMutationKey = () => ['postApiAdminPosPinReset'] as const;
+
+export const getPostApiAdminPosPinResetMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postApiAdminPosPinReset>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postApiAdminPosPinReset>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getPostApiAdminPosPinResetMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postApiAdminPosPinReset>>,
+    void
+  > = () => {
+    return postApiAdminPosPinReset(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiAdminPosPinResetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAdminPosPinReset>>
+>;
+
+export type PostApiAdminPosPinResetMutationError = unknown;
+
+export const usePostApiAdminPosPinReset = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postApiAdminPosPinReset>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof postApiAdminPosPinReset>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getPostApiAdminPosPinResetMutationOptions(options), queryClient);
+};
+export const putApiAdminPosPinRequiredActions = (
+  updatePosPinRequiredActionsRequest?: UpdatePosPinRequiredActionsRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosPinStatusDto>(
+    {
+      url: `/api/admin/pos-pin/required-actions`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: updatePosPinRequiredActionsRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPutApiAdminPosPinRequiredActionsMutationKey = () =>
+  ['putApiAdminPosPinRequiredActions'] as const;
+
+export const getPutApiAdminPosPinRequiredActionsMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putApiAdminPosPinRequiredActions>>,
+    TError,
+    PutApiAdminPosPinRequiredActionsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putApiAdminPosPinRequiredActions>>,
+  TError,
+  PutApiAdminPosPinRequiredActionsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutApiAdminPosPinRequiredActionsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putApiAdminPosPinRequiredActions>>,
+    PutApiAdminPosPinRequiredActionsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return putApiAdminPosPinRequiredActions(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PutApiAdminPosPinRequiredActionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putApiAdminPosPinRequiredActions>>
+>;
+export type PutApiAdminPosPinRequiredActionsMutationBody =
+  UpdatePosPinRequiredActionsRequest | undefined;
+export type PutApiAdminPosPinRequiredActionsMutationError = unknown;
+export type PutApiAdminPosPinRequiredActionsMutationVariables = {
+  data?: UpdatePosPinRequiredActionsRequest;
+};
+
+export const usePutApiAdminPosPinRequiredActions = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putApiAdminPosPinRequiredActions>>,
+      TError,
+      PutApiAdminPosPinRequiredActionsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof putApiAdminPosPinRequiredActions>>,
+  TError,
+  PutApiAdminPosPinRequiredActionsMutationVariables,
+  TContext
+> => {
+  return useMutation(getPutApiAdminPosPinRequiredActionsMutationOptions(options), queryClient);
+};
+export const getApiAdminPosPinAudit = (
+  params?: GetApiAdminPosPinAuditParams,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosPinAuditEntryDto[]>(
+    { url: `/api/admin/pos-pin/audit`, method: 'GET', params, signal },
+    options
+  );
+};
+
+export const getGetApiAdminPosPinAuditQueryKey = (params?: GetApiAdminPosPinAuditParams) => {
+  return [`/api/admin/pos-pin/audit`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetApiAdminPosPinAuditQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
+  TError = unknown,
+>(
+  params?: GetApiAdminPosPinAuditParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPinAudit>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiAdminPosPinAuditQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAdminPosPinAudit>>> = ({ signal }) =>
+    getApiAdminPosPinAudit(params, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminPosPinAuditQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminPosPinAudit>>
+>;
+export type GetApiAdminPosPinAuditQueryError = unknown;
+
+export function useGetApiAdminPosPinAudit<
+  TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
+  TError = unknown,
+>(
+  params: undefined | GetApiAdminPosPinAuditParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPinAudit>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminPosPinAudit>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminPosPinAudit<
+  TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
+  TError = unknown,
+>(
+  params?: GetApiAdminPosPinAuditParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPinAudit>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminPosPinAudit>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminPosPinAudit<
+  TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
+  TError = unknown,
+>(
+  params?: GetApiAdminPosPinAuditParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPinAudit>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminPosPinAudit<
+  TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
+  TError = unknown,
+>(
+  params?: GetApiAdminPosPinAuditParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminPosPinAudit>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminPosPinAuditQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getApiAdminPosUi = (
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal

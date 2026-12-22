@@ -1,0 +1,219 @@
+using KasseAPI_Final.Data;
+using KasseAPI_Final.Models;
+using KasseAPI_Final.Services;
+using KasseAPI_Final.Services.PosPin;
+using KasseAPI_Final.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using Xunit;
+
+namespace KasseAPI_Final.Tests;
+
+public sealed class PosPinServiceTests
+{
+    private static readonly Guid TenantId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    private const string UserId = "cashier-pin";
+
+    [Fact]
+    public async Task EnsureDefault_sets_hash_of_1034_and_status_is_default()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+
+        await svc.EnsureDefaultAsync(TenantId);
+        var status = await svc.GetStatusAsync(TenantId);
+
+        Assert.True(status.IsSet);
+        Assert.True(status.IsDefault);
+        var hash = await db.TenantSettings.SingleAsync(s => s.Key == PosPinService.HashSettingsKey);
+        Assert.DoesNotContain("1034", hash.Value, StringComparison.Ordinal);
+        Assert.True(PosPinService.VerifyHash(hash.Value, "1034"));
+    }
+
+    [Fact]
+    public async Task SetPin_rejects_non_four_digit_and_accepts_new_pin()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+
+        var bad = await svc.SetPinAsync(TenantId, "12", UserId, "Manager");
+        Assert.False(bad.Ok);
+        Assert.Equal(PosPinService.PinFormatCode, bad.Code);
+
+        var ok = await svc.SetPinAsync(TenantId, "2468", UserId, "Manager");
+        Assert.True(ok.Ok);
+        var status = await svc.GetStatusAsync(TenantId);
+        Assert.True(status.IsSet);
+        Assert.False(status.IsDefault);
+    }
+
+    [Fact]
+    public async Task Reset_restores_default_pin()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.SetPinAsync(TenantId, "2468", UserId, "Manager");
+
+        await svc.ResetToDefaultAsync(TenantId, UserId, "Manager");
+        var status = await svc.GetStatusAsync(TenantId);
+        Assert.True(status.IsDefault);
+    }
+
+    [Fact]
+    public async Task Verify_issues_token_and_wrong_pin_fails()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        var fail = await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", "127.0.0.1");
+        Assert.False(fail.Ok);
+        Assert.Equal(401, fail.StatusCode);
+
+        var ok = await svc.VerifyAsync(TenantId, UserId, "Cashier", "1034", "storno", "127.0.0.1");
+        Assert.True(ok.Ok);
+        Assert.False(string.IsNullOrWhiteSpace(ok.Response!.Token));
+        Assert.True(svc.TryValidateOverrideToken(ok.Response.Token, TenantId, UserId, out _));
+        Assert.False(svc.TryValidateOverrideToken(ok.Response.Token, TenantId, "other-user", out _));
+        Assert.InRange(ok.Response.ExpiresInSeconds, 110, 120);
+    }
+
+    [Fact]
+    public void Expired_override_token_is_rejected()
+    {
+        using var db = CreateDb();
+        var svc = CreateService(db);
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JwtSettings:SecretKey"] = "test-secret-key-at-least-32-characters-long!!",
+                ["JwtSettings:Issuer"] = "KasseAPI-Test",
+                ["JwtSettings:Audience"] = "KasseAPIUsers-Test",
+            })
+            .Build();
+        var issuer = new JwtAccessTokenIssuer(config);
+        var expired = issuer.IssueToken(
+            [
+                new System.Security.Claims.Claim("userId", UserId),
+                new System.Security.Claims.Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub, UserId),
+                new System.Security.Claims.Claim("tenant_id", TenantId.ToString("D")),
+                new System.Security.Claims.Claim("scope", PosPinService.OverrideScope),
+            ],
+            Guid.NewGuid().ToString("N"),
+            Guid.NewGuid(),
+            DateTime.UtcNow.AddMinutes(-1));
+
+        Assert.False(svc.TryValidateOverrideToken(expired, TenantId, UserId, out _));
+    }
+
+    [Fact]
+    public async Task Verify_locks_after_five_failures()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        for (var i = 0; i < 5; i++)
+        {
+            var fail = await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+            Assert.False(fail.Ok);
+        }
+
+        var locked = await svc.VerifyAsync(TenantId, UserId, "Cashier", "1034", "storno", null);
+        Assert.False(locked.Ok);
+        Assert.Equal(429, locked.StatusCode);
+        Assert.Equal(PosPinService.PinLockedCode, locked.Code);
+    }
+
+    [Fact]
+    public async Task Required_actions_roundtrip()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.SetRequiredActionsAsync(TenantId, ["storno", "refund", "unknown"], UserId);
+        var actions = await svc.GetRequiredActionsAsync(TenantId);
+        Assert.Equal(new[] { "storno", "refund" }, actions);
+    }
+
+    [Fact]
+    public void ResolveRequiredAction_maps_live_pos_routes()
+    {
+        using var db = CreateDb();
+        var svc = CreateService(db);
+        Assert.Equal(PosPinActions.Nullbeleg, svc.ResolveRequiredAction("POST", "/api/rksv/special-receipts/nullbeleg"));
+        Assert.Equal(PosPinActions.Storno, svc.ResolveRequiredAction("POST", "/api/pos/storno"));
+        Assert.Equal(PosPinActions.Refund, svc.ResolveRequiredAction("POST", "/api/pos/payment/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/refund"));
+        Assert.Equal(PosPinActions.Tagesbeleg, svc.ResolveRequiredAction("POST", "/api/pos/shift/daily-closing"));
+        Assert.Null(svc.ResolveRequiredAction("POST", "/api/pos/shift/auto-close"));
+    }
+
+    private static AppDbContext CreateDb()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"PosPin_{Guid.NewGuid():N}")
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        var db = new AppDbContext(options, new FixedTenantAccessor(TenantId));
+        db.Tenants.Add(new Tenant
+        {
+            Id = TenantId,
+            Name = "PIN Tenant",
+            Slug = "pin-tenant",
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true,
+        });
+        db.SaveChanges();
+        return db;
+    }
+
+    private static PosPinService CreateService(AppDbContext db)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JwtSettings:SecretKey"] = "test-secret-key-at-least-32-characters-long!!",
+                ["JwtSettings:Issuer"] = "KasseAPI-Test",
+                ["JwtSettings:Audience"] = "KasseAPIUsers-Test",
+            })
+            .Build();
+        var audit = new Mock<IAuditLogService>();
+        audit.Setup(a => a.LogSystemOperationAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<string?>(),
+                It.IsAny<AuditLogStatus>(),
+                It.IsAny<string?>(),
+                It.IsAny<object?>(),
+                It.IsAny<object?>(),
+                It.IsAny<string?>(),
+                It.IsAny<ImpersonationAuditContext.Snapshot?>(),
+                It.IsAny<AuditEventType?>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<object?>(),
+                It.IsAny<object?>(),
+                It.IsAny<string?>()))
+            .ReturnsAsync(new AuditLog());
+
+        return new PosPinService(
+            db,
+            audit.Object,
+            new JwtAccessTokenIssuer(config),
+            new MemoryCache(new MemoryCacheOptions()),
+            config,
+            NullLogger<PosPinService>.Instance);
+    }
+
+    private sealed class FixedTenantAccessor(Guid? tenantId) : ICurrentTenantAccessor
+    {
+        public Guid? TenantId { get; set; } = tenantId;
+        public string? TenantSlug { get; set; }
+    }
+}

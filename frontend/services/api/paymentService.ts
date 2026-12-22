@@ -1000,6 +1000,11 @@ class PaymentService {
   // Ödeme iade
   async refundPayment(id: string, amount: number, reason: string): Promise<PaymentResponse> {
     try {
+      const { ensurePosPinOverride } = await import('../posPin/posPinSession');
+      const allowed = await ensurePosPinOverride('refund', 'Rückerstattung durchführen');
+      if (!allowed) {
+        throw new Error('POS PIN required');
+      }
       const response = await apiClient.post<PaymentResponse>(posPaymentByIdPath(id, 'refund'), {
         amount,
         reason,

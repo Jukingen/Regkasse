@@ -47,6 +47,10 @@ const SETTINGS_TAB_META: Record<SettingsAreaRoutePath, { labelKey: string; Icon:
       labelKey: ADMIN_NAV_LABEL_KEYS.posLayout,
       Icon: LayoutOutlined,
     },
+    '/settings/pos-pin': {
+      labelKey: ADMIN_NAV_LABEL_KEYS.posPin,
+      Icon: SafetyCertificateOutlined,
+    },
     '/settings/tax-groups': {
       labelKey: ADMIN_NAV_LABEL_KEYS.taxGroups,
       Icon: PercentageOutlined,

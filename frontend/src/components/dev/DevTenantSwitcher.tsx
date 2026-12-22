@@ -65,6 +65,8 @@ export function DevTenantSwitcher() {
     setOpen(false);
     await setDevTenantAndPersist(slug);
     await sessionManager.clearSession();
+    const { clearPosPinSession } = await import('../../../services/posPin/posPinSession');
+    clearPosPinSession();
     setCurrentTenant(slug);
     reloadApp();
   }, []);

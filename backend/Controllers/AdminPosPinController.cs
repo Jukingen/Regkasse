@@ -1,0 +1,117 @@
+using KasseAPI_Final.Authorization;
+using KasseAPI_Final.Security;
+using KasseAPI_Final.Services.PosPin;
+using KasseAPI_Final.Tenancy;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace KasseAPI_Final.Controllers;
+
+/// <summary>Mandanten-Admin POS PIN management. Never returns the PIN or its hash.</summary>
+[Authorize]
+[ApiController]
+[Route("api/admin/pos-pin")]
+[Produces("application/json")]
+public sealed class AdminPosPinController : ControllerBase
+{
+    private readonly IPosPinService _pin;
+    private readonly ICurrentTenantAccessor _tenant;
+
+    public AdminPosPinController(IPosPinService pin, ICurrentTenantAccessor tenant)
+    {
+        _pin = pin;
+        _tenant = tenant;
+    }
+
+    [HttpGet]
+    [HasPermission(AppPermissions.SettingsView)]
+    [ProducesResponseType(typeof(PosPinStatusDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PosPinStatusDto>> Get(CancellationToken cancellationToken)
+    {
+        if (_tenant.TenantId is not Guid tenantId)
+            return NotFound();
+        return Ok(await _pin.GetStatusAsync(tenantId, cancellationToken).ConfigureAwait(false));
+    }
+
+    [HttpPut]
+    [HasPermission(AppPermissions.PosUiManage)]
+    [ProducesResponseType(typeof(PosPinStatusDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PosPinStatusDto>> Put(
+        [FromBody] SetPosPinRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (_tenant.TenantId is not Guid tenantId)
+            return NotFound();
+        var userId = User.GetActorUserId();
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var (ok, error, code) = await _pin.SetPinAsync(
+                tenantId,
+                request.NewPin ?? string.Empty,
+                userId,
+                User.GetActorRole() ?? "Unknown",
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (!ok)
+            return BadRequest(new { message = error, code });
+
+        return Ok(await _pin.GetStatusAsync(tenantId, cancellationToken).ConfigureAwait(false));
+    }
+
+    [HttpPost("reset")]
+    [HasPermission(AppPermissions.PosUiManage)]
+    [ProducesResponseType(typeof(PosPinStatusDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PosPinStatusDto>> Reset(CancellationToken cancellationToken)
+    {
+        if (_tenant.TenantId is not Guid tenantId)
+            return NotFound();
+        var userId = User.GetActorUserId();
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        await _pin.ResetToDefaultAsync(
+                tenantId,
+                userId,
+                User.GetActorRole() ?? "Unknown",
+                cancellationToken)
+            .ConfigureAwait(false);
+        return Ok(await _pin.GetStatusAsync(tenantId, cancellationToken).ConfigureAwait(false));
+    }
+
+    [HttpPut("required-actions")]
+    [HasPermission(AppPermissions.PosUiManage)]
+    [ProducesResponseType(typeof(PosPinStatusDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PosPinStatusDto>> PutRequiredActions(
+        [FromBody] UpdatePosPinRequiredActionsRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (_tenant.TenantId is not Guid tenantId)
+            return NotFound();
+        var userId = User.GetActorUserId();
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        await _pin.SetRequiredActionsAsync(
+                tenantId,
+                request.RequiredActions ?? [],
+                userId,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return Ok(await _pin.GetStatusAsync(tenantId, cancellationToken).ConfigureAwait(false));
+    }
+
+    [HttpGet("audit")]
+    [HasPermission(AppPermissions.SettingsView)]
+    [ProducesResponseType(typeof(IReadOnlyList<PosPinAuditEntryDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<PosPinAuditEntryDto>>> Audit(
+        [FromQuery] int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        if (_tenant.TenantId is not Guid tenantId)
+            return NotFound();
+        return Ok(await _pin.GetRecentAuditAsync(tenantId, take, cancellationToken).ConfigureAwait(false));
+    }
+}

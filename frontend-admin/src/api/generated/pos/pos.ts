@@ -117,6 +117,7 @@ import type {
   PosDailyClosingResult,
   PosDailyClosingStatusDto,
   PosDailySalesDto,
+  PosPinConfigDto,
   PosReceiptCancelRequest,
   PosSelectableListResult,
   PosStaffMemberDto,
@@ -168,6 +169,8 @@ import type {
   UpdateStockRequest,
   UpdateUserTableLayoutRequest,
   ValidateVoucherRequest,
+  VerifyPosPinRequest,
+  VerifyPosPinResponse,
   VerifySignatureRequest,
   VerifySignatureResponse,
   VoucherValidateResponse,
@@ -9238,6 +9241,194 @@ export function useGetApiPosPaymentOnlineId<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getApiPosPinConfig = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosPinConfigDto>(
+    { url: `/api/pos/pin/config`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiPosPinConfigQueryKey = () => {
+  return [`/api/pos/pin/config`] as const;
+};
+
+export const getGetApiPosPinConfigQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiPosPinConfig>>,
+  TError = unknown,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinConfig>>, TError, TData>>;
+  request?: SecondParameter<typeof customInstance>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiPosPinConfigQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPosPinConfig>>> = ({ signal }) =>
+    getApiPosPinConfig(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiPosPinConfig>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiPosPinConfigQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiPosPinConfig>>
+>;
+export type GetApiPosPinConfigQueryError = unknown;
+
+export function useGetApiPosPinConfig<
+  TData = Awaited<ReturnType<typeof getApiPosPinConfig>>,
+  TError = unknown,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinConfig>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosPinConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosPinConfig>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiPosPinConfig<
+  TData = Awaited<ReturnType<typeof getApiPosPinConfig>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinConfig>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosPinConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosPinConfig>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiPosPinConfig<
+  TData = Awaited<ReturnType<typeof getApiPosPinConfig>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinConfig>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiPosPinConfig<
+  TData = Awaited<ReturnType<typeof getApiPosPinConfig>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinConfig>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiPosPinConfigQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const postApiPosPinVerify = (
+  verifyPosPinRequest?: VerifyPosPinRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<VerifyPosPinResponse>(
+    {
+      url: `/api/pos/pin/verify`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: verifyPosPinRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPostApiPosPinVerifyMutationKey = () => ['postApiPosPinVerify'] as const;
+
+export const getPostApiPosPinVerifyMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postApiPosPinVerify>>,
+    TError,
+    PostApiPosPinVerifyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postApiPosPinVerify>>,
+  TError,
+  PostApiPosPinVerifyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostApiPosPinVerifyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postApiPosPinVerify>>,
+    PostApiPosPinVerifyMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return postApiPosPinVerify(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiPosPinVerifyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiPosPinVerify>>
+>;
+export type PostApiPosPinVerifyMutationBody = VerifyPosPinRequest | undefined;
+export type PostApiPosPinVerifyMutationError = ProblemDetails;
+export type PostApiPosPinVerifyMutationVariables = { data?: VerifyPosPinRequest };
+
+export const usePostApiPosPinVerify = <TError = ProblemDetails, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postApiPosPinVerify>>,
+      TError,
+      PostApiPosPinVerifyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof postApiPosPinVerify>>,
+  TError,
+  PostApiPosPinVerifyMutationVariables,
+  TContext
+> => {
+  return useMutation(getPostApiPosPinVerifyMutationOptions(options), queryClient);
+};
 export const getApiPosOrdersPreorders = (
   params?: GetApiPosOrdersPreordersParams,
   options?: SecondParameter<typeof customInstance>,

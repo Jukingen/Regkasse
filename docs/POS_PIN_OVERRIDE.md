@@ -1,0 +1,31 @@
+# POS tenant PIN override
+
+A tenant-wide 4-digit PIN grants a short-lived override for selected POS admin actions. The default PIN is `1034`. Only a hash is stored in `tenant_settings` under `PosPin:Hash`. The plaintext PIN is never returned by the API.
+
+Mandanten-Admin (`Manager`) manages the PIN at `/settings/pos-pin` (`settings.view` read, `pos.ui.manage` write). Required actions are stored under `PosPin:RequiredActions`.
+
+## API
+
+| Call | Who | Result |
+|------|-----|--------|
+| `GET /api/admin/pos-pin` | Manager / SuperAdmin, ambient tenant | `{ isSet, isDefault, requiredActions }` |
+| `PUT /api/admin/pos-pin` | `pos.ui.manage` | Body `{ newPin }`. Four digits. |
+| `POST /api/admin/pos-pin/reset` | `pos.ui.manage` | Restores the default PIN. |
+| `PUT /api/admin/pos-pin/required-actions` | `pos.ui.manage` | Body `{ requiredActions: string[] }` |
+| `GET /api/admin/pos-pin/audit` | `settings.view` | Recent verify success/failure rows |
+| `GET /api/pos/pin/config` | POS JWT | `{ requiredActions }` |
+| `POST /api/pos/pin/verify` | POS JWT | Body `{ pin, action? }`. Success returns a 2-minute JWT (`scope=pos:pin-override`). Failure is HTTP 401. Five failures lock for 5 minutes (HTTP 429). |
+
+The override token is sent as `X-Pos-Pin-Override`. It is bound to the cashier user and tenant. FA `app_context=admin` requests are not PIN-gated.
+
+Missing or expired override on a required action returns HTTP 403 `POS_PIN_REQUIRED`.
+
+Verify attempts write `audit_logs` as `POS_PIN_VERIFIED` / `POS_PIN_FAILED` (`AuditEventType` 156 / 157). The PIN is not stored.
+
+## Default required actions
+
+On a live host, a missing `PosPin:RequiredActions` row means every listed action requires the PIN: Nullbeleg, Startbeleg, Tagesabschluss (`tagesbeleg`), Monatsbeleg, Jahresbeleg, special-receipt reads, cash-register open/close, storno, refund, and discount above limit.
+
+Automatic shift auto-open and auto-close stay ungated so login and logout keep working.
+
+Mapped live routes include `/api/rksv/special-receipts/*`, `POST /api/pos/shift/start|end|daily-closing`, `POST /api/CashRegister/{id}/open|close`, `POST /api/pos/storno`, `POST /api/pos/payment/storno`, and `POST /api/pos/payment/{id}/refund`.

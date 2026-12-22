@@ -359,6 +359,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         await sessionManager.clearSession();
         await clearPersistedTenantBootstrap();
+        const { clearPosPinSession } = await import('../services/posPin/posPinSession');
+        clearPosPinSession();
 
         if (!options?.skipCartClear) {
           await clearCartCache();
@@ -1049,6 +1051,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await sessionManager.clearSession();
       await clearPersistedTenantBootstrap();
+      const { clearPosPinSession } = await import('../services/posPin/posPinSession');
+      clearPosPinSession();
 
       eventEmitter.emit('auth:cart-clear');
       if (Platform.OS === 'web' && typeof window !== 'undefined' && window.dispatchEvent) {
