@@ -5,7 +5,6 @@ using KasseAPI_Final.Services.PosPin;
 using KasseAPI_Final.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -244,6 +243,166 @@ public sealed class PosPinServiceTests
     }
 
     [Fact]
+    public async Task Failed_attempt_increments_db_row_and_lockout_sets_locked_until()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        var fail = await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+        Assert.False(fail.Ok);
+
+        var afterOne = await db.PosPinAttempts.SingleAsync(a => a.TenantId == TenantId && a.UserId == UserId);
+        Assert.Equal(1, afterOne.FailedCount);
+        Assert.Null(afterOne.LockedUntilUtc);
+        Assert.NotNull(afterOne.LastFailedAtUtc);
+
+        for (var i = 0; i < 4; i++)
+            await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+
+        var locked = await db.PosPinAttempts.SingleAsync(a => a.TenantId == TenantId && a.UserId == UserId);
+        Assert.Equal(5, locked.FailedCount);
+        Assert.NotNull(locked.LockedUntilUtc);
+        Assert.True(locked.LockedUntilUtc > DateTime.UtcNow);
+    }
+
+    [Fact]
+    public async Task Successful_verify_resets_failed_count()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+        var ok = await svc.VerifyAsync(TenantId, UserId, "Cashier", "1034", "storno", null);
+        Assert.True(ok.Ok);
+
+        var row = await db.PosPinAttempts.SingleAsync(a => a.TenantId == TenantId && a.UserId == UserId);
+        Assert.Equal(0, row.FailedCount);
+        Assert.Null(row.LockedUntilUtc);
+        Assert.Null(row.LastFailedAtUtc);
+
+        var status = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.False(status.IsLocked);
+        Assert.Equal(5, status.RemainingAttempts);
+    }
+
+    [Fact]
+    public async Task Verify_after_lockout_expiry_resets_count()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        for (var i = 0; i < 5; i++)
+            await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+
+        var row = await db.PosPinAttempts.SingleAsync(a => a.TenantId == TenantId && a.UserId == UserId);
+        row.LockedUntilUtc = DateTime.UtcNow.AddMinutes(-1);
+        row.LastFailedAtUtc = DateTime.UtcNow.AddMinutes(-6);
+        await db.SaveChangesAsync();
+
+        var status = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.False(status.IsLocked);
+        Assert.Equal(5, status.RemainingAttempts);
+
+        var ok = await svc.VerifyAsync(TenantId, UserId, "Cashier", "1034", "storno", null);
+        Assert.True(ok.Ok);
+        var reset = await db.PosPinAttempts.SingleAsync(a => a.TenantId == TenantId && a.UserId == UserId);
+        Assert.Equal(0, reset.FailedCount);
+        Assert.Null(reset.LockedUntilUtc);
+    }
+
+    [Fact]
+    public async Task Status_reads_db_lockout_state()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        db.PosPinAttempts.Add(new PosPinAttempt
+        {
+            TenantId = TenantId,
+            UserId = UserId,
+            FailedCount = 5,
+            LastFailedAtUtc = DateTime.UtcNow,
+            LockedUntilUtc = DateTime.UtcNow.AddMinutes(5),
+        });
+        await db.SaveChangesAsync();
+
+        var status = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.True(status.IsLocked);
+        Assert.Equal(0, status.RemainingAttempts);
+        Assert.InRange(status.LockoutRemainingSeconds, 1, 300);
+    }
+
+    [Fact]
+    public async Task Lockout_survives_new_service_instance()
+    {
+        await using var db = CreateDb();
+        var first = CreateService(db);
+        await first.EnsureDefaultAsync(TenantId);
+        for (var i = 0; i < 5; i++)
+            await first.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+
+        var restarted = CreateService(db);
+        var status = await restarted.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.True(status.IsLocked);
+        Assert.Equal(0, status.RemainingAttempts);
+
+        var locked = await restarted.VerifyAsync(TenantId, UserId, "Cashier", "1034", "storno", null);
+        Assert.False(locked.Ok);
+        Assert.Equal(429, locked.StatusCode);
+        Assert.Equal(PosPinService.PinLockedCode, locked.Code);
+    }
+
+    [Fact]
+    public async Task Concurrent_verify_does_not_double_increment_or_double_lock()
+    {
+        var dbName = $"PosPin_{Guid.NewGuid():N}";
+        await using var db1 = CreateDb(dbName);
+        var svc1 = CreateService(db1);
+        await svc1.EnsureDefaultAsync(TenantId);
+
+        await using var db2 = CreateDb(dbName, seedTenant: false);
+        var svc2 = CreateService(db2);
+
+        var first = svc1.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+        var second = svc2.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+        await Task.WhenAll(first, second);
+
+        await using var read = CreateDb(dbName, seedTenant: false);
+        var row = await read.PosPinAttempts.SingleAsync(a => a.TenantId == TenantId && a.UserId == UserId);
+        Assert.Equal(2, row.FailedCount);
+        Assert.Null(row.LockedUntilUtc);
+
+        await using (var dbSeq = CreateDb(dbName, seedTenant: false))
+        {
+            var seq = CreateService(dbSeq);
+            for (var i = 0; i < 3; i++)
+                await seq.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+        }
+
+        await using var db3 = CreateDb(dbName, seedTenant: false);
+        await using var db4 = CreateDb(dbName, seedTenant: false);
+        var lockedA = CreateService(db3).VerifyAsync(TenantId, UserId, "Cashier", "1034", "storno", null);
+        var lockedB = CreateService(db4).VerifyAsync(TenantId, UserId, "Cashier", "1034", "storno", null);
+        var lockedResults = await Task.WhenAll(lockedA, lockedB);
+        Assert.All(lockedResults, result =>
+        {
+            Assert.False(result.Ok);
+            Assert.Equal(429, result.StatusCode);
+            Assert.Equal(PosPinService.PinLockedCode, result.Code);
+        });
+
+        await using var lockedRead = CreateDb(dbName, seedTenant: false);
+        var locked = await lockedRead.PosPinAttempts.SingleAsync(a => a.TenantId == TenantId && a.UserId == UserId);
+        Assert.Equal(5, locked.FailedCount);
+        Assert.NotNull(locked.LockedUntilUtc);
+        Assert.True(locked.LockedUntilUtc > DateTime.UtcNow);
+    }
+
+    [Fact]
     public async Task Query_audit_filters_by_user_action_success_date_and_pages()
     {
         await using var db = CreateDb();
@@ -349,22 +508,26 @@ public sealed class PosPinServiceTests
         });
     }
 
-    private static AppDbContext CreateDb()
+    private static AppDbContext CreateDb(string? databaseName = null, bool seedTenant = true)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase($"PosPin_{Guid.NewGuid():N}")
+            .UseInMemoryDatabase(databaseName ?? $"PosPin_{Guid.NewGuid():N}")
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
         var db = new AppDbContext(options, new FixedTenantAccessor(TenantId));
-        db.Tenants.Add(new Tenant
+        if (seedTenant)
         {
-            Id = TenantId,
-            Name = "PIN Tenant",
-            Slug = "pin-tenant",
-            CreatedAt = DateTime.UtcNow,
-            IsActive = true,
-        });
-        db.SaveChanges();
+            db.Tenants.Add(new Tenant
+            {
+                Id = TenantId,
+                Name = "PIN Tenant",
+                Slug = "pin-tenant",
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true,
+            });
+            db.SaveChanges();
+        }
+
         return db;
     }
 
@@ -404,7 +567,6 @@ public sealed class PosPinServiceTests
             db,
             audit.Object,
             new JwtAccessTokenIssuer(config),
-            new MemoryCache(new MemoryCacheOptions()),
             config,
             NullLogger<PosPinService>.Instance);
     }

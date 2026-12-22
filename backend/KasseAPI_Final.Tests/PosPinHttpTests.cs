@@ -9,7 +9,7 @@ using KasseAPI_Final.Models;
 using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.PosPin;
 using KasseAPI_Final.Time;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -257,11 +257,18 @@ public sealed class PosPinHttpTests : IClassFixture<CustomWebApplicationFactory>
 
     private void ClearCashierPinAttempts()
     {
-        var cache = _posFactory.Services.GetRequiredService<IMemoryCache>();
+        using var scope = _posFactory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var tenantId = CustomWebApplicationFactory.TenantId;
         var userId = CustomWebApplicationFactory.CashierUserId;
-        cache.Remove($"pospin:fail:{tenantId:D}:{userId}");
-        cache.Remove($"pospin:lock:{tenantId:D}:{userId}");
+        var rows = db.PosPinAttempts
+            .IgnoreQueryFilters()
+            .Where(a => a.TenantId == tenantId && a.UserId == userId)
+            .ToList();
+        if (rows.Count == 0)
+            return;
+        db.PosPinAttempts.RemoveRange(rows);
+        db.SaveChanges();
     }
 
     private static async Task SetRequiredActionsAsync(
