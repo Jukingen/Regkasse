@@ -14,7 +14,8 @@ Mandanten-Admin (`Manager`) manages the PIN at `/settings/pos-pin` (`settings.vi
 | `PUT /api/admin/pos-pin/required-actions` | `pos.ui.manage` | Body `{ requiredActions: string[] }` |
 | `GET /api/admin/pos-pin/audit` | `settings.view` | Recent verify success/failure rows |
 | `GET /api/pos/pin/config` | POS JWT | `{ requiredActions }` |
-| `POST /api/pos/pin/verify` | POS JWT | Body `{ pin, action? }`. Success returns a 2-minute JWT (`scope=pos:pin-override`). Failure is HTTP 401. Five failures lock for 5 minutes (HTTP 429). |
+| `GET /api/pos/pin/status` | POS JWT | `{ isLocked, remainingAttempts, lockoutRemainingSeconds, lockoutDurationSeconds }`. No PIN required. |
+| `POST /api/pos/pin/verify` | POS JWT | Body `{ pin, action? }`. Success returns a 2-minute JWT (`scope=pos:pin-override`). Failure is HTTP 401 with `errorCode=POS_PIN_WRONG` plus remaining attempts. Five failures lock for 5 minutes (HTTP 429, `errorCode=POS_PIN_LOCKED`). |
 
 The override token is sent as `X-Pos-Pin-Override`. It is bound to the cashier user and tenant. FA `app_context=admin` requests are not PIN-gated.
 

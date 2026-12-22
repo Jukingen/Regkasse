@@ -1,20 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
-  View,
-  Text,
-  TextInput,
+  Platform,
   Pressable,
   StyleSheet,
-  ActivityIndicator,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 
 import { SoftRadius, SoftSpacing, type SoftPalette } from '../constants/SoftTheme';
 import { useSoftTheme } from '../hooks/useSoftTheme';
+import { fetchPosPinStatus, type PosPinAttemptStatus } from '../services/api/posPinService';
+import { paymentKeyboardAvoidingBehavior } from '../utils/paymentKeyboard';
 
-const MAX_ATTEMPTS = 5;
-const LOCK_MS = 5 * 60 * 1000;
+const DEFAULT_REMAINING_ATTEMPTS = 5;
 
 type PosPinModalProps = {
   visible: boolean;
@@ -23,6 +26,33 @@ type PosPinModalProps = {
   onSubmit: (pin: string) => Promise<void>;
 };
 
+function formatLockout(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function readFailureStatus(err: unknown): Partial<PosPinAttemptStatus> & { status?: number } {
+  if (!err || typeof err !== 'object') return {};
+  const candidate = err as {
+    status?: number;
+    data?: Record<string, unknown>;
+    response?: { status?: number; data?: Record<string, unknown> };
+  };
+  const data = candidate.data ?? candidate.response?.data ?? {};
+  const remaining =
+    typeof data.remainingAttempts === 'number' ? data.remainingAttempts : undefined;
+  const lockout =
+    typeof data.lockoutRemainingSeconds === 'number' ? data.lockoutRemainingSeconds : undefined;
+  return {
+    status: candidate.status ?? candidate.response?.status,
+    isLocked: typeof data.isLocked === 'boolean' ? data.isLocked : undefined,
+    remainingAttempts: remaining,
+    lockoutRemainingSeconds: lockout,
+  };
+}
+
 export function PosPinModal({ visible, description, onCancel, onSubmit }: PosPinModalProps) {
   const { t } = useTranslation(['common']);
   const theme = useSoftTheme();
@@ -30,21 +60,66 @@ export function PosPinModal({ visible, description, onCancel, onSubmit }: PosPin
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [attempts, setAttempts] = useState(0);
-  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [remainingAttempts, setRemainingAttempts] = useState(DEFAULT_REMAINING_ATTEMPTS);
+  const [lockoutRemainingSeconds, setLockoutRemainingSeconds] = useState(0);
+  const [isLocked, setIsLocked] = useState(false);
+
+  const applyStatus = useCallback((status: PosPinAttemptStatus) => {
+    setIsLocked(status.isLocked);
+    setRemainingAttempts(status.isLocked ? 0 : status.remainingAttempts);
+    setLockoutRemainingSeconds(status.isLocked ? status.lockoutRemainingSeconds : 0);
+  }, []);
+
+  const loadStatus = useCallback(async () => {
+    setStatusLoading(true);
+    try {
+      const status = await fetchPosPinStatus();
+      applyStatus(status);
+      if (!status.isLocked) {
+        setError(null);
+      }
+    } catch {
+      setIsLocked(false);
+      setRemainingAttempts(DEFAULT_REMAINING_ATTEMPTS);
+      setLockoutRemainingSeconds(0);
+    } finally {
+      setStatusLoading(false);
+    }
+  }, [applyStatus]);
 
   useEffect(() => {
-    if (lockedUntil == null) return undefined;
+    if (!visible) {
+      setPin('');
+      setError(null);
+      setBusy(false);
+      setIsLocked(false);
+      setLockoutRemainingSeconds(0);
+      setRemainingAttempts(DEFAULT_REMAINING_ATTEMPTS);
+      return;
+    }
+    loadStatus().catch(() => undefined);
+  }, [visible, loadStatus]);
+
+  useEffect(() => {
+    if (!visible || !isLocked) return undefined;
     const id = setInterval(() => {
-      setNowMs(Date.now());
+      setLockoutRemainingSeconds((current) => {
+        if (current <= 1) {
+          return 0;
+        }
+        return current - 1;
+      });
     }, 1000);
     return () => {
       clearInterval(id);
     };
-  }, [lockedUntil]);
+  }, [visible, isLocked]);
 
-  const locked = lockedUntil != null && nowMs < lockedUntil;
+  useEffect(() => {
+    if (!visible || !isLocked || lockoutRemainingSeconds > 0) return;
+    loadStatus().catch(() => undefined);
+  }, [visible, isLocked, lockoutRemainingSeconds, loadStatus]);
 
   const resetLocal = () => {
     setPin('');
@@ -58,8 +133,8 @@ export function PosPinModal({ visible, description, onCancel, onSubmit }: PosPin
   };
 
   const handleConfirm = async () => {
-    if (locked) {
-      setError(t('common:pinTooManyAttempts'));
+    if (isLocked) {
+      setError(t('common:pinLocked'));
       return;
     }
     if (!/^[0-9]{4}$/.test(pin)) {
@@ -70,19 +145,27 @@ export function PosPinModal({ visible, description, onCancel, onSubmit }: PosPin
     setError(null);
     try {
       await onSubmit(pin);
-      setAttempts(0);
-      setLockedUntil(null);
       resetLocal();
     } catch (err: unknown) {
-      const status =
-        typeof err === 'object' && err !== null && 'response' in err
-          ? (err as { response?: { status?: number } }).response?.status
-          : undefined;
-      const nextAttempts = attempts + 1;
-      setAttempts(nextAttempts);
-      if (status === 429 || nextAttempts >= MAX_ATTEMPTS) {
-        setLockedUntil(Date.now() + LOCK_MS);
-        setError(t('common:pinTooManyAttempts'));
+      const failure = readFailureStatus(err);
+      if (typeof failure.remainingAttempts === 'number') {
+        setRemainingAttempts(failure.remainingAttempts);
+      } else {
+        setRemainingAttempts((current) => Math.max(0, current - 1));
+      }
+      const lockedNow =
+        failure.isLocked === true ||
+        failure.status === 429 ||
+        (typeof failure.remainingAttempts === 'number' && failure.remainingAttempts <= 0);
+      if (lockedNow) {
+        setIsLocked(true);
+        setRemainingAttempts(0);
+        setLockoutRemainingSeconds(
+          typeof failure.lockoutRemainingSeconds === 'number' && failure.lockoutRemainingSeconds > 0
+            ? failure.lockoutRemainingSeconds
+            : 300
+        );
+        setError(t('common:pinLocked'));
       } else {
         setError(t('common:pinWrong'));
       }
@@ -94,10 +177,23 @@ export function PosPinModal({ visible, description, onCancel, onSubmit }: PosPin
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCancel}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={paymentKeyboardAvoidingBehavior()}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 24 : 0}
+        testID="pos-pin-keyboard">
         <View style={styles.card} accessibilityViewIsModal>
           <Text style={styles.title}>{t('common:pinEnter')}</Text>
           <Text style={styles.description}>{description}</Text>
+          {isLocked ? (
+            <Text style={styles.lockout} testID="pos-pin-lockout">
+              {t('common:pinLockedFor', { time: formatLockout(lockoutRemainingSeconds) })}
+            </Text>
+          ) : (
+            <Text style={styles.attempts} testID="pos-pin-attempts">
+              {t('common:pinRemainingAttempts', { count: remainingAttempts })}
+            </Text>
+          )}
           <TextInput
             value={pin}
             onChangeText={(value) => {
@@ -106,7 +202,7 @@ export function PosPinModal({ visible, description, onCancel, onSubmit }: PosPin
             keyboardType="number-pad"
             secureTextEntry
             maxLength={4}
-            editable={!busy && !locked}
+            editable={!busy && !isLocked && !statusLoading}
             style={styles.input}
             accessibilityLabel={t('common:pinEnter')}
             testID="pos-pin-input"
@@ -130,7 +226,7 @@ export function PosPinModal({ visible, description, onCancel, onSubmit }: PosPin
                   setError(t('common:pinWrong'));
                 });
               }}
-              disabled={busy || locked}
+              disabled={busy || isLocked || statusLoading}
               style={[styles.button, styles.buttonPrimary]}
               accessibilityRole="button"
               testID="pos-pin-confirm">
@@ -142,7 +238,7 @@ export function PosPinModal({ visible, description, onCancel, onSubmit }: PosPin
             </Pressable>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -173,7 +269,17 @@ function createStyles(theme: SoftPalette) {
       fontSize: 15,
       color: theme.textMuted,
     },
+    attempts: {
+      fontSize: 14,
+      color: theme.textMuted,
+    },
+    lockout: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: theme.errorText,
+    },
     input: {
+      minHeight: 44,
       borderWidth: 1,
       borderColor: theme.border,
       borderRadius: SoftRadius.md,

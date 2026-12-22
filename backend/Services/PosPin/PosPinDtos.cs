@@ -7,6 +7,25 @@ public sealed class PosPinStatusDto
     public IReadOnlyList<string> RequiredActions { get; init; } = [];
 }
 
+/// <summary>Cashier PIN attempt / lockout snapshot for <c>GET /api/pos/pin/status</c>.</summary>
+public sealed class PosPinAttemptStatusDto
+{
+    public bool IsLocked { get; init; }
+    public int RemainingAttempts { get; init; }
+    public int LockoutRemainingSeconds { get; init; }
+    public int LockoutDurationSeconds { get; init; }
+}
+
+public sealed class PosPinVerifyFailureDto
+{
+    public string Message { get; init; } = string.Empty;
+    public string Code { get; init; } = string.Empty;
+    public string ErrorCode { get; init; } = string.Empty;
+    public int RemainingAttempts { get; init; }
+    public bool IsLocked { get; init; }
+    public int LockoutRemainingSeconds { get; init; }
+}
+
 public sealed class SetPosPinRequest
 {
     public string? NewPin { get; set; }

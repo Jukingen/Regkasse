@@ -32,10 +32,25 @@ public sealed class PosPinController : ControllerBase
         return Ok(new PosPinConfigDto { RequiredActions = actions });
     }
 
+    /// <summary>Fresh remaining attempts and lockout countdown for the signed-in cashier. PIN is not required.</summary>
+    [HttpGet("status")]
+    [ProducesResponseType(typeof(PosPinAttemptStatusDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PosPinAttemptStatusDto>> Status(CancellationToken cancellationToken)
+    {
+        if (_tenant.TenantId is not Guid tenantId)
+            return NotFound();
+        var userId = User.GetActorUserId();
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var status = await _pin.GetAttemptStatusAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
+        return Ok(status);
+    }
+
     [HttpPost("verify")]
     [ProducesResponseType(typeof(VerifyPosPinResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(PosPinVerifyFailureDto), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(PosPinVerifyFailureDto), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Verify(
         [FromBody] VerifyPosPinRequest request,
         CancellationToken cancellationToken)
@@ -58,7 +73,21 @@ public sealed class PosPinController : ControllerBase
             .ConfigureAwait(false);
 
         if (!ok)
-            return StatusCode(status, new { message = error, code });
+        {
+            var attempt = await _pin.GetAttemptStatusAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
+            var errorCode = string.Equals(code, PosPinService.PinLockedCode, StringComparison.Ordinal)
+                ? PosPinService.PinLockedCode
+                : PosPinService.PinWrongCode;
+            return StatusCode(status, new PosPinVerifyFailureDto
+            {
+                Message = error ?? "Invalid PIN.",
+                Code = code ?? PosPinService.PinInvalidCode,
+                ErrorCode = errorCode,
+                RemainingAttempts = attempt.RemainingAttempts,
+                IsLocked = attempt.IsLocked,
+                LockoutRemainingSeconds = attempt.LockoutRemainingSeconds,
+            });
+        }
 
         return Ok(response);
     }

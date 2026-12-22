@@ -9,6 +9,11 @@ public interface IPosPinService
 
     Task<PosPinStatusDto> GetStatusAsync(Guid tenantId, CancellationToken cancellationToken = default);
 
+    Task<PosPinAttemptStatusDto> GetAttemptStatusAsync(
+        Guid tenantId,
+        string userId,
+        CancellationToken cancellationToken = default);
+
     Task<(bool Ok, string? Error, string? Code)> SetPinAsync(
         Guid tenantId,
         string newPin,
