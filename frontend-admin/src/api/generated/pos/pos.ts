@@ -117,7 +117,9 @@ import type {
   PosDailyClosingResult,
   PosDailyClosingStatusDto,
   PosDailySalesDto,
+  PosPinAttemptStatusDto,
   PosPinConfigDto,
+  PosPinVerifyFailureDto,
   PosReceiptCancelRequest,
   PosSelectableListResult,
   PosStaffMemberDto,
@@ -9348,6 +9350,120 @@ export function useGetApiPosPinConfig<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+/**
+ * @summary Fresh remaining attempts and lockout countdown for the signed-in cashier. PIN is not required.
+ */
+export const getApiPosPinStatus = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosPinAttemptStatusDto>(
+    { url: `/api/pos/pin/status`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiPosPinStatusQueryKey = () => {
+  return [`/api/pos/pin/status`] as const;
+};
+
+export const getGetApiPosPinStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiPosPinStatus>>,
+  TError = unknown,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinStatus>>, TError, TData>>;
+  request?: SecondParameter<typeof customInstance>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiPosPinStatusQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPosPinStatus>>> = ({ signal }) =>
+    getApiPosPinStatus(requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiPosPinStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiPosPinStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiPosPinStatus>>
+>;
+export type GetApiPosPinStatusQueryError = unknown;
+
+/** @summary Fresh remaining attempts and lockout countdown for the signed-in cashier. PIN is not required. */
+export function useGetApiPosPinStatus<
+  TData = Awaited<ReturnType<typeof getApiPosPinStatus>>,
+  TError = unknown,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinStatus>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosPinStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosPinStatus>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Fresh remaining attempts and lockout countdown for the signed-in cashier. PIN is not required. */
+export function useGetApiPosPinStatus<
+  TData = Awaited<ReturnType<typeof getApiPosPinStatus>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinStatus>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPosPinStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPosPinStatus>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Fresh remaining attempts and lockout countdown for the signed-in cashier. PIN is not required. */
+export function useGetApiPosPinStatus<
+  TData = Awaited<ReturnType<typeof getApiPosPinStatus>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinStatus>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Fresh remaining attempts and lockout countdown for the signed-in cashier. PIN is not required. */
+export function useGetApiPosPinStatus<
+  TData = Awaited<ReturnType<typeof getApiPosPinStatus>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPosPinStatus>>, TError, TData>>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiPosPinStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const postApiPosPinVerify = (
   verifyPosPinRequest?: VerifyPosPinRequest,
   options?: SecondParameter<typeof customInstance>,
@@ -9368,7 +9484,7 @@ export const postApiPosPinVerify = (
 export const getPostApiPosPinVerifyMutationKey = () => ['postApiPosPinVerify'] as const;
 
 export const getPostApiPosPinVerifyMutationOptions = <
-  TError = ProblemDetails,
+  TError = PosPinVerifyFailureDto,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -9407,10 +9523,10 @@ export type PostApiPosPinVerifyMutationResult = NonNullable<
   Awaited<ReturnType<typeof postApiPosPinVerify>>
 >;
 export type PostApiPosPinVerifyMutationBody = VerifyPosPinRequest | undefined;
-export type PostApiPosPinVerifyMutationError = ProblemDetails;
+export type PostApiPosPinVerifyMutationError = PosPinVerifyFailureDto;
 export type PostApiPosPinVerifyMutationVariables = { data?: VerifyPosPinRequest };
 
-export const usePostApiPosPinVerify = <TError = ProblemDetails, TContext = unknown>(
+export const usePostApiPosPinVerify = <TError = PosPinVerifyFailureDto, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postApiPosPinVerify>>,

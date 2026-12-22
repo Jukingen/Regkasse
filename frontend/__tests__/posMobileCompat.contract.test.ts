@@ -38,4 +38,12 @@ describe('POS mobile compatibility contract', () => {
     expect(source).toContain('KeyboardAvoidingView');
     expect(source).toContain('paymentKeyboardAvoidingBehavior');
   });
+
+  it('keeps the POS PIN modal on KeyboardAvoidingView with 44dp targets', () => {
+    const source = readSource('components/PosPinModal.tsx');
+    expect(source).toContain('KeyboardAvoidingView');
+    expect(source).toContain('paymentKeyboardAvoidingBehavior');
+    expect(source).toContain('minHeight: 44');
+    expect(source).toContain('clearInterval');
+  });
 });

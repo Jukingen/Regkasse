@@ -24,6 +24,7 @@ public sealed class PosPinService : IPosPinService
     public const string OverrideHeaderName = "X-Pos-Pin-Override";
     public const string PinRequiredCode = "POS_PIN_REQUIRED";
     public const string PinInvalidCode = "POS_PIN_INVALID";
+    public const string PinWrongCode = "POS_PIN_WRONG";
     public const string PinLockedCode = "POS_PIN_LOCKED";
     public const string PinFormatCode = "POS_PIN_FORMAT";
     public const int MaxFailedAttempts = 5;
@@ -85,6 +86,20 @@ public sealed class PosPinService : IPosPinService
             IsDefault = !string.IsNullOrEmpty(hash) && VerifyHash(hash, DefaultPin),
             RequiredActions = required,
         };
+    }
+
+    public async Task<PosPinAttemptStatusDto> GetAttemptStatusAsync(
+        Guid tenantId,
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        var hash = await ReadHashAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrEmpty(hash))
+        {
+            return UnlockedAttemptStatus(MaxFailedAttempts);
+        }
+
+        return ReadAttemptStatus(tenantId, userId);
     }
 
     public async Task<(bool Ok, string? Error, string? Code)> SetPinAsync(
@@ -415,7 +430,66 @@ public sealed class PosPinService : IPosPinService
     }
 
     private bool IsLocked(Guid tenantId, string userId) =>
-        _cache.TryGetValue(LockKey(tenantId, userId), out _);
+        TryGetLockUntilUtc(tenantId, userId, out _);
+
+    private PosPinAttemptStatusDto ReadAttemptStatus(Guid tenantId, string userId)
+    {
+        if (TryGetLockUntilUtc(tenantId, userId, out var lockUntilUtc))
+        {
+            var remainingSeconds = (int)Math.Ceiling((lockUntilUtc - DateTime.UtcNow).TotalSeconds);
+            return new PosPinAttemptStatusDto
+            {
+                IsLocked = true,
+                RemainingAttempts = 0,
+                LockoutRemainingSeconds = Math.Max(0, remainingSeconds),
+                LockoutDurationSeconds = (int)LockDuration.TotalSeconds,
+            };
+        }
+
+        var failCount = ReadFailCount(tenantId, userId);
+        if (failCount >= MaxFailedAttempts)
+        {
+            // Lock window elapsed while a stale fail counter remained; treat as a fresh window.
+            ClearFailures(tenantId, userId);
+            failCount = 0;
+        }
+
+        return UnlockedAttemptStatus(Math.Max(0, MaxFailedAttempts - failCount));
+    }
+
+    private static PosPinAttemptStatusDto UnlockedAttemptStatus(int remainingAttempts) =>
+        new()
+        {
+            IsLocked = false,
+            RemainingAttempts = remainingAttempts,
+            LockoutRemainingSeconds = 0,
+            LockoutDurationSeconds = (int)LockDuration.TotalSeconds,
+        };
+
+    private int ReadFailCount(Guid tenantId, string userId) =>
+        _cache.TryGetValue(FailKey(tenantId, userId), out int count) ? count : 0;
+
+    private bool TryGetLockUntilUtc(Guid tenantId, string userId, out DateTime lockUntilUtc)
+    {
+        lockUntilUtc = default;
+        if (!_cache.TryGetValue(LockKey(tenantId, userId), out object? raw) || raw is null)
+            return false;
+
+        if (raw is DateTime stored)
+            lockUntilUtc = stored.Kind == DateTimeKind.Utc ? stored : DateTime.SpecifyKind(stored, DateTimeKind.Utc);
+        else if (raw is DateTimeOffset offset)
+            lockUntilUtc = offset.UtcDateTime;
+        else
+            lockUntilUtc = DateTime.UtcNow.Add(LockDuration);
+
+        if (lockUntilUtc <= DateTime.UtcNow)
+        {
+            ClearFailures(tenantId, userId);
+            return false;
+        }
+
+        return true;
+    }
 
     private void RegisterFailure(Guid tenantId, string userId)
     {
@@ -428,7 +502,10 @@ public sealed class PosPinService : IPosPinService
         count++;
         _cache.Set(failKey, count, LockDuration);
         if (count >= MaxFailedAttempts)
-            _cache.Set(LockKey(tenantId, userId), true, LockDuration);
+        {
+            var lockUntilUtc = DateTime.UtcNow.Add(LockDuration);
+            _cache.Set(LockKey(tenantId, userId), lockUntilUtc, LockDuration);
+        }
     }
 
     private void ClearFailures(Guid tenantId, string userId)

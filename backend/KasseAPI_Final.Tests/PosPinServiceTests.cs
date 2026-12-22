@@ -111,6 +111,45 @@ public sealed class PosPinServiceTests
     }
 
     [Fact]
+    public async Task Attempt_status_without_pin_is_unlocked_with_five_attempts()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+
+        var status = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.False(status.IsLocked);
+        Assert.Equal(5, status.RemainingAttempts);
+        Assert.Equal(0, status.LockoutRemainingSeconds);
+        Assert.Equal(300, status.LockoutDurationSeconds);
+    }
+
+    [Fact]
+    public async Task Attempt_status_tracks_failures_and_lockout_remaining()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        var fresh = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.Equal(5, fresh.RemainingAttempts);
+
+        await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+        var afterOne = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.False(afterOne.IsLocked);
+        Assert.Equal(4, afterOne.RemainingAttempts);
+        Assert.Equal(0, afterOne.LockoutRemainingSeconds);
+
+        for (var i = 0; i < 4; i++)
+            await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+
+        var locked = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.True(locked.IsLocked);
+        Assert.Equal(0, locked.RemainingAttempts);
+        Assert.InRange(locked.LockoutRemainingSeconds, 1, 300);
+        Assert.Equal(300, locked.LockoutDurationSeconds);
+    }
+
+    [Fact]
     public async Task Verify_locks_after_five_failures()
     {
         await using var db = CreateDb();

@@ -49551,6 +49551,26 @@
         }
       }
     },
+    "/api/pos/pin/status": {
+      "get": {
+        "tags": [
+          "POS"
+        ],
+        "summary": "Fresh remaining attempts and lockout countdown for the signed-in cashier. PIN is not required.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosPinAttemptStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pos/pin/verify": {
       "post": {
         "tags": [
@@ -49581,7 +49601,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/PosPinVerifyFailureDto"
                 }
               }
             }
@@ -49591,7 +49611,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/PosPinVerifyFailureDto"
                 }
               }
             }
@@ -93227,6 +93247,28 @@
         "additionalProperties": false,
         "description": "On-demand POS day summary for the current tenant (optional cash register)."
       },
+      "PosPinAttemptStatusDto": {
+        "type": "object",
+        "properties": {
+          "isLocked": {
+            "type": "boolean"
+          },
+          "remainingAttempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lockoutRemainingSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lockoutDurationSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cashier PIN attempt / lockout snapshot for `GET /api/pos/pin/status`."
+      },
       "PosPinAuditEntryDto": {
         "type": "object",
         "properties": {
@@ -93288,6 +93330,35 @@
               "type": "string"
             },
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PosPinVerifyFailureDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "remainingAttempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "lockoutRemainingSeconds": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
