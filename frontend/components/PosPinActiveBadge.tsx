@@ -1,15 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet } from 'react-native';
 
-import { SoftRadius, SoftSpacing } from '../constants/SoftTheme';
-import {
-  getPosPinExpiresAtMs,
-  isPosPinOverrideActive,
-  subscribePosPinSession,
-} from '../services/posPin/posPinSession';
+import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
+import { usePosPin } from '../contexts/PosPinContext';
 
-function formatCountdown(remainingMs: number): string {
+export function formatPosPinCountdown(remainingMs: number): string {
   const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -18,37 +15,26 @@ function formatCountdown(remainingMs: number): string {
 
 export function PosPinActiveBadge() {
   const { t } = useTranslation(['common']);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(
-    () =>
-      subscribePosPinSession(() => {
-        setNowMs(Date.now());
-      }),
-    []
-  );
-
-  useEffect(() => {
-    if (!isPosPinOverrideActive()) return undefined;
-    const id = setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => {
-      clearInterval(id);
-    };
-  }, [nowMs]);
-
-  const expiresAt = getPosPinExpiresAtMs();
+  const { isOverrideActive, remainingMs } = usePosPin();
   const styles = useMemo(() => createStyles(), []);
-  if (!expiresAt || !isPosPinOverrideActive()) return null;
+  if (!isOverrideActive) return null;
 
-  const remaining = expiresAt - nowMs;
-  if (remaining <= 0) return null;
+  const countdown = formatPosPinCountdown(remainingMs);
+  const label = t('common:pinActive');
+  const tooltip = t('common:pinActiveTooltip', { time: countdown });
 
-  const label = `${t('common:pinActive')} (${formatCountdown(remaining)})`;
   return (
-    <View style={styles.badge} accessibilityRole="text" accessibilityLabel={label} testID="pos-pin-active-badge">
+    <View
+      style={styles.badge}
+      accessibilityRole="text"
+      accessibilityLabel={`${label} ${countdown}`}
+      accessibilityHint={tooltip}
+      testID="pos-pin-active-badge">
+      <Ionicons name="shield-checkmark" size={18} color={SoftColors.textInverse} />
       <Text style={styles.text}>{label}</Text>
+      <Text style={styles.countdown} testID="pos-pin-active-countdown">
+        {countdown}
+      </Text>
     </View>
   );
 }
@@ -56,15 +42,24 @@ export function PosPinActiveBadge() {
 function createStyles() {
   return StyleSheet.create({
     badge: {
-      backgroundColor: '#1f8a4c',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SoftSpacing.xs,
+      backgroundColor: SoftColors.success,
       borderRadius: SoftRadius.md,
-      paddingHorizontal: SoftSpacing.sm,
-      paddingVertical: 4,
+      paddingHorizontal: SoftSpacing.md,
+      paddingVertical: SoftSpacing.sm,
     },
     text: {
-      color: '#fff',
+      color: SoftColors.textInverse,
       fontWeight: '700',
-      fontSize: 12,
+      fontSize: 15,
+    },
+    countdown: {
+      color: SoftColors.textInverse,
+      fontWeight: '800',
+      fontSize: 16,
+      fontVariant: ['tabular-nums'],
     },
   });
 }

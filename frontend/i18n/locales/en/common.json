@@ -7,6 +7,7 @@
   "pinLockedFor": "Locked for {{time}}",
   "pinLocked": "PIN locked",
   "pinActive": "PIN active",
+  "pinActiveTooltip": "PIN override active — expires in {{time}}",
   "pinChange": "Change PIN",
   "pinReset": "Reset PIN",
   "pinIsDefault": "PIN is default",

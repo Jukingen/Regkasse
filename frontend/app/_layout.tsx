@@ -34,6 +34,7 @@ import { VerticalProfileProvider } from '../contexts/VerticalProfileContext';
 import { MobileServiceJobProvider } from '../contexts/MobileServiceJobContext';
 import { TaxiTripProvider } from '../contexts/TaxiTripContext';
 import { ImeiSelectionProvider } from '../contexts/ImeiSelectionContext';
+import { PosPinActiveRibbon } from '../components/PosPinActiveRibbon';
 import { PosPinProvider } from '../contexts/PosPinContext';
 import { i18nReady } from '../i18n';
 import { WaveLoader } from '../src/components/common/WaveLoader';
@@ -163,6 +164,7 @@ export default function RootLayout() {
                         <AppStateProvider>
                           <CartProvider>
                             <DevelopmentModeProvider>
+                              <View style={styles.appShell}>
                               <Stack
                               screenOptions={{
                                 headerShown: false,
@@ -180,6 +182,8 @@ export default function RootLayout() {
                             </Stack>
                               <ThemedStatusBar />
                               <ThemedSystemUI />
+                              <PosPinActiveRibbon />
+                              </View>
                             </DevelopmentModeProvider>
                           </CartProvider>
                         </AppStateProvider>
@@ -209,6 +213,9 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  appShell: {
+    flex: 1,
+  },
   bootOverlay: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',

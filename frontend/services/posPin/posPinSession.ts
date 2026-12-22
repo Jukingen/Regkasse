@@ -69,13 +69,17 @@ export function getPosPinOverrideToken(): string | null {
   return session.token;
 }
 
+function isPosPinSessionLive(): boolean {
+  return session != null && Date.now() < session.expiresAtMs;
+}
+
 export function getPosPinExpiresAtMs(): number | null {
-  if (!getPosPinOverrideToken() || !session) return null;
+  if (!isPosPinSessionLive() || !session) return null;
   return session.expiresAtMs;
 }
 
 export function isPosPinOverrideActive(): boolean {
-  return getPosPinOverrideToken() != null;
+  return isPosPinSessionLive();
 }
 
 type PromptFn = (action: PosPinAction, description: string) => Promise<boolean>;

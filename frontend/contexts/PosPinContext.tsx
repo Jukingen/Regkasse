@@ -6,7 +6,11 @@ import { PosPinModal } from '../components/PosPinModal';
 import { fetchPosPinConfig, verifyPosPin } from '../services/api/posPinService';
 import {
   clearPosPinSession,
+  getPosPinExpiresAtMs,
+  getPosPinOverrideToken,
+  isPosPinOverrideActive,
   registerPosPinPrompt,
+  subscribePosPinSession,
   type PosPinAction,
 } from '../services/posPin/posPinSession';
 
@@ -16,16 +20,56 @@ type PendingPrompt = {
   resolve: (ok: boolean) => void;
 };
 
-type PosPinContextValue = {
+type PosPinOverrideStatus = {
+  isOverrideActive: boolean;
+  expiresAtMs: number | null;
+  remainingMs: number;
+};
+
+type PosPinContextValue = PosPinOverrideStatus & {
   ensureOverride: (action: PosPinAction, description: string) => Promise<boolean>;
 };
 
 const PosPinContext = createContext<PosPinContextValue | null>(null);
 
+function usePosPinOverrideStatus(): PosPinOverrideStatus {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(
+    () =>
+      subscribePosPinSession(() => {
+        setNowMs(Date.now());
+      }),
+    []
+  );
+
+  const expiresAtMs = getPosPinExpiresAtMs();
+  const sessionActive = isPosPinOverrideActive();
+
+  useEffect(() => {
+    if (!sessionActive) return undefined;
+    const id = setInterval(() => {
+      getPosPinOverrideToken();
+      setNowMs(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(id);
+    };
+  }, [sessionActive, expiresAtMs]);
+
+  const remainingMs = expiresAtMs != null ? Math.max(0, expiresAtMs - nowMs) : 0;
+  return {
+    isOverrideActive: sessionActive && remainingMs > 0,
+    expiresAtMs,
+    remainingMs,
+  };
+}
+
 export function PosPinProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation(['common']);
   const { isAuthenticated } = useAuth();
   const [pending, setPending] = useState<PendingPrompt | null>(null);
+  const overrideStatus = usePosPinOverrideStatus();
 
   const ensureOverride = useCallback((action: PosPinAction, description: string) => {
     return new Promise<boolean>((resolve) => {
@@ -50,7 +94,15 @@ export function PosPinProvider({ children }: { children: React.ReactNode }) {
     });
   }, [isAuthenticated]);
 
-  const value = useMemo(() => ({ ensureOverride }), [ensureOverride]);
+  const value = useMemo(
+    () => ({ ensureOverride, ...overrideStatus }),
+    [
+      ensureOverride,
+      overrideStatus.expiresAtMs,
+      overrideStatus.isOverrideActive,
+      overrideStatus.remainingMs,
+    ]
+  );
 
   return (
     <PosPinContext.Provider value={value}>
@@ -75,9 +127,11 @@ export function PosPinProvider({ children }: { children: React.ReactNode }) {
 
 export function usePosPin(): PosPinContextValue {
   const ctx = useContext(PosPinContext);
+  const fallbackStatus = usePosPinOverrideStatus();
   if (!ctx) {
     return {
       ensureOverride: async () => false,
+      ...fallbackStatus,
     };
   }
   return ctx;
