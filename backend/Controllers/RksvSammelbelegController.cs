@@ -28,7 +28,7 @@ public sealed class RksvSammelbelegController : ControllerBase
     }
 
     [HttpGet("sammelbeleg")]
-    [HasPermission(AppPermissions.FinanzOnlineManage)]
+    [PosPinOverride(AppPermissions.FinanzOnlineManage)]
     [ProducesResponseType(typeof(IReadOnlyList<SammelbelegPreviewDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

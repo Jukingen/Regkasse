@@ -60,7 +60,7 @@ public sealed class PosShiftController : ControllerBase
 
     /// <summary>Starts a cashier shift and opens the target register (idempotent when already open by same user).</summary>
     [HttpPost("start")]
-    [HasPermission(AppPermissions.ShiftOpen)]
+    [PosPinOverride(AppPermissions.ShiftOpen)]
     [ProducesResponseType(typeof(CashierShiftDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -196,7 +196,7 @@ public sealed class PosShiftController : ControllerBase
 
     /// <summary>Ends the active shift, closes the register, and returns a non-fiscal closing summary.</summary>
     [HttpPost("end")]
-    [HasPermission(AppPermissions.ShiftClose)]
+    [PosPinOverride(AppPermissions.ShiftClose)]
     [ProducesResponseType(typeof(EndShiftResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -251,7 +251,7 @@ public sealed class PosShiftController : ControllerBase
     /// Fiscal daily closing (Tagesabschluss) for the active shift register; records cash count on the shift row.
     /// </summary>
     [HttpPost("daily-closing")]
-    [HasPermission(AppPermissions.DailyClosingExecute)]
+    [PosPinOverride(AppPermissions.DailyClosingExecute)]
     [ProducesResponseType(typeof(PosDailyClosingResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

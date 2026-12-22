@@ -43,7 +43,7 @@ public sealed class PosStornoController : ControllerBase
     }
 
     [HttpPost]
-    [HasPermission(AppPermissions.PaymentCancel)]
+    [PosPinOverride(AppPermissions.PaymentCancel)]
     [ProducesResponseType(typeof(StornoResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(StornoResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(StornoResponse), StatusCodes.Status404NotFound)]

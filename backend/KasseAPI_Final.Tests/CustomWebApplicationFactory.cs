@@ -24,6 +24,7 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     internal const string TenantSlug = "pos-http";
     internal const string CashierEmail = "cashier-http@test.com";
     internal const string KitchenEmail = "kitchen-http@test.com";
+    internal const string ManagerEmail = "manager-http@test.com";
     internal const string Password = "TestPass123!";
     internal const string JwtIssuer = "OpenApiExport";
     internal const string JwtAudience = "OpenApiExport";
@@ -37,6 +38,7 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
     internal const string CashierUserId = "pos-http-cashier";
     internal const string KitchenUserId = "pos-http-kitchen";
+    internal const string ManagerUserId = "pos-http-manager";
 
     private static readonly string JwtSecretKey = new string('x', 32);
 
@@ -226,6 +228,16 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             Phone = "1",
             IsActive = true,
         });
+        db.Customers.Add(new Customer
+        {
+            Id = KasseAPI_Final.Constants.WalkInCustomerConstants.GuestCustomerId,
+            TenantId = TenantId,
+            Name = "Gast",
+            Email = "walkin-http@test.com",
+            Phone = "0",
+            IsActive = true,
+            IsSystem = true,
+        });
         db.CashRegisters.Add(new CashRegister
         {
             Id = CashRegisterId,
@@ -251,7 +263,7 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
         });
 
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-        foreach (var role in new[] { Roles.Cashier, Roles.Kitchen })
+        foreach (var role in new[] { Roles.Cashier, Roles.Kitchen, Roles.Manager })
         {
             if (!await roleManager.RoleExistsAsync(role).ConfigureAwait(false))
                 await roleManager.CreateAsync(new IdentityRole(role)).ConfigureAwait(false);
@@ -261,6 +273,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
         await CreateUserAsync(userManager, CashierUserId, CashierEmail, Roles.Cashier, "CASH-HTTP", now)
             .ConfigureAwait(false);
         await CreateUserAsync(userManager, KitchenUserId, KitchenEmail, Roles.Kitchen, "KIT-HTTP", now)
+            .ConfigureAwait(false);
+        await CreateUserAsync(userManager, ManagerUserId, ManagerEmail, Roles.Manager, "MGR-HTTP", now)
             .ConfigureAwait(false);
 
         var register = await db.CashRegisters.IgnoreQueryFilters()
@@ -280,6 +294,13 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             new UserTenantMembership
             {
                 UserId = KitchenUserId,
+                TenantId = TenantId,
+                IsActive = true,
+                CreatedAtUtc = now,
+            },
+            new UserTenantMembership
+            {
+                UserId = ManagerUserId,
                 TenantId = TenantId,
                 IsActive = true,
                 CreatedAtUtc = now,
