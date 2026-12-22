@@ -5,6 +5,10 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { SoftColors, SoftPosUi, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
 import { getProductByBarcode, type Product } from '../services/api/productService';
+import {
+  POS_FEATURE_FLAG_ENABLE_BARCODE_SCAN,
+  useFeatureFlag,
+} from '../hooks/useFeatureFlag';
 
 type ProductSearchBarcodeButtonProps = {
   products: readonly Product[];
@@ -35,6 +39,7 @@ export function ProductSearchBarcodeButton({
   onNotFound,
 }: ProductSearchBarcodeButtonProps) {
   const { t } = useTranslation(['products', 'verticalProfiles']);
+  const barcodeScanEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_BARCODE_SCAN);
   const [open, setOpen] = useState(false);
 
   const handleScan = useCallback(
@@ -59,6 +64,8 @@ export function ProductSearchBarcodeButton({
     },
     [onNotFound, onProduct, products]
   );
+
+  if (!barcodeScanEnabled) return null;
 
   return (
     <>

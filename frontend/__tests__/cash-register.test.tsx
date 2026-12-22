@@ -8,6 +8,12 @@ import { ProductBarcodeScan } from '../components/ProductBarcodeScan';
 import { changeLanguage } from '../i18n';
 
 const mockGetByBarcode = jest.fn<(barcode: string) => Promise<unknown>>();
+const mockUseFeatureFlag = jest.fn<(name: string) => boolean>();
+
+jest.mock('../hooks/useFeatureFlag', () => ({
+  POS_FEATURE_FLAG_ENABLE_BARCODE_SCAN: 'EnableBarcodeScan',
+  useFeatureFlag: (name: string) => mockUseFeatureFlag(name),
+}));
 
 jest.mock('../services/api/productService', () => ({
   getProductByBarcode: (barcode: string) => mockGetByBarcode(barcode),
@@ -42,6 +48,35 @@ describe('cash register barcode scan', () => {
     mockGetByBarcode.mockReset();
     onProduct.mockReset();
     onNotify.mockReset();
+    mockUseFeatureFlag.mockReset();
+    mockUseFeatureFlag.mockReturnValue(true);
+  });
+
+  it('hides Scannen when EnableBarcodeScan is false', async () => {
+    mockUseFeatureFlag.mockReturnValue(false);
+    await render(
+      <ProductBarcodeScan
+        enabled
+        scanBlocked={false}
+        onProduct={onProduct}
+        onNotify={onNotify}
+      />
+    );
+    expect(screen.queryByLabelText('Scannen')).toBeNull();
+  });
+
+  it('shows Scannen when EnableBarcodeScan is true', async () => {
+    mockUseFeatureFlag.mockReturnValue(true);
+    await render(
+      <ProductBarcodeScan
+        enabled
+        scanBlocked={false}
+        onProduct={onProduct}
+        onNotify={onNotify}
+      />
+    );
+    expect(screen.getByLabelText('Scannen')).toBeTruthy();
+    expect(mockUseFeatureFlag).toHaveBeenCalledWith('EnableBarcodeScan');
   });
 
   it('hides Scannen unless barcodeScan is enabled', async () => {
@@ -124,5 +159,7 @@ describe('cash register barcode scan', () => {
     expect(source).toContain('posFeatures.barcodeScan');
     expect(source).toContain('<ProductBarcodeScan');
     expect(source).toContain('scanBlocked={pendingVariantProduct != null}');
+    expect(source).toContain('POS_FEATURE_FLAG_ENABLE_QUICK_QUANTITY');
+    expect(source).toContain('POS_FEATURE_FLAG_ENABLE_TABLE_OPS');
   });
 });

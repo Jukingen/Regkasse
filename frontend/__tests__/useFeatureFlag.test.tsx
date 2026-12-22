@@ -1,3 +1,6 @@
+jest.unmock('../contexts/FeatureFlagContext');
+jest.unmock('../hooks/useFeatureFlag');
+
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';

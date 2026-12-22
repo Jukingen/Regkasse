@@ -8,6 +8,11 @@ public static class FeatureFlagNames
     public const string EnableOnlineOrdersV2 = "EnableOnlineOrdersV2";
     public const string EnableAutoAusfall = "EnableAutoAusfall";
     public const string EnableGastroExtraButtons = "EnableGastroExtraButtons";
+    public const string EnableQuickQuantity = "EnableQuickQuantity";
+    public const string EnableSplitPayment = "EnableSplitPayment";
+    public const string EnableBarcodeScan = "EnableBarcodeScan";
+    public const string EnableTableOps = "EnableTableOps";
+    public const string EnablePinOverride = "EnablePinOverride";
 
     public const string FiscalRksvAt = "Fiscal.RksvAt";
     public const string FiscalKassenSicherheitDe = "Fiscal.KassenSicherheitDe";
@@ -36,6 +41,11 @@ public static class FeatureFlagNames
             EnableOnlineOrdersV2,
             EnableAutoAusfall,
             EnableGastroExtraButtons,
+            EnableQuickQuantity,
+            EnableSplitPayment,
+            EnableBarcodeScan,
+            EnableTableOps,
+            EnablePinOverride,
         };
 
     public static readonly IReadOnlyList<string> All =
@@ -45,6 +55,11 @@ public static class FeatureFlagNames
         EnableOnlineOrdersV2,
         EnableAutoAusfall,
         EnableGastroExtraButtons,
+        EnableQuickQuantity,
+        EnableSplitPayment,
+        EnableBarcodeScan,
+        EnableTableOps,
+        EnablePinOverride,
         FiscalRksvAt,
         FiscalKassenSicherheitDe,
         FiscalMwstCh,

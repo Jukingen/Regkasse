@@ -23,6 +23,10 @@ import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
 import { useNotify } from '../../contexts/NotificationContext';
 import { useSoftTheme } from '../../hooks/useSoftTheme';
 import {
+  POS_FEATURE_FLAG_ENABLE_TABLE_OPS,
+  useFeatureFlag,
+} from '../../hooks/useFeatureFlag';
+import {
   splitService,
   type SplitItemDto,
   type SplitSessionDto,
@@ -573,6 +577,7 @@ export default function SplitScreenRoute() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tableNumber?: string }>();
   const tableNumber = Number(params.tableNumber ?? '1');
+  const tableOpsEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_TABLE_OPS);
   const { posFeatures, posLayout, profileId, isLoading: verticalProfileLoading } =
     useVerticalFeatures();
   const showTables =
@@ -613,7 +618,7 @@ export default function SplitScreenRoute() {
     );
   }
 
-  if (!showTables) {
+  if (!showTables || !tableOpsEnabled) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.centered}>

@@ -12,6 +12,11 @@ import { useAuth } from './AuthContext';
 import { apiClient } from '../services/api/config';
 
 export const POS_FEATURE_FLAG_ENABLE_GASTRO_EXTRA_BUTTONS = 'EnableGastroExtraButtons';
+export const POS_FEATURE_FLAG_ENABLE_QUICK_QUANTITY = 'EnableQuickQuantity';
+export const POS_FEATURE_FLAG_ENABLE_SPLIT_PAYMENT = 'EnableSplitPayment';
+export const POS_FEATURE_FLAG_ENABLE_BARCODE_SCAN = 'EnableBarcodeScan';
+export const POS_FEATURE_FLAG_ENABLE_TABLE_OPS = 'EnableTableOps';
+export const POS_FEATURE_FLAG_ENABLE_PIN_OVERRIDE = 'EnablePinOverride';
 
 export type PosFeatureFlagMap = Record<string, boolean>;
 

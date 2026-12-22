@@ -3,10 +3,15 @@ import { StyleSheet, View } from 'react-native';
 
 import { SoftColors } from '../constants/SoftTheme';
 import { usePosPin } from '../contexts/PosPinContext';
+import {
+  POS_FEATURE_FLAG_ENABLE_PIN_OVERRIDE,
+  useFeatureFlag,
+} from '../hooks/useFeatureFlag';
 
 export function PosPinActiveRibbon() {
   const { isOverrideActive } = usePosPin();
-  if (!isOverrideActive) return null;
+  const pinOverrideEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_PIN_OVERRIDE);
+  if (!pinOverrideEnabled || !isOverrideActive) return null;
 
   return (
     <View

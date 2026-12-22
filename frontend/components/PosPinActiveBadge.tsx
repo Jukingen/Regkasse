@@ -5,6 +5,10 @@ import { View, Text, StyleSheet } from 'react-native';
 
 import { SoftColors, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
 import { usePosPin } from '../contexts/PosPinContext';
+import {
+  POS_FEATURE_FLAG_ENABLE_PIN_OVERRIDE,
+  useFeatureFlag,
+} from '../hooks/useFeatureFlag';
 
 export function formatPosPinCountdown(remainingMs: number): string {
   const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
@@ -16,8 +20,9 @@ export function formatPosPinCountdown(remainingMs: number): string {
 export function PosPinActiveBadge() {
   const { t } = useTranslation(['common']);
   const { isOverrideActive, remainingMs } = usePosPin();
+  const pinOverrideEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_PIN_OVERRIDE);
   const styles = useMemo(() => createStyles(), []);
-  if (!isOverrideActive) return null;
+  if (!pinOverrideEnabled || !isOverrideActive) return null;
 
   const countdown = formatPosPinCountdown(remainingMs);
   const label = t('common:pinActive');

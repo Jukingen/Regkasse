@@ -28,6 +28,10 @@ import {
   type SoftPalette,
 } from '../constants/SoftTheme';
 import { useSoftTheme } from '../hooks/useSoftTheme';
+import {
+  POS_FEATURE_FLAG_ENABLE_TABLE_OPS,
+  useFeatureFlag,
+} from '../hooks/useFeatureFlag';
 import { useAuth } from '../contexts/AuthContext';
 import { useVerticalFeatures } from '../contexts/VerticalProfileContext';
 import {
@@ -199,6 +203,7 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
   const { t } = useTranslation(['checkout', 'tables']);
   const theme = useSoftTheme();
   const styles = useMemo(() => createTableSelectorStyles(theme), [theme]);
+  const tableOpsEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_TABLE_OPS);
   const { user } = useAuth();
   const windowWidth = usePosWindowWidth();
   const { posFeatures, profileId, posLayout, posChrome } = useVerticalFeatures();
@@ -508,7 +513,7 @@ export const TableSelector: React.FC<TableSelectorProps> = ({
           {layoutStatus}
         </Text>
       ) : null}
-      {onMergeTables || onMoveTable ? (
+      {tableOpsEnabled && (onMergeTables || onMoveTable) ? (
         <View style={styles.tableOpsActions} testID="pos-table-ops">
           {onMergeTables ? (
             <Pressable

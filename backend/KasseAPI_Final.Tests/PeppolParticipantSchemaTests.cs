@@ -50,7 +50,7 @@ public sealed class PeppolParticipantSchemaTests
     {
         Assert.Equal([FeatureFlagNames.EInvoicingPeppol], FeatureFlagNames.Reserved);
         Assert.DoesNotContain(FeatureFlagNames.EInvoicingPeppol, FeatureFlagNames.All);
-        Assert.Equal(13, FeatureFlagNames.All.Count);
+        Assert.Equal(18, FeatureFlagNames.All.Count);
     }
 
     [Fact]

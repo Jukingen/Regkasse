@@ -1,6 +1,6 @@
 # Feature flags
 
-**Last updated:** 2026-12-21  
+**Last updated:** 2026-12-22  
 **Related:** [`ENVIRONMENT_CONFIGURATION.md`](ENVIRONMENT_CONFIGURATION.md) · [`COUNTRIES.md`](COUNTRIES.md) · [`COUNTRY_LAYER_CUTOVER.md`](COUNTRY_LAYER_CUTOVER.md)
 
 Ship code with new behavior **off by default**, then enable it globally or per tenant without redeploying binaries.
@@ -18,6 +18,11 @@ Ship code with new behavior **off by default**, then enable it globally or per t
 | `EnableOnlineOrdersV2` | Online-order intake marker `intakeVersion: "v2"` | Off |
 | `EnableAutoAusfall` | TSE failover may enqueue a FON Ausfall immediately, and only when `Ausfall:AutoEnqueue=true` | Off |
 | `EnableGastroExtraButtons` | POS cash-register **Gastro Extra** button. Visibility only; the button does not call a new API | Off |
+| `EnableQuickQuantity` | POS long-press quantity selector. Visibility only | Off |
+| `EnableSplitPayment` | POS split payment in `PaymentModal`. Visibility only; not a payment-path flag | Off |
+| `EnableBarcodeScan` | POS barcode scanner in product search and cash-register scan. Visibility only. Retail scan still also needs vertical `barcodeScan` | Off |
+| `EnableTableOps` | POS table merge, move, and split. Visibility only | Off |
+| `EnablePinOverride` | POS PIN-based admin override UI. Visibility only. Backend PIN policy is unchanged | Off |
 | `Fiscal.RksvAt` | Austrian RKSV signing. Locked on when the mandant profile is `RKSV_AT` | On for AT, off otherwise. No appsettings property |
 | `Fiscal.KassenSicherheitDe` | German KassenSichV signing. Profile default stays off until that package is production-ready | Off |
 | `Fiscal.MwstCh` | Swiss VAT | On for CH, off otherwise |
@@ -48,7 +53,7 @@ Changes are audited (`AuditEventType.FeatureFlagChanged`). Overrides live in `te
 
 ## 2b. POS API
 
-`GET /api/pos/feature-flags` (`product.view`) returns only `PosFeatureFlagAllowlist` for the JWT tenant. Today that list is `{ "EnableGastroExtraButtons": false }`. Fiscal, e-invoicing, and payment-path flags are omitted. Missing ambient tenant → HTTP 404. Query and body cannot select another tenant.
+`GET /api/pos/feature-flags` (`product.view`) returns only `PosFeatureFlagAllowlist` for the JWT tenant. Today that list is `EnableGastroExtraButtons`, `EnableQuickQuantity`, `EnableSplitPayment`, `EnableBarcodeScan`, `EnableTableOps`, and `EnablePinOverride` (each default `false`). Fiscal, e-invoicing, and payment-path flags (`EnableNewPaymentFlow`) stay omitted. Missing ambient tenant → HTTP 404. Query and body cannot select another tenant.
 
 POS reads the payload after login (`FeatureFlagProvider` / `useFeatureFlag`). Unknown or unloaded flags are `false`.
 

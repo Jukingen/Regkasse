@@ -36,6 +36,10 @@ import {
   getPaymentResponseFailureMessage,
 } from '../features/payment/paymentErrors';
 import { useCashRegisterOutage } from '../hooks/useCashRegisterOutage';
+import {
+  POS_FEATURE_FLAG_ENABLE_SPLIT_PAYMENT,
+  useFeatureFlag,
+} from '../hooks/useFeatureFlag';
 import { cartService } from '../services/api/cartService';
 import { resolvePaymentCartId } from '../utils/resolvePaymentCartId';
 import { markTablePendingPaid } from '../services/cart/offlinePendingPaidTables';
@@ -325,6 +329,7 @@ export default function PaymentModal({
     notify.error(notifyMessage(title, message));
   };
   const { posFeatures, posChrome } = useVerticalFeatures();
+  const splitPaymentEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_SPLIT_PAYMENT);
   const tenantStornoEnabled = posFeatures.storno !== false;
   const tenantVoucherEnabled = canShowPosVoucherEntry(posFeatures.voucher);
   const tenantTipsEnabled = posFeatures.tips === true;
@@ -694,7 +699,8 @@ export default function PaymentModal({
   const cashPresets = cashTenderPresets(quickCashPresets(posChrome.quickCashButtons));
   const splitRemaining = splitRemainingAmount(totalAmount, splitTenders);
   const splitChange = splitCashChange(splitTenders);
-  const splitReady = splitEnabled && canCompleteSplitPayment(totalAmount, splitTenders);
+  const splitReady =
+    splitPaymentEnabled && splitEnabled && canCompleteSplitPayment(totalAmount, splitTenders);
 
   const mixedCoverage = useMemo(
     () =>
@@ -2353,6 +2359,7 @@ export default function PaymentModal({
                 </View>
               )}
 
+              {splitPaymentEnabled ? (
               <View style={styles.section}>
                 <Pressable
                   testID="payment-split-toggle"
@@ -2483,6 +2490,7 @@ export default function PaymentModal({
                   </View>
                 ) : null}
               </View>
+              ) : null}
 
               {selectedPaymentMethod && tenantVoucherEnabled && (
                 <View style={styles.section}>

@@ -83,6 +83,11 @@ import {
 } from '../../constants/breakpoints';
 import { posSplitDirection, posSplitTestId } from '../../utils/posChromeLayout';
 import { POS_ENSURE_READY_ON_ENTRY } from '../../constants/posFeatureFlags';
+import {
+  POS_FEATURE_FLAG_ENABLE_QUICK_QUANTITY,
+  POS_FEATURE_FLAG_ENABLE_TABLE_OPS,
+  useFeatureFlag,
+} from '../../hooks/useFeatureFlag';
 import { useCart, getCartDisplayTotals } from '../../contexts/CartContext';
 import { useImeiSelections } from '../../contexts/ImeiSelectionContext';
 import { useVerticalFeatures } from '../../contexts/VerticalProfileContext';
@@ -509,6 +514,8 @@ export default function CashRegisterScreen() {
     'tables',
   ]);
   const { posLayout, posFeatures, profileId, posChrome } = useVerticalFeatures();
+  const tableOpsEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_TABLE_OPS);
+  const quickQuantityEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_QUICK_QUANTITY);
   const cartOnRight = posChrome.cartPosition === 'right';
   const tableCount = posChrome.tableCount;
   const showTables =
@@ -1330,14 +1337,22 @@ export default function CashRegisterScreen() {
         onClearAllTables={handleClearAllTables}
         layout={splitLayout ? 'wrap' : 'scroll'}
         fill={splitLayout}
-        onMergeTables={() => {
-          setSplitMergeMode('merge');
-          setSplitMergeVisible(true);
-        }}
-        onMoveTable={() => {
-          setSplitMergeMode('move');
-          setSplitMergeVisible(true);
-        }}
+        onMergeTables={
+          tableOpsEnabled
+            ? () => {
+                setSplitMergeMode('merge');
+                setSplitMergeVisible(true);
+              }
+            : undefined
+        }
+        onMoveTable={
+          tableOpsEnabled
+            ? () => {
+                setSplitMergeMode('move');
+                setSplitMergeVisible(true);
+              }
+            : undefined
+        }
       />
       {shiftOpenUx ? (
         <View style={styles.tableNotice}>
@@ -1399,7 +1414,7 @@ export default function CashRegisterScreen() {
         setSaleCustomer(null);
       }}
       onOpenSplitSheet={
-        showTables
+        showTables && tableOpsEnabled
           ? () => {
               router.push({
                 pathname: '/(screens)/SplitScreen',
@@ -1409,7 +1424,7 @@ export default function CashRegisterScreen() {
           : undefined
       }
       onOpenMergeSheet={
-        showTables
+        showTables && tableOpsEnabled
           ? () => {
               setSplitMergeMode('merge');
               setSplitMergeVisible(true);
@@ -1495,7 +1510,7 @@ export default function CashRegisterScreen() {
       />
 
       <BillSplitMergeSheet
-        visible={splitMergeVisible}
+        visible={tableOpsEnabled && splitMergeVisible}
         mode={splitMergeMode}
         activeTableId={activeTableId}
         cartItems={cart?.items ?? []}
@@ -1534,7 +1549,7 @@ export default function CashRegisterScreen() {
       />
 
       <QuickQuantitySheet
-        visible={quickQuantityProduct != null}
+        visible={quickQuantityEnabled && quickQuantityProduct != null}
         product={quickQuantityProduct}
         isFavorite={quickQuantityProduct ? isFavorite(quickQuantityProduct.id) : false}
         onToggleFavorite={() => {
@@ -1661,10 +1676,14 @@ export default function CashRegisterScreen() {
           if (!guardTakeOrder()) return;
           setModifierSheetProduct(product);
         }}
-        onLongPressProduct={(product) => {
-          if (!guardTakeOrder()) return;
-          setQuickQuantityProduct(product);
-        }}
+        onLongPressProduct={
+          quickQuantityEnabled
+            ? (product) => {
+                if (!guardTakeOrder()) return;
+                setQuickQuantityProduct(product);
+              }
+            : undefined
+        }
         showStockInfo={false}
         showTaxInfo
         ListHeaderComponent={

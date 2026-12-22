@@ -9,6 +9,12 @@ import { changeLanguage } from '../i18n';
 import type { Product } from '../services/api/productService';
 
 const mockGetByBarcode = jest.fn<(barcode: string) => Promise<unknown>>();
+const mockUseFeatureFlag = jest.fn<(name: string) => boolean>();
+
+jest.mock('../hooks/useFeatureFlag', () => ({
+  POS_FEATURE_FLAG_ENABLE_BARCODE_SCAN: 'EnableBarcodeScan',
+  useFeatureFlag: (name: string) => mockUseFeatureFlag(name),
+}));
 
 jest.mock('../services/api/productService', () => ({
   getProductByBarcode: (barcode: string) => mockGetByBarcode(barcode),
@@ -58,6 +64,8 @@ describe('product search barcode scan', () => {
   beforeEach(async () => {
     await changeLanguage('de');
     mockGetByBarcode.mockReset();
+    mockUseFeatureFlag.mockReset();
+    mockUseFeatureFlag.mockReturnValue(true);
   });
 
   it('adds the scanned product to the cart from QuickProductSearch', async () => {
@@ -116,5 +124,26 @@ describe('product search barcode scan', () => {
       expect(screen.getByText('Produkt nicht gefunden')).toBeTruthy();
     });
     expect(onProductSelect).not.toHaveBeenCalled();
+  });
+
+  it('hides the search barcode button when EnableBarcodeScan is false', async () => {
+    mockUseFeatureFlag.mockReturnValue(false);
+    await render(
+      <ThemeProvider>
+        <QuickProductSearch products={[milk]} onProductSelect={jest.fn()} />
+      </ThemeProvider>
+    );
+    expect(screen.queryByTestId('product-search-barcode-scan')).toBeNull();
+  });
+
+  it('shows the search barcode button when EnableBarcodeScan is true', async () => {
+    mockUseFeatureFlag.mockReturnValue(true);
+    await render(
+      <ThemeProvider>
+        <QuickProductSearch products={[milk]} onProductSelect={jest.fn()} />
+      </ThemeProvider>
+    );
+    expect(screen.getByTestId('product-search-barcode-scan')).toBeTruthy();
+    expect(mockUseFeatureFlag).toHaveBeenCalledWith('EnableBarcodeScan');
   });
 });

@@ -15,7 +15,16 @@ public sealed class PosFeatureFlagsControllerTests
     [Fact]
     public void Allowlist_ContainsOnlyPosUiFlags()
     {
-        Assert.Equal([FeatureFlagNames.EnableGastroExtraButtons], PosFeatureFlagAllowlist.Names);
+        Assert.Equal(
+            [
+                FeatureFlagNames.EnableGastroExtraButtons,
+                FeatureFlagNames.EnableQuickQuantity,
+                FeatureFlagNames.EnableSplitPayment,
+                FeatureFlagNames.EnableBarcodeScan,
+                FeatureFlagNames.EnableTableOps,
+                FeatureFlagNames.EnablePinOverride,
+            ],
+            PosFeatureFlagAllowlist.Names);
         Assert.DoesNotContain(FeatureFlagNames.FiscalRksvAt, PosFeatureFlagAllowlist.Names);
         Assert.DoesNotContain(FeatureFlagNames.FiscalKassenSicherheitDe, PosFeatureFlagAllowlist.Names);
         Assert.DoesNotContain(FeatureFlagNames.EInvoicingEn16931, PosFeatureFlagAllowlist.Names);
@@ -57,8 +66,11 @@ public sealed class PosFeatureFlagsControllerTests
     public void Get_ReturnsOnlyAllowlistedFlags_ForAmbientTenant()
     {
         var flags = new Mock<IFeatureFlagService>();
-        flags.Setup(f => f.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, TenantA.ToString("D")))
-            .Returns(true);
+        foreach (var name in PosFeatureFlagAllowlist.Names)
+        {
+            flags.Setup(f => f.IsEnabled(name, TenantA.ToString("D")))
+                .Returns(name == FeatureFlagNames.EnableGastroExtraButtons);
+        }
 
         var controller = new PosFeatureFlagsController(
             flags.Object,
@@ -70,13 +82,15 @@ public sealed class PosFeatureFlagsControllerTests
         var payload = Assert.IsAssignableFrom<IReadOnlyDictionary<string, bool>>(ok.Value);
         Assert.Equal(PosFeatureFlagAllowlist.Names, payload.Keys);
         Assert.True(payload[FeatureFlagNames.EnableGastroExtraButtons]);
+        Assert.False(payload[FeatureFlagNames.EnableQuickQuantity]);
         Assert.DoesNotContain(FeatureFlagNames.FiscalRksvAt, payload.Keys);
         Assert.DoesNotContain(FeatureFlagNames.EnableNewPaymentFlow, payload.Keys);
+        foreach (var name in PosFeatureFlagAllowlist.Names)
+        {
+            flags.Verify(f => f.IsEnabled(name, TenantA.ToString("D")), Times.Once);
+        }
         flags.Verify(
-            f => f.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, TenantA.ToString("D")),
-            Times.Once);
-        flags.Verify(
-            f => f.IsEnabled(It.Is<string>(name => name != FeatureFlagNames.EnableGastroExtraButtons), It.IsAny<string?>()),
+            f => f.IsEnabled(It.Is<string>(n => !PosFeatureFlagAllowlist.Names.Contains(n)), It.IsAny<string?>()),
             Times.Never);
     }
 
@@ -84,10 +98,11 @@ public sealed class PosFeatureFlagsControllerTests
     public void Get_UsesAmbientTenant_NotAnotherTenant()
     {
         var flags = new Mock<IFeatureFlagService>();
-        flags.Setup(f => f.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, TenantA.ToString("D")))
-            .Returns(false);
-        flags.Setup(f => f.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, TenantB.ToString("D")))
-            .Returns(true);
+        foreach (var name in PosFeatureFlagAllowlist.Names)
+        {
+            flags.Setup(f => f.IsEnabled(name, TenantA.ToString("D"))).Returns(false);
+            flags.Setup(f => f.IsEnabled(name, TenantB.ToString("D"))).Returns(true);
+        }
 
         var controller = new PosFeatureFlagsController(
             flags.Object,
@@ -98,11 +113,10 @@ public sealed class PosFeatureFlagsControllerTests
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         var payload = Assert.IsAssignableFrom<IReadOnlyDictionary<string, bool>>(ok.Value);
         Assert.False(payload[FeatureFlagNames.EnableGastroExtraButtons]);
-        flags.Verify(
-            f => f.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, TenantA.ToString("D")),
-            Times.Once);
-        flags.Verify(
-            f => f.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, TenantB.ToString("D")),
-            Times.Never);
+        foreach (var name in PosFeatureFlagAllowlist.Names)
+        {
+            flags.Verify(f => f.IsEnabled(name, TenantA.ToString("D")), Times.Once);
+            flags.Verify(f => f.IsEnabled(name, TenantB.ToString("D")), Times.Never);
+        }
     }
 }

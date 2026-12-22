@@ -5,6 +5,13 @@ import React from 'react';
 import { TableSelector } from '../components/TableSelector';
 import { changeLanguage } from '../i18n';
 
+const mockUseFeatureFlag = jest.fn<(name: string) => boolean>();
+
+jest.mock('../hooks/useFeatureFlag', () => ({
+  POS_FEATURE_FLAG_ENABLE_TABLE_OPS: 'EnableTableOps',
+  useFeatureFlag: (name: string) => mockUseFeatureFlag(name),
+}));
+
 jest.mock('../components/TableSelectorTile', () => {
   const React = require('react') as typeof import('react');
   const { Text } = require('react-native') as typeof import('react-native');
@@ -95,6 +102,8 @@ function renderSelector() {
 describe('TableSelector', () => {
   beforeEach(async () => {
     await changeLanguage('de');
+    mockUseFeatureFlag.mockReset();
+    mockUseFeatureFlag.mockReturnValue(true);
     mockTableProfile.profileId = 'gastronomy-tables';
     mockTableProfile.posLayout = 'tables';
     mockTableProfile.tables = true;
