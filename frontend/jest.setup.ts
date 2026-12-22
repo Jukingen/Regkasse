@@ -47,8 +47,8 @@ jest.mock('react-native-qrcode-svg', () => {
 // Ensure React Native / Expo code paths see a development flag.
 (globalThis as { __DEV__?: boolean }).__DEV__ = true;
 
-// POS UI flags default on in unit tests so existing cashier screens keep their
-// current controls. Tests that assert hidden/visible override this mock.
+// POS UI flags default on in unit tests, matching production defaults for the
+// five cashier variation flags. Tests that assert hidden/visible override this mock.
 jest.mock('./contexts/FeatureFlagContext', () => ({
   POS_FEATURE_FLAG_ENABLE_GASTRO_EXTRA_BUTTONS: 'EnableGastroExtraButtons',
   POS_FEATURE_FLAG_ENABLE_QUICK_QUANTITY: 'EnableQuickQuantity',

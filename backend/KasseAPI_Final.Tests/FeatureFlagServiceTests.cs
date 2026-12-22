@@ -349,12 +349,12 @@ public sealed class FeatureFlagServiceTests
     public void PosUiVariationFlag_UsesConfigDefault(string name)
     {
         var (factory, _) = CreateFactory();
-        var off = CreateService(factory);
-        Assert.False(off.IsEnabled(name));
+        var defaults = CreateService(factory);
+        Assert.True(defaults.IsEnabled(name));
+        Assert.True(defaults.IsEnabled(name["Enable".Length..]));
 
-        var on = CreateService(factory, OptionsWithPosUiFlag(name, enabled: true));
-        Assert.True(on.IsEnabled(name));
-        Assert.True(on.IsEnabled(name["Enable".Length..]));
+        var off = CreateService(factory, OptionsWithPosUiFlag(name, enabled: false));
+        Assert.False(off.IsEnabled(name));
     }
 
     [Theory]

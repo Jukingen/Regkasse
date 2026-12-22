@@ -30,20 +30,20 @@ public sealed class FeatureFlagsOptions
     /// </summary>
     public bool EnableGastroExtraButtons { get; set; }
 
-    /// <summary>POS long-press quick quantity selector. Visibility only; default off.</summary>
-    public bool EnableQuickQuantity { get; set; }
+    /// <summary>POS long-press quick quantity selector. Visibility only; default on so existing cashier UI stays visible.</summary>
+    public bool EnableQuickQuantity { get; set; } = true;
 
-    /// <summary>POS split payment in the payment modal. Visibility only; default off.</summary>
-    public bool EnableSplitPayment { get; set; }
+    /// <summary>POS split payment in the payment modal. Visibility only; default on so existing cashier UI stays visible.</summary>
+    public bool EnableSplitPayment { get; set; } = true;
 
-    /// <summary>POS barcode scanner in product search and cash-register scan. Visibility only; default off.</summary>
-    public bool EnableBarcodeScan { get; set; }
+    /// <summary>POS barcode scanner in product search and cash-register scan. Visibility only; default on so existing cashier UI stays visible.</summary>
+    public bool EnableBarcodeScan { get; set; } = true;
 
-    /// <summary>POS table merge, move, and split. Visibility only; default off.</summary>
-    public bool EnableTableOps { get; set; }
+    /// <summary>POS table merge, move, and split. Visibility only; default on so existing cashier UI stays visible.</summary>
+    public bool EnableTableOps { get; set; } = true;
 
-    /// <summary>POS PIN-based admin override. Visibility only; default off. Backend PIN policy is unchanged.</summary>
-    public bool EnablePinOverride { get; set; }
+    /// <summary>POS PIN-based admin override. Visibility only; default on. Backend PIN policy is unchanged.</summary>
+    public bool EnablePinOverride { get; set; } = true;
 
     /// <summary>Fiscal module flags. Does not include <c>Fiscal.RksvAt</c>.</summary>
     public FiscalFeatureFlagsOptions Fiscal { get; set; } = new();
