@@ -16490,6 +16490,71 @@
         }
       }
     },
+    "/api/admin/pos-pin/config": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosPinAttemptConfigDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePosPinAttemptConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosPinAttemptConfigDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/pos-pin/audit": {
       "get": {
         "tags": [
@@ -93247,6 +93312,21 @@
         "additionalProperties": false,
         "description": "On-demand POS day summary for the current tenant (optional cash register)."
       },
+      "PosPinAttemptConfigDto": {
+        "type": "object",
+        "properties": {
+          "maxAttempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lockoutMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Per-tenant PIN attempt limit and lockout duration for `GET/PUT /api/admin/pos-pin/config`."
+      },
       "PosPinAttemptStatusDto": {
         "type": "object",
         "properties": {
@@ -116491,6 +116571,20 @@
           },
           "addressData": {
             "$ref": "#/components/schemas/PosCustomerAddressDataDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdatePosPinAttemptConfigRequest": {
+        "type": "object",
+        "properties": {
+          "maxAttempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lockoutMinutes": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

@@ -103,6 +103,45 @@ public sealed class AdminPosPinController : ControllerBase
         return Ok(await _pin.GetStatusAsync(tenantId, cancellationToken).ConfigureAwait(false));
     }
 
+    [HttpGet("config")]
+    [HasPermission(AppPermissions.SettingsView)]
+    [ProducesResponseType(typeof(PosPinAttemptConfigDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PosPinAttemptConfigDto>> GetConfig(CancellationToken cancellationToken)
+    {
+        if (_tenant.TenantId is not Guid tenantId)
+            return NotFound();
+        return Ok(await _pin.GetAttemptConfigAsync(tenantId, cancellationToken).ConfigureAwait(false));
+    }
+
+    [HttpPut("config")]
+    [HasPermission(AppPermissions.PosUiManage)]
+    [ProducesResponseType(typeof(PosPinAttemptConfigDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PosPinAttemptConfigDto>> PutConfig(
+        [FromBody] UpdatePosPinAttemptConfigRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (_tenant.TenantId is not Guid tenantId)
+            return NotFound();
+        var userId = User.GetActorUserId();
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var (ok, error, code) = await _pin.SetAttemptConfigAsync(
+                tenantId,
+                request.MaxAttempts,
+                request.LockoutMinutes,
+                userId,
+                User.GetActorRole() ?? "Unknown",
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (!ok)
+            return BadRequest(new { message = error, code });
+
+        return Ok(await _pin.GetAttemptConfigAsync(tenantId, cancellationToken).ConfigureAwait(false));
+    }
+
     [HttpGet("audit")]
     [HasPermission(AppPermissions.SettingsView)]
     [ProducesResponseType(typeof(IReadOnlyList<PosPinAuditEntryDto>), StatusCodes.Status200OK)]

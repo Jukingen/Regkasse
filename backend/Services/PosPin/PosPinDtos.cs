@@ -50,6 +50,19 @@ public sealed class PosPinConfigDto
     public IReadOnlyList<string> RequiredActions { get; init; } = [];
 }
 
+/// <summary>Per-tenant PIN attempt limit and lockout duration for <c>GET/PUT /api/admin/pos-pin/config</c>.</summary>
+public sealed class PosPinAttemptConfigDto
+{
+    public int MaxAttempts { get; init; }
+    public int LockoutMinutes { get; init; }
+}
+
+public sealed class UpdatePosPinAttemptConfigRequest
+{
+    public int MaxAttempts { get; set; }
+    public int LockoutMinutes { get; set; }
+}
+
 public sealed class UpdatePosPinRequiredActionsRequest
 {
     public List<string>? RequiredActions { get; set; }

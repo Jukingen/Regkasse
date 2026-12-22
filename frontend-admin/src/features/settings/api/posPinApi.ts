@@ -32,6 +32,25 @@ export type PosPinAuditEntry = {
   ipAddress?: string | null;
 };
 
+export type PosPinAttemptConfig = {
+  maxAttempts: number;
+  lockoutMinutes: number;
+};
+
+type PosPinAttemptConfigDto = {
+  maxAttempts?: number;
+  lockoutMinutes?: number;
+  MaxAttempts?: number;
+  LockoutMinutes?: number;
+};
+
+function mapAttemptConfig(dto: PosPinAttemptConfigDto): PosPinAttemptConfig {
+  return {
+    maxAttempts: dto.maxAttempts ?? dto.MaxAttempts ?? 5,
+    lockoutMinutes: dto.lockoutMinutes ?? dto.LockoutMinutes ?? 5,
+  };
+}
+
 type PosPinStatusDto = {
   isSet?: boolean;
   isDefault?: boolean;
@@ -86,4 +105,23 @@ export async function fetchPosPinAudit(): Promise<PosPinAuditEntry[]> {
     method: 'GET',
     params: { take: 50 },
   });
+}
+
+export async function fetchPosPinAttemptConfig(): Promise<PosPinAttemptConfig> {
+  const dto = await customInstance<PosPinAttemptConfigDto>({
+    url: '/api/admin/pos-pin/config',
+    method: 'GET',
+  });
+  return mapAttemptConfig(dto);
+}
+
+export async function updatePosPinAttemptConfig(
+  config: PosPinAttemptConfig
+): Promise<PosPinAttemptConfig> {
+  const dto = await customInstance<PosPinAttemptConfigDto>({
+    url: '/api/admin/pos-pin/config',
+    method: 'PUT',
+    data: config,
+  });
+  return mapAttemptConfig(dto);
 }
