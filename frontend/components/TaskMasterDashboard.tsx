@@ -19,7 +19,7 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -34,7 +34,9 @@ import {
   Picker,
 } from 'react-native';
 
+import { type SoftPalette } from '../constants/SoftTheme';
 import useTaskMaster from '../hooks/useTaskMaster';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { Task, TaskCategory, TaskPriority, TaskStatus } from '../services/TaskMasterService';
 
 interface TaskMasterDashboardProps {
@@ -44,6 +46,8 @@ interface TaskMasterDashboardProps {
 
 const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onClose }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTaskMasterDashboardStyles(theme), [theme]);
 
   // Hook'ları kullan
   const {
@@ -177,17 +181,17 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
    */
   const getCategoryColor = (category: TaskCategory): string => {
     const colors = {
-      [TaskCategory.RKSV_COMPLIANCE]: '#FF5722',
-      [TaskCategory.TSE_INTEGRATION]: '#FF9800',
-      [TaskCategory.INVOICE_MANAGEMENT]: '#2196F3',
-      [TaskCategory.PAYMENT_PROCESSING]: '#4CAF50',
-      [TaskCategory.AUDIT_LOGGING]: '#9C27B0',
-      [TaskCategory.DATA_PROTECTION]: '#F44336',
-      [TaskCategory.DEVELOPMENT]: '#00BCD4',
-      [TaskCategory.BUG_FIX]: '#FFC107',
-      [TaskCategory.TESTING]: '#795548',
+      [TaskCategory.RKSV_COMPLIANCE]: theme.errorText,
+      [TaskCategory.TSE_INTEGRATION]: theme.warningText,
+      [TaskCategory.INVOICE_MANAGEMENT]: theme.infoText,
+      [TaskCategory.PAYMENT_PROCESSING]: theme.successText,
+      [TaskCategory.AUDIT_LOGGING]: theme.accentText,
+      [TaskCategory.DATA_PROTECTION]: theme.errorText,
+      [TaskCategory.DEVELOPMENT]: theme.infoText,
+      [TaskCategory.BUG_FIX]: theme.warningText,
+      [TaskCategory.TESTING]: theme.textSecondary,
     };
-    return colors[category] || '#607D8B';
+    return colors[category] || theme.textMuted;
   };
 
   /**
@@ -214,7 +218,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{t('taskmaster.title', 'Task Master AI')}</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color="#333" />
+            <Ionicons name="close" size={24} color={theme.textPrimary} />
           </TouchableOpacity>
         </View>
 
@@ -225,19 +229,19 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
             <Text style={styles.statLabel}>{t('taskmaster.total_tasks', 'Gesamt Aufgaben')}</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statNumber, { color: '#FF5722' }]}>
+            <Text style={[styles.statNumber, { color: theme.errorText }]}>
               {getCriticalTasks().length}
             </Text>
             <Text style={styles.statLabel}>{t('taskmaster.critical_tasks', 'Kritische')}</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statNumber, { color: '#FF9800' }]}>
+            <Text style={[styles.statNumber, { color: theme.warningText }]}>
               {getRksvComplianceTasks().length}
             </Text>
             <Text style={styles.statLabel}>{t('taskmaster.rksv_tasks', 'RKSV')}</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statNumber, { color: '#4CAF50' }]}>
+            <Text style={[styles.statNumber, { color: theme.successText }]}>
               {getTseRequiredTasks().length}
             </Text>
             <Text style={styles.statLabel}>{t('taskmaster.tse_tasks', 'TSE')}</Text>
@@ -312,7 +316,11 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
                 <View
                   style={[
                     styles.categoryBadge,
-                    { backgroundColor: getCategoryColor(task.category) },
+                    {
+                      backgroundColor: theme.bgSecondary,
+                      borderWidth: 1,
+                      borderColor: getCategoryColor(task.category),
+                    },
                   ]}>
                   <Text style={styles.categoryText}>
                     {task.category.replace('_', ' ').toUpperCase()}
@@ -335,7 +343,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
                   <Text
                     style={[
                       styles.statusText,
-                      { color: task.status === TaskStatus.COMPLETED ? '#4CAF50' : '#FF9800' },
+                      { color: task.status === TaskStatus.COMPLETED ? theme.successText : theme.warningText },
                     ]}>
                     {task.status.replace('_', ' ').toUpperCase()}
                   </Text>
@@ -350,7 +358,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
                 <TouchableOpacity
                   style={styles.analyzeButton}
                   onPress={() => handleAnalyzeTask(task.id)}>
-                  <Ionicons name="analytics" size={16} color="#2196F3" />
+                  <Ionicons name="analytics" size={16} color={theme.infoText} />
                 </TouchableOpacity>
               </View>
             </TouchableOpacity>
@@ -363,7 +371,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
           onPress={() => {
             setShowCreateModal(true);
           }}>
-          <Ionicons name="add" size={24} color="white" />
+          <Ionicons name="add" size={24} color={theme.textInverse} />
         </TouchableOpacity>
 
         {/* Create Task Modal */}
@@ -383,7 +391,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
                 onPress={() => {
                   setShowCreateModal(false);
                 }}>
-                <Ionicons name="close" size={24} color="#333" />
+                <Ionicons name="close" size={24} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -463,7 +471,7 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
                   <Ionicons
                     name={newTaskTseRequired ? 'checkbox' : 'square-outline'}
                     size={24}
-                    color="#2196F3"
+                    color={theme.accentText}
                   />
                   <Text style={styles.checkboxLabel}>
                     {t('taskmaster.tse_required', 'TSE Signatur erforderlich')}
@@ -493,261 +501,267 @@ const TaskMasterDashboard: React.FC<TaskMasterDashboardProps> = ({ visible, onCl
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: 'white',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  closeButton: {
-    padding: 5,
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    padding: 15,
-    justifyContent: 'space-between',
-  },
-  statCard: {
-    backgroundColor: 'white',
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-    flex: 1,
-    marginHorizontal: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#2196F3',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#666',
-    textAlign: 'center',
-    marginTop: 5,
-  },
-  filterContainer: {
-    backgroundColor: 'white',
-    padding: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  searchInput: {
-    backgroundColor: '#f5f5f5',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 15,
-    fontSize: 16,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  filterGroup: {
-    flex: 1,
-    marginHorizontal: 5,
-  },
-  filterLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 5,
-  },
-  picker: {
-    backgroundColor: '#f5f5f5',
-    borderRadius: 8,
-  },
-  taskList: {
-    flex: 1,
-    padding: 15,
-  },
-  taskCard: {
-    backgroundColor: 'white',
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  taskHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  categoryBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  categoryText: {
-    color: 'white',
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-  taskTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 5,
-  },
-  taskDescription: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 10,
-    lineHeight: 20,
-  },
-  taskFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  taskStatus: {
-    flex: 1,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  tseBadge: {
-    backgroundColor: '#FF9800',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-    marginHorizontal: 5,
-  },
-  tseText: {
-    color: 'white',
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-  analyzeButton: {
-    padding: 5,
-  },
-  createButton: {
-    position: 'absolute',
-    bottom: 30,
-    right: 30,
-    backgroundColor: '#2196F3',
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
-  },
-  modalContainer: {
-    flex: 1,
-    backgroundColor: 'white',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  modalContent: {
-    flex: 1,
-    padding: 20,
-  },
-  formGroup: {
-    marginBottom: 20,
-  },
-  formLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  formInput: {
-    backgroundColor: '#f5f5f5',
-    padding: 12,
-    borderRadius: 8,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-  },
-  textArea: {
-    height: 100,
-    textAlignVertical: 'top',
-  },
-  formPicker: {
-    backgroundColor: '#f5f5f5',
-    borderRadius: 8,
-  },
-  checkboxGroup: {
-    marginBottom: 20,
-  },
-  checkbox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  checkboxLabel: {
-    fontSize: 16,
-    color: '#333',
-    marginLeft: 10,
-  },
-  modalFooter: {
-    flexDirection: 'row',
-    padding: 20,
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-  },
-  modalButton: {
-    flex: 1,
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginHorizontal: 5,
-  },
-  cancelButton: {
-    backgroundColor: '#f5f5f5',
-  },
-  cancelButtonText: {
-    fontSize: 16,
-    color: '#666',
-    fontWeight: '600',
-  },
-  createTaskButton: {
-    backgroundColor: '#2196F3',
-  },
-  createButtonText: {
-    fontSize: 16,
-    color: 'white',
-    fontWeight: 'bold',
-  },
-});
+function createTaskMasterDashboardStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: 20,
+      backgroundColor: theme.bgCard,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    headerTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    closeButton: {
+      padding: 5,
+    },
+    statsContainer: {
+      flexDirection: 'row',
+      padding: 15,
+      justifyContent: 'space-between',
+    },
+    statCard: {
+      backgroundColor: theme.bgCard,
+      padding: 15,
+      borderRadius: 10,
+      alignItems: 'center',
+      flex: 1,
+      marginHorizontal: 5,
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    statNumber: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.infoText,
+    },
+    statLabel: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      textAlign: 'center',
+      marginTop: 5,
+    },
+    filterContainer: {
+      backgroundColor: theme.bgCard,
+      padding: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    searchInput: {
+      backgroundColor: theme.bgSecondary,
+      padding: 12,
+      borderRadius: 8,
+      marginBottom: 15,
+      fontSize: 16,
+      color: theme.textPrimary,
+    },
+    filterRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    filterGroup: {
+      flex: 1,
+      marginHorizontal: 5,
+    },
+    filterLabel: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.textPrimary,
+      marginBottom: 5,
+    },
+    picker: {
+      backgroundColor: theme.bgSecondary,
+      borderRadius: 8,
+      color: theme.textPrimary,
+    },
+    taskList: {
+      flex: 1,
+      padding: 15,
+    },
+    taskCard: {
+      backgroundColor: theme.bgCard,
+      padding: 15,
+      borderRadius: 10,
+      marginBottom: 10,
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    taskHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    categoryBadge: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 12,
+    },
+    categoryText: {
+      color: theme.textPrimary,
+      fontSize: 10,
+      fontWeight: 'bold',
+    },
+    taskTitle: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 5,
+    },
+    taskDescription: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginBottom: 10,
+      lineHeight: 20,
+    },
+    taskFooter: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    taskStatus: {
+      flex: 1,
+    },
+    statusText: {
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    tseBadge: {
+      backgroundColor: theme.warningBg,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 8,
+      marginHorizontal: 5,
+    },
+    tseText: {
+      color: theme.warningText,
+      fontSize: 10,
+      fontWeight: 'bold',
+    },
+    analyzeButton: {
+      padding: 5,
+    },
+    createButton: {
+      position: 'absolute',
+      bottom: 30,
+      right: 30,
+      backgroundColor: theme.accentDark,
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      justifyContent: 'center',
+      alignItems: 'center',
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 6,
+      elevation: 8,
+    },
+    modalContainer: {
+      flex: 1,
+      backgroundColor: theme.bgCard,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: 20,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    modalTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    modalContent: {
+      flex: 1,
+      padding: 20,
+    },
+    formGroup: {
+      marginBottom: 20,
+    },
+    formLabel: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.textPrimary,
+      marginBottom: 8,
+    },
+    formInput: {
+      backgroundColor: theme.bgSecondary,
+      padding: 12,
+      borderRadius: 8,
+      fontSize: 16,
+      color: theme.textPrimary,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    textArea: {
+      height: 100,
+      textAlignVertical: 'top',
+    },
+    formPicker: {
+      backgroundColor: theme.bgSecondary,
+      borderRadius: 8,
+      color: theme.textPrimary,
+    },
+    checkboxGroup: {
+      marginBottom: 20,
+    },
+    checkbox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    checkboxLabel: {
+      fontSize: 16,
+      color: theme.textPrimary,
+      marginLeft: 10,
+    },
+    modalFooter: {
+      flexDirection: 'row',
+      padding: 20,
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
+    },
+    modalButton: {
+      flex: 1,
+      padding: 15,
+      borderRadius: 8,
+      alignItems: 'center',
+      marginHorizontal: 5,
+    },
+    cancelButton: {
+      backgroundColor: theme.bgSecondary,
+    },
+    cancelButtonText: {
+      fontSize: 16,
+      color: theme.textSecondary,
+      fontWeight: '600',
+    },
+    createTaskButton: {
+      backgroundColor: theme.accentDark,
+    },
+    createButtonText: {
+      fontSize: 16,
+      color: theme.textInverse,
+      fontWeight: 'bold',
+    },
+  });
+}
 
 export default TaskMasterDashboard;

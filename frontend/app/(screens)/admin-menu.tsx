@@ -10,7 +10,9 @@ import {
   View } from 'react-native';
 
 import { type AdminTarget, type AdminTargetContext } from '@/constants/adminRoutes';
+import { type SoftPalette } from '@/constants/SoftTheme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSoftTheme } from '@/hooks/useSoftTheme';
 import { getCurrentTenantSlug } from '@/services/tenant/tenantStorage';
 import { useAdminPermissions } from '@/utils/adminPermissions';
 import { openAdmin } from '@/utils/openAdmin';
@@ -92,6 +94,8 @@ const ADMIN_ACTIONS: AdminAction[] = [
 export default function AdminMenuScreen() {
   const notify = useNotify();
   const { user, isLoading } = useAuth();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createAdminMenuStyles(theme), [theme]);
   const permissions = useAdminPermissions();
   const [tenantSlug, setTenantSlug] = useState<string | null>(null);
   const [openingActionId, setOpeningActionId] = useState<string | null>(null);
@@ -177,7 +181,7 @@ export default function AdminMenuScreen() {
   if (isLoading && !user) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator color="#007AFF" />
+        <ActivityIndicator color={theme.accentDark} />
         <Text style={styles.loadingText}>Benutzer wird geladen…</Text>
       </View>
     );
@@ -203,7 +207,7 @@ export default function AdminMenuScreen() {
               accessibilityRole="button"
               disabled={opening}>
               <View style={styles.iconWrap}>
-                <MaterialIcons name={action.icon} size={22} color="#007AFF" />
+                <MaterialIcons name={action.icon} size={22} color={theme.accentText} />
               </View>
               <View style={styles.textWrap}>
                 <Text style={styles.itemTitle}>{action.title}</Text>
@@ -215,9 +219,9 @@ export default function AdminMenuScreen() {
                 ) : null}
               </View>
               {opening ? (
-                <ActivityIndicator color="#007AFF" />
+                <ActivityIndicator color={theme.accentDark} />
               ) : (
-                <MaterialIcons name="chevron-right" size={22} color="#9aa0a6" />
+                <MaterialIcons name="chevron-right" size={22} color={theme.textMuted} />
               )}
             </TouchableOpacity>
           );
@@ -231,74 +235,76 @@ export default function AdminMenuScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5' },
-  content: {
-    paddingBottom: 24 },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f5f5f5',
-    gap: 12 },
-  loadingText: {
-    fontSize: 14,
-    color: '#666' },
-  header: {
-    paddingHorizontal: 20,
-    paddingVertical: 24,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb' },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#007AFF' },
-  subtitle: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 6 },
-  section: {
-    marginTop: 20,
-    marginHorizontal: 20,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    overflow: 'hidden' },
-  listItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#e5e7eb',
-    gap: 12 },
-  iconWrap: {
-    width: 36,
-    alignItems: 'center',
-    justifyContent: 'center' },
-  textWrap: {
-    flex: 1 },
-  itemTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937' },
-  itemDescription: {
-    fontSize: 13,
-    color: '#6b7280',
-    marginTop: 2 },
-  itemMeta: {
-    fontSize: 12,
-    color: '#007AFF',
-    marginTop: 4 },
-  footer: {
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    alignItems: 'center' },
-  footerText: {
-    fontSize: 12,
-    color: '#999',
-    textAlign: 'center',
-    lineHeight: 18 } });
+function createAdminMenuStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary },
+    content: {
+      paddingBottom: 24 },
+    loadingContainer: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.bgPrimary,
+      gap: 12 },
+    loadingText: {
+      fontSize: 14,
+      color: theme.textSecondary },
+    header: {
+      paddingHorizontal: 20,
+      paddingVertical: 24,
+      backgroundColor: theme.bgCard,
+      alignItems: 'center',
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border },
+    title: {
+      fontSize: 24,
+      fontWeight: '700',
+      color: theme.accentText },
+    subtitle: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginTop: 6 },
+    section: {
+      marginTop: 20,
+      marginHorizontal: 20,
+      backgroundColor: theme.bgCard,
+      borderRadius: 12,
+      overflow: 'hidden' },
+    listItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 16,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.border,
+      gap: 12 },
+    iconWrap: {
+      width: 36,
+      alignItems: 'center',
+      justifyContent: 'center' },
+    textWrap: {
+      flex: 1 },
+    itemTitle: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.textPrimary },
+    itemDescription: {
+      fontSize: 13,
+      color: theme.textSecondary,
+      marginTop: 2 },
+    itemMeta: {
+      fontSize: 12,
+      color: theme.accentText,
+      marginTop: 4 },
+    footer: {
+      paddingHorizontal: 24,
+      paddingTop: 20,
+      alignItems: 'center' },
+    footerText: {
+      fontSize: 12,
+      color: theme.textMuted,
+      textAlign: 'center',
+      lineHeight: 18 } });
+}

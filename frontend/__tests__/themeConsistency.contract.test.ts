@@ -22,6 +22,21 @@ const AUDITED_FILES = [
   'components/CartDisplay.tsx',
   'components/CartSummary.tsx',
   'components/TableSelector.tsx',
+  'app/(screens)/taskmaster.tsx',
+  'components/TaskMasterDashboard.tsx',
+  'app/(screens)/simple-todo.tsx',
+  'components/SimpleTodo.tsx',
+  'app/(screens)/task-suggestions.tsx',
+  'components/TaskSuggestionsDemo.tsx',
+  'components/TurkishTaskDemo.tsx',
+  'components/LanguageSwitcher.tsx',
+  'app/order-tracker.tsx',
+  'app/customer/dashboard.tsx',
+  'app/customer/index.tsx',
+  'components/customerApp/TenantApp.tsx',
+  'components/customerApp/TenantSelector.tsx',
+  'app/(screens)/admin-menu.tsx',
+  'app/(tabs)/admin-menu.tsx',
 ] as const;
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
@@ -59,6 +74,20 @@ describe('POS theme consistency contract', () => {
     'components/CartDisplay.tsx',
     'components/CartSummary.tsx',
     'components/TableSelector.tsx',
+    'app/(screens)/taskmaster.tsx',
+    'components/TaskMasterDashboard.tsx',
+    'app/(screens)/simple-todo.tsx',
+    'components/SimpleTodo.tsx',
+    'app/(screens)/task-suggestions.tsx',
+    'components/TaskSuggestionsDemo.tsx',
+    'components/TurkishTaskDemo.tsx',
+    'components/LanguageSwitcher.tsx',
+    'app/order-tracker.tsx',
+    'app/customer/dashboard.tsx',
+    'app/customer/index.tsx',
+    'components/customerApp/TenantApp.tsx',
+    'components/customerApp/TenantSelector.tsx',
+    'app/(screens)/admin-menu.tsx',
   ] as const)('lets %s read SoftTheme through useSoftTheme', (relativePath) => {
     expect(readSource(relativePath)).toContain('useSoftTheme');
   });

@@ -11,10 +11,12 @@ import { safeLog } from '../utils/loggingUtils';
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 
+import { type SoftPalette } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { changeLanguage as persistAndChangeLanguage } from '../i18n';
 import { normalizeTextLocale } from '../i18n/localeUtils';
 
@@ -24,6 +26,8 @@ interface LanguageSwitcherProps {
 
 const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ onLanguageChange }) => {
   const { i18n } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createLanguageSwitcherStyles(theme), [theme]);
   const activeLanguage = normalizeTextLocale(i18n.resolvedLanguage ?? i18n.language);
 
   const languages = [
@@ -123,19 +127,19 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ onLanguageChange })
               </Text>
             </View>
             {activeLanguage === language.code && (
-              <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+              <Ionicons name="checkmark-circle" size={24} color={theme.successText} />
             )}
           </TouchableOpacity>
         ))}
       </View>
 
       <TouchableOpacity style={styles.testButton} onPress={testCurrentLanguage}>
-        <Ionicons name="information-circle-outline" size={20} color="#2196F3" />
+        <Ionicons name="information-circle-outline" size={20} color={theme.infoText} />
         <Text style={styles.testButtonText}>Mevcut Dili Test Et</Text>
       </TouchableOpacity>
 
       <View style={styles.infoCard}>
-        <Ionicons name="bulb-outline" size={20} color="#FF9800" />
+        <Ionicons name="bulb-outline" size={20} color={theme.warningText} />
         <Text style={styles.infoText}>
           <Text style={styles.infoBold}>İpucu:</Text> Dil değiştirdikten sonra görev önerilerini
           yeniden alın. AI önerileri seçilen dilde gelecektir.
@@ -145,108 +149,110 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ onLanguageChange })
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: 'white',
-    borderRadius: 10,
-    padding: 15,
-    margin: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 5,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
-  },
-  languageList: {
-    marginBottom: 20,
-  },
-  languageButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8f9fa',
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 10,
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  activeLanguage: {
-    backgroundColor: '#e8f5e8',
-    borderColor: '#4CAF50',
-  },
-  languageFlag: {
-    fontSize: 24,
-    marginRight: 15,
-  },
-  languageInfo: {
-    flex: 1,
-  },
-  languageName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 2,
-  },
-  activeLanguageText: {
-    color: '#2e7d32',
-  },
-  languageDescription: {
-    fontSize: 12,
-    color: '#666',
-    lineHeight: 16,
-  },
-  activeLanguageDescription: {
-    color: '#2e7d32',
-  },
-  testButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#e3f2fd',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 15,
-  },
-  testButtonText: {
-    color: '#2196F3',
-    fontWeight: '600',
-    marginLeft: 8,
-  },
-  infoCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#fff3e0',
-    padding: 12,
-    borderRadius: 8,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FF9800',
-  },
-  infoText: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 13,
-    color: '#e65100',
-    lineHeight: 18,
-  },
-  infoBold: {
-    fontWeight: 'bold',
-  },
-});
+function createLanguageSwitcherStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      backgroundColor: theme.bgCard,
+      borderRadius: 10,
+      padding: 15,
+      margin: 10,
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    header: {
+      alignItems: 'center',
+      marginBottom: 20,
+    },
+    title: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 5,
+      textAlign: 'center',
+    },
+    subtitle: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      textAlign: 'center',
+    },
+    languageList: {
+      marginBottom: 20,
+    },
+    languageButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.bgSecondary,
+      padding: 15,
+      borderRadius: 10,
+      marginBottom: 10,
+      borderWidth: 2,
+      borderColor: 'transparent',
+    },
+    activeLanguage: {
+      backgroundColor: theme.successBg,
+      borderColor: theme.successText,
+    },
+    languageFlag: {
+      fontSize: 24,
+      marginRight: 15,
+    },
+    languageInfo: {
+      flex: 1,
+    },
+    languageName: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.textPrimary,
+      marginBottom: 2,
+    },
+    activeLanguageText: {
+      color: theme.successText,
+    },
+    languageDescription: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      lineHeight: 16,
+    },
+    activeLanguageDescription: {
+      color: theme.successText,
+    },
+    testButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.infoBg,
+      padding: 12,
+      borderRadius: 8,
+      marginBottom: 15,
+    },
+    testButtonText: {
+      color: theme.infoText,
+      fontWeight: '600',
+      marginLeft: 8,
+    },
+    infoCard: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      backgroundColor: theme.warningBg,
+      padding: 12,
+      borderRadius: 8,
+      borderLeftWidth: 4,
+      borderLeftColor: theme.warningText,
+    },
+    infoText: {
+      flex: 1,
+      marginLeft: 10,
+      fontSize: 13,
+      color: theme.warningText,
+      lineHeight: 18,
+    },
+    infoBold: {
+      fontWeight: 'bold',
+    },
+  });
+}
 
 export default LanguageSwitcher;

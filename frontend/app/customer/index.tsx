@@ -13,6 +13,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { TenantApp } from '../../components/customerApp/TenantApp';
 import { TenantSelector } from '../../components/customerApp/TenantSelector';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import {
   clearCustomerTenantSlug,
   getTenantSlug,
@@ -23,6 +24,7 @@ import { loadTenant, type CustomerTenantProfile } from '../../services/customerA
 import { resolveDeepLink } from '../../services/linking/deepLinking';
 
 export default function CustomerAppEntry() {
+  const theme = useSoftTheme();
   const params = useLocalSearchParams<{ tenant?: string | string[] }>();
   const linkingUrl = Linking.useLinkingURL();
   const [tenant, setTenant] = useState<CustomerTenantProfile | null>(null);
@@ -102,8 +104,14 @@ export default function CustomerAppEntry() {
 
   if (booting) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#2563eb" />
+      <View
+        style={{
+          flex: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          backgroundColor: theme.bgPrimary,
+        }}>
+        <ActivityIndicator size="large" color={theme.accentDark} />
       </View>
     );
   }

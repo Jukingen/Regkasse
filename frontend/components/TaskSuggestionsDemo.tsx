@@ -17,19 +17,23 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
 
 import LanguageSwitcher from './LanguageSwitcher';
 import TurkishTaskDemo from './TurkishTaskDemo';
+import { type SoftPalette } from '../constants/SoftTheme';
 import useEnhancedTaskMaster from '../hooks/useEnhancedTaskMaster';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import useTaskMaster from '../hooks/useTaskMaster';
 import { TaskCategory, TaskPriority } from '../services/TaskMasterService';
 import { WaveLoader } from '../src/components/common/WaveLoader';
 
 const TaskSuggestionsDemo: React.FC = () => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTaskSuggestionsStyles(theme), [theme]);
   const { generateTaskSuggestions } = useTaskMaster();
   const { getAISuggestions } = useEnhancedTaskMaster();
 
@@ -45,63 +49,63 @@ const TaskSuggestionsDemo: React.FC = () => {
       key: TaskCategory.RKSV_COMPLIANCE,
       name: 'RKSV Compliance',
       icon: 'shield-checkmark-outline',
-      color: '#FF5722',
+      color: theme.errorText,
       description: 'Österreichische Kassensicherheitsverordnung',
     },
     {
       key: TaskCategory.TSE_INTEGRATION,
       name: 'TSE Integration',
       icon: 'hardware-chip-outline',
-      color: '#FF9800',
+      color: theme.warningText,
       description: 'Technische Sicherheitseinrichtung',
     },
     {
       key: TaskCategory.INVOICE_MANAGEMENT,
       name: 'Invoice Management',
       icon: 'document-text-outline',
-      color: '#2196F3',
+      color: theme.infoText,
       description: 'Rechnungsmanagement und PDF Export',
     },
     {
       key: TaskCategory.PAYMENT_PROCESSING,
       name: 'Payment Processing',
       icon: 'card-outline',
-      color: '#4CAF50',
+      color: theme.successText,
       description: 'Zahlungsabwicklung und Gateway',
     },
     {
       key: TaskCategory.AUDIT_LOGGING,
       name: 'Audit Logging',
       icon: 'list-outline',
-      color: '#9C27B0',
+      color: theme.accentText,
       description: 'Prüfprotokolle und Compliance',
     },
     {
       key: TaskCategory.DATA_PROTECTION,
       name: 'Data Protection',
       icon: 'lock-closed-outline',
-      color: '#F44336',
+      color: theme.errorText,
       description: 'DSGVO und Datenschutz',
     },
     {
       key: TaskCategory.DEVELOPMENT,
       name: 'Development',
       icon: 'code-outline',
-      color: '#00BCD4',
+      color: theme.infoText,
       description: 'Software Entwicklung',
     },
     {
       key: TaskCategory.BUG_FIX,
       name: 'Bug Fix',
       icon: 'bug-outline',
-      color: '#FFC107',
+      color: theme.warningText,
       description: 'Fehlerbehebung und Patches',
     },
     {
       key: TaskCategory.TESTING,
       name: 'Testing',
       icon: 'checkmark-circle-outline',
-      color: '#795548',
+      color: theme.textSecondary,
       description: 'Tests und Qualitätskontrolle',
     },
   ];
@@ -243,17 +247,17 @@ const TaskSuggestionsDemo: React.FC = () => {
 
         <View style={styles.actionRow}>
           <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: '#2196F3' }]}
+            style={[styles.actionButton, styles.actionButtonPrimary]}
             onPress={showPredefinedExamples}>
-            <Ionicons name="bulb-outline" size={20} color="white" />
+            <Ionicons name="bulb-outline" size={20} color={theme.textInverse} />
             <Text style={styles.actionButtonText}>Beispiele laden</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: '#F44336' }]}
+            style={[styles.actionButton, styles.actionButtonDanger]}
             onPress={clearAllSuggestions}>
-            <Ionicons name="trash-outline" size={20} color="white" />
-            <Text style={styles.actionButtonText}>Alles löschen</Text>
+            <Ionicons name="trash-outline" size={20} color={theme.errorText} />
+            <Text style={[styles.actionButtonText, { color: theme.errorText }]}>Alles löschen</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -266,8 +270,8 @@ const TaskSuggestionsDemo: React.FC = () => {
           {categories.map((category) => (
             <View key={category.key} style={styles.categoryCard}>
               <View style={styles.categoryHeader}>
-                <View style={[styles.categoryIcon, { backgroundColor: category.color }]}>
-                  <Ionicons name={category.icon as any} size={24} color="white" />
+                <View style={[styles.categoryIcon, { backgroundColor: theme.bgSecondary, borderWidth: 1, borderColor: category.color }]}>
+                  <Ionicons name={category.icon as any} size={24} color={category.color} />
                 </View>
                 <View style={styles.categoryInfo}>
                   <Text style={styles.categoryName}>{category.name}</Text>
@@ -286,10 +290,10 @@ const TaskSuggestionsDemo: React.FC = () => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.suggestionButton, { backgroundColor: category.color }]}
+                  style={[styles.suggestionButton, { backgroundColor: theme.accentDark, borderColor: theme.accentDark }]}
                   onPress={() => getEnhancedSuggestions(category.key)}
                   disabled={loading}>
-                  <Text style={[styles.suggestionButtonText, { color: 'white' }]}>AI Enhanced</Text>
+                  <Text style={[styles.suggestionButtonText, { color: theme.textInverse }]}>AI Enhanced</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -300,7 +304,7 @@ const TaskSuggestionsDemo: React.FC = () => {
       {/* Loading Indicator */}
       {loading && (
         <View style={styles.loadingContainer}>
-          <WaveLoader size={32} color="#2196F3" />
+          <WaveLoader size={32} color={theme.accentDark} />
           <Text style={styles.loadingText}>
             {selectedCategory
               ? `${selectedCategory.replace('_', ' ')} Vorschläge werden geladen...`
@@ -323,8 +327,8 @@ const TaskSuggestionsDemo: React.FC = () => {
             return (
               <View key={key} style={styles.suggestionGroup}>
                 <View style={styles.suggestionHeader}>
-                  <View style={[styles.suggestionIcon, { backgroundColor: categoryInfo.color }]}>
-                    <Ionicons name={categoryInfo.icon as any} size={16} color="white" />
+                  <View style={[styles.suggestionIcon, { backgroundColor: theme.bgSecondary, borderWidth: 1, borderColor: categoryInfo.color }]}>
+                    <Ionicons name={categoryInfo.icon as any} size={16} color={categoryInfo.color} />
                   </View>
                   <Text style={styles.suggestionTitle}>
                     {categoryInfo.name} ({type.toUpperCase()})
@@ -381,7 +385,7 @@ const TaskSuggestionsDemo: React.FC = () => {
         </View>
 
         <View style={styles.tipCard}>
-          <Ionicons name="lightbulb-outline" size={20} color="#FF9800" />
+          <Ionicons name="lightbulb-outline" size={20} color={theme.warningText} />
           <Text style={styles.tipText}>
             <Text style={styles.tipBold}>Pro-Tipp:</Text> Beginnen Sie mit "Beispiele laden" um
             vordefinierte RKSV-Templates zu sehen!
@@ -392,225 +396,235 @@ const TaskSuggestionsDemo: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
-  header: {
-    backgroundColor: 'white',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 5,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#666',
-    lineHeight: 22,
-  },
-  section: {
-    backgroundColor: 'white',
-    margin: 10,
-    padding: 15,
-    borderRadius: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 15,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  actionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 12,
-    borderRadius: 8,
-    marginHorizontal: 5,
-  },
-  actionButtonText: {
-    color: 'white',
-    fontWeight: 'bold',
-    marginLeft: 8,
-  },
-  categoriesGrid: {
-    gap: 15,
-  },
-  categoryCard: {
-    backgroundColor: '#f8f9fa',
-    padding: 15,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-  },
-  categoryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  categoryIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  categoryInfo: {
-    flex: 1,
-  },
-  categoryName: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 2,
-  },
-  categoryDescription: {
-    fontSize: 12,
-    color: '#666',
-    lineHeight: 16,
-  },
-  categoryActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  suggestionButton: {
-    flex: 1,
-    padding: 8,
-    borderRadius: 6,
-    borderWidth: 1,
-    alignItems: 'center',
-    marginHorizontal: 2,
-  },
-  suggestionButtonText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  loadingContainer: {
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: 'white',
-    margin: 10,
-    borderRadius: 10,
-  },
-  loadingText: {
-    marginTop: 10,
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
-  },
-  suggestionGroup: {
-    backgroundColor: '#f8f9fa',
-    borderRadius: 10,
-    padding: 15,
-    marginBottom: 15,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-  },
-  suggestionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  suggestionIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 8,
-  },
-  suggestionTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  suggestionCount: {
-    fontSize: 12,
-    color: '#666',
-    backgroundColor: 'white',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
-  suggestionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'white',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 5,
-  },
-  suggestionText: {
-    flex: 1,
-    fontSize: 14,
-    color: '#333',
-    lineHeight: 18,
-  },
-  guideCard: {
-    backgroundColor: '#e3f2fd',
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 10,
-  },
-  guideTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#1976d2',
-    marginBottom: 10,
-  },
-  guideStep: {
-    fontSize: 14,
-    color: '#1976d2',
-    lineHeight: 20,
-    marginBottom: 8,
-  },
-  guideBold: {
-    fontWeight: 'bold',
-  },
-  guideHighlight: {
-    fontWeight: 'bold',
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    paddingHorizontal: 4,
-    borderRadius: 4,
-  },
-  tipCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff3e0',
-    padding: 12,
-    borderRadius: 8,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FF9800',
-  },
-  tipText: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 13,
-    color: '#e65100',
-    lineHeight: 18,
-  },
-  tipBold: {
-    fontWeight: 'bold',
-  },
-});
+function createTaskSuggestionsStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+    },
+    header: {
+      backgroundColor: theme.bgCard,
+      padding: 20,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 5,
+    },
+    subtitle: {
+      fontSize: 16,
+      color: theme.textSecondary,
+      lineHeight: 22,
+    },
+    section: {
+      backgroundColor: theme.bgCard,
+      margin: 10,
+      padding: 15,
+      borderRadius: 10,
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 15,
+    },
+    actionRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    actionButton: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 12,
+      borderRadius: 8,
+      marginHorizontal: 5,
+    },
+    actionButtonPrimary: {
+      backgroundColor: theme.accentDark,
+    },
+    actionButtonDanger: {
+      backgroundColor: theme.errorBg,
+      borderWidth: 1,
+      borderColor: theme.errorText,
+    },
+    actionButtonText: {
+      color: theme.textInverse,
+      fontWeight: 'bold',
+      marginLeft: 8,
+    },
+    categoriesGrid: {
+      gap: 15,
+    },
+    categoryCard: {
+      backgroundColor: theme.bgSecondary,
+      padding: 15,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    categoryHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    categoryIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: 12,
+    },
+    categoryInfo: {
+      flex: 1,
+    },
+    categoryName: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 2,
+    },
+    categoryDescription: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      lineHeight: 16,
+    },
+    categoryActions: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    suggestionButton: {
+      flex: 1,
+      padding: 8,
+      borderRadius: 6,
+      borderWidth: 1,
+      alignItems: 'center',
+      marginHorizontal: 2,
+    },
+    suggestionButtonText: {
+      fontSize: 12,
+      fontWeight: 'bold',
+    },
+    loadingContainer: {
+      alignItems: 'center',
+      padding: 20,
+      backgroundColor: theme.bgCard,
+      margin: 10,
+      borderRadius: 10,
+    },
+    loadingText: {
+      marginTop: 10,
+      fontSize: 14,
+      color: theme.textSecondary,
+      textAlign: 'center',
+    },
+    suggestionGroup: {
+      backgroundColor: theme.bgSecondary,
+      borderRadius: 10,
+      padding: 15,
+      marginBottom: 15,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    suggestionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    suggestionIcon: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: 8,
+    },
+    suggestionTitle: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    suggestionCount: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      backgroundColor: theme.bgCard,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 10,
+    },
+    suggestionItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: theme.bgCard,
+      padding: 12,
+      borderRadius: 8,
+      marginBottom: 5,
+    },
+    suggestionText: {
+      flex: 1,
+      fontSize: 14,
+      color: theme.textPrimary,
+      lineHeight: 18,
+    },
+    guideCard: {
+      backgroundColor: theme.infoBg,
+      padding: 15,
+      borderRadius: 10,
+      marginBottom: 10,
+    },
+    guideTitle: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: theme.infoText,
+      marginBottom: 10,
+    },
+    guideStep: {
+      fontSize: 14,
+      color: theme.infoText,
+      lineHeight: 20,
+      marginBottom: 8,
+    },
+    guideBold: {
+      fontWeight: 'bold',
+    },
+    guideHighlight: {
+      fontWeight: 'bold',
+      backgroundColor: theme.bgCard,
+      paddingHorizontal: 4,
+      borderRadius: 4,
+    },
+    tipCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.warningBg,
+      padding: 12,
+      borderRadius: 8,
+      borderLeftWidth: 4,
+      borderLeftColor: theme.warningText,
+    },
+    tipText: {
+      flex: 1,
+      marginLeft: 10,
+      fontSize: 13,
+      color: theme.warningText,
+      lineHeight: 18,
+    },
+    tipBold: {
+      fontWeight: 'bold',
+    },
+  });
+}
 
 export default TaskSuggestionsDemo;

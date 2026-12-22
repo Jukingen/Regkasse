@@ -18,17 +18,21 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import TaskMasterDashboard from '../../components/TaskMasterDashboard';
+import { type SoftPalette } from '../../constants/SoftTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 
 export default function TaskMasterScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTaskMasterStyles(theme), [theme]);
   const [showDashboard, setShowDashboard] = useState(false);
 
   /**
@@ -58,30 +62,35 @@ export default function TaskMasterScreen() {
   /**
    * Hızlı görev oluşturma örnekleri
    */
-  const quickTaskExamples = [
+  const quickTaskExamples: {
+    title: string;
+    description: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    color: string;
+  }[] = [
     {
       title: t('taskmaster.quick_rksv', 'RKSV Compliance Prüfung'),
       description: t('taskmaster.quick_rksv_desc', 'TSE Signatur und Compliance überprüfen'),
       icon: 'shield-checkmark-outline',
-      color: '#FF5722',
+      color: theme.errorText,
     },
     {
       title: t('taskmaster.quick_tse', 'TSE Integration'),
       description: t('taskmaster.quick_tse_desc', 'TSE Gerät Verbindung testen'),
       icon: 'hardware-chip-outline',
-      color: '#FF9800',
+      color: theme.warningText,
     },
     {
       title: t('taskmaster.quick_invoice', 'Rechnungsmanagement'),
       description: t('taskmaster.quick_invoice_desc', 'Rechnungen verwalten und prüfen'),
       icon: 'document-outline',
-      color: '#2196F3',
+      color: theme.infoText,
     },
     {
       title: t('taskmaster.quick_payment', 'Zahlungsabwicklung'),
       description: t('taskmaster.quick_payment_desc', 'Payment Gateway testen'),
       icon: 'card-outline',
-      color: '#4CAF50',
+      color: theme.successText,
     },
   ];
 
@@ -90,8 +99,8 @@ export default function TaskMasterScreen() {
       <Stack.Screen
         options={{
           title: t('taskmaster.title', 'Task Master AI'),
-          headerStyle: { backgroundColor: '#f8f9fa' },
-          headerTitleStyle: { fontWeight: 'bold' },
+          headerStyle: { backgroundColor: theme.bgPrimary },
+          headerTitleStyle: { fontWeight: 'bold', color: theme.textPrimary },
         }}
       />
 
@@ -99,7 +108,7 @@ export default function TaskMasterScreen() {
         {/* Header Section */}
         <View style={styles.header}>
           <View style={styles.headerIcon}>
-            <Ionicons name="analytics" size={32} color="#2196F3" />
+            <Ionicons name="analytics" size={32} color={theme.infoText} />
           </View>
           <Text style={styles.headerTitle}>
             {t('taskmaster.welcome_title', 'AI-powered Task Management')}
@@ -115,12 +124,12 @@ export default function TaskMasterScreen() {
         {/* Main Dashboard Button */}
         <TouchableOpacity style={styles.mainButton} onPress={handleOpenDashboard}>
           <View style={styles.mainButtonContent}>
-            <Ionicons name="grid-outline" size={24} color="white" />
+            <Ionicons name="grid-outline" size={24} color={theme.textInverse} />
             <Text style={styles.mainButtonText}>
               {t('taskmaster.open_dashboard', 'Task Dashboard öffnen')}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={20} color="white" />
+          <Ionicons name="chevron-forward" size={20} color={theme.textInverse} />
         </TouchableOpacity>
 
         {/* Features Overview */}
@@ -136,13 +145,13 @@ export default function TaskMasterScreen() {
                 style={[styles.featureCard, { borderLeftColor: feature.color }]}
                 onPress={handleOpenDashboard}>
                 <View style={styles.featureIconContainer}>
-                  <Ionicons name={feature.icon as any} size={24} color={feature.color} />
+                  <Ionicons name={feature.icon} size={24} color={feature.color} />
                 </View>
                 <View style={styles.featureContent}>
                   <Text style={styles.featureTitle}>{feature.title}</Text>
                   <Text style={styles.featureDescription}>{feature.description}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color="#999" />
+                <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
               </TouchableOpacity>
             ))}
           </View>
@@ -151,7 +160,7 @@ export default function TaskMasterScreen() {
         {/* Info Section */}
         <View style={styles.infoSection}>
           <View style={styles.infoCard}>
-            <Ionicons name="information-circle-outline" size={20} color="#2196F3" />
+            <Ionicons name="information-circle-outline" size={20} color={theme.infoText} />
             <Text style={styles.infoText}>
               {t(
                 'taskmaster.info_text',
@@ -180,152 +189,154 @@ export default function TaskMasterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8f9fa',
-  },
-  content: {
-    flex: 1,
-    padding: 20,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 30,
-    paddingVertical: 20,
-  },
-  headerIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'white',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#333',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  headerSubtitle: {
-    fontSize: 16,
-    color: '#666',
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  mainButton: {
-    backgroundColor: '#2196F3',
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 30,
-    shadowColor: '#2196F3',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  mainButtonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  mainButtonText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginLeft: 12,
-  },
-  featuresSection: {
-    marginBottom: 30,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 15,
-  },
-  featureGrid: {
-    gap: 12,
-  },
-  featureCard: {
-    backgroundColor: 'white',
-    padding: 16,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderLeftWidth: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  featureIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#f5f5f5',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  featureContent: {
-    flex: 1,
-  },
-  featureTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
-  },
-  featureDescription: {
-    fontSize: 14,
-    color: '#666',
-    lineHeight: 18,
-  },
-  infoSection: {
-    marginBottom: 20,
-  },
-  infoCard: {
-    backgroundColor: '#E3F2FD',
-    padding: 16,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  infoText: {
-    flex: 1,
-    fontSize: 14,
-    color: '#1976D2',
-    lineHeight: 20,
-    marginLeft: 12,
-  },
-  userInfo: {
-    backgroundColor: 'white',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-  },
-  userInfoText: {
-    fontSize: 14,
-    color: '#333',
-    marginBottom: 4,
-  },
-  userRoleText: {
-    fontSize: 12,
-    color: '#666',
-    textTransform: 'capitalize',
-  },
-});
+function createTaskMasterStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+    },
+    content: {
+      flex: 1,
+      padding: 20,
+    },
+    header: {
+      alignItems: 'center',
+      marginBottom: 30,
+      paddingVertical: 20,
+    },
+    headerIcon: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      backgroundColor: theme.bgCard,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 15,
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    headerTitle: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      textAlign: 'center',
+      marginBottom: 8,
+    },
+    headerSubtitle: {
+      fontSize: 16,
+      color: theme.textSecondary,
+      textAlign: 'center',
+      lineHeight: 22,
+    },
+    mainButton: {
+      backgroundColor: theme.accentDark,
+      paddingVertical: 18,
+      paddingHorizontal: 20,
+      borderRadius: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 30,
+      shadowColor: theme.accentDark,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 6,
+    },
+    mainButtonContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    mainButtonText: {
+      color: theme.textInverse,
+      fontSize: 18,
+      fontWeight: 'bold',
+      marginLeft: 12,
+    },
+    featuresSection: {
+      marginBottom: 30,
+    },
+    sectionTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 15,
+    },
+    featureGrid: {
+      gap: 12,
+    },
+    featureCard: {
+      backgroundColor: theme.bgCard,
+      padding: 16,
+      borderRadius: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderLeftWidth: 4,
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    featureIconContainer: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: theme.bgSecondary,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: 12,
+    },
+    featureContent: {
+      flex: 1,
+    },
+    featureTitle: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.textPrimary,
+      marginBottom: 4,
+    },
+    featureDescription: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      lineHeight: 18,
+    },
+    infoSection: {
+      marginBottom: 20,
+    },
+    infoCard: {
+      backgroundColor: theme.infoBg,
+      padding: 16,
+      borderRadius: 12,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+    },
+    infoText: {
+      flex: 1,
+      fontSize: 14,
+      color: theme.infoText,
+      lineHeight: 20,
+      marginLeft: 12,
+    },
+    userInfo: {
+      backgroundColor: theme.bgCard,
+      padding: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    userInfoText: {
+      fontSize: 14,
+      color: theme.textPrimary,
+      marginBottom: 4,
+    },
+    userRoleText: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      textTransform: 'capitalize',
+    },
+  });
+}
