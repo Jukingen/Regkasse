@@ -11,17 +11,21 @@ import { safeLog } from '../utils/loggingUtils';
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
 
 import LanguageSwitcher from './LanguageSwitcher';
+import { type SoftPalette } from '../constants/SoftTheme';
 import useEnhancedTaskMaster from '../hooks/useEnhancedTaskMaster';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import useTaskMaster from '../hooks/useTaskMaster';
 import { TaskCategory, TaskPriority, TaskStatus } from '../services/TaskMasterService';
 
 const TurkishTaskDemo: React.FC = () => {
   const { i18n } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTurkishTaskDemoStyles(theme), [theme]);
   const { generateTaskSuggestions, createTask } = useTaskMaster();
   const { getAISuggestions } = useEnhancedTaskMaster();
 
@@ -158,10 +162,10 @@ const TurkishTaskDemo: React.FC = () => {
   };
 
   const categories = [
-    { key: TaskCategory.RKSV_COMPLIANCE, label: '🛡️ RKSV Uyumluluk', color: '#e74c3c' },
-    { key: TaskCategory.TSE_INTEGRATION, label: '🔧 TSE Entegrasyonu', color: '#f39c12' },
-    { key: TaskCategory.INVOICE_MANAGEMENT, label: '📄 Fatura Yönetimi', color: '#3498db' },
-    { key: TaskCategory.PAYMENT_PROCESSING, label: '💳 Ödeme İşleme', color: '#27ae60' },
+    { key: TaskCategory.RKSV_COMPLIANCE, label: '🛡️ RKSV Uyumluluk', color: theme.errorText },
+    { key: TaskCategory.TSE_INTEGRATION, label: '🔧 TSE Entegrasyonu', color: theme.warningText },
+    { key: TaskCategory.INVOICE_MANAGEMENT, label: '📄 Fatura Yönetimi', color: theme.infoText },
+    { key: TaskCategory.PAYMENT_PROCESSING, label: '💳 Ödeme İşleme', color: theme.successText },
   ];
 
   return (
@@ -195,7 +199,7 @@ const TurkishTaskDemo: React.FC = () => {
               style={[
                 styles.categoryButton,
                 { borderColor: category.color },
-                selectedCategory === category.key && { backgroundColor: category.color + '20' },
+                selectedCategory === category.key && { backgroundColor: theme.accentLight },
               ]}
               onPress={() => {
                 selectCategory(category.key);
@@ -220,34 +224,34 @@ const TurkishTaskDemo: React.FC = () => {
         <Text style={styles.sectionTitle}>🚀 Test İşlemleri</Text>
 
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: '#3498db' }]}
+          style={[styles.actionButton, { backgroundColor: theme.accentDark }]}
           onPress={testBasicTurkishSuggestions}
           disabled={loading}>
-          <Ionicons name="list-outline" size={20} color="white" />
+          <Ionicons name="list-outline" size={20} color={theme.textInverse} />
           <Text style={styles.actionButtonText}>📝 Basic Türkçe Öneriler Al</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: '#9b59b6' }]}
+          style={[styles.actionButton, { backgroundColor: theme.accentDark }]}
           onPress={testAITurkishSuggestions}
           disabled={loading}>
-          <Ionicons name="bulb-outline" size={20} color="white" />
+          <Ionicons name="bulb-outline" size={20} color={theme.textInverse} />
           <Text style={styles.actionButtonText}>🤖 AI Türkçe Öneriler Al</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: '#27ae60' }]}
+          style={[styles.actionButton, { backgroundColor: theme.accentDark }]}
           onPress={createSampleTurkishTask}
           disabled={loading || basicSuggestions.length === 0}>
-          <Ionicons name="add-circle-outline" size={20} color="white" />
+          <Ionicons name="add-circle-outline" size={20} color={theme.textInverse} />
           <Text style={styles.actionButtonText}>✅ Türkçe Görev Oluştur</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: '#95a5a6' }]}
+          style={[styles.actionButton, { backgroundColor: theme.bgSecondary, borderWidth: 1, borderColor: theme.border }]}
           onPress={showTestResults}>
-          <Ionicons name="analytics-outline" size={20} color="white" />
-          <Text style={styles.actionButtonText}>📊 Sonuçları Göster</Text>
+          <Ionicons name="analytics-outline" size={20} color={theme.textPrimary} />
+          <Text style={[styles.actionButtonText, { color: theme.textPrimary }]}>📊 Sonuçları Göster</Text>
         </TouchableOpacity>
       </View>
 
@@ -268,7 +272,7 @@ const TurkishTaskDemo: React.FC = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>🤖 AI Türkçe Öneriler</Text>
           {aiSuggestions.map((suggestion, index) => (
-            <View key={index} style={[styles.suggestionCard, { borderLeftColor: '#9b59b6' }]}>
+            <View key={index} style={[styles.suggestionCard, { borderLeftColor: theme.accentText }]}>
               <Text style={styles.suggestionIndex}>{index + 1}.</Text>
               <Text style={styles.suggestionText}>{suggestion}</Text>
             </View>
@@ -300,133 +304,135 @@ const TurkishTaskDemo: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
-  header: {
-    backgroundColor: 'white',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 5,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
-  },
-  section: {
-    backgroundColor: 'white',
-    margin: 10,
-    padding: 15,
-    borderRadius: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 15,
-  },
-  currentCategory: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 10,
-    fontStyle: 'italic',
-  },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  categoryButton: {
-    flex: 1,
-    minWidth: '45%',
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 2,
-    alignItems: 'center',
-    backgroundColor: '#f8f9fa',
-  },
-  categoryText: {
-    fontSize: 12,
-    color: '#333',
-    textAlign: 'center',
-    lineHeight: 16,
-  },
-  actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 10,
-  },
-  actionButtonText: {
-    color: 'white',
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginLeft: 8,
-  },
-  suggestionCard: {
-    flexDirection: 'row',
-    backgroundColor: '#f8f9fa',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 8,
-    borderLeftWidth: 4,
-    borderLeftColor: '#3498db',
-  },
-  suggestionIndex: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#666',
-    marginRight: 10,
-    minWidth: 25,
-  },
-  suggestionText: {
-    flex: 1,
-    fontSize: 14,
-    color: '#333',
-    lineHeight: 18,
-  },
-  infoCard: {
-    backgroundColor: '#e8f5e8',
-    padding: 15,
-    borderRadius: 8,
-  },
-  infoText: {
-    fontSize: 14,
-    color: '#2e7d32',
-    lineHeight: 20,
-  },
-  infoBold: {
-    fontWeight: 'bold',
-  },
-  loadingOverlay: {
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    padding: 20,
-    margin: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  loadingText: {
-    fontSize: 16,
-    color: '#666',
-    fontWeight: '600',
-  },
-});
+function createTurkishTaskDemoStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+    },
+    header: {
+      backgroundColor: theme.bgCard,
+      padding: 20,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+      alignItems: 'center',
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 5,
+    },
+    subtitle: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      textAlign: 'center',
+    },
+    section: {
+      backgroundColor: theme.bgCard,
+      margin: 10,
+      padding: 15,
+      borderRadius: 10,
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 15,
+    },
+    currentCategory: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginBottom: 10,
+      fontStyle: 'italic',
+    },
+    categoryGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    categoryButton: {
+      flex: 1,
+      minWidth: '45%',
+      padding: 12,
+      borderRadius: 8,
+      borderWidth: 2,
+      alignItems: 'center',
+      backgroundColor: theme.bgSecondary,
+    },
+    categoryText: {
+      fontSize: 12,
+      color: theme.textPrimary,
+      textAlign: 'center',
+      lineHeight: 16,
+    },
+    actionButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 15,
+      borderRadius: 10,
+      marginBottom: 10,
+    },
+    actionButtonText: {
+      color: theme.textInverse,
+      fontSize: 14,
+      fontWeight: 'bold',
+      marginLeft: 8,
+    },
+    suggestionCard: {
+      flexDirection: 'row',
+      backgroundColor: theme.bgSecondary,
+      padding: 12,
+      borderRadius: 8,
+      marginBottom: 8,
+      borderLeftWidth: 4,
+      borderLeftColor: theme.infoText,
+    },
+    suggestionIndex: {
+      fontSize: 14,
+      fontWeight: 'bold',
+      color: theme.textSecondary,
+      marginRight: 10,
+      minWidth: 25,
+    },
+    suggestionText: {
+      flex: 1,
+      fontSize: 14,
+      color: theme.textPrimary,
+      lineHeight: 18,
+    },
+    infoCard: {
+      backgroundColor: theme.successBg,
+      padding: 15,
+      borderRadius: 8,
+    },
+    infoText: {
+      fontSize: 14,
+      color: theme.successText,
+      lineHeight: 20,
+    },
+    infoBold: {
+      fontWeight: 'bold',
+    },
+    loadingOverlay: {
+      backgroundColor: theme.overlay,
+      padding: 20,
+      margin: 10,
+      borderRadius: 10,
+      alignItems: 'center',
+    },
+    loadingText: {
+      fontSize: 16,
+      color: theme.textInverse,
+      fontWeight: '600',
+    },
+  });
+}
 
 export default TurkishTaskDemo;

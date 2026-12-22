@@ -21,17 +21,19 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import SimpleTodo from '../../components/SimpleTodo';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 
 export default function SimpleTodoScreen() {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
 
   return (
     <>
       <Stack.Screen
         options={{
           title: t('todo.title', 'Einfache Aufgaben'),
-          headerStyle: { backgroundColor: '#f8f9fa' },
-          headerTitleStyle: { fontWeight: 'bold' },
+          headerStyle: { backgroundColor: theme.bgPrimary },
+          headerTitleStyle: { fontWeight: 'bold', color: theme.textPrimary },
         }}
       />
 

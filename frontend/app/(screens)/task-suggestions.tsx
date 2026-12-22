@@ -14,17 +14,19 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import TaskSuggestionsDemo from '../../components/TaskSuggestionsDemo';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 
 export default function TaskSuggestionsScreen() {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
 
   return (
     <>
       <Stack.Screen
         options={{
           title: 'Task Suggestions Demo',
-          headerStyle: { backgroundColor: '#f8f9fa' },
-          headerTitleStyle: { fontWeight: 'bold' },
+          headerStyle: { backgroundColor: theme.bgPrimary },
+          headerTitleStyle: { fontWeight: 'bold', color: theme.textPrimary },
         }}
       />
 

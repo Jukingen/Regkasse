@@ -18,6 +18,8 @@ import {
   View,
 } from 'react-native';
 
+import { type SoftPalette } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { useOrderStatus } from '@/hooks/useOrderStatus';
 import { normalizeCustomerTenantSlug } from '@/services/customerApp/customerTenantSlug';
 import { getEnvDevTenantSlug } from '@/services/tenant/devTenant';
@@ -25,22 +27,22 @@ import { formatUserDateTime } from '@/utils/dateFormatter';
 
 const STEP_KEYS = ['pending', 'accepted', 'preparing', 'ready', 'completed'] as const;
 
-function statusColor(status: string): string {
+function statusColor(status: string, theme: SoftPalette): string {
   switch (status.toLowerCase()) {
     case 'pending':
-      return '#f59e0b';
+      return theme.warningText;
     case 'accepted':
-      return '#3b82f6';
+      return theme.infoText;
     case 'preparing':
-      return '#8b5cf6';
+      return theme.accentText;
     case 'ready':
-      return '#22c55e';
+      return theme.successText;
     case 'completed':
-      return '#16a34a';
+      return theme.successText;
     case 'cancelled':
-      return '#ef4444';
+      return theme.errorText;
     default:
-      return '#64748b';
+      return theme.textSecondary;
   }
 }
 
@@ -57,6 +59,8 @@ function firstParam(value: string | string[] | undefined): string {
 
 export default function OrderTrackerPage() {
   const { t } = useTranslation('orders');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createOrderTrackerStyles(theme), [theme]);
   const params = useLocalSearchParams<{
     tenant?: string | string[];
     order?: string | string[];
@@ -126,7 +130,7 @@ export default function OrderTrackerPage() {
         <TextInput
           style={styles.input}
           placeholder={t('tracker.tenantPlaceholder')}
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={theme.textMuted}
           autoCapitalize="none"
           autoCorrect={false}
           value={tenant}
@@ -135,7 +139,7 @@ export default function OrderTrackerPage() {
         <TextInput
           style={styles.input}
           placeholder={t('tracker.orderNumberPlaceholder')}
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={theme.textMuted}
           autoCapitalize="characters"
           autoCorrect={false}
           value={orderNumber}
@@ -150,7 +154,7 @@ export default function OrderTrackerPage() {
           accessibilityRole="button"
           accessibilityLabel={t('tracker.search')}>
           {isLoading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={theme.textInverse} />
           ) : (
             <Text style={styles.searchButtonText}>{t('tracker.search')}</Text>
           )}
@@ -160,7 +164,7 @@ export default function OrderTrackerPage() {
       <TextInput
         style={styles.input}
         placeholder={t('tracker.phonePlaceholder')}
-        placeholderTextColor="#94a3b8"
+        placeholderTextColor={theme.textMuted}
         keyboardType="phone-pad"
         value={phone}
         onChangeText={setPhone}
@@ -181,7 +185,7 @@ export default function OrderTrackerPage() {
 
       {isLoading && !order ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#1a56db" />
+          <ActivityIndicator size="large" color={theme.accentDark} />
         </View>
       ) : null}
 
@@ -189,8 +193,17 @@ export default function OrderTrackerPage() {
         <View style={styles.orderCard}>
           <View style={styles.orderHeader}>
             <Text style={styles.orderNumber}>#{order.orderNumber}</Text>
-            <View style={[styles.statusBadge, { backgroundColor: statusColor(order.orderStatus) }]}>
-              <Text style={styles.statusBadgeText}>{statusLabel(order.orderStatus)}</Text>
+            <View
+              style={[
+                styles.statusBadge,
+                {
+                  backgroundColor:
+                    order.orderStatus.toLowerCase() === 'cancelled' ? theme.errorBg : theme.bgSecondary,
+                },
+              ]}>
+              <Text style={[styles.statusBadgeText, { color: statusColor(order.orderStatus, theme) }]}>
+                {statusLabel(order.orderStatus)}
+              </Text>
             </View>
           </View>
 
@@ -253,9 +266,11 @@ export default function OrderTrackerPage() {
             <View
               style={[
                 styles.statusBadge,
-                { backgroundColor: statusColor('cancelled'), alignSelf: 'flex-start' },
+                { backgroundColor: theme.errorBg, alignSelf: 'flex-start' },
               ]}>
-              <Text style={styles.statusBadgeText}>{statusLabel('cancelled')}</Text>
+              <Text style={[styles.statusBadgeText, { color: theme.errorText }]}>
+                {statusLabel('cancelled')}
+              </Text>
             </View>
           )}
         </View>
@@ -265,185 +280,188 @@ export default function OrderTrackerPage() {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  container: {
-    padding: 16,
-    paddingBottom: 40,
-    backgroundColor: '#f8fafc',
-    flexGrow: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#1e293b',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#64748b',
-    marginBottom: 16,
-  },
-  searchContainer: {
-    gap: 8,
-    marginBottom: 12,
-  },
-  input: {
-    minHeight: 44,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#0f172a',
-  },
-  searchButton: {
-    backgroundColor: '#1a56db',
-    borderRadius: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
-  searchButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  loadingContainer: {
-    alignItems: 'center',
-    padding: 32,
-  },
-  error: {
-    color: '#b91c1c',
-    marginBottom: 12,
-  },
-  errorBox: {
-    backgroundColor: '#fee2e2',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 12,
-  },
-  errorBoxText: {
-    color: '#dc2626',
-  },
-  orderCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  orderHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  orderNumber: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#0f172a',
-  },
-  statusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusBadgeText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 12,
-  },
-  orderInfo: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  orderTotal: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1a56db',
-  },
-  orderDate: {
-    fontSize: 14,
-    color: '#64748b',
-  },
-  customerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#e2e8f0',
-  },
-  customerLabel: {
-    fontSize: 14,
-    color: '#64748b',
-  },
-  customerValue: {
-    fontSize: 14,
-    color: '#0f172a',
-  },
-  stepsContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginTop: 8,
-  },
-  stepWrapper: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  stepCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#e2e8f0',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  stepCompleted: {
-    backgroundColor: '#22c55e',
-  },
-  stepCurrent: {
-    backgroundColor: '#1a56db',
-  },
-  stepNumber: {
-    fontSize: 14,
-    color: '#64748b',
-    fontWeight: '600',
-  },
-  stepNumberCompleted: {
-    color: '#fff',
-  },
-  stepLabel: {
-    fontSize: 10,
-    color: '#94a3b8',
-    textAlign: 'center',
-    paddingHorizontal: 2,
-  },
-  stepLabelCompleted: {
-    color: '#0f172a',
-    fontWeight: '600',
-  },
-  stepConnector: {
-    width: 12,
-    height: 2,
-    backgroundColor: '#e2e8f0',
-    marginTop: 15,
-    marginHorizontal: -2,
-  },
-  stepConnectorCompleted: {
-    backgroundColor: '#22c55e',
-  },
-});
+function createOrderTrackerStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    flex: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+    },
+    container: {
+      padding: 16,
+      paddingBottom: 40,
+      backgroundColor: theme.bgPrimary,
+      flexGrow: 1,
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      marginBottom: 8,
+    },
+    subtitle: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginBottom: 16,
+    },
+    searchContainer: {
+      gap: 8,
+      marginBottom: 12,
+    },
+    input: {
+      minHeight: 44,
+      backgroundColor: theme.bgCard,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 16,
+      color: theme.textPrimary,
+    },
+    searchButton: {
+      backgroundColor: theme.accentDark,
+      borderRadius: 8,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 12,
+    },
+    buttonDisabled: {
+      opacity: 0.7,
+    },
+    searchButtonText: {
+      color: theme.textInverse,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    loadingContainer: {
+      alignItems: 'center',
+      padding: 32,
+    },
+    error: {
+      color: theme.errorText,
+      marginBottom: 12,
+    },
+    errorBox: {
+      backgroundColor: theme.errorBg,
+      padding: 12,
+      borderRadius: 8,
+      marginBottom: 12,
+    },
+    errorBoxText: {
+      color: theme.errorText,
+    },
+    orderCard: {
+      backgroundColor: theme.bgCard,
+      borderRadius: 12,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    orderHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    orderNumber: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: theme.textPrimary,
+    },
+    statusBadge: {
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: 12,
+    },
+    statusBadgeText: {
+      color: theme.textPrimary,
+      fontWeight: '600',
+      fontSize: 12,
+    },
+    orderInfo: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    orderTotal: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.accentText,
+    },
+    orderDate: {
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+    customerRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: 16,
+      paddingBottom: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.border,
+    },
+    customerLabel: {
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+    customerValue: {
+      fontSize: 14,
+      color: theme.textPrimary,
+    },
+    stepsContainer: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginTop: 8,
+    },
+    stepWrapper: {
+      alignItems: 'center',
+      flex: 1,
+    },
+    stepCircle: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: theme.bgSecondary,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    stepCompleted: {
+      backgroundColor: theme.accentDark,
+    },
+    stepCurrent: {
+      backgroundColor: theme.accentDark,
+    },
+    stepNumber: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      fontWeight: '600',
+    },
+    stepNumberCompleted: {
+      color: theme.textInverse,
+    },
+    stepLabel: {
+      fontSize: 10,
+      color: theme.textMuted,
+      textAlign: 'center',
+      paddingHorizontal: 2,
+    },
+    stepLabelCompleted: {
+      color: theme.textPrimary,
+      fontWeight: '600',
+    },
+    stepConnector: {
+      width: 12,
+      height: 2,
+      backgroundColor: theme.border,
+      marginTop: 15,
+      marginHorizontal: -2,
+    },
+    stepConnectorCompleted: {
+      backgroundColor: theme.successText,
+    },
+  });
+}

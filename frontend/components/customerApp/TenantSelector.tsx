@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 
+import { type SoftPalette } from '../../constants/SoftTheme';
+import { useSoftTheme } from '../../hooks/useSoftTheme';
 import { parseTenantSlugFromPayload } from '../../services/customerApp/customerTenantStorage';
 
 type Props = {
@@ -23,6 +25,8 @@ type Props = {
  */
 export function TenantSelector({ onSelect, isLoading, errorKey }: Props) {
   const { t } = useTranslation('orders');
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createTenantSelectorStyles(theme), [theme]);
   const [input, setInput] = useState('');
 
   const onConfirm = useCallback(() => {
@@ -39,7 +43,7 @@ export function TenantSelector({ onSelect, isLoading, errorKey }: Props) {
       <TextInput
         style={styles.input}
         placeholder={t('customerApp.slugPlaceholder')}
-        placeholderTextColor="#94a3b8"
+        placeholderTextColor={theme.textMuted}
         autoCapitalize="none"
         autoCorrect={false}
         value={input}
@@ -54,7 +58,7 @@ export function TenantSelector({ onSelect, isLoading, errorKey }: Props) {
         onPress={onConfirm}
         disabled={isLoading}>
         {isLoading ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={theme.textInverse} />
         ) : (
           <Text style={styles.buttonText}>{t('customerApp.continue')}</Text>
         )}
@@ -70,52 +74,54 @@ export function TenantSelector({ onSelect, isLoading, errorKey }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    flex: 1,
-    padding: 20,
-    justifyContent: 'center',
-    backgroundColor: '#f8fafc',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#64748b',
-    marginBottom: 20,
-    lineHeight: 20,
-  },
-  input: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#0f172a',
-    marginBottom: 12,
-  },
-  button: {
-    backgroundColor: '#2563eb',
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  error: {
-    color: '#b91c1c',
-    marginTop: 12,
-  },
-});
+function createTenantSelectorStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    wrap: {
+      flex: 1,
+      padding: 20,
+      justifyContent: 'center',
+      backgroundColor: theme.bgPrimary,
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      marginBottom: 8,
+    },
+    subtitle: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginBottom: 20,
+      lineHeight: 20,
+    },
+    input: {
+      backgroundColor: theme.bgCard,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 16,
+      color: theme.textPrimary,
+      marginBottom: 12,
+    },
+    button: {
+      backgroundColor: theme.accentDark,
+      borderRadius: 10,
+      paddingVertical: 14,
+      alignItems: 'center',
+    },
+    buttonDisabled: {
+      opacity: 0.7,
+    },
+    buttonText: {
+      color: theme.textInverse,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    error: {
+      color: theme.errorText,
+      marginTop: 12,
+    },
+  });
+}

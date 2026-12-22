@@ -17,11 +17,13 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { type SoftPalette } from '../constants/SoftTheme';
+import { useSoftTheme } from '../hooks/useSoftTheme';
 import { storage } from '../utils/storage';
 
 // Basit Todo item interface'i
@@ -48,6 +50,8 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
   enablePriority = true,
 }) => {
   const { t } = useTranslation();
+  const theme = useSoftTheme();
+  const styles = useMemo(() => createSimpleTodoStyles(theme), [theme]);
 
   // State tanımlamaları
   const [todos, setTodos] = useState<TodoItem[]>([]);
@@ -218,11 +222,11 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
    */
   const getCategoryColor = (category?: string): string => {
     const colors = {
-      rksv: '#FF5722',
-      tse: '#FF9800',
-      allgemein: '#2196F3',
+      rksv: theme.errorText,
+      tse: theme.warningText,
+      allgemein: theme.infoText,
     };
-    return colors[category as keyof typeof colors] || '#2196F3';
+    return colors[category as keyof typeof colors] || theme.infoText;
   };
 
   /**
@@ -251,7 +255,7 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
         <Ionicons
           name={item.completed ? 'checkbox' : 'square-outline'}
           size={24}
-          color={item.completed ? '#4CAF50' : '#666'}
+          color={item.completed ? theme.successText : theme.textSecondary}
         />
         <Text style={[styles.todoText, item.completed && styles.completedText]}>{item.text}</Text>
       </TouchableOpacity>
@@ -262,20 +266,25 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
           <Ionicons
             name={getPriorityIcon(item.priority)}
             size={16}
-            color={item.priority === 'high' ? '#F44336' : '#666'}
+            color={item.priority === 'high' ? theme.errorText : theme.textSecondary}
           />
         )}
         {enableCategories && item.category && (
           <View
-            style={[styles.categoryBadge, { backgroundColor: getCategoryColor(item.category) }]}>
-            <Text style={styles.categoryText}>{item.category.toUpperCase()}</Text>
+            style={[
+              styles.categoryBadge,
+              { backgroundColor: theme.bgSecondary, borderWidth: 1, borderColor: getCategoryColor(item.category) },
+            ]}>
+            <Text style={[styles.categoryText, { color: getCategoryColor(item.category) }]}>
+              {item.category.toUpperCase()}
+            </Text>
           </View>
         )}
         <TouchableOpacity
           onPress={() => {
             deleteTodo(item.id);
           }}>
-          <Ionicons name="trash-outline" size={20} color="#F44336" />
+          <Ionicons name="trash-outline" size={20} color={theme.errorText} />
         </TouchableOpacity>
       </View>
     </View>
@@ -307,7 +316,7 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
           value={inputText}
           onChangeText={setInputText}
           placeholder={t('todo.placeholder', 'Neue Aufgabe hinzufügen...')}
-          placeholderTextColor="#999"
+          placeholderTextColor={theme.textMuted}
           multiline
           onSubmitEditing={addTodo}
           returnKeyType="done"
@@ -352,13 +361,18 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
                       key={category}
                       style={[
                         styles.categoryButton,
-                        { backgroundColor: getCategoryColor(category) },
+                        {
+                          backgroundColor: theme.bgSecondary,
+                          borderColor: getCategoryColor(category),
+                        },
                         selectedCategory === category && styles.selectedCategory,
                       ]}
                       onPress={() => {
                         setSelectedCategory(category);
                       }}>
-                      <Text style={styles.categoryButtonText}>{category.toUpperCase()}</Text>
+                      <Text style={[styles.categoryButtonText, { color: getCategoryColor(category) }]}>
+                        {category.toUpperCase()}
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -368,7 +382,7 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
         )}
 
         <TouchableOpacity style={styles.addButton} onPress={addTodo}>
-          <Ionicons name="add" size={24} color="white" />
+          <Ionicons name="add" size={24} color={theme.textInverse} />
         </TouchableOpacity>
       </View>
 
@@ -381,7 +395,7 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="clipboard-outline" size={64} color="#ccc" />
+            <Ionicons name="clipboard-outline" size={64} color={theme.textMuted} />
             <Text style={styles.emptyText}>{t('todo.empty', 'Keine Aufgaben vorhanden')}</Text>
             <Text style={styles.emptySubtext}>
               {t('todo.empty_subtitle', 'Fügen Sie Ihre erste Aufgabe hinzu')}
@@ -402,189 +416,193 @@ const SimpleTodo: React.FC<SimpleTodoProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
-  header: {
-    backgroundColor: 'white',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 5,
-  },
-  stats: {
-    marginTop: 5,
-  },
-  statsText: {
-    fontSize: 14,
-    color: '#666',
-  },
-  inputContainer: {
-    backgroundColor: 'white',
-    padding: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  textInput: {
-    backgroundColor: '#f8f9fa',
-    padding: 15,
-    borderRadius: 10,
-    fontSize: 16,
-    maxHeight: 100,
-    marginBottom: 10,
-  },
-  optionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  optionGroup: {
-    flex: 1,
-    marginHorizontal: 5,
-  },
-  optionLabel: {
-    fontSize: 12,
-    color: '#666',
-    marginBottom: 5,
-    fontWeight: '600',
-  },
-  priorityButtons: {
-    flexDirection: 'row',
-  },
-  priorityButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#e0e0e0',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 5,
-  },
-  selectedPriority: {
-    backgroundColor: '#2196F3',
-  },
-  priorityText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#666',
-  },
-  selectedPriorityText: {
-    color: 'white',
-  },
-  categoryButtons: {
-    flexDirection: 'row',
-  },
-  categoryButton: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    marginRight: 5,
-  },
-  selectedCategory: {
-    borderWidth: 2,
-    borderColor: '#333',
-  },
-  categoryButtonText: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: 'white',
-  },
-  addButton: {
-    backgroundColor: '#2196F3',
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    justifyContent: 'center',
-    alignItems: 'center',
-    alignSelf: 'flex-end',
-  },
-  todoList: {
-    flex: 1,
-    paddingHorizontal: 15,
-  },
-  todoItem: {
-    backgroundColor: 'white',
-    padding: 15,
-    marginVertical: 5,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  completedTodo: {
-    opacity: 0.6,
-  },
-  todoContent: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  todoText: {
-    fontSize: 16,
-    color: '#333',
-    marginLeft: 12,
-    flex: 1,
-  },
-  completedText: {
-    textDecorationLine: 'line-through',
-    color: '#999',
-  },
-  todoMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  categoryBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-    marginHorizontal: 5,
-  },
-  categoryText: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: 'white',
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 50,
-  },
-  emptyText: {
-    fontSize: 18,
-    color: '#999',
-    marginTop: 15,
-    fontWeight: '600',
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: '#ccc',
-    marginTop: 5,
-  },
-  clearButton: {
-    backgroundColor: '#F44336',
-    margin: 15,
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  clearButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-});
+function createSimpleTodoStyles(theme: SoftPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.bgPrimary,
+    },
+    header: {
+      backgroundColor: theme.bgCard,
+      padding: 20,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+      marginBottom: 5,
+    },
+    stats: {
+      marginTop: 5,
+    },
+    statsText: {
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+    inputContainer: {
+      backgroundColor: theme.bgCard,
+      padding: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    textInput: {
+      backgroundColor: theme.bgSecondary,
+      padding: 15,
+      borderRadius: 10,
+      fontSize: 16,
+      color: theme.textPrimary,
+      maxHeight: 100,
+      marginBottom: 10,
+    },
+    optionsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: 10,
+    },
+    optionGroup: {
+      flex: 1,
+      marginHorizontal: 5,
+    },
+    optionLabel: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      marginBottom: 5,
+      fontWeight: '600',
+    },
+    priorityButtons: {
+      flexDirection: 'row',
+    },
+    priorityButton: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: theme.bgSecondary,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: 5,
+    },
+    selectedPriority: {
+      backgroundColor: theme.accentDark,
+    },
+    priorityText: {
+      fontSize: 12,
+      fontWeight: 'bold',
+      color: theme.textSecondary,
+    },
+    selectedPriorityText: {
+      color: theme.textInverse,
+    },
+    categoryButtons: {
+      flexDirection: 'row',
+    },
+    categoryButton: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+      marginRight: 5,
+      borderWidth: 1,
+    },
+    selectedCategory: {
+      borderWidth: 2,
+      borderColor: theme.textPrimary,
+    },
+    categoryButtonText: {
+      fontSize: 10,
+      fontWeight: 'bold',
+    },
+    addButton: {
+      backgroundColor: theme.accentDark,
+      width: 50,
+      height: 50,
+      borderRadius: 25,
+      justifyContent: 'center',
+      alignItems: 'center',
+      alignSelf: 'flex-end',
+    },
+    todoList: {
+      flex: 1,
+      paddingHorizontal: 15,
+    },
+    todoItem: {
+      backgroundColor: theme.bgCard,
+      padding: 15,
+      marginVertical: 5,
+      borderRadius: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      shadowColor: theme.textPrimary,
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
+      elevation: 2,
+    },
+    completedTodo: {
+      opacity: 0.6,
+    },
+    todoContent: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    todoText: {
+      fontSize: 16,
+      color: theme.textPrimary,
+      marginLeft: 12,
+      flex: 1,
+    },
+    completedText: {
+      textDecorationLine: 'line-through',
+      color: theme.textMuted,
+    },
+    todoMeta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    categoryBadge: {
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 8,
+      marginHorizontal: 5,
+    },
+    categoryText: {
+      fontSize: 10,
+      fontWeight: 'bold',
+    },
+    emptyContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingVertical: 50,
+    },
+    emptyText: {
+      fontSize: 18,
+      color: theme.textMuted,
+      marginTop: 15,
+      fontWeight: '600',
+    },
+    emptySubtext: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginTop: 5,
+    },
+    clearButton: {
+      backgroundColor: theme.errorBg,
+      margin: 15,
+      padding: 15,
+      borderRadius: 10,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: theme.errorText,
+    },
+    clearButtonText: {
+      color: theme.errorText,
+      fontSize: 16,
+      fontWeight: 'bold',
+    },
+  });
+}
 
 export default SimpleTodo;
