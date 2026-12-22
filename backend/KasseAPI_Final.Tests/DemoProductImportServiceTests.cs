@@ -206,6 +206,26 @@ public sealed class DemoProductImportServiceTests
     }
 
     [Fact]
+    public async Task ImportDemoProductsAsync_SucceedsWhenAmbientTenantIsNotTheTarget()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"demo_import_platform_{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new AppDbContext(options, TenantTestDoubles.TenantAccessorReturning(SystemTenantIds.Platform));
+        var tenant = await SeedTenantAsync(db);
+        var service = CreateService(db);
+
+        var result = await service.ImportDemoProductsAsync(
+            tenant.Id,
+            new DemoImportRequest { SelectedCategories = ["Salate"] });
+
+        Assert.True(result.Success, result.ErrorMessage);
+        Assert.True(result.Created > 0);
+        Assert.True(await db.TaxGroups.IgnoreQueryFilters().AnyAsync(g => g.TenantId == tenant.Id));
+        Assert.True(await db.Products.IgnoreQueryFilters().AnyAsync(p => p.TenantId == tenant.Id));
+    }
+
+    [Fact]
     public async Task ImportDemoProductsAsync_ReturnsErrorWhenTenantMissing()
     {
         await using var db = CreateDb();

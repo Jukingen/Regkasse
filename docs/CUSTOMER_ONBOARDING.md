@@ -176,11 +176,14 @@ Production uses a **single shared POS UI** (not a per-tenant POS host). See [`PO
 
 ```text
 1. Open https://pos.regkasse.at (or mobile POS app pointing at production API)
-2. Login with the same Mandanten-Admin (or cashier) credentials
-3. Tenant is resolved from JWT tenant_id after login (not from Host slug)
-4. Select cash register KASSE-001 / Hauptkasse
-5. Confirm TSE / NTP health as required by fiscal rules
-6. Start selling (Testverkauf recommended first)
+2. Create a Cashier (or Kitchen) user — Manager cannot sign in to POS
+3. Assign KASSE-001 to that cashier (FA → Kassen). Unassigned registers stay out of the POS picker (emptyReason=none_assigned)
+4. Login at POS with the cashier credentials
+5. Tenant is resolved from JWT tenant_id after login (not from Host slug)
+6. Select cash register KASSE-001 / Hauptkasse
+7. Create the Startbeleg (POS PIN default 1034 until changed), then open the register / shift
+8. Confirm TSE / NTP health as required by fiscal rules
+9. Start selling (Testverkauf recommended first)
 ```
 
 ### Development tips
@@ -211,11 +214,11 @@ Executed inside **one database transaction** (`TenantOnboardingService`); failur
 | Asset | Default | Notes |
 |-------|---------|--------|
 | Tenant row | `status=active`, `isActive=true` | Slug unique |
-| Cash register | `KASSE-001`, *Hauptkasse*, `Closed` | Optional custom number from wizard |
+| Cash register | `KASSE-001`, *Hauptkasse*, `Closed`, unassigned | Optional custom number from wizard. Assign the register to a Cashier before POS can list or open it |
 | **TSE device** | Soft/Fake or Device row bound to register (`KassenId`) | Via `ITseProvisioningService`; skipped when `TseMode=Off`. Signature chain row initialized. Active vendor from `Tse:Provider` (`fiskaly` supported; `epson`/`swissbit` stubs). **Startbeleg is not auto-created** — create via RKSV after go-live readiness |
 | **TSE DR backup** | Optional Super Admin snapshot | `ITseBackupService` → encrypted `tse_backups` (devices + `signature_chain_state` + BelegNr sequences). **No vendor private keys.** FA: `/admin/tse-management` |
 | Category / products | *Allgemein* + 3 demo SKUs, or full demo menu | `importDemoMenu` |
-| Admin user | `Manager`, **owner** membership | Password change forced |
+| Admin user | `Manager`, **owner** membership | Password change forced. Employee number is unique per tenant (`A` + tenant hex), not the shared `ADMIN001` |
 | License | 30 / 90 / 365 days from start date | `licenseValidUntilUtc` |
 
 Response `provisioning` (one-time): `adminEmail`, `generatedPassword`, `cashRegisterId`, `cashRegisterNumber`, `productIds[]`, `trialLicenseValidUntilUtc`, `welcomeEmailSent`, `forcePasswordChangeOnNextLogin`, optional `tseDeviceId` / `tseProvisioned`.
@@ -255,7 +258,8 @@ Startbeleg is **not** auto-created during onboarding (FON / fiscal risk). Create
 | **Customer cannot login** | Wrong host, typo, or suspended tenant | Confirm URL, email, password; check tenant status on `/admin/tenants` |
 | **Password change loop / stuck** | Client not completing force-change flow | Support: verify `MustChangePasswordOnNextLogin`; Super Admin can reset password from tenant users tab |
 | **POS shows wrong / no tenant** | Dev header vs production JWT | Production: login only (no `X-Tenant-Id`); Dev: set `EXPO_PUBLIC_DEV_TENANT_ID` |
-| **No cash register on POS** | Register not selected / inactive | FA → tenant registers; ensure `KASSE-001` active |
+| **No cash register on POS** | Register unassigned, not selected, or inactive | FA → Kassen → assign `KASSE-001` to the cashier; POS picker lists assigned registers only |
+| **Manager cannot open POS** | `ClientAppPolicy` allows Cashier, Kitchen, SuperAdmin | Create a Cashier user; Mandanten-Admin stays on FA |
 | **Cannot sell (TSE / NTP)** | Fiscal gate | Check TSE health and NTP offset before treating online payments as allowed |
 | **License expired immediately** | Wrong start date / duration | Super Admin → tenant **Lizenz** tab; extend or re-issue |
 

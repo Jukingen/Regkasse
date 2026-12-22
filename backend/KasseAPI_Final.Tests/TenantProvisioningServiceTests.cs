@@ -99,9 +99,10 @@ public sealed class TenantProvisioningServiceTests
         uniqueness.Setup(x => x.IsEmailTakenByOtherUserAsync(It.IsAny<string?>(), It.IsAny<string?>()))
             .ReturnsAsync(false);
 
+        var userManager = CreateUserManagerMock();
         var service = new TenantProvisioningService(
             db,
-            CreateUserManagerMock().Object,
+            userManager.Object,
             new UserTenantMembershipProvisioner(db),
             uniqueness.Object,
             Mock.Of<IDemoProductImportService>(),
@@ -138,6 +139,16 @@ public sealed class TenantProvisioningServiceTests
         Assert.True(membership.IsActive);
         Assert.True(membership.IsOwner);
         Assert.Equal(result.AdminUserId, membership.UserId);
+
+        userManager.Verify(
+            m => m.CreateAsync(
+                It.Is<ApplicationUser>(u =>
+                    u.EmployeeNumber != null
+                    && u.EmployeeNumber.Length <= 20
+                    && u.EmployeeNumber != "ADMIN001"
+                    && u.EmployeeNumber.StartsWith("A", StringComparison.Ordinal)),
+                It.IsAny<string>()),
+            Times.Once);
 
         var settings = await db.UserSettings.SingleAsync(s => s.UserId == result.AdminUserId);
         Assert.Equal(register.Id.ToString("D"), settings.CashRegisterId);

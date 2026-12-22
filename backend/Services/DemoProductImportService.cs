@@ -155,7 +155,10 @@ public sealed class DemoProductImportService : IDemoProductImportService
 
             await TaxGroupSeedData.SeedSystemTaxGroupsAsync(_context, tenantId, cancellationToken)
                 .ConfigureAwait(false);
+            // Super Admin tenant create runs without the new mandant as ambient tenant.
+            // Global filters would hide the rows just seeded for tenantId.
             var taxGroups = await _context.TaxGroups
+                .IgnoreQueryFilters()
                 .AsNoTracking()
                 .Where(g => g.TenantId == tenantId && g.IsActive)
                 .ToListAsync(cancellationToken)

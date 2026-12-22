@@ -65,7 +65,7 @@ public sealed class IndustryTemplateStarterSeeder : IIndustryTemplateStarterSeed
                 Email = email,
                 FirstName = slot.DisplayNameDe,
                 LastName = tenant.Name.Length > 40 ? tenant.Name[..40] : tenant.Name,
-                EmployeeNumber = $"SEED-{slot.Key}".ToUpperInvariant(),
+                EmployeeNumber = ProvisionedEmployeeNumbers.ForTenant("S", tenantId, slot.Key),
                 Role = slot.SystemRole,
                 Notes = $"Industry template starter ({template.Id}/{slot.Key})",
                 IsActive = false,
