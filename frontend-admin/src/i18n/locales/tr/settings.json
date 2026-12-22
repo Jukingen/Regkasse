@@ -843,6 +843,9 @@
   },
   "posPin": {
     "pageTitle": "POS PIN",
+    "tabPin": "PIN",
+    "tabSettings": "Ayarlar",
+    "tabAudit": "Günlük",
     "cardTitle": "Kiracı PIN",
     "description": "Dört haneli PIN tüm kasa için geçerlidir. Siz değiştirene kadar varsayılan değer durur. PIN kendisi gösterilmez.",
     "statusSet": "PIN ayarlı",

@@ -112,14 +112,33 @@ function renderPage() {
   );
 }
 
+async function openTab(label: string) {
+  fireEvent.click(await screen.findByRole('tab', { name: label }));
+}
+
 describe('PosPinSettings', () => {
+  it('renders three tabs and switches to the matching content', async () => {
+    renderPage();
+    expect(await screen.findByRole('tab', { name: 'PIN' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Einstellungen' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Protokoll' })).toBeInTheDocument();
+    expect(await screen.findByTestId('pos-pin-status')).toBeVisible();
+    expect(screen.getByTestId('pos-pin-change')).toBeVisible();
+
+    await openTab('Einstellungen');
+    expect(await screen.findByText('Max. Fehlversuche')).toBeVisible();
+    expect(screen.getByTestId('pos-pin-action-storno')).toBeVisible();
+    expect(screen.getByTestId('pos-pin-config-save')).toBeVisible();
+
+    await openTab('Protokoll');
+    expect(await screen.findByText('Ada Cashier')).toBeVisible();
+    expect(screen.getByTestId('pos-pin-audit-filters')).toBeVisible();
+  });
+
   it('shows default status, audit log, and change/reset actions', async () => {
     renderPage();
     expect(await screen.findByTestId('pos-pin-default')).toBeInTheDocument();
     expect(screen.getByTestId('pos-pin-status')).toHaveTextContent('PIN gesetzt');
-    expect(await screen.findByText('Ada Cashier')).toBeInTheDocument();
-    expect(screen.getByText('10.0.0.1')).toBeInTheDocument();
-    expect(screen.getByTestId('pos-pin-audit-filters')).toBeInTheDocument();
 
     fireEvent.change(screen.getByTestId('pos-pin-new'), { target: { value: '2468' } });
     fireEvent.click(screen.getByTestId('pos-pin-change'));
@@ -130,6 +149,11 @@ describe('PosPinSettings', () => {
     expect(resetPosPin).not.toHaveBeenCalled();
     await modalConfirm.mock.calls[0][0].onOk();
     await waitFor(() => expect(resetPosPin).toHaveBeenCalled());
+
+    await openTab('Protokoll');
+    expect(await screen.findByText('Ada Cashier')).toBeVisible();
+    expect(screen.getByText('10.0.0.1')).toBeVisible();
+    expect(screen.getByTestId('pos-pin-audit-filters')).toBeVisible();
   });
 
   it('does not reset the PIN when the confirm dialog is cancelled', async () => {
@@ -155,7 +179,8 @@ describe('PosPinSettings', () => {
 
   it('renders lockout config inputs and saves them', async () => {
     renderPage();
-    expect(await screen.findByText('Max. Fehlversuche')).toBeInTheDocument();
+    await openTab('Einstellungen');
+    expect(await screen.findByText('Max. Fehlversuche')).toBeVisible();
     expect(screen.getByText('Sperrdauer (Minuten)')).toBeInTheDocument();
 
     const maxAttempts = await screen.findByTestId('pos-pin-max-attempts');
@@ -174,7 +199,8 @@ describe('PosPinSettings', () => {
 
   it('filters PIN audit rows by user, action, and result', async () => {
     renderPage();
-    expect(await screen.findByText('Ada Cashier')).toBeInTheDocument();
+    await openTab('Protokoll');
+    expect(await screen.findByText('Ada Cashier')).toBeVisible();
     const table = screen.getByTestId('pos-pin-audit');
     expect(within(table).getByText('Zeit')).toBeInTheDocument();
     expect(within(table).getByText('Benutzer')).toBeInTheDocument();
@@ -222,7 +248,8 @@ describe('PosPinSettings', () => {
     }));
 
     renderPage();
-    expect(await screen.findByText('Ada Cashier')).toBeInTheDocument();
+    await openTab('Protokoll');
+    expect(await screen.findByText('Ada Cashier')).toBeVisible();
     fireEvent.click(screen.getByTitle('2'));
     expect(await screen.findByText('Second Page User')).toBeInTheDocument();
     await waitFor(() =>
