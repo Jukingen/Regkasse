@@ -3,10 +3,12 @@ using KasseAPI_Final.Models;
 using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.PosPin;
 using KasseAPI_Final.Tenancy;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
@@ -403,6 +405,66 @@ public sealed class PosPinServiceTests
     }
 
     [Fact]
+    public async Task Failed_verify_writes_audit_with_cashier_user_id_and_action()
+    {
+        await using var db = CreateDb();
+        var svc = CreatePersistingService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        var fail = await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "Nullbeleg", "127.0.0.1");
+        Assert.False(fail.Ok);
+
+        var row = await db.AuditLogs.SingleAsync(a => a.ActionType == AuditEventType.PosPinFailed);
+        Assert.Equal(UserId, row.UserId);
+        Assert.Equal("POS_PIN_FAILED", row.Action);
+        Assert.Equal("nullbeleg", row.EntityName);
+        Assert.Contains("\"action\":\"nullbeleg\"", row.RequestData ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(AuditLogStatus.Failed, row.Status);
+    }
+
+    [Fact]
+    public async Task Successful_verify_writes_audit_with_cashier_user_id_and_action()
+    {
+        await using var db = CreateDb();
+        var svc = CreatePersistingService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        var ok = await svc.VerifyAsync(TenantId, UserId, "Cashier", "1034", "Monatsbeleg", "127.0.0.1");
+        Assert.True(ok.Ok);
+
+        var row = await db.AuditLogs.SingleAsync(a => a.ActionType == AuditEventType.PosPinVerified);
+        Assert.Equal(UserId, row.UserId);
+        Assert.Equal("POS_PIN_VERIFIED", row.Action);
+        Assert.Equal("monatsbeleg", row.EntityName);
+        Assert.Contains("\"action\":\"monatsbeleg\"", row.RequestData ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(AuditLogStatus.Success, row.Status);
+    }
+
+    [Fact]
+    public async Task Query_audit_returns_user_id_and_action_after_verify()
+    {
+        await using var db = CreateDb();
+        var svc = CreatePersistingService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+
+        await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "cashDrawerOpen", "10.0.0.8");
+        await svc.VerifyAsync(TenantId, UserId, "Cashier", "1034", "cashDrawerOpen", "10.0.0.8");
+
+        var page = await svc.QueryAuditAsync(
+            TenantId,
+            new PosPinAuditQuery { UserId = UserId, Action = "cashDrawerOpen", Page = 1, PageSize = 50 });
+        Assert.Equal(2, page.TotalCount);
+        Assert.All(page.Items, item =>
+        {
+            Assert.Equal(UserId, item.UserId);
+            Assert.Equal("cashDrawerOpen", item.Action);
+            Assert.False(string.IsNullOrWhiteSpace(item.UserName));
+        });
+        Assert.Contains(page.Items, item => item.Success);
+        Assert.Contains(page.Items, item => !item.Success);
+    }
+
+    [Fact]
     public async Task Query_audit_filters_by_user_action_success_date_and_pages()
     {
         await using var db = CreateDb();
@@ -566,6 +628,41 @@ public sealed class PosPinServiceTests
         return new PosPinService(
             db,
             audit.Object,
+            new JwtAccessTokenIssuer(config),
+            config,
+            NullLogger<PosPinService>.Instance);
+    }
+
+    private static PosPinService CreatePersistingService(AppDbContext db)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JwtSettings:SecretKey"] = "test-secret-key-at-least-32-characters-long!!",
+                ["JwtSettings:Issuer"] = "KasseAPI-Test",
+                ["JwtSettings:Audience"] = "KasseAPIUsers-Test",
+            })
+            .Build();
+        var httpContextAccessor = new Mock<IHttpContextAccessor>();
+        httpContextAccessor.Setup(x => x.HttpContext).Returns((HttpContext?)null);
+        var actorResolver = new Mock<IActorDisplayNameResolver>();
+        actorResolver.Setup(x => x.ResolveAsync(It.IsAny<IList<string>>()))
+            .ReturnsAsync(new Dictionary<string, string>());
+        actorResolver.Setup(x => x.ResolveLoginLabelsAsync(It.IsAny<IList<string>>()))
+            .ReturnsAsync(new Dictionary<string, string>());
+        var retentionOptions = new Mock<IOptions<AuditRetentionOptions>>();
+        retentionOptions.Setup(x => x.Value).Returns(new AuditRetentionOptions());
+        var audit = new AuditLogService(
+            db,
+            NullLogger<AuditLogService>.Instance,
+            httpContextAccessor.Object,
+            new FixedTenantAccessor(TenantId),
+            actorResolver.Object,
+            retentionOptions.Object);
+
+        return new PosPinService(
+            db,
+            audit,
             new JwtAccessTokenIssuer(config),
             config,
             NullLogger<PosPinService>.Instance);

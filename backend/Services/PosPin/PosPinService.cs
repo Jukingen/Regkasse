@@ -452,8 +452,9 @@ public sealed class PosPinService : IPosPinService
             var compact = $"\"action\":\"{normalized}\"";
             var spaced = $"\"action\": \"{normalized}\"";
             rows = rows.Where(a =>
-                a.RequestData != null
-                && (a.RequestData.Contains(compact) || a.RequestData.Contains(spaced)));
+                a.EntityName == normalized
+                || (a.RequestData != null
+                    && (a.RequestData.Contains(compact) || a.RequestData.Contains(spaced))));
         }
 
         var totalCount = await rows.CountAsync(cancellationToken).ConfigureAwait(false);
@@ -472,7 +473,7 @@ public sealed class PosPinService : IPosPinService
                 Timestamp = a.Timestamp,
                 UserId = a.UserId,
                 UserName = a.ActorDisplayName ?? a.UserEmail ?? a.UserId,
-                Action = TryReadAction(a.RequestData) ?? a.Description ?? a.Action,
+                Action = ReadPinAuditAction(a),
                 Success = a.ActionType == AuditEventType.PosPinVerified,
                 Ip = a.IpAddress,
                 TenantId = a.TenantId,
@@ -536,6 +537,7 @@ public sealed class PosPinService : IPosPinService
         cancellationToken.ThrowIfCancellationRequested();
         var eventType = success ? AuditEventType.PosPinVerified : AuditEventType.PosPinFailed;
         var actionName = success ? "POS_PIN_VERIFIED" : "POS_PIN_FAILED";
+        var storedAction = NormalizeAuditAction(action);
         await _auditLog.LogSystemOperationAsync(
                 action: actionName,
                 entityType: "PosPin",
@@ -543,9 +545,10 @@ public sealed class PosPinService : IPosPinService
                 userRole: userRole,
                 description: success ? "POS PIN verified" : "POS PIN verification failed",
                 status: success ? AuditLogStatus.Success : AuditLogStatus.Failed,
-                requestData: new { action = action ?? "unspecified", ipAddress },
+                requestData: new { action = storedAction, ipAddress },
                 actionType: eventType,
-                tenantId: tenantId)
+                tenantId: tenantId,
+                entityName: storedAction)
             .ConfigureAwait(false);
     }
 
@@ -799,6 +802,26 @@ public sealed class PosPinService : IPosPinService
     private static bool PathEquals(string actual, string expected) =>
         string.Equals(actual.TrimEnd('/'), expected, StringComparison.OrdinalIgnoreCase);
 
+    private static string NormalizeAuditAction(string? action)
+    {
+        if (string.IsNullOrWhiteSpace(action))
+            return "unspecified";
+        var trimmed = action.Trim();
+        return PosPinActions.IsKnown(trimmed) ? PosPinActions.Normalize(trimmed) : trimmed;
+    }
+
+    private static string ReadPinAuditAction(AuditLog row)
+    {
+        if (!string.IsNullOrWhiteSpace(row.EntityName)
+            && (PosPinActions.IsKnown(row.EntityName)
+                || string.Equals(row.EntityName, "unspecified", StringComparison.OrdinalIgnoreCase)))
+        {
+            return NormalizeAuditAction(row.EntityName);
+        }
+
+        return TryReadAction(row.RequestData) ?? row.Description ?? row.Action;
+    }
+
     private static string? TryReadAction(string? requestData)
     {
         if (string.IsNullOrWhiteSpace(requestData))
@@ -806,8 +829,13 @@ public sealed class PosPinService : IPosPinService
         try
         {
             using var doc = JsonDocument.Parse(requestData);
-            if (doc.RootElement.TryGetProperty("action", out var action))
-                return action.GetString();
+            foreach (var property in doc.RootElement.EnumerateObject())
+            {
+                if (!string.Equals(property.Name, "action", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var value = property.Value.GetString();
+                return string.IsNullOrWhiteSpace(value) ? null : NormalizeAuditAction(value);
+            }
         }
         catch (JsonException)
         {
