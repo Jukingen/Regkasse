@@ -93,6 +93,74 @@ public sealed class PosPinHttpTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Failed_pin_verify_writes_audit_with_cashier_user_id_and_action()
+    {
+        var cashier = await CriticalFlowsHttp.LoginAsync(_posFactory, CustomWebApplicationFactory.CashierEmail);
+        ClearCashierPinAttempts();
+
+        var bad = await cashier.PostAsJsonAsync("/api/pos/pin/verify", new { pin = "0000", action = "nullbeleg" });
+        Assert.Equal(HttpStatusCode.Unauthorized, bad.StatusCode);
+
+        var row = LatestPinAuditRow("nullbeleg");
+        Assert.Equal(CustomWebApplicationFactory.CashierUserId, row.UserId);
+        Assert.Equal(AuditEventType.PosPinFailed, row.ActionType);
+        Assert.Equal("POS_PIN_FAILED", row.Action);
+        Assert.Equal("nullbeleg", row.EntityName);
+        Assert.Contains("\"action\":\"nullbeleg\"", row.RequestData ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(AuditLogStatus.Failed, row.Status);
+    }
+
+    [Fact]
+    public async Task Successful_pin_verify_writes_audit_with_cashier_user_id_and_action()
+    {
+        var cashier = await CriticalFlowsHttp.LoginAsync(_posFactory, CustomWebApplicationFactory.CashierEmail);
+        ClearCashierPinAttempts();
+
+        var ok = await cashier.PostAsJsonAsync("/api/pos/pin/verify", new { pin = "1034", action = "monatsbeleg" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+
+        var row = LatestPinAuditRow("monatsbeleg");
+        Assert.Equal(CustomWebApplicationFactory.CashierUserId, row.UserId);
+        Assert.Equal(AuditEventType.PosPinVerified, row.ActionType);
+        Assert.Equal("POS_PIN_VERIFIED", row.Action);
+        Assert.Equal("monatsbeleg", row.EntityName);
+        Assert.Contains("\"action\":\"monatsbeleg\"", row.RequestData ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(AuditLogStatus.Success, row.Status);
+    }
+
+    [Fact]
+    public async Task Admin_audit_query_returns_user_id_and_action_from_verify()
+    {
+        var cashier = await CriticalFlowsHttp.LoginAsync(_posFactory, CustomWebApplicationFactory.CashierEmail);
+        ClearCashierPinAttempts();
+
+        var bad = await cashier.PostAsJsonAsync("/api/pos/pin/verify", new { pin = "0000", action = "cashDrawerOpen" });
+        Assert.Equal(HttpStatusCode.Unauthorized, bad.StatusCode);
+        var ok = await cashier.PostAsJsonAsync("/api/pos/pin/verify", new { pin = "1034", action = "cashDrawerOpen" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+
+        var admin = await LoginAdminAsync(_posFactory, CustomWebApplicationFactory.ManagerEmail);
+        var audit = await admin.GetAsync("/api/admin/pos-pin/audit?userId=pos-http-cashier&action=cashDrawerOpen&page=1&pageSize=50");
+        Assert.Equal(HttpStatusCode.OK, audit.StatusCode);
+        using var doc = JsonDocument.Parse(await audit.Content.ReadAsStringAsync());
+        var items = doc.RootElement.GetProperty("items").EnumerateArray().ToArray();
+        Assert.True(items.Length >= 2);
+        Assert.Contains(items, item =>
+            item.GetProperty("userId").GetString() == CustomWebApplicationFactory.CashierUserId
+            && item.GetProperty("action").GetString() == "cashDrawerOpen"
+            && item.GetProperty("success").GetBoolean() == false);
+        Assert.Contains(items, item =>
+            item.GetProperty("userId").GetString() == CustomWebApplicationFactory.CashierUserId
+            && item.GetProperty("action").GetString() == "cashDrawerOpen"
+            && item.GetProperty("success").GetBoolean() == true);
+        Assert.All(items, item =>
+        {
+            Assert.True(item.TryGetProperty("userName", out _));
+            Assert.True(item.TryGetProperty("ip", out _));
+        });
+    }
+
+    [Fact]
     public async Task Gated_storno_requires_override_token()
     {
         await SetRequiredActionsAsync(_posFactory, CustomWebApplicationFactory.TenantId, ["storno"]);
@@ -253,6 +321,23 @@ public sealed class PosPinHttpTests : IClassFixture<CustomWebApplicationFactory>
             ?? throw new InvalidOperationException("Login response missing token.");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
+    }
+
+    private AuditLog LatestPinAuditRow(string action)
+    {
+        using var scope = _posFactory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var needle = $"\"action\":\"{action}\"";
+        return db.AuditLogs
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(a => a.TenantId == CustomWebApplicationFactory.TenantId
+                && (a.ActionType == AuditEventType.PosPinVerified || a.ActionType == AuditEventType.PosPinFailed)
+                && a.UserId == CustomWebApplicationFactory.CashierUserId
+                && a.RequestData != null
+                && a.RequestData.Contains(needle))
+            .OrderByDescending(a => a.Timestamp)
+            .First();
     }
 
     private void ClearCashierPinAttempts()
