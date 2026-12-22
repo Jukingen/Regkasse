@@ -1,4 +1,3 @@
-using System.Text.Json;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
 using Microsoft.EntityFrameworkCore;
@@ -71,10 +70,7 @@ public sealed class ReceiptBelegdatenPayloadBuilder : IBelegdatenPayloadBuilder
         if (string.IsNullOrWhiteSpace(registerNumber))
             throw new InvalidOperationException($"Cash register {cashRegisterId} not found.");
 
-        var taxDetailsJson = payment.TaxDetails.RootElement.ValueKind == JsonValueKind.Undefined
-            ? null
-            : payment.TaxDetails.RootElement.GetRawText();
-        var taxSets = BelegdatenPayloadBuilder.MapTaxSets(taxDetailsJson, payment.TotalAmount);
+        var taxSets = RksvTaxSetMapper.MapFromPayment(payment);
         var turnoverCents = await ComputeTurnoverCentsAtReceiptAsync(
                 cashRegisterId,
                 normalizedReceiptNumber,

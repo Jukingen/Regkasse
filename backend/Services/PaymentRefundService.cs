@@ -9,6 +9,7 @@ using KasseAPI_Final.Models.DTOs;
 using KasseAPI_Final.Tenancy;
 using KasseAPI_Final.Services.Countries;
 using KasseAPI_Final.Services.Extensions;
+using KasseAPI_Final.Tse;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -476,7 +477,7 @@ namespace KasseAPI_Final.Services
                                 refundBelegNr,
                                 refund.TotalAmount,
                                 refundRegisterNumber,
-                                TaxDetailsJson: JsonSerializer.Serialize(refundTaxDetails),
+                                TaxDetailsJson: RksvTaxSetMapper.SerializeSigningTaxDetailsFromPaymentItems(refundItems),
                                 DbTransaction: refundTx));
                     }
                     catch (Exception ex)

@@ -28,6 +28,7 @@ using KasseAPI_Final.Services.Tickets;
 using KasseAPI_Final.Services.VerticalProfiles;
 using KasseAPI_Final.Tenancy;
 using KasseAPI_Final.Time;
+using KasseAPI_Final.Tse;
 using KasseAPI_Final.Tse.Fiskaly;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -982,7 +983,7 @@ namespace KasseAPI_Final.Services
                         payment.ReceiptNumber ?? payment.Id.ToString(),
                         payment.TotalAmount,
                         regForSign.RegisterNumber,
-                        TaxDetailsJson: payment.TaxDetails?.RootElement.GetRawText()));
+                        TaxDetailsJson: RksvTaxSetMapper.SerializeSigningTaxDetailsFromPayment(payment)));
                 var signature = sigResult.CompactJws;
 
                 _logger.LogInformation("TSE signature generated successfully for payment {PaymentId}: {Signature}",
