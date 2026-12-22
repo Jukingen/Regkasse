@@ -16448,6 +16448,7 @@
         "tags": [
           "Admin"
         ],
+        "summary": "Restores the ambient tenant PIN to the default. Manager: pos.ui.manage on the JWT tenant. SuperAdmin: system.critical against the ambient tenant after impersonation or tenant switch. Tenant id is never taken from the request body.",
         "responses": {
           "200": {
             "description": "OK",
@@ -16455,6 +16456,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PosPinStatusDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }

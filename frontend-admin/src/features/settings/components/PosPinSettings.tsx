@@ -18,6 +18,7 @@ import {
   type PosPinAttemptConfig,
   type PosPinAuditQuery,
 } from '@/features/settings/api/posPinApi';
+import { useAntdApp } from '@/hooks/useAntdApp';
 import { useNotify } from '@/hooks/useNotify';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useI18n } from '@/i18n';
@@ -44,8 +45,11 @@ const AUDIT_PAGE_SIZE = 20;
 export function PosPinSettings() {
   const { t } = useI18n();
   const notify = useNotify();
+  const { modal } = useAntdApp();
   const { hasPermission } = usePermissions();
   const canManage = hasPermission(PERMISSIONS.POS_UI_MANAGE);
+  const canReset =
+    hasPermission(PERMISSIONS.POS_UI_MANAGE) || hasPermission(PERMISSIONS.SYSTEM_CRITICAL);
   const queryClient = useQueryClient();
   const [newPin, setNewPin] = useState('');
   const [configForm] = Form.useForm<PosPinAttemptConfig>();
@@ -139,6 +143,17 @@ export function PosPinSettings() {
     actionsMutation.mutate([...next]);
   };
 
+  const confirmReset = () => {
+    modal.confirm({
+      title: t('settings.posPin.resetConfirmTitle'),
+      content: t('settings.posPin.resetConfirmContent'),
+      okText: t('settings.posPin.reset'),
+      cancelText: t('common.buttons.cancel'),
+      okButtonProps: { danger: true },
+      onOk: () => resetMutation.mutateAsync(),
+    });
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} data-testid="pos-pin-settings">
       {statusQuery.isError ? (
@@ -173,14 +188,15 @@ export function PosPinSettings() {
             data-testid="pos-pin-change">
             {t('settings.posPin.change')}
           </Button>
-          <Button
-            onClick={() => resetMutation.mutate()}
-            disabled={!canManage}
-            loading={resetMutation.isPending}
-            data-testid="pos-pin-reset"
-            style={{ marginLeft: 8 }}>
-            {t('settings.posPin.reset')}
-          </Button>
+          {canReset ? (
+            <Button
+              onClick={confirmReset}
+              loading={resetMutation.isPending}
+              data-testid="pos-pin-reset"
+              style={{ marginLeft: 8 }}>
+              {t('settings.posPin.reset')}
+            </Button>
+          ) : null}
         </Form>
         {!canManage ? (
           <Typography.Paragraph type="secondary">{t('settings.posPin.readOnly')}</Typography.Paragraph>

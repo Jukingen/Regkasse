@@ -14,6 +14,8 @@ const setPosPin = vi.fn();
 const resetPosPin = vi.fn();
 const updatePosPinRequiredActions = vi.fn();
 const updatePosPinAttemptConfig = vi.fn();
+const hasPermission = vi.fn(() => true);
+const modalConfirm = vi.fn();
 
 vi.mock('@/features/settings/api/posPinApi', async () => {
   const actual = await vi.importActual<typeof import('@/features/settings/api/posPinApi')>(
@@ -32,7 +34,17 @@ vi.mock('@/features/settings/api/posPinApi', async () => {
 });
 
 vi.mock('@/hooks/usePermissions', () => ({
-  usePermissions: () => ({ hasPermission: () => true }),
+  usePermissions: () => ({ hasPermission: (...args: unknown[]) => hasPermission(...args) }),
+}));
+
+vi.mock('@/hooks/useAntdApp', () => ({
+  useAntdApp: () => ({
+    modal: {
+      confirm: (config: { onOk?: () => unknown }) => {
+        modalConfirm(config);
+      },
+    },
+  }),
 }));
 
 vi.mock('@/hooks/useNotify', () => ({
@@ -59,6 +71,8 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  hasPermission.mockReturnValue(true);
+  modalConfirm.mockClear();
   fetchPosPinStatus.mockResolvedValue({
     isSet: true,
     isDefault: true,
@@ -112,7 +126,31 @@ describe('PosPinSettings', () => {
     await waitFor(() => expect(setPosPin).toHaveBeenCalledWith('2468'));
 
     fireEvent.click(screen.getByTestId('pos-pin-reset'));
+    expect(modalConfirm).toHaveBeenCalled();
+    expect(resetPosPin).not.toHaveBeenCalled();
+    await modalConfirm.mock.calls[0][0].onOk();
     await waitFor(() => expect(resetPosPin).toHaveBeenCalled());
+  });
+
+  it('does not reset the PIN when the confirm dialog is cancelled', async () => {
+    renderPage();
+    expect(await screen.findByTestId('pos-pin-status')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('pos-pin-reset'));
+    expect(modalConfirm).toHaveBeenCalled();
+    expect(resetPosPin).not.toHaveBeenCalled();
+  });
+
+  it('hides PIN reset without pos.ui.manage or system.critical', async () => {
+    hasPermission.mockImplementation((permission: unknown) => permission === 'settings.view');
+    renderPage();
+    expect(await screen.findByTestId('pos-pin-status')).toBeInTheDocument();
+    expect(screen.queryByTestId('pos-pin-reset')).not.toBeInTheDocument();
+  });
+
+  it('shows PIN reset for system.critical without pos.ui.manage', async () => {
+    hasPermission.mockImplementation((permission: unknown) => permission === 'system.critical');
+    renderPage();
+    expect(await screen.findByTestId('pos-pin-reset')).toBeInTheDocument();
   });
 
   it('renders lockout config inputs and saves them', async () => {

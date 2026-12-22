@@ -850,6 +850,8 @@
     "isDefault": "PIN varsayılan",
     "change": "PIN değiştir",
     "reset": "PIN sıfırla",
+    "resetConfirmTitle": "PIN sıfırla",
+    "resetConfirmContent": "Kiracı PIN varsayılan değere dönecek. Devam edilsin mi?",
     "changed": "PIN değiştirildi",
     "resetDone": "PIN varsayılana sıfırlandı",
     "changeFailed": "PIN değiştirilemedi",

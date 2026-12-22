@@ -2,8 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
+using KasseAPI_Final.Services.PosPin;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -20,6 +24,7 @@ public sealed class PosPinAdminHttpTests : IClassFixture<ManagerOversightWebAppl
     [Fact]
     public async Task Admin_get_does_not_return_pin_and_change_reset_work()
     {
+        await SeedTenantPinAsync(ManagerOversightWebApplicationFactory.TenantAId, PosPinService.DefaultPin);
         var admin = await CreateManagerClientAsync();
         var get = await admin.GetAsync("/api/admin/pos-pin");
         Assert.Equal(HttpStatusCode.OK, get.StatusCode);
@@ -36,7 +41,9 @@ public sealed class PosPinAdminHttpTests : IClassFixture<ManagerOversightWebAppl
 
         var reset = await admin.PostAsync("/api/admin/pos-pin/reset", null);
         Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
-        using var resetDoc = JsonDocument.Parse(await reset.Content.ReadAsStringAsync());
+        var resetJson = await reset.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("1034", resetJson, StringComparison.Ordinal);
+        using var resetDoc = JsonDocument.Parse(resetJson);
         Assert.True(resetDoc.RootElement.GetProperty("isDefault").GetBoolean());
 
         var audit = await admin.GetAsync("/api/admin/pos-pin/audit");
@@ -45,6 +52,66 @@ public sealed class PosPinAdminHttpTests : IClassFixture<ManagerOversightWebAppl
         Assert.Equal(JsonValueKind.Array, auditDoc.RootElement.GetProperty("items").ValueKind);
         Assert.True(auditDoc.RootElement.TryGetProperty("totalCount", out _));
         Assert.Equal(1, auditDoc.RootElement.GetProperty("page").GetInt32());
+    }
+
+    [Fact]
+    public async Task Manager_reset_restores_own_tenant_pin_only()
+    {
+        await SeedTenantPinAsync(ManagerOversightWebApplicationFactory.TenantBId, "2468");
+        var admin = await CreateManagerClientAsync();
+
+        var put = await admin.PutAsJsonAsync("/api/admin/pos-pin", new { newPin = "9876" });
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+
+        var reset = await admin.PostAsync("/api/admin/pos-pin/reset", null);
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        using var resetDoc = JsonDocument.Parse(await reset.Content.ReadAsStringAsync());
+        Assert.True(resetDoc.RootElement.GetProperty("isDefault").GetBoolean());
+
+        Assert.True(await TenantPinIsDefaultAsync(ManagerOversightWebApplicationFactory.TenantAId));
+        Assert.False(await TenantPinIsDefaultAsync(ManagerOversightWebApplicationFactory.TenantBId));
+        Assert.True(await TenantPinMatchesAsync(ManagerOversightWebApplicationFactory.TenantBId, "2468"));
+    }
+
+    [Fact]
+    public async Task Manager_cannot_reset_another_tenant_pin()
+    {
+        await SeedTenantPinAsync(ManagerOversightWebApplicationFactory.TenantAId, "1357");
+        await SeedTenantPinAsync(ManagerOversightWebApplicationFactory.TenantBId, "2468");
+        var manager = await CreateManagerClientAsync();
+        manager.DefaultRequestHeaders.Remove("X-Tenant-Id");
+        manager.DefaultRequestHeaders.Add("X-Tenant-Id", ManagerOversightWebApplicationFactory.TenantBSlug);
+
+        var reset = await manager.PostAsync("/api/admin/pos-pin/reset", null);
+        Assert.Equal(HttpStatusCode.NotFound, reset.StatusCode);
+        Assert.True(await TenantPinMatchesAsync(ManagerOversightWebApplicationFactory.TenantAId, "1357"));
+        Assert.True(await TenantPinMatchesAsync(ManagerOversightWebApplicationFactory.TenantBId, "2468"));
+        await SeedTenantPinAsync(ManagerOversightWebApplicationFactory.TenantAId, PosPinService.DefaultPin);
+    }
+
+    [Fact]
+    public async Task SuperAdmin_can_reset_any_tenant_pin()
+    {
+        await EnsureSuperAdminAsync();
+        await SeedTenantPinAsync(ManagerOversightWebApplicationFactory.TenantAId, "1357");
+        await SeedTenantPinAsync(ManagerOversightWebApplicationFactory.TenantBId, "2468");
+
+        var resetA = await ResetAsSuperAdminAsync(ManagerOversightWebApplicationFactory.TenantASlug);
+        Assert.Equal(HttpStatusCode.OK, resetA.StatusCode);
+        var resetB = await ResetAsSuperAdminAsync(ManagerOversightWebApplicationFactory.TenantBSlug);
+        Assert.Equal(HttpStatusCode.OK, resetB.StatusCode);
+
+        Assert.True(await TenantPinIsDefaultAsync(ManagerOversightWebApplicationFactory.TenantAId));
+        Assert.True(await TenantPinIsDefaultAsync(ManagerOversightWebApplicationFactory.TenantBId));
+    }
+
+    [Fact]
+    public async Task Cashier_cannot_reset_pin()
+    {
+        await EnsureCashierAsync();
+        var cashier = await CreateCashierClientAsync();
+        var reset = await cashier.PostAsync("/api/admin/pos-pin/reset", null);
+        Assert.Equal(HttpStatusCode.Forbidden, reset.StatusCode);
     }
 
     [Fact]
@@ -166,9 +233,143 @@ public sealed class PosPinAdminHttpTests : IClassFixture<ManagerOversightWebAppl
             Description = success ? "POS PIN verified" : "POS PIN verification failed",
         };
 
-    private async Task<HttpClient> CreateManagerClientAsync()
+    private const string SuperAdminEmail = "super-pin@test.com";
+    private const string CashierEmail = "cashier-pin@test.com";
+    private const string ExtraUserPassword = "TestPass123!";
+
+    private async Task SeedTenantPinAsync(Guid tenantId, string pin)
     {
-        var client = _factory.CreateTenantClient(ManagerOversightWebApplicationFactory.TenantASlug);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hash = PosPinService.HashPin(pin);
+        var row = await db.TenantSettings
+            .FirstOrDefaultAsync(s => s.TenantId == tenantId && s.Key == PosPinService.HashSettingsKey);
+        if (row is null)
+        {
+            db.TenantSettings.Add(new TenantSetting
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenantId,
+                Key = PosPinService.HashSettingsKey,
+                Value = hash,
+                UpdatedAtUtc = DateTime.UtcNow,
+            });
+        }
+        else
+        {
+            row.Value = hash;
+            row.UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    private async Task<bool> TenantPinIsDefaultAsync(Guid tenantId) =>
+        await TenantPinMatchesAsync(tenantId, PosPinService.DefaultPin);
+
+    private async Task<bool> TenantPinMatchesAsync(Guid tenantId, string pin)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hash = await db.TenantSettings
+            .Where(s => s.TenantId == tenantId && s.Key == PosPinService.HashSettingsKey)
+            .Select(s => s.Value)
+            .FirstOrDefaultAsync();
+        return !string.IsNullOrEmpty(hash) && PosPinService.VerifyHash(hash, pin);
+    }
+
+    private async Task EnsureCashierAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (await userManager.FindByEmailAsync(CashierEmail) is not null)
+            return;
+
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        if (!await roleManager.RoleExistsAsync(Roles.Cashier))
+            await roleManager.CreateAsync(new IdentityRole(Roles.Cashier));
+
+        var cashier = new ApplicationUser
+        {
+            Id = "cashier-pin-a",
+            UserName = CashierEmail,
+            Email = CashierEmail,
+            FirstName = "Cashier",
+            LastName = "Tenant A",
+            Role = Roles.Cashier,
+            EmployeeNumber = "CASH-PIN-A",
+            IsActive = true,
+            EmailConfirmed = true,
+            CreatedAt = DateTime.UtcNow,
+        };
+        var created = await userManager.CreateAsync(cashier, ExtraUserPassword);
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+        await userManager.AddToRoleAsync(cashier, Roles.Cashier);
+
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.UserTenantMemberships.Add(new UserTenantMembership
+        {
+            UserId = cashier.Id,
+            TenantId = ManagerOversightWebApplicationFactory.TenantAId,
+            IsActive = true,
+            CreatedAtUtc = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private async Task EnsureSuperAdminAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (await userManager.FindByEmailAsync(SuperAdminEmail) is not null)
+            return;
+
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        if (!await roleManager.RoleExistsAsync(Roles.SuperAdmin))
+            await roleManager.CreateAsync(new IdentityRole(Roles.SuperAdmin));
+
+        var admin = new ApplicationUser
+        {
+            Id = "super-pin",
+            UserName = SuperAdminEmail,
+            Email = SuperAdminEmail,
+            FirstName = "Super",
+            LastName = "Admin",
+            Role = Roles.SuperAdmin,
+            EmployeeNumber = "SA-PIN",
+            IsActive = true,
+            EmailConfirmed = true,
+            CreatedAt = DateTime.UtcNow,
+            MustChangePasswordOnNextLogin = false,
+        };
+        var created = await userManager.CreateAsync(admin, ExtraUserPassword);
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Description)));
+        await userManager.AddToRoleAsync(admin, Roles.SuperAdmin);
+
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.UserTenantMemberships.AddRange(
+            new UserTenantMembership
+            {
+                UserId = admin.Id,
+                TenantId = ManagerOversightWebApplicationFactory.TenantAId,
+                IsActive = true,
+                IsOwner = true,
+                CreatedAtUtc = DateTime.UtcNow,
+            },
+            new UserTenantMembership
+            {
+                UserId = admin.Id,
+                TenantId = ManagerOversightWebApplicationFactory.TenantBId,
+                IsActive = true,
+                IsOwner = true,
+                CreatedAtUtc = DateTime.UtcNow,
+            });
+        await db.SaveChangesAsync();
+    }
+
+    private async Task<HttpClient> CreateManagerClientAsync(string tenantSlug = ManagerOversightWebApplicationFactory.TenantASlug)
+    {
+        var client = _factory.CreateTenantClient(tenantSlug);
         var response = await client.PostAsJsonAsync("/api/auth/login", new
         {
             loginIdentifier = ManagerOversightWebApplicationFactory.ManagerEmail,
@@ -180,5 +381,39 @@ public sealed class PosPinAdminHttpTests : IClassFixture<ManagerOversightWebAppl
         var token = json.RootElement.GetProperty("token").GetString();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
+    }
+
+    private async Task<HttpClient> CreateCashierClientAsync()
+    {
+        var client = _factory.CreateTenantClient(ManagerOversightWebApplicationFactory.TenantASlug);
+        var response = await client.PostAsJsonAsync("/api/auth/login", new
+        {
+            loginIdentifier = CashierEmail,
+            password = ExtraUserPassword,
+            clientApp = "admin",
+        });
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var token = json.RootElement.GetProperty("token").GetString();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
+    private async Task<HttpResponseMessage> ResetAsSuperAdminAsync(string tenantSlug)
+    {
+        var client = _factory.CreateTenantClient(tenantSlug);
+        var response = await client.PostAsJsonAsync("/api/auth/login", new
+        {
+            loginIdentifier = SuperAdminEmail,
+            password = ExtraUserPassword,
+            clientApp = "admin",
+        });
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var token = json.RootElement.GetProperty("token").GetString();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+        client.DefaultRequestHeaders.Add("X-Tenant-Id", tenantSlug);
+        return await client.PostAsync("/api/admin/pos-pin/reset", null);
     }
 }

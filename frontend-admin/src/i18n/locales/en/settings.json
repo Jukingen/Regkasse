@@ -850,6 +850,8 @@
     "isDefault": "PIN is default",
     "change": "Change PIN",
     "reset": "Reset PIN",
+    "resetConfirmTitle": "Reset PIN",
+    "resetConfirmContent": "The tenant PIN will be restored to the default value. Continue?",
     "changed": "PIN was changed",
     "resetDone": "PIN was reset to the default",
     "changeFailed": "PIN could not be changed",

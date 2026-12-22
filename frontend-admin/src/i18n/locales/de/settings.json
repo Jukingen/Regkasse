@@ -850,6 +850,8 @@
     "isDefault": "PIN ist Standard",
     "change": "PIN ändern",
     "reset": "PIN zurücksetzen",
+    "resetConfirmTitle": "PIN zurücksetzen",
+    "resetConfirmContent": "Die Mandanten-PIN wird auf den Standardwert zurückgesetzt. Fortfahren?",
     "changed": "PIN wurde geändert",
     "resetDone": "PIN wurde auf den Standard zurückgesetzt",
     "changeFailed": "PIN konnte nicht geändert werden",
