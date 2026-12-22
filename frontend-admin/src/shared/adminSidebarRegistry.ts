@@ -693,6 +693,14 @@ export const SIDEBAR_NAV_ITEM_CATALOG: Record<string, SidebarNavCatalogItem> = {
     icon: 'AppstoreOutlined',
     permission: PERMISSIONS.SETTINGS_VIEW,
   },
+  posPin: {
+    id: 'posPin',
+    menuKey: '/settings/pos-pin',
+    href: '/settings/pos-pin',
+    labelKey: 'nav.posPin',
+    icon: 'SafetyOutlined',
+    permission: PERMISSIONS.SETTINGS_VIEW,
+  },
   kitchen: {
     id: 'kitchen',
     menuKey: '/admin/kitchen',
@@ -2037,6 +2045,7 @@ export const SIDEBAR_LAYOUT_ROWS: SidebarLayoutRow[] = [
         catalogIds: [
           'workingHours',
           'posLayout',
+          'posPin',
           'kitchen',
           'sessionSettings',
           'activeSessions',

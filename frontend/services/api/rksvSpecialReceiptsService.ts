@@ -21,6 +21,11 @@ export type CreateStartbelegResponse = {
 export async function postCreateStartbeleg(
   body: CreateStartbelegRequest
 ): Promise<CreateStartbelegResponse> {
+  const { ensurePosPinOverride } = await import('../posPin/posPinSession');
+  const allowed = await ensurePosPinOverride('startbeleg', 'Startbeleg erstellen');
+  if (!allowed) {
+    throw new Error('POS PIN required');
+  }
   return await apiClient.post<CreateStartbelegResponse>('/rksv/special-receipts/startbeleg', body);
 }
 
@@ -45,6 +50,11 @@ export type CreateMonatsbelegResponse = {
 export async function postCreateMonatsbeleg(
   body: CreateMonatsbelegRequest
 ): Promise<CreateMonatsbelegResponse> {
+  const { ensurePosPinOverride } = await import('../posPin/posPinSession');
+  const allowed = await ensurePosPinOverride('monatsbeleg', 'Monatsbeleg erstellen');
+  if (!allowed) {
+    throw new Error('POS PIN required');
+  }
   const { force, ...payload } = body;
   if (force === true) {
     return await apiClient.post<CreateMonatsbelegResponse>(
@@ -78,6 +88,11 @@ export type CreateJahresbelegResponse = {
 export async function postCreateJahresbeleg(
   body: CreateJahresbelegRequest
 ): Promise<CreateJahresbelegResponse> {
+  const { ensurePosPinOverride } = await import('../posPin/posPinSession');
+  const allowed = await ensurePosPinOverride('jahresbeleg', 'Jahresbeleg erstellen');
+  if (!allowed) {
+    throw new Error('POS PIN required');
+  }
   return await apiClient.post<CreateJahresbelegResponse>(
     '/rksv/special-receipts/jahresbeleg',
     body
@@ -102,6 +117,11 @@ export type CreateNullbelegResponse = {
 export async function postCreateNullbeleg(
   body: CreateNullbelegRequest
 ): Promise<CreateNullbelegResponse> {
+  const { ensurePosPinOverride } = await import('../posPin/posPinSession');
+  const allowed = await ensurePosPinOverride('nullbeleg', 'Nullbeleg erstellen');
+  if (!allowed) {
+    throw new Error('POS PIN required');
+  }
   return await apiClient.post<CreateNullbelegResponse>('/rksv/special-receipts/nullbeleg', body);
 }
 

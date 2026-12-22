@@ -346,6 +346,11 @@ axiosInstance.interceptors.request.use(
     const token = await sessionManager.getAccessToken();
     if (token && !TokenManager.isTokenExpired(token)) {
       config.headers.Authorization = `Bearer ${token}`;
+      const { getPosPinOverrideToken, POS_PIN_OVERRIDE_HEADER } = await import('../posPin/posPinSession');
+      const pinToken = getPosPinOverrideToken();
+      if (pinToken) {
+        config.headers[POS_PIN_OVERRIDE_HEADER] = pinToken;
+      }
       return config;
     }
 

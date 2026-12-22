@@ -29,6 +29,9 @@ public class RolePermissionMatrixTests
         Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Manager, AppPermissions.PosUiManage));
         Assert.False(RolePermissionMatrix.RoleHasPermission(Roles.Cashier, AppPermissions.PosUiManage));
         Assert.Contains(AppPermissions.PosUiManage, PermissionCatalog.All);
+        Assert.Contains(AppPermissions.PosPinOverride, PermissionCatalog.All);
+        Assert.False(RolePermissionMatrix.RoleHasPermission(Roles.Cashier, AppPermissions.PosPinOverride));
+        Assert.False(RolePermissionMatrix.RoleHasPermission(Roles.Manager, AppPermissions.PosPinOverride));
     }
 
     [Fact]

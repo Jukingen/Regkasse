@@ -111,6 +111,8 @@ public static class AppPermissions
     public const string SettingsManage = "settings.manage";
     /// <summary>Mandanten-Admin: POS cashier flags and cart side. Read stays on <see cref="SettingsView"/>.</summary>
     public const string PosUiManage = "pos.ui.manage";
+    /// <summary>Short-lived POS PIN override. Granted by the PIN token, not by a user role.</summary>
+    public const string PosPinOverride = "pos.pin.override";
     public const string SettingsBackup = "settings.backup";
 
     /// <summary>

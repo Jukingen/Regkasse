@@ -469,5 +469,17 @@ public enum AuditEventType
     /// </summary>
     TseBreakGlassActivated = 155,
 
+    /// <summary>
+    /// POS tenant PIN verified. The PIN itself is not stored.
+    /// Numeric 156: 99 is reserved for <see cref="Other"/>.
+    /// </summary>
+    PosPinVerified = 156,
+
+    /// <summary>
+    /// POS tenant PIN verification failed. The PIN itself is not stored.
+    /// Numeric 157: 99 is reserved for <see cref="Other"/>.
+    /// </summary>
+    PosPinFailed = 157,
+
     Other = 99
 }

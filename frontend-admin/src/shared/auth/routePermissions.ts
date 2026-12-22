@@ -134,6 +134,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/settings/receipt': PERMISSIONS.SETTINGS_VIEW,
   '/settings/working-hours': PERMISSIONS.SETTINGS_VIEW,
   '/settings/pos-layout': PERMISSIONS.SETTINGS_VIEW,
+  '/settings/pos-pin': PERMISSIONS.SETTINGS_VIEW,
   '/settings/tax-groups': PERMISSIONS.SETTINGS_VIEW,
   '/settings/tax-history': PERMISSIONS.SETTINGS_VIEW,
   '/settings/website': [

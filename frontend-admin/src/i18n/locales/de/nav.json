@@ -98,6 +98,7 @@
   "companyFiscal": "Firma & Fiskal",
   "workingHours": "Öffnungszeiten",
   "posLayout": "Kassenlayout",
+  "posPin": "POS-PIN",
   "taxGroups": "Steuergruppen",
   "taxHistory": "Steueränderungsverlauf",
   "websiteGenerator": "Website & App",

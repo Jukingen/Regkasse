@@ -1,0 +1,48 @@
+namespace KasseAPI_Final.Services.PosPin;
+
+public sealed class PosPinStatusDto
+{
+    public bool IsSet { get; init; }
+    public bool IsDefault { get; init; }
+    public IReadOnlyList<string> RequiredActions { get; init; } = [];
+}
+
+public sealed class SetPosPinRequest
+{
+    public string? NewPin { get; set; }
+}
+
+public sealed class VerifyPosPinRequest
+{
+    public string? Pin { get; set; }
+    public string? Action { get; set; }
+}
+
+public sealed class VerifyPosPinResponse
+{
+    public string Token { get; init; } = string.Empty;
+    public DateTime ExpiresAtUtc { get; init; }
+    public int ExpiresInSeconds { get; init; }
+    public string Scope { get; init; } = PosPinService.OverrideScope;
+}
+
+public sealed class PosPinConfigDto
+{
+    public IReadOnlyList<string> RequiredActions { get; init; } = [];
+}
+
+public sealed class UpdatePosPinRequiredActionsRequest
+{
+    public List<string>? RequiredActions { get; set; }
+}
+
+public sealed class PosPinAuditEntryDto
+{
+    public Guid Id { get; init; }
+    public string UserId { get; init; } = string.Empty;
+    public string? UserEmail { get; init; }
+    public string Action { get; init; } = string.Empty;
+    public bool Success { get; init; }
+    public DateTime TimestampUtc { get; init; }
+    public string? IpAddress { get; init; }
+}

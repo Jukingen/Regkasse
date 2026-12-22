@@ -21,6 +21,7 @@ import { OFFLINE_CONFIG } from '../../constants/offlineConfig';
 import { OfflineBanner } from '../../components/OfflineBanner';
 import { takeFolioCheckout } from '../../components/lodging/folioCheckoutHandoff';
 import PaymentModal from '../../components/PaymentModal';
+import { PosPinActiveBadge } from '../../components/PosPinActiveBadge';
 import { updateFolio } from '../../services/api/lodgingService';
 import { StartbelegRequiredBanner } from '../../components/StartbelegRequiredBanner';
 import { TagesabschlussReminder } from '../../components/TagesabschlussReminder';
@@ -241,6 +242,7 @@ function PosTabsInner({
             <WorkingHoursStatus />
             <OfflineQueueIndicator onAtCapChange={handleOfflineAtCapChange} />
             <MonatsbelegHeaderBadge />
+            <PosPinActiveBadge />
           </View>
           <View style={styles.headerRight}>
             <LicenseStatus />

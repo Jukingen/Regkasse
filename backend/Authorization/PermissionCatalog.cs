@@ -100,6 +100,7 @@ public static class PermissionCatalog
         AppPermissions.SettingsView,
         AppPermissions.SettingsManage,
         AppPermissions.PosUiManage,
+        AppPermissions.PosPinOverride,
         AppPermissions.SettingsBackup,
         AppPermissions.BackupManage,
         AppPermissions.WebsiteManage,

@@ -603,6 +603,7 @@ internal static class ApplicationHost
         });
         builder.Services.Configure<FeatureFlagsOptions>(builder.Configuration.GetSection(FeatureFlagsOptions.SectionName));
         builder.Services.AddScoped<KasseAPI_Final.Services.FeatureFlags.IFeatureFlagService, KasseAPI_Final.Services.FeatureFlags.FeatureFlagService>();
+        builder.Services.AddScoped<KasseAPI_Final.Services.PosPin.IPosPinService, KasseAPI_Final.Services.PosPin.PosPinService>();
         // Country profiles / tax-type rates are immutable in-code seeds (no DB, no configuration) — safe as a singleton.
         builder.Services.AddSingleton<KasseAPI_Final.Services.Countries.ICountryProfileRegistry, KasseAPI_Final.Services.Countries.CountryProfileRegistry>();
         builder.Services.AddSingleton<KasseAPI_Final.Services.Countries.ICountryTaxTypeRegistry, KasseAPI_Final.Services.Countries.CountryTaxTypeRegistry>();
@@ -2313,6 +2314,7 @@ internal static class ApplicationHost
         app.UseMiddleware<KasseAPI_Final.Middleware.LicenseMiddleware>();
         app.UseMiddleware<KasseAPI_Final.Middleware.MaintenanceMiddleware>();
         app.UseAuthorization();
+        app.UseMiddleware<KasseAPI_Final.Middleware.PosPinGateMiddleware>();
         if (!app.Environment.IsDevelopment() && !OpenApiExportMode.IsEnabled)
         {
             app.UseElmah();

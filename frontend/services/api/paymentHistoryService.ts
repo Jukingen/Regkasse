@@ -209,6 +209,11 @@ export async function fetchPaymentHistory(
 }
 
 export async function postStorno(payload: StornoRequestPayload): Promise<StornoResponsePayload> {
+  const { ensurePosPinOverride } = await import('../posPin/posPinSession');
+  const allowed = await ensurePosPinOverride('storno', 'Storno durchführen');
+  if (!allowed) {
+    throw new Error('POS PIN required');
+  }
   const response = await apiClient.post<unknown>(POS_STORNO_PATH, {
     paymentId: payload.paymentId,
     reasonCode: payload.reasonCode,

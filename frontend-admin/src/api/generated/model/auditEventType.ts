@@ -168,4 +168,6 @@ export const AuditEventType = {
   TenantDemoSeedPartial: 153,
   MonatsbelegReissued: 154,
   TseBreakGlassActivated: 155,
+  PosPinVerified: 156,
+  PosPinFailed: 157,
 } as const;

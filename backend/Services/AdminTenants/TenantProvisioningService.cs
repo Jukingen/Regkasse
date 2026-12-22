@@ -28,6 +28,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     private readonly ITseProvisioningService _tseProvisioning;
     private readonly ITrialService _trialService;
     private readonly ILogger<TenantProvisioningService> _logger;
+    private readonly KasseAPI_Final.Services.PosPin.IPosPinService? _posPin;
 
     public TenantProvisioningService(
         AppDbContext db,
@@ -38,7 +39,8 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         IPaymentMethodDefinitionBootstrapService paymentMethodBootstrap,
         ITseProvisioningService tseProvisioning,
         ITrialService trialService,
-        ILogger<TenantProvisioningService> logger)
+        ILogger<TenantProvisioningService> logger,
+        KasseAPI_Final.Services.PosPin.IPosPinService? posPin = null)
     {
         _db = db;
         _userManager = userManager;
@@ -49,6 +51,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         _tseProvisioning = tseProvisioning;
         _trialService = trialService;
         _logger = logger;
+        _posPin = posPin;
     }
 
     public async Task<(TenantProvisioningResult? Result, string? Error)> ProvisionAsync(
@@ -266,6 +269,11 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
 
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (_posPin is not null)
+        {
+            await _posPin.EnsureDefaultAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
+        }
 
         await _paymentMethodBootstrap
             .EnsureDefaultsForCashRegisterAsync(tenant.Id, cashRegister.Id, cancellationToken)
