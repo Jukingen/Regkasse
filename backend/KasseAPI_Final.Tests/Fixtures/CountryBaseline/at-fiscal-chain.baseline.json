@@ -220,12 +220,12 @@
       "taxDetailsJson": "{\u00222\u0022:0.63}",
       "totalAmount": "6.90",
       "normal20": "0",
-      "ermaessigt1_10": "6.93",
+      "ermaessigt1_10": "6.90",
       "ermaessigt2_13": "0",
       "null0": "0",
       "besonders": "0",
-      "totalGross": "6.93",
-      "totalGrossCents": 693
+      "totalGross": "6.90",
+      "totalGrossCents": 690
     },
     {
       "case": "special-only",
@@ -246,10 +246,10 @@
       "normal20": "0",
       "ermaessigt1_10": "0",
       "ermaessigt2_13": "0",
-      "null0": "0",
+      "null0": "4.00",
       "besonders": "0",
-      "totalGross": "0",
-      "totalGrossCents": 0
+      "totalGross": "4.00",
+      "totalGrossCents": 400
     },
     {
       "case": "reduced-new-4_9",

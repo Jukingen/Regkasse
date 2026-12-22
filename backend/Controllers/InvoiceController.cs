@@ -11,6 +11,7 @@ using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.Countries;
 using KasseAPI_Final.Services.Countries.Vat;
 using KasseAPI_Final.Services.Localization;
+using KasseAPI_Final.Tse;
 using KasseAPI_Final.Tenancy;
 using KasseAPI_Final.Time;
 using Microsoft.AspNetCore.Authorization;
@@ -725,9 +726,7 @@ namespace KasseAPI_Final.Controllers
                 var tseTimestamp = DateTime.UtcNow;
                 try
                 {
-                    var taxDetailsJson = original.TaxDetails?.RootElement.ValueKind == JsonValueKind.Object
-                        ? original.TaxDetails.RootElement.GetRawText()
-                        : "{}";
+                    var taxDetailsJson = await ResolveCreditNoteSigningTaxDetailsAsync(original);
                     var sigResult = await FiscalTseSigning.SignAsync(
                         _tseService,
                         new FiscalSigningRequest(
@@ -1093,6 +1092,47 @@ namespace KasseAPI_Final.Controllers
                 tenantSlug,
                 string.IsNullOrWhiteSpace(registerNumber) ? row.KassenId : registerNumber,
                 row.InvoiceNumber);
+        }
+
+        private async Task<string> ResolveCreditNoteSigningTaxDetailsAsync(Invoice original)
+        {
+            if (original.SourcePaymentId is Guid sourcePaymentId)
+            {
+                var sourcePayment = await _context.PaymentDetails.FindAsync(sourcePaymentId);
+                if (sourcePayment != null)
+                {
+                    var items = JsonSerializer.Deserialize<List<PaymentItem>>(
+                        sourcePayment.PaymentItems.RootElement.GetRawText()) ?? [];
+                    if (items.Count > 0)
+                    {
+                        foreach (var item in items)
+                        {
+                            item.TotalPrice = -item.TotalPrice;
+                            item.UnitPrice = -item.UnitPrice;
+                            item.TaxAmount = -item.TaxAmount;
+                            item.LineNet = -item.LineNet;
+                        }
+
+                        return RksvTaxSetMapper.SerializeSigningTaxDetailsFromPaymentItems(items);
+                    }
+
+                    return RksvTaxSetMapper.SerializeSigningTaxDetailsFromPayment(sourcePayment);
+                }
+            }
+
+            if (original.TaxDetails.RootElement.ValueKind != JsonValueKind.Object)
+                return "{}";
+
+            var negatedVat = new Dictionary<string, decimal>(StringComparer.Ordinal);
+            foreach (var property in original.TaxDetails.RootElement.EnumerateObject())
+            {
+                if (property.Value.ValueKind == JsonValueKind.Number)
+                    negatedVat[property.Name] = -property.Value.GetDecimal();
+            }
+
+            return negatedVat.Count == 0
+                ? "{}"
+                : JsonSerializer.Serialize(negatedVat);
         }
     }
 

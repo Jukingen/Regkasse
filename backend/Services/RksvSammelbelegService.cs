@@ -8,6 +8,7 @@ using KasseAPI_Final.Models;
 using KasseAPI_Final.Services.Countries;
 using KasseAPI_Final.Services.Countries.Strategies;
 using KasseAPI_Final.Tenancy;
+using KasseAPI_Final.Tse;
 using Microsoft.EntityFrameworkCore;
 
 namespace KasseAPI_Final.Services;
@@ -187,6 +188,10 @@ public sealed class RksvSammelbelegService : IRksvSammelbelegService
             var tax = uncovered.Sum(p => p.TaxAmount);
             var taxDetails = SumTaxDetails(uncovered.Select(p => p.TaxDetails));
             var taxJson = JsonSerializer.Serialize(taxDetails);
+            var signingTaxJson = RksvTaxSetMapper.SerializeSigningTaxDetailsFromPaymentItemDocuments(
+                uncovered.Select(p => p.PaymentItems));
+            if (signingTaxJson == "{}")
+                signingTaxJson = taxJson;
             var issuedAtUtc = DateTime.UtcNow;
             var receiptNumber = await _receiptSequence.AllocateNextBelegNrInTransactionAsync(
                     tx,
@@ -204,7 +209,7 @@ public sealed class RksvSammelbelegService : IRksvSammelbelegService
                         register.RegisterNumber,
                         PrevSignatureValue: null,
                         Timestamp: issuedAtUtc,
-                        TaxDetailsJson: taxJson,
+                        TaxDetailsJson: signingTaxJson,
                         DbTransaction: tx))
                 .ConfigureAwait(false);
 

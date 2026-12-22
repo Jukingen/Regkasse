@@ -10,6 +10,7 @@ using KasseAPI_Final.Tenancy;
 using KasseAPI_Final.Services.Countries;
 using KasseAPI_Final.Services.Extensions;
 using KasseAPI_Final.Services.Preorder;
+using KasseAPI_Final.Tse;
 using KasseAPI_Final.Tse.Fiskaly;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -678,7 +679,7 @@ namespace KasseAPI_Final.Services
                             stornoBelegNr,
                             storno.TotalAmount,
                             registerNumber,
-                            TaxDetailsJson: JsonSerializer.Serialize(stornoTaxDetails),
+                            TaxDetailsJson: RksvTaxSetMapper.SerializeSigningTaxDetailsFromPaymentItems(stornoItems),
                             DbTransaction: dbTx));
                     signingProvider = sigResult.SigningProvider;
                 }

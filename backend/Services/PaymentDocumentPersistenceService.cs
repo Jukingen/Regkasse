@@ -10,6 +10,7 @@ using KasseAPI_Final.Services.Countries.Strategies;
 using KasseAPI_Final.Services.Extensions;
 using KasseAPI_Final.Services.Tickets;
 using KasseAPI_Final.Services.Tse;
+using KasseAPI_Final.Tse;
 using KasseAPI_Final.Services.VerticalProfiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -375,7 +376,7 @@ public sealed class PaymentDocumentPersistenceService : IPaymentDocumentPersiste
                         preReceiptNumber,
                         CashRegisterId: cashRegisterId,
                         RegisterNumber: registerNumber,
-                        TaxDetailsJson: JsonSerializer.Serialize(taxDetails),
+                        TaxDetailsJson: RksvTaxSetMapper.SerializeSigningTaxDetailsFromTaxSummary(taxResult.TaxSummary),
                         DbTransaction: transaction));
                 payment.TseSignature = atSign.Signature!;
                 payment.PrevSignatureValueUsed = atSign.PrevSignatureValue;
