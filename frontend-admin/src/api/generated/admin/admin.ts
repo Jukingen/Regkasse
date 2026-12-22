@@ -46326,6 +46326,9 @@ export const usePutApiAdminPosPin = <TError = ProblemDetails, TContext = unknown
 > => {
   return useMutation(getPutApiAdminPosPinMutationOptions(options), queryClient);
 };
+/**
+ * @summary Restores the ambient tenant PIN to the default. Manager: pos.ui.manage on the JWT tenant. SuperAdmin: system.critical against the ambient tenant after impersonation or tenant switch. Tenant id is never taken from the request body.
+ */
 export const postApiAdminPosPinReset = (
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal
@@ -46339,7 +46342,7 @@ export const postApiAdminPosPinReset = (
 export const getPostApiAdminPosPinResetMutationKey = () => ['postApiAdminPosPinReset'] as const;
 
 export const getPostApiAdminPosPinResetMutationOptions = <
-  TError = unknown,
+  TError = ProblemDetails,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -46376,9 +46379,10 @@ export type PostApiAdminPosPinResetMutationResult = NonNullable<
   Awaited<ReturnType<typeof postApiAdminPosPinReset>>
 >;
 
-export type PostApiAdminPosPinResetMutationError = unknown;
+export type PostApiAdminPosPinResetMutationError = ProblemDetails;
 
-export const usePostApiAdminPosPinReset = <TError = unknown, TContext = unknown>(
+/** @summary Restores the ambient tenant PIN to the default. Manager: pos.ui.manage on the JWT tenant. SuperAdmin: system.critical against the ambient tenant after impersonation or tenant switch. Tenant id is never taken from the request body. */
+export const usePostApiAdminPosPinReset = <TError = ProblemDetails, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postApiAdminPosPinReset>>,

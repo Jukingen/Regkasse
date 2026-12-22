@@ -1,5 +1,6 @@
 using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Security;
+using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.PosPin;
 using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Authorization;
@@ -61,12 +62,17 @@ public sealed class AdminPosPinController : ControllerBase
         return Ok(await _pin.GetStatusAsync(tenantId, cancellationToken).ConfigureAwait(false));
     }
 
+    /// <summary>
+    /// Restores the ambient tenant PIN to the default. Manager: pos.ui.manage on the JWT tenant. SuperAdmin: system.critical against the ambient tenant after impersonation or tenant switch. Tenant id is never taken from the request body.
+    /// </summary>
     [HttpPost("reset")]
     [HasPermission(AppPermissions.PosUiManage)]
     [ProducesResponseType(typeof(PosPinStatusDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PosPinStatusDto>> Reset(CancellationToken cancellationToken)
     {
-        if (_tenant.TenantId is not Guid tenantId)
+        if (!TryResolveResetTenantId(out var tenantId))
             return NotFound();
         var userId = User.GetActorUserId();
         if (string.IsNullOrEmpty(userId))
@@ -79,6 +85,32 @@ public sealed class AdminPosPinController : ControllerBase
                 cancellationToken)
             .ConfigureAwait(false);
         return Ok(await _pin.GetStatusAsync(tenantId, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// SuperAdmin resets the ambient tenant (impersonation, host, or Development switch).
+    /// Manager resets the JWT <c>tenant_id</c> only; a mismatched ambient tenant is HTTP 404.
+    /// </summary>
+    private bool TryResolveResetTenantId(out Guid tenantId)
+    {
+        tenantId = default;
+        if (_tenant.TenantId is not Guid ambientTenantId)
+            return false;
+
+        if (PermissionClaimHelper.IsSuperAdminPrincipal(User))
+        {
+            tenantId = ambientTenantId;
+            return true;
+        }
+
+        var jwtRaw = User.FindFirst(ScopeCheckService.TenantIdClaim)?.Value;
+        if (!Guid.TryParse(jwtRaw, out var jwtTenantId) || jwtTenantId == Guid.Empty)
+            return false;
+        if (jwtTenantId != ambientTenantId)
+            return false;
+
+        tenantId = jwtTenantId;
+        return true;
     }
 
     [HttpPut("required-actions")]

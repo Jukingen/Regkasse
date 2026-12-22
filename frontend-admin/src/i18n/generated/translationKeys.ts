@@ -11364,6 +11364,8 @@ export const ADMIN_TRANSLATION_KEYS = [
   'settings.posPin.readOnly',
   'settings.posPin.requiredFor',
   'settings.posPin.reset',
+  'settings.posPin.resetConfirmContent',
+  'settings.posPin.resetConfirmTitle',
   'settings.posPin.resetDone',
   'settings.posPin.resetFailed',
   'settings.posPin.statusSet',

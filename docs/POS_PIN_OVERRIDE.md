@@ -10,7 +10,7 @@ Mandanten-Admin (`Manager`) manages the PIN at `/settings/pos-pin` (`settings.vi
 |------|-----|--------|
 | `GET /api/admin/pos-pin` | Manager / SuperAdmin, ambient tenant | `{ isSet, isDefault, requiredActions }` |
 | `PUT /api/admin/pos-pin` | `pos.ui.manage` | Body `{ newPin }`. Four digits. |
-| `POST /api/admin/pos-pin/reset` | `pos.ui.manage` | Restores the default PIN. |
+| `POST /api/admin/pos-pin/reset` | `pos.ui.manage` (Manager) or `system.critical` (SuperAdmin). Tenant from JWT, not the body. | Restores the default PIN for the ambient tenant only. Cross-tenant access is HTTP 404. Cashier is HTTP 403. |
 | `PUT /api/admin/pos-pin/required-actions` | `pos.ui.manage` | Body `{ requiredActions: string[] }` |
 | `GET /api/admin/pos-pin/config` | Manager / SuperAdmin, ambient tenant | `{ maxAttempts, lockoutMinutes }`. Defaults 5 / 5. |
 | `PUT /api/admin/pos-pin/config` | `pos.ui.manage` | Body `{ maxAttempts, lockoutMinutes }`. `maxAttempts` 3–10, `lockoutMinutes` 1–30. |
