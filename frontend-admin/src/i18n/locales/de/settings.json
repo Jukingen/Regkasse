@@ -843,6 +843,9 @@
   },
   "posPin": {
     "pageTitle": "POS-PIN",
+    "tabPin": "PIN",
+    "tabSettings": "Einstellungen",
+    "tabAudit": "Protokoll",
     "cardTitle": "Mandanten-PIN",
     "description": "Die vierstellige PIN gilt für die ganze Kasse. Der Standardwert ist gesetzt, bis Sie sie ändern. Die PIN selbst wird nicht angezeigt.",
     "statusSet": "PIN gesetzt",

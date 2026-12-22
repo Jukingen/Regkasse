@@ -843,6 +843,9 @@
   },
   "posPin": {
     "pageTitle": "POS PIN",
+    "tabPin": "PIN",
+    "tabSettings": "Settings",
+    "tabAudit": "Log",
     "cardTitle": "Tenant PIN",
     "description": "The four-digit PIN applies to the whole register. The default stays in place until you change it. The PIN itself is not shown.",
     "statusSet": "PIN set",
