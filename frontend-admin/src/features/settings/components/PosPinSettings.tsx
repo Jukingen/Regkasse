@@ -1,17 +1,20 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, Switch, Table, Tag, Typography } from 'antd';
-import { useState } from 'react';
+import { Alert, Button, Card, Form, Input, InputNumber, Switch, Table, Tag, Typography } from 'antd';
+import { useEffect, useState } from 'react';
 
 import {
   POS_PIN_ACTIONS,
+  fetchPosPinAttemptConfig,
   fetchPosPinAudit,
   fetchPosPinStatus,
   resetPosPin,
   setPosPin,
+  updatePosPinAttemptConfig,
   updatePosPinRequiredActions,
   type PosPinAction,
+  type PosPinAttemptConfig,
 } from '@/features/settings/api/posPinApi';
 import { useNotify } from '@/hooks/useNotify';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -39,15 +42,26 @@ export function PosPinSettings() {
   const canManage = hasPermission(PERMISSIONS.POS_UI_MANAGE);
   const queryClient = useQueryClient();
   const [newPin, setNewPin] = useState('');
+  const [configForm] = Form.useForm<PosPinAttemptConfig>();
 
   const statusQuery = useQuery({
     queryKey: ['admin', 'pos-pin'],
     queryFn: fetchPosPinStatus,
   });
+  const configQuery = useQuery({
+    queryKey: ['admin', 'pos-pin', 'config'],
+    queryFn: fetchPosPinAttemptConfig,
+  });
   const auditQuery = useQuery({
     queryKey: ['admin', 'pos-pin', 'audit'],
     queryFn: fetchPosPinAudit,
   });
+
+  useEffect(() => {
+    if (configQuery.data) {
+      configForm.setFieldsValue(configQuery.data);
+    }
+  }, [configQuery.data, configForm]);
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ['admin', 'pos-pin'] });
@@ -82,6 +96,16 @@ export function PosPinSettings() {
     },
     onError: (err: unknown) =>
       notify.apiError(err, { logContext: 'PosPinSettings.actions', fallbackKey: 'settings.posPin.actionsFailed' }),
+  });
+
+  const configMutation = useMutation({
+    mutationFn: (values: PosPinAttemptConfig) => updatePosPinAttemptConfig(values),
+    onSuccess: async () => {
+      notify.successKey('settings.posPin.configSaved');
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'pos-pin', 'config'] });
+    },
+    onError: (err: unknown) =>
+      notify.apiError(err, { logContext: 'PosPinSettings.config', fallbackKey: 'settings.posPin.configFailed' }),
   });
 
   const status = statusQuery.data;
@@ -140,6 +164,68 @@ export function PosPinSettings() {
         {!canManage ? (
           <Typography.Paragraph type="secondary">{t('settings.posPin.readOnly')}</Typography.Paragraph>
         ) : null}
+      </Card>
+
+      <Card title={t('settings.posPin.configTitle')}>
+        {configQuery.isError ? (
+          <Alert type="error" showIcon title={t('settings.posPin.configLoadFailed')} />
+        ) : null}
+        <Form
+          form={configForm}
+          layout="vertical"
+          initialValues={{ maxAttempts: 5, lockoutMinutes: 5 }}
+          onFinish={(values) => configMutation.mutate(values)}>
+          <Form.Item
+            name="maxAttempts"
+            label={t('settings.posPin.maxAttempts')}
+            rules={[
+              { required: true, message: t('settings.posPin.maxAttemptsRequired') },
+              {
+                type: 'number',
+                min: 3,
+                max: 10,
+                message: t('settings.posPin.maxAttemptsRange'),
+              },
+            ]}>
+            <InputNumber
+              min={3}
+              max={10}
+              precision={0}
+              disabled={!canManage}
+              style={{ width: 160 }}
+              data-testid="pos-pin-max-attempts"
+            />
+          </Form.Item>
+          <Form.Item
+            name="lockoutMinutes"
+            label={t('settings.posPin.lockoutMinutes')}
+            rules={[
+              { required: true, message: t('settings.posPin.lockoutMinutesRequired') },
+              {
+                type: 'number',
+                min: 1,
+                max: 30,
+                message: t('settings.posPin.lockoutMinutesRange'),
+              },
+            ]}>
+            <InputNumber
+              min={1}
+              max={30}
+              precision={0}
+              disabled={!canManage}
+              style={{ width: 160 }}
+              data-testid="pos-pin-lockout-minutes"
+            />
+          </Form.Item>
+          <Button
+            type="primary"
+            htmlType="submit"
+            disabled={!canManage}
+            loading={configMutation.isPending}
+            data-testid="pos-pin-config-save">
+            {t('common.buttons.save')}
+          </Button>
+        </Form>
       </Card>
 
       <Card title={t('settings.posPin.requiredFor')}>

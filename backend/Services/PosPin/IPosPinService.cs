@@ -44,6 +44,18 @@ public interface IPosPinService
         string actorUserId,
         CancellationToken cancellationToken = default);
 
+    Task<PosPinAttemptConfigDto> GetAttemptConfigAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken = default);
+
+    Task<(bool Ok, string? Error, string? Code)> SetAttemptConfigAsync(
+        Guid tenantId,
+        int maxAttempts,
+        int lockoutMinutes,
+        string actorUserId,
+        string actorRole,
+        CancellationToken cancellationToken = default);
+
     bool TryValidateOverrideToken(string token, Guid tenantId, string userId, out ClaimsPrincipal? principal);
 
     Task<IReadOnlyList<PosPinAuditEntryDto>> GetRecentAuditAsync(

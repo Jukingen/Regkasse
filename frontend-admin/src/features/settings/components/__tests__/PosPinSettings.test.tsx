@@ -9,9 +9,11 @@ import { I18nProvider } from '@/i18n';
 
 const fetchPosPinStatus = vi.fn();
 const fetchPosPinAudit = vi.fn();
+const fetchPosPinAttemptConfig = vi.fn();
 const setPosPin = vi.fn();
 const resetPosPin = vi.fn();
 const updatePosPinRequiredActions = vi.fn();
+const updatePosPinAttemptConfig = vi.fn();
 
 vi.mock('@/features/settings/api/posPinApi', async () => {
   const actual = await vi.importActual<typeof import('@/features/settings/api/posPinApi')>(
@@ -21,9 +23,11 @@ vi.mock('@/features/settings/api/posPinApi', async () => {
     ...actual,
     fetchPosPinStatus: (...args: unknown[]) => fetchPosPinStatus(...args),
     fetchPosPinAudit: (...args: unknown[]) => fetchPosPinAudit(...args),
+    fetchPosPinAttemptConfig: (...args: unknown[]) => fetchPosPinAttemptConfig(...args),
     setPosPin: (...args: unknown[]) => setPosPin(...args),
     resetPosPin: (...args: unknown[]) => resetPosPin(...args),
     updatePosPinRequiredActions: (...args: unknown[]) => updatePosPinRequiredActions(...args),
+    updatePosPinAttemptConfig: (...args: unknown[]) => updatePosPinAttemptConfig(...args),
   };
 });
 
@@ -70,8 +74,10 @@ beforeEach(() => {
       timestampUtc: '2026-12-22T00:00:00Z',
     },
   ]);
+  fetchPosPinAttemptConfig.mockResolvedValue({ maxAttempts: 5, lockoutMinutes: 5 });
   setPosPin.mockResolvedValue({ isSet: true, isDefault: false, requiredActions: ['storno'] });
   resetPosPin.mockResolvedValue({ isSet: true, isDefault: true, requiredActions: ['storno'] });
+  updatePosPinAttemptConfig.mockResolvedValue({ maxAttempts: 7, lockoutMinutes: 12 });
 });
 
 function renderPage() {
@@ -98,5 +104,24 @@ describe('PosPinSettings', () => {
 
     fireEvent.click(screen.getByTestId('pos-pin-reset'));
     await waitFor(() => expect(resetPosPin).toHaveBeenCalled());
+  });
+
+  it('renders lockout config inputs and saves them', async () => {
+    renderPage();
+    expect(await screen.findByText('Max. Fehlversuche')).toBeInTheDocument();
+    expect(screen.getByText('Sperrdauer (Minuten)')).toBeInTheDocument();
+
+    const maxAttempts = await screen.findByTestId('pos-pin-max-attempts');
+    const lockoutMinutes = screen.getByTestId('pos-pin-lockout-minutes');
+    await waitFor(() => expect(maxAttempts).toHaveValue('5'));
+    expect(lockoutMinutes).toHaveValue('5');
+
+    fireEvent.change(maxAttempts, { target: { value: '7' } });
+    fireEvent.change(lockoutMinutes, { target: { value: '12' } });
+    fireEvent.click(screen.getByTestId('pos-pin-config-save'));
+
+    await waitFor(() =>
+      expect(updatePosPinAttemptConfig).toHaveBeenCalledWith({ maxAttempts: 7, lockoutMinutes: 12 })
+    );
   });
 });

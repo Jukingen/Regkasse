@@ -40,6 +40,39 @@ public sealed class PosPinAdminHttpTests : IClassFixture<ManagerOversightWebAppl
         Assert.Equal(HttpStatusCode.OK, audit.StatusCode);
     }
 
+    [Fact]
+    public async Task Admin_config_get_defaults_put_roundtrip_and_rejects_invalid()
+    {
+        var admin = await CreateManagerClientAsync();
+
+        var get = await admin.GetAsync("/api/admin/pos-pin/config");
+        Assert.Equal(HttpStatusCode.OK, get.StatusCode);
+        using var getDoc = JsonDocument.Parse(await get.Content.ReadAsStringAsync());
+        Assert.Equal(5, getDoc.RootElement.GetProperty("maxAttempts").GetInt32());
+        Assert.Equal(5, getDoc.RootElement.GetProperty("lockoutMinutes").GetInt32());
+
+        var invalidAttempts = await admin.PutAsJsonAsync("/api/admin/pos-pin/config", new { maxAttempts = 2, lockoutMinutes = 5 });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidAttempts.StatusCode);
+
+        var invalidLock = await admin.PutAsJsonAsync("/api/admin/pos-pin/config", new { maxAttempts = 5, lockoutMinutes = 31 });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidLock.StatusCode);
+
+        var put = await admin.PutAsJsonAsync("/api/admin/pos-pin/config", new { maxAttempts = 7, lockoutMinutes = 12 });
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        using var putDoc = JsonDocument.Parse(await put.Content.ReadAsStringAsync());
+        Assert.Equal(7, putDoc.RootElement.GetProperty("maxAttempts").GetInt32());
+        Assert.Equal(12, putDoc.RootElement.GetProperty("lockoutMinutes").GetInt32());
+
+        var getAfter = await admin.GetAsync("/api/admin/pos-pin/config");
+        Assert.Equal(HttpStatusCode.OK, getAfter.StatusCode);
+        using var afterDoc = JsonDocument.Parse(await getAfter.Content.ReadAsStringAsync());
+        Assert.Equal(7, afterDoc.RootElement.GetProperty("maxAttempts").GetInt32());
+        Assert.Equal(12, afterDoc.RootElement.GetProperty("lockoutMinutes").GetInt32());
+
+        var restore = await admin.PutAsJsonAsync("/api/admin/pos-pin/config", new { maxAttempts = 5, lockoutMinutes = 5 });
+        Assert.Equal(HttpStatusCode.OK, restore.StatusCode);
+    }
+
     private async Task<HttpClient> CreateManagerClientAsync()
     {
         var client = _factory.CreateTenantClient(ManagerOversightWebApplicationFactory.TenantASlug);

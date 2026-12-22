@@ -2,7 +2,7 @@
 
 A tenant-wide 4-digit PIN grants a short-lived override for selected POS admin actions. The default PIN is `1034`. Only a hash is stored in `tenant_settings` under `PosPin:Hash`. The plaintext PIN is never returned by the API.
 
-Mandanten-Admin (`Manager`) manages the PIN at `/settings/pos-pin` (`settings.view` read, `pos.ui.manage` write). Required actions are stored under `PosPin:RequiredActions`.
+Mandanten-Admin (`Manager`) manages the PIN at `/settings/pos-pin` (`settings.view` read, `pos.ui.manage` write). Required actions are stored under `PosPin:RequiredActions`. Attempt limit and lockout duration are stored under `PosPin:MaxAttempts` and `PosPin:LockoutMinutes`.
 
 ## API
 
@@ -12,10 +12,12 @@ Mandanten-Admin (`Manager`) manages the PIN at `/settings/pos-pin` (`settings.vi
 | `PUT /api/admin/pos-pin` | `pos.ui.manage` | Body `{ newPin }`. Four digits. |
 | `POST /api/admin/pos-pin/reset` | `pos.ui.manage` | Restores the default PIN. |
 | `PUT /api/admin/pos-pin/required-actions` | `pos.ui.manage` | Body `{ requiredActions: string[] }` |
+| `GET /api/admin/pos-pin/config` | Manager / SuperAdmin, ambient tenant | `{ maxAttempts, lockoutMinutes }`. Defaults 5 / 5. |
+| `PUT /api/admin/pos-pin/config` | `pos.ui.manage` | Body `{ maxAttempts, lockoutMinutes }`. `maxAttempts` 3–10, `lockoutMinutes` 1–30. |
 | `GET /api/admin/pos-pin/audit` | `settings.view` | Recent verify success/failure rows |
 | `GET /api/pos/pin/config` | POS JWT | `{ requiredActions }` |
 | `GET /api/pos/pin/status` | POS JWT | `{ isLocked, remainingAttempts, lockoutRemainingSeconds, lockoutDurationSeconds }`. No PIN required. |
-| `POST /api/pos/pin/verify` | POS JWT | Body `{ pin, action? }`. Success returns a 2-minute JWT (`scope=pos:pin-override`). Failure is HTTP 401 with `errorCode=POS_PIN_WRONG` plus remaining attempts. Five failures lock for 5 minutes (HTTP 429, `errorCode=POS_PIN_LOCKED`). |
+| `POST /api/pos/pin/verify` | POS JWT | Body `{ pin, action? }`. Success returns a 2-minute JWT (`scope=pos:pin-override`). Failure is HTTP 401 with `errorCode=POS_PIN_WRONG` plus remaining attempts. Failures at the tenant `PosPin:MaxAttempts` limit lock for `PosPin:LockoutMinutes` (HTTP 429, `errorCode=POS_PIN_LOCKED`). Defaults are 5 attempts and 5 minutes. |
 
 The override token is sent as `X-Pos-Pin-Override`. It is bound to the cashier user and tenant. FA `app_context=admin` requests are not PIN-gated.
 

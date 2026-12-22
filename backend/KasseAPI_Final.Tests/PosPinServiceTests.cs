@@ -169,6 +169,81 @@ public sealed class PosPinServiceTests
     }
 
     [Fact]
+    public async Task Attempt_config_defaults_to_five_and_five()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+
+        var config = await svc.GetAttemptConfigAsync(TenantId);
+        Assert.Equal(5, config.MaxAttempts);
+        Assert.Equal(5, config.LockoutMinutes);
+    }
+
+    [Fact]
+    public async Task Attempt_config_rejects_out_of_range_and_persists_valid_values()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+
+        var tooLow = await svc.SetAttemptConfigAsync(TenantId, 2, 5, UserId, "Manager");
+        Assert.False(tooLow.Ok);
+        Assert.Equal(PosPinService.PinConfigInvalidCode, tooLow.Code);
+
+        var tooHighAttempts = await svc.SetAttemptConfigAsync(TenantId, 11, 5, UserId, "Manager");
+        Assert.False(tooHighAttempts.Ok);
+
+        var tooLowLock = await svc.SetAttemptConfigAsync(TenantId, 5, 0, UserId, "Manager");
+        Assert.False(tooLowLock.Ok);
+
+        var tooHighLock = await svc.SetAttemptConfigAsync(TenantId, 5, 31, UserId, "Manager");
+        Assert.False(tooHighLock.Ok);
+
+        var ok = await svc.SetAttemptConfigAsync(TenantId, 3, 10, UserId, "Manager");
+        Assert.True(ok.Ok);
+        var config = await svc.GetAttemptConfigAsync(TenantId);
+        Assert.Equal(3, config.MaxAttempts);
+        Assert.Equal(10, config.LockoutMinutes);
+
+        var storedAttempts = await db.TenantSettings.SingleAsync(s => s.Key == PosPinService.MaxAttemptsSettingsKey);
+        var storedLock = await db.TenantSettings.SingleAsync(s => s.Key == PosPinService.LockoutMinutesSettingsKey);
+        Assert.Equal("3", storedAttempts.Value);
+        Assert.Equal("10", storedLock.Value);
+    }
+
+    [Fact]
+    public async Task Attempt_tracking_uses_tenant_max_attempts_and_lockout_minutes()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        await svc.EnsureDefaultAsync(TenantId);
+        var set = await svc.SetAttemptConfigAsync(TenantId, 3, 2, UserId, "Manager");
+        Assert.True(set.Ok);
+
+        var fresh = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.Equal(3, fresh.RemainingAttempts);
+        Assert.Equal(120, fresh.LockoutDurationSeconds);
+
+        await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+        var afterOne = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.False(afterOne.IsLocked);
+        Assert.Equal(2, afterOne.RemainingAttempts);
+
+        await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+        await svc.VerifyAsync(TenantId, UserId, "Cashier", "0000", "storno", null);
+
+        var locked = await svc.GetAttemptStatusAsync(TenantId, UserId);
+        Assert.True(locked.IsLocked);
+        Assert.Equal(0, locked.RemainingAttempts);
+        Assert.InRange(locked.LockoutRemainingSeconds, 1, 120);
+        Assert.Equal(120, locked.LockoutDurationSeconds);
+
+        var lockedVerify = await svc.VerifyAsync(TenantId, UserId, "Cashier", "1034", "storno", null);
+        Assert.False(lockedVerify.Ok);
+        Assert.Equal(429, lockedVerify.StatusCode);
+        Assert.Equal(PosPinService.PinLockedCode, lockedVerify.Code);
+    }
+
+    [Fact]
     public async Task Required_actions_roundtrip()
     {
         await using var db = CreateDb();
