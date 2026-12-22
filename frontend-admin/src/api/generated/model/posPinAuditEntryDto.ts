@@ -6,16 +6,20 @@
  * OpenAPI spec version: v1
  */
 
+/**
+ * One POS PIN verify row for `GET /api/admin/pos-pin/audit`.
+ */
 export interface PosPinAuditEntryDto {
   id?: string;
+  timestamp?: string;
   /** @nullable */
   userId?: string | null;
   /** @nullable */
-  userEmail?: string | null;
+  userName?: string | null;
   /** @nullable */
   action?: string | null;
   success?: boolean;
-  timestampUtc?: string;
   /** @nullable */
-  ipAddress?: string | null;
+  ip?: string | null;
+  tenantId?: string;
 }

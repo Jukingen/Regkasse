@@ -144,13 +144,33 @@ public sealed class AdminPosPinController : ControllerBase
 
     [HttpGet("audit")]
     [HasPermission(AppPermissions.SettingsView)]
-    [ProducesResponseType(typeof(IReadOnlyList<PosPinAuditEntryDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<PosPinAuditEntryDto>>> Audit(
-        [FromQuery] int take = 50,
+    [ProducesResponseType(typeof(PosPinAuditPageDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PosPinAuditPageDto>> Audit(
+        [FromQuery] DateTime? from = null,
+        [FromQuery] DateTime? to = null,
+        [FromQuery] string? userId = null,
+        [FromQuery] string? action = null,
+        [FromQuery] bool? success = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
         CancellationToken cancellationToken = default)
     {
         if (_tenant.TenantId is not Guid tenantId)
             return NotFound();
-        return Ok(await _pin.GetRecentAuditAsync(tenantId, take, cancellationToken).ConfigureAwait(false));
+        return Ok(await _pin.QueryAuditAsync(
+                tenantId,
+                new PosPinAuditQuery
+                {
+                    From = from,
+                    To = to,
+                    UserId = userId,
+                    Action = action,
+                    Success = success,
+                    Page = page,
+                    PageSize = pageSize,
+                },
+                cancellationToken)
+            .ConfigureAwait(false));
     }
 }

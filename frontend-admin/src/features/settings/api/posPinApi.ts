@@ -24,13 +24,74 @@ export type PosPinStatus = {
 
 export type PosPinAuditEntry = {
   id: string;
+  timestamp: string;
   userId: string;
-  userEmail?: string | null;
+  userName?: string | null;
   action: string;
   success: boolean;
-  timestampUtc: string;
-  ipAddress?: string | null;
+  ip?: string | null;
+  tenantId: string;
 };
+
+export type PosPinAuditQuery = {
+  from?: string;
+  to?: string;
+  userId?: string;
+  action?: string;
+  success?: boolean;
+  page?: number;
+  pageSize?: number;
+};
+
+export type PosPinAuditPage = {
+  items: PosPinAuditEntry[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+};
+
+type PosPinAuditEntryDto = {
+  id?: string;
+  timestamp?: string;
+  userId?: string;
+  userName?: string | null;
+  action?: string;
+  success?: boolean;
+  ip?: string | null;
+  tenantId?: string;
+  Id?: string;
+  Timestamp?: string;
+  UserId?: string;
+  UserName?: string | null;
+  Action?: string;
+  Success?: boolean;
+  Ip?: string | null;
+  TenantId?: string;
+};
+
+type PosPinAuditPageDto = {
+  items?: PosPinAuditEntryDto[] | null;
+  totalCount?: number;
+  page?: number;
+  pageSize?: number;
+  Items?: PosPinAuditEntryDto[] | null;
+  TotalCount?: number;
+  Page?: number;
+  PageSize?: number;
+};
+
+function mapAuditEntry(dto: PosPinAuditEntryDto): PosPinAuditEntry {
+  return {
+    id: dto.id ?? dto.Id ?? '',
+    timestamp: dto.timestamp ?? dto.Timestamp ?? '',
+    userId: dto.userId ?? dto.UserId ?? '',
+    userName: dto.userName ?? dto.UserName ?? null,
+    action: dto.action ?? dto.Action ?? '',
+    success: dto.success ?? dto.Success ?? false,
+    ip: dto.ip ?? dto.Ip ?? null,
+    tenantId: dto.tenantId ?? dto.TenantId ?? '',
+  };
+}
 
 export type PosPinAttemptConfig = {
   maxAttempts: number;
@@ -99,12 +160,27 @@ export async function updatePosPinRequiredActions(requiredActions: string[]): Pr
   return mapStatus(dto);
 }
 
-export async function fetchPosPinAudit(): Promise<PosPinAuditEntry[]> {
-  return customInstance<PosPinAuditEntry[]>({
+export async function fetchPosPinAudit(query: PosPinAuditQuery = {}): Promise<PosPinAuditPage> {
+  const dto = await customInstance<PosPinAuditPageDto>({
     url: '/api/admin/pos-pin/audit',
     method: 'GET',
-    params: { take: 50 },
+    params: {
+      from: query.from,
+      to: query.to,
+      userId: query.userId,
+      action: query.action,
+      success: query.success,
+      page: query.page ?? 1,
+      pageSize: query.pageSize ?? 20,
+    },
   });
+  const items = dto.items ?? dto.Items ?? [];
+  return {
+    items: items.map(mapAuditEntry),
+    totalCount: dto.totalCount ?? dto.TotalCount ?? 0,
+    page: dto.page ?? dto.Page ?? 1,
+    pageSize: dto.pageSize ?? dto.PageSize ?? 20,
+  };
 }
 
 export async function fetchPosPinAttemptConfig(): Promise<PosPinAttemptConfig> {

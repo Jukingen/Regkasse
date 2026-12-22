@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using KasseAPI_Final.Data;
+using KasseAPI_Final.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace KasseAPI_Final.Tests;
@@ -38,6 +41,53 @@ public sealed class PosPinAdminHttpTests : IClassFixture<ManagerOversightWebAppl
 
         var audit = await admin.GetAsync("/api/admin/pos-pin/audit");
         Assert.Equal(HttpStatusCode.OK, audit.StatusCode);
+        using var auditDoc = JsonDocument.Parse(await audit.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Array, auditDoc.RootElement.GetProperty("items").ValueKind);
+        Assert.True(auditDoc.RootElement.TryGetProperty("totalCount", out _));
+        Assert.Equal(1, auditDoc.RootElement.GetProperty("page").GetInt32());
+    }
+
+    [Fact]
+    public async Task Admin_audit_returns_filtered_paged_pin_rows()
+    {
+        await SeedPinAuditRowsAsync();
+        var admin = await CreateManagerClientAsync();
+
+        var all = await admin.GetAsync("/api/admin/pos-pin/audit?page=1&pageSize=50");
+        Assert.Equal(HttpStatusCode.OK, all.StatusCode);
+        using var allDoc = JsonDocument.Parse(await all.Content.ReadAsStringAsync());
+        Assert.True(allDoc.RootElement.GetProperty("totalCount").GetInt32() >= 3);
+        Assert.Equal(1, allDoc.RootElement.GetProperty("page").GetInt32());
+        Assert.Equal(50, allDoc.RootElement.GetProperty("pageSize").GetInt32());
+
+        var failed = await admin.GetAsync("/api/admin/pos-pin/audit?success=false&page=1&pageSize=50");
+        using var failedDoc = JsonDocument.Parse(await failed.Content.ReadAsStringAsync());
+        Assert.True(failedDoc.RootElement.GetProperty("totalCount").GetInt32() >= 1);
+        foreach (var item in failedDoc.RootElement.GetProperty("items").EnumerateArray())
+            Assert.False(item.GetProperty("success").GetBoolean());
+
+        var refunds = await admin.GetAsync("/api/admin/pos-pin/audit?action=refund&page=1&pageSize=50");
+        using var refundDoc = JsonDocument.Parse(await refunds.Content.ReadAsStringAsync());
+        Assert.True(refundDoc.RootElement.GetProperty("totalCount").GetInt32() >= 1);
+        foreach (var item in refundDoc.RootElement.GetProperty("items").EnumerateArray())
+            Assert.Equal("refund", item.GetProperty("action").GetString());
+
+        var byUser = await admin.GetAsync("/api/admin/pos-pin/audit?userId=pin-audit-user-b&page=1&pageSize=50");
+        using var userDoc = JsonDocument.Parse(await byUser.Content.ReadAsStringAsync());
+        Assert.Equal(1, userDoc.RootElement.GetProperty("totalCount").GetInt32());
+        var row = userDoc.RootElement.GetProperty("items")[0];
+        Assert.Equal("pin-audit-user-b", row.GetProperty("userId").GetString());
+        Assert.Equal("Ben Cashier", row.GetProperty("userName").GetString());
+        Assert.Equal("refund", row.GetProperty("action").GetString());
+        Assert.False(row.GetProperty("success").GetBoolean());
+        Assert.Equal("10.0.0.2", row.GetProperty("ip").GetString());
+        Assert.Equal(ManagerOversightWebApplicationFactory.TenantAId, row.GetProperty("tenantId").GetGuid());
+
+        var paged = await admin.GetAsync("/api/admin/pos-pin/audit?userId=pin-audit-user-a&page=1&pageSize=1");
+        using var pagedDoc = JsonDocument.Parse(await paged.Content.ReadAsStringAsync());
+        Assert.True(pagedDoc.RootElement.GetProperty("totalCount").GetInt32() >= 2);
+        Assert.Equal(1, pagedDoc.RootElement.GetProperty("items").GetArrayLength());
+        Assert.Equal(1, pagedDoc.RootElement.GetProperty("pageSize").GetInt32());
     }
 
     [Fact]
@@ -72,6 +122,49 @@ public sealed class PosPinAdminHttpTests : IClassFixture<ManagerOversightWebAppl
         var restore = await admin.PutAsJsonAsync("/api/admin/pos-pin/config", new { maxAttempts = 5, lockoutMinutes = 5 });
         Assert.Equal(HttpStatusCode.OK, restore.StatusCode);
     }
+
+    private async Task SeedPinAuditRowsAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (db.AuditLogs.Any(a => a.UserId == "pin-audit-user-a"))
+            return;
+
+        var tenantA = ManagerOversightWebApplicationFactory.TenantAId;
+        var tenantB = ManagerOversightWebApplicationFactory.TenantBId;
+        db.AuditLogs.AddRange(
+            PinAuditRow(tenantA, "pin-audit-user-a", "Ada Cashier", "storno", success: true, "10.0.0.1"),
+            PinAuditRow(tenantA, "pin-audit-user-a", "Ada Cashier", "storno", success: false, "10.0.0.1"),
+            PinAuditRow(tenantA, "pin-audit-user-b", "Ben Cashier", "refund", success: false, "10.0.0.2"),
+            PinAuditRow(tenantB, "pin-audit-user-a", "Other Tenant", "storno", success: true, "10.0.0.9"));
+        await db.SaveChangesAsync();
+    }
+
+    private static AuditLog PinAuditRow(
+        Guid tenantId,
+        string userId,
+        string userName,
+        string action,
+        bool success,
+        string ip) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            SessionId = "pin-audit-http",
+            UserId = userId,
+            UserEmail = $"{userId}@example.com",
+            UserRole = "Cashier",
+            ActorDisplayName = userName,
+            Action = success ? "POS_PIN_VERIFIED" : "POS_PIN_FAILED",
+            ActionType = success ? AuditEventType.PosPinVerified : AuditEventType.PosPinFailed,
+            EntityType = "PosPin",
+            Status = success ? AuditLogStatus.Success : AuditLogStatus.Failed,
+            Timestamp = DateTime.UtcNow,
+            IpAddress = ip,
+            RequestData = $"{{\"action\":\"{action}\",\"ipAddress\":\"{ip}\"}}",
+            Description = success ? "POS PIN verified" : "POS PIN verification failed",
+        };
 
     private async Task<HttpClient> CreateManagerClientAsync()
     {

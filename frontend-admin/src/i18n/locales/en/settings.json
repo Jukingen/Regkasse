@@ -876,6 +876,11 @@
     "auditResult": "Result",
     "auditSuccess": "Success",
     "auditFailure": "Failed",
+    "auditIp": "IP",
+    "auditFilterUser": "User",
+    "auditFilterAction": "Action",
+    "auditFilterResult": "Result",
+    "auditLoadFailed": "PIN log could not be loaded",
     "actions": {
       "nullbeleg": "Null receipt",
       "startbeleg": "Start receipt",

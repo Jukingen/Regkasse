@@ -1304,6 +1304,7 @@ export * from './posDailySalesDto';
 export * from './posPinAttemptConfigDto';
 export * from './posPinAttemptStatusDto';
 export * from './posPinAuditEntryDto';
+export * from './posPinAuditPageDto';
 export * from './posPinConfigDto';
 export * from './posPinStatusDto';
 export * from './posPinVerifyFailureDto';

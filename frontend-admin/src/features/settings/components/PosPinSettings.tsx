@@ -1,7 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, InputNumber, Switch, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, DatePicker, Form, Input, InputNumber, Select, Space, Switch, Table, Tag, Typography } from 'antd';
+import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 
 import {
@@ -15,10 +16,12 @@ import {
   updatePosPinRequiredActions,
   type PosPinAction,
   type PosPinAttemptConfig,
+  type PosPinAuditQuery,
 } from '@/features/settings/api/posPinApi';
 import { useNotify } from '@/hooks/useNotify';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useI18n } from '@/i18n';
+import { DAYJS_DATE_FORMAT, formatUserDateTime } from '@/lib/dateFormatter';
 import { PERMISSIONS } from '@/shared/auth/permissions';
 
 const ACTION_LABEL_KEYS = {
@@ -35,6 +38,9 @@ const ACTION_LABEL_KEYS = {
   discountAboveLimit: 'settings.posPin.actions.discountAboveLimit',
 } as const satisfies Record<PosPinAction, string>;
 
+const { RangePicker } = DatePicker;
+const AUDIT_PAGE_SIZE = 20;
+
 export function PosPinSettings() {
   const { t } = useI18n();
   const notify = useNotify();
@@ -43,6 +49,21 @@ export function PosPinSettings() {
   const queryClient = useQueryClient();
   const [newPin, setNewPin] = useState('');
   const [configForm] = Form.useForm<PosPinAttemptConfig>();
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditDateRange, setAuditDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
+  const [auditUserId, setAuditUserId] = useState('');
+  const [auditAction, setAuditAction] = useState<string | undefined>();
+  const [auditSuccess, setAuditSuccess] = useState<'true' | 'false' | undefined>();
+
+  const auditQueryParams: PosPinAuditQuery = {
+    from: auditDateRange?.[0]?.format('YYYY-MM-DD'),
+    to: auditDateRange?.[1]?.format('YYYY-MM-DD'),
+    userId: auditUserId.trim() || undefined,
+    action: auditAction,
+    success: auditSuccess === undefined ? undefined : auditSuccess === 'true',
+    page: auditPage,
+    pageSize: AUDIT_PAGE_SIZE,
+  };
 
   const statusQuery = useQuery({
     queryKey: ['admin', 'pos-pin'],
@@ -53,8 +74,8 @@ export function PosPinSettings() {
     queryFn: fetchPosPinAttemptConfig,
   });
   const auditQuery = useQuery({
-    queryKey: ['admin', 'pos-pin', 'audit'],
-    queryFn: fetchPosPinAudit,
+    queryKey: ['admin', 'pos-pin', 'audit', auditQueryParams],
+    queryFn: () => fetchPosPinAudit(auditQueryParams),
   });
 
   useEffect(() => {
@@ -245,21 +266,101 @@ export function PosPinSettings() {
       </Card>
 
       <Card title={t('settings.posPin.auditTitle')}>
+        {auditQuery.isError ? (
+          <Alert type="error" showIcon title={t('settings.posPin.auditLoadFailed')} />
+        ) : null}
+        <Space wrap style={{ marginBottom: 16 }} data-testid="pos-pin-audit-filters">
+          <RangePicker
+            format={DAYJS_DATE_FORMAT}
+            value={auditDateRange ?? undefined}
+            onChange={(dates) => {
+              setAuditDateRange(dates);
+              setAuditPage(1);
+            }}
+            data-testid="pos-pin-audit-dates"
+          />
+          <Input
+            allowClear
+            placeholder={t('settings.posPin.auditFilterUser')}
+            value={auditUserId}
+            onChange={(e) => {
+              setAuditUserId(e.target.value);
+              setAuditPage(1);
+            }}
+            style={{ width: 200 }}
+            data-testid="pos-pin-audit-user"
+          />
+          <Select
+            allowClear
+            aria-label={t('settings.posPin.auditFilterAction')}
+            placeholder={t('settings.posPin.auditFilterAction')}
+            value={auditAction}
+            onChange={(value) => {
+              setAuditAction(value);
+              setAuditPage(1);
+            }}
+            style={{ width: 200 }}
+            data-testid="pos-pin-audit-action"
+            options={POS_PIN_ACTIONS.map((action) => ({
+              value: action,
+              label: t(ACTION_LABEL_KEYS[action]),
+            }))}
+          />
+          <Select
+            allowClear
+            aria-label={t('settings.posPin.auditFilterResult')}
+            placeholder={t('settings.posPin.auditFilterResult')}
+            value={auditSuccess}
+            onChange={(value) => {
+              setAuditSuccess(value);
+              setAuditPage(1);
+            }}
+            style={{ width: 180 }}
+            data-testid="pos-pin-audit-success"
+            options={[
+              { value: 'true', label: t('settings.posPin.auditSuccess') },
+              { value: 'false', label: t('settings.posPin.auditFailure') },
+            ]}
+          />
+        </Space>
         <Table
           rowKey="id"
-          dataSource={auditQuery.data ?? []}
-          pagination={false}
+          loading={auditQuery.isLoading}
+          dataSource={auditQuery.data?.items ?? []}
           data-testid="pos-pin-audit"
+          pagination={{
+            current: auditPage,
+            pageSize: AUDIT_PAGE_SIZE,
+            total: auditQuery.data?.totalCount ?? 0,
+            onChange: (page) => setAuditPage(page),
+            showSizeChanger: false,
+          }}
           columns={[
-            { title: t('settings.posPin.auditWhen'), dataIndex: 'timestampUtc' },
-            { title: t('settings.posPin.auditWho'), dataIndex: 'userEmail' },
-            { title: t('settings.posPin.auditAction'), dataIndex: 'action' },
+            {
+              title: t('settings.posPin.auditWhen'),
+              dataIndex: 'timestamp',
+              render: (timestamp: string) => formatUserDateTime(timestamp),
+            },
+            {
+              title: t('settings.posPin.auditWho'),
+              dataIndex: 'userName',
+              render: (userName: string | null | undefined, row) => userName || row.userId,
+            },
+            {
+              title: t('settings.posPin.auditAction'),
+              dataIndex: 'action',
+              render: (action: string) =>
+                action in ACTION_LABEL_KEYS
+                  ? t(ACTION_LABEL_KEYS[action as PosPinAction])
+                  : action,
+            },
             {
               title: t('settings.posPin.auditResult'),
               dataIndex: 'success',
               render: (success: boolean) =>
                 success ? t('settings.posPin.auditSuccess') : t('settings.posPin.auditFailure'),
             },
+            { title: t('settings.posPin.auditIp'), dataIndex: 'ip' },
           ]}
         />
       </Card>

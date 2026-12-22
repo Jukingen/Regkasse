@@ -8,6 +8,7 @@ using KasseAPI_Final.Data;
 using KasseAPI_Final.Security;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services;
+using KasseAPI_Final.Time;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -378,29 +379,82 @@ public sealed class PosPinService : IPosPinService
         }
     }
 
-    public async Task<IReadOnlyList<PosPinAuditEntryDto>> GetRecentAuditAsync(
+    public async Task<PosPinAuditPageDto> QueryAuditAsync(
         Guid tenantId,
-        int take,
+        PosPinAuditQuery query,
         CancellationToken cancellationToken = default)
     {
-        take = Math.Clamp(take, 1, 200);
-        var rows = await _db.AuditLogs.AsNoTracking()
-            .Where(a => a.ActionType == AuditEventType.PosPinVerified || a.ActionType == AuditEventType.PosPinFailed)
+        var page = query.Page < 1 ? 1 : query.Page;
+        var pageSize = query.PageSize < 1 ? 50 : Math.Min(query.PageSize, 100);
+
+        var rows = _db.AuditLogs.AsNoTracking()
+            .Where(a => a.TenantId == tenantId)
+            .Where(a => a.ActionType == AuditEventType.PosPinVerified || a.ActionType == AuditEventType.PosPinFailed);
+
+        var (lo, hi) = PostgreSqlUtcDateTime.CalendarHalfOpenInstantBounds(query.From, query.To);
+        if (lo.HasValue)
+            rows = rows.Where(a => a.Timestamp >= lo.Value);
+        if (hi.HasValue)
+            rows = rows.Where(a => a.Timestamp < hi.Value);
+
+        if (!string.IsNullOrWhiteSpace(query.UserId))
+        {
+            var userId = query.UserId.Trim();
+            rows = rows.Where(a => a.UserId == userId);
+        }
+
+        if (query.Success is true)
+            rows = rows.Where(a => a.ActionType == AuditEventType.PosPinVerified);
+        else if (query.Success is false)
+            rows = rows.Where(a => a.ActionType == AuditEventType.PosPinFailed);
+
+        if (!string.IsNullOrWhiteSpace(query.Action))
+        {
+            var action = query.Action.Trim();
+            if (!PosPinActions.IsKnown(action) && !string.Equals(action, "unspecified", StringComparison.OrdinalIgnoreCase))
+            {
+                return new PosPinAuditPageDto
+                {
+                    Items = [],
+                    TotalCount = 0,
+                    Page = page,
+                    PageSize = pageSize,
+                };
+            }
+
+            var normalized = PosPinActions.IsKnown(action) ? PosPinActions.Normalize(action) : "unspecified";
+            var compact = $"\"action\":\"{normalized}\"";
+            var spaced = $"\"action\": \"{normalized}\"";
+            rows = rows.Where(a =>
+                a.RequestData != null
+                && (a.RequestData.Contains(compact) || a.RequestData.Contains(spaced)));
+        }
+
+        var totalCount = await rows.CountAsync(cancellationToken).ConfigureAwait(false);
+        var pageRows = await rows
             .OrderByDescending(a => a.Timestamp)
-            .Take(take)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.Select(a => new PosPinAuditEntryDto
+        return new PosPinAuditPageDto
         {
-            Id = a.Id,
-            UserId = a.UserId,
-            UserEmail = a.UserEmail,
-            Action = TryReadAction(a.RequestData) ?? a.Description ?? a.Action,
-            Success = a.ActionType == AuditEventType.PosPinVerified,
-            TimestampUtc = a.Timestamp,
-            IpAddress = a.IpAddress,
-        }).ToArray();
+            Items = pageRows.Select(a => new PosPinAuditEntryDto
+            {
+                Id = a.Id,
+                Timestamp = a.Timestamp,
+                UserId = a.UserId,
+                UserName = a.ActorDisplayName ?? a.UserEmail ?? a.UserId,
+                Action = TryReadAction(a.RequestData) ?? a.Description ?? a.Action,
+                Success = a.ActionType == AuditEventType.PosPinVerified,
+                Ip = a.IpAddress,
+                TenantId = a.TenantId,
+            }).ToArray(),
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+        };
     }
 
     public string? ResolveRequiredAction(string method, PathString path)

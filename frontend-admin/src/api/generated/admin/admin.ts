@@ -694,7 +694,7 @@ import type {
   PitrDryRunResponseDto,
   PitrPreRestoreValidationDto,
   PosPinAttemptConfigDto,
-  PosPinAuditEntryDto,
+  PosPinAuditPageDto,
   PosPinStatusDto,
   PosUiConfigDto,
   PostApiAdminBackupArtifactsImportBody,
@@ -46684,7 +46684,7 @@ export const getApiAdminPosPinAudit = (
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal
 ) => {
-  return customInstance<PosPinAuditEntryDto[]>(
+  return customInstance<PosPinAuditPageDto>(
     { url: `/api/admin/pos-pin/audit`, method: 'GET', params, signal },
     options
   );
@@ -46696,7 +46696,7 @@ export const getGetApiAdminPosPinAuditQueryKey = (params?: GetApiAdminPosPinAudi
 
 export const getGetApiAdminPosPinAuditQueryOptions = <
   TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
-  TError = unknown,
+  TError = ProblemDetails,
 >(
   params?: GetApiAdminPosPinAuditParams,
   options?: {
@@ -46723,11 +46723,11 @@ export const getGetApiAdminPosPinAuditQueryOptions = <
 export type GetApiAdminPosPinAuditQueryResult = NonNullable<
   Awaited<ReturnType<typeof getApiAdminPosPinAudit>>
 >;
-export type GetApiAdminPosPinAuditQueryError = unknown;
+export type GetApiAdminPosPinAuditQueryError = ProblemDetails;
 
 export function useGetApiAdminPosPinAudit<
   TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
-  TError = unknown,
+  TError = ProblemDetails,
 >(
   params: undefined | GetApiAdminPosPinAuditParams,
   options: {
@@ -46748,7 +46748,7 @@ export function useGetApiAdminPosPinAudit<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetApiAdminPosPinAudit<
   TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
-  TError = unknown,
+  TError = ProblemDetails,
 >(
   params?: GetApiAdminPosPinAuditParams,
   options?: {
@@ -46769,7 +46769,7 @@ export function useGetApiAdminPosPinAudit<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetApiAdminPosPinAudit<
   TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
-  TError = unknown,
+  TError = ProblemDetails,
 >(
   params?: GetApiAdminPosPinAuditParams,
   options?: {
@@ -46782,7 +46782,7 @@ export function useGetApiAdminPosPinAudit<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetApiAdminPosPinAudit<
   TData = Awaited<ReturnType<typeof getApiAdminPosPinAudit>>,
-  TError = unknown,
+  TError = ProblemDetails,
 >(
   params?: GetApiAdminPosPinAuditParams,
   options?: {
