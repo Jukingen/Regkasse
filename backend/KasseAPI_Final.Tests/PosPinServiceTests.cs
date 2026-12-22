@@ -244,6 +244,60 @@ public sealed class PosPinServiceTests
     }
 
     [Fact]
+    public async Task Query_audit_filters_by_user_action_success_date_and_pages()
+    {
+        await using var db = CreateDb();
+        var svc = CreateService(db);
+        var otherTenant = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff");
+        SeedAudit(db, TenantId, "cashier-a", "Ada Cashier", "storno", success: true, new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc), "10.0.0.1");
+        SeedAudit(db, TenantId, "cashier-b", "Ben Cashier", "refund", success: false, new DateTime(2026, 12, 21, 11, 0, 0, DateTimeKind.Utc), "10.0.0.2");
+        SeedAudit(db, TenantId, "cashier-a", "Ada Cashier", "storno", success: false, new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc), "10.0.0.1");
+        SeedAudit(db, otherTenant, "cashier-a", "Other Tenant", "storno", success: true, new DateTime(2026, 12, 22, 13, 0, 0, DateTimeKind.Utc), "10.0.0.9");
+        db.SaveChanges();
+
+        var all = await svc.QueryAuditAsync(TenantId, new PosPinAuditQuery { Page = 1, PageSize = 50 });
+        Assert.Equal(3, all.TotalCount);
+        Assert.Equal(3, all.Items.Count);
+        Assert.All(all.Items, item => Assert.Equal(TenantId, item.TenantId));
+        Assert.Equal("cashier-a", all.Items[0].UserId);
+        Assert.False(all.Items[0].Success);
+
+        var byUser = await svc.QueryAuditAsync(TenantId, new PosPinAuditQuery { UserId = "cashier-b", Page = 1, PageSize = 50 });
+        Assert.Equal(1, byUser.TotalCount);
+        Assert.Equal("refund", byUser.Items[0].Action);
+        Assert.Equal("Ben Cashier", byUser.Items[0].UserName);
+        Assert.Equal("10.0.0.2", byUser.Items[0].Ip);
+
+        var failures = await svc.QueryAuditAsync(TenantId, new PosPinAuditQuery { Success = false, Page = 1, PageSize = 50 });
+        Assert.Equal(2, failures.TotalCount);
+        Assert.All(failures.Items, item => Assert.False(item.Success));
+
+        var storno = await svc.QueryAuditAsync(TenantId, new PosPinAuditQuery { Action = "storno", Page = 1, PageSize = 50 });
+        Assert.Equal(2, storno.TotalCount);
+        Assert.All(storno.Items, item => Assert.Equal("storno", item.Action));
+
+        var day = await svc.QueryAuditAsync(
+            TenantId,
+            new PosPinAuditQuery
+            {
+                From = new DateTime(2026, 12, 21),
+                To = new DateTime(2026, 12, 21),
+                Page = 1,
+                PageSize = 50,
+            });
+        Assert.Equal(1, day.TotalCount);
+        Assert.Equal("refund", day.Items[0].Action);
+
+        var page1 = await svc.QueryAuditAsync(TenantId, new PosPinAuditQuery { Page = 1, PageSize = 2 });
+        var page2 = await svc.QueryAuditAsync(TenantId, new PosPinAuditQuery { Page = 2, PageSize = 2 });
+        Assert.Equal(3, page1.TotalCount);
+        Assert.Equal(2, page1.Items.Count);
+        Assert.Single(page2.Items);
+        Assert.Equal(2, page2.Page);
+        Assert.Equal(2, page1.PageSize);
+    }
+
+    [Fact]
     public async Task Required_actions_roundtrip()
     {
         await using var db = CreateDb();
@@ -263,6 +317,36 @@ public sealed class PosPinServiceTests
         Assert.Equal(PosPinActions.Refund, svc.ResolveRequiredAction("POST", "/api/pos/payment/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/refund"));
         Assert.Equal(PosPinActions.Tagesbeleg, svc.ResolveRequiredAction("POST", "/api/pos/shift/daily-closing"));
         Assert.Null(svc.ResolveRequiredAction("POST", "/api/pos/shift/auto-close"));
+    }
+
+    private static void SeedAudit(
+        AppDbContext db,
+        Guid tenantId,
+        string userId,
+        string userName,
+        string action,
+        bool success,
+        DateTime timestampUtc,
+        string ip)
+    {
+        db.AuditLogs.Add(new AuditLog
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            SessionId = "pin-audit-test",
+            UserId = userId,
+            UserEmail = $"{userId}@example.com",
+            UserRole = "Cashier",
+            ActorDisplayName = userName,
+            Action = success ? "POS_PIN_VERIFIED" : "POS_PIN_FAILED",
+            ActionType = success ? AuditEventType.PosPinVerified : AuditEventType.PosPinFailed,
+            EntityType = "PosPin",
+            Status = success ? AuditLogStatus.Success : AuditLogStatus.Failed,
+            Timestamp = timestampUtc,
+            IpAddress = ip,
+            RequestData = $"{{\"action\":\"{action}\",\"ipAddress\":\"{ip}\"}}",
+            Description = success ? "POS PIN verified" : "POS PIN verification failed",
+        });
     }
 
     private static AppDbContext CreateDb()

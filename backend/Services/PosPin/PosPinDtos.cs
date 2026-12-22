@@ -68,13 +68,34 @@ public sealed class UpdatePosPinRequiredActionsRequest
     public List<string>? RequiredActions { get; set; }
 }
 
+/// <summary>One POS PIN verify row for <c>GET /api/admin/pos-pin/audit</c>.</summary>
 public sealed class PosPinAuditEntryDto
 {
     public Guid Id { get; init; }
+    public DateTime Timestamp { get; init; }
     public string UserId { get; init; } = string.Empty;
-    public string? UserEmail { get; init; }
+    public string? UserName { get; init; }
     public string Action { get; init; } = string.Empty;
     public bool Success { get; init; }
-    public DateTime TimestampUtc { get; init; }
-    public string? IpAddress { get; init; }
+    public string? Ip { get; init; }
+    public Guid TenantId { get; init; }
+}
+
+public sealed class PosPinAuditQuery
+{
+    public DateTime? From { get; init; }
+    public DateTime? To { get; init; }
+    public string? UserId { get; init; }
+    public string? Action { get; init; }
+    public bool? Success { get; init; }
+    public int Page { get; init; } = 1;
+    public int PageSize { get; init; } = 50;
+}
+
+public sealed class PosPinAuditPageDto
+{
+    public IReadOnlyList<PosPinAuditEntryDto> Items { get; init; } = [];
+    public int TotalCount { get; init; }
+    public int Page { get; init; }
+    public int PageSize { get; init; }
 }

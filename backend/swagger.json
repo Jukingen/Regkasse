@@ -16562,7 +16562,53 @@
         ],
         "parameters": [
           {
-            "name": "take",
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "success",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
             "in": "query",
             "schema": {
               "type": "integer",
@@ -16577,10 +16623,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PosPinAuditEntryDto"
-                  }
+                  "$ref": "#/components/schemas/PosPinAuditPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -93356,11 +93409,15 @@
             "type": "string",
             "format": "uuid"
           },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
           "userId": {
             "type": "string",
             "nullable": true
           },
-          "userEmail": {
+          "userName": {
             "type": "string",
             "nullable": true
           },
@@ -93371,13 +93428,39 @@
           "success": {
             "type": "boolean"
           },
-          "timestampUtc": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "ipAddress": {
+          "ip": {
             "type": "string",
             "nullable": true
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One POS PIN verify row for `GET /api/admin/pos-pin/audit`."
+      },
+      "PosPinAuditPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosPinAuditEntryDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

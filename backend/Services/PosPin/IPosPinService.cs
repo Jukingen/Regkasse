@@ -58,9 +58,9 @@ public interface IPosPinService
 
     bool TryValidateOverrideToken(string token, Guid tenantId, string userId, out ClaimsPrincipal? principal);
 
-    Task<IReadOnlyList<PosPinAuditEntryDto>> GetRecentAuditAsync(
+    Task<PosPinAuditPageDto> QueryAuditAsync(
         Guid tenantId,
-        int take,
+        PosPinAuditQuery query,
         CancellationToken cancellationToken = default);
 
     string? ResolveRequiredAction(string method, PathString path);

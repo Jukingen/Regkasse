@@ -876,6 +876,11 @@
     "auditResult": "Ergebnis",
     "auditSuccess": "Erfolg",
     "auditFailure": "Fehlgeschlagen",
+    "auditIp": "IP",
+    "auditFilterUser": "Benutzer",
+    "auditFilterAction": "Aktion",
+    "auditFilterResult": "Ergebnis",
+    "auditLoadFailed": "PIN-Protokoll konnte nicht geladen werden",
     "actions": {
       "nullbeleg": "Nullbeleg",
       "startbeleg": "Startbeleg",

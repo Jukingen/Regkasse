@@ -876,6 +876,11 @@
     "auditResult": "Sonuç",
     "auditSuccess": "Başarılı",
     "auditFailure": "Başarısız",
+    "auditIp": "IP",
+    "auditFilterUser": "Kullanıcı",
+    "auditFilterAction": "İşlem",
+    "auditFilterResult": "Sonuç",
+    "auditLoadFailed": "PIN günlüğü yüklenemedi",
     "actions": {
       "nullbeleg": "Null fiş",
       "startbeleg": "Başlangıç fişi",

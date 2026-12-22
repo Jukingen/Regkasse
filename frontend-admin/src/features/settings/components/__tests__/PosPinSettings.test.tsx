@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -64,16 +64,23 @@ beforeEach(() => {
     isDefault: true,
     requiredActions: ['storno'],
   });
-  fetchPosPinAudit.mockResolvedValue([
-    {
-      id: 'a1',
-      userId: 'u1',
-      userEmail: 'cashier@example.com',
-      action: 'storno',
-      success: true,
-      timestampUtc: '2026-12-22T00:00:00Z',
-    },
-  ]);
+  fetchPosPinAudit.mockResolvedValue({
+    items: [
+      {
+        id: 'a1',
+        timestamp: '2026-12-22T10:15:00Z',
+        userId: 'u1',
+        userName: 'Ada Cashier',
+        action: 'storno',
+        success: true,
+        ip: '10.0.0.1',
+        tenantId: 'tenant-1',
+      },
+    ],
+    totalCount: 1,
+    page: 1,
+    pageSize: 20,
+  });
   fetchPosPinAttemptConfig.mockResolvedValue({ maxAttempts: 5, lockoutMinutes: 5 });
   setPosPin.mockResolvedValue({ isSet: true, isDefault: false, requiredActions: ['storno'] });
   resetPosPin.mockResolvedValue({ isSet: true, isDefault: true, requiredActions: ['storno'] });
@@ -96,7 +103,9 @@ describe('PosPinSettings', () => {
     renderPage();
     expect(await screen.findByTestId('pos-pin-default')).toBeInTheDocument();
     expect(screen.getByTestId('pos-pin-status')).toHaveTextContent('PIN gesetzt');
-    expect(await screen.findByText('cashier@example.com')).toBeInTheDocument();
+    expect(await screen.findByText('Ada Cashier')).toBeInTheDocument();
+    expect(screen.getByText('10.0.0.1')).toBeInTheDocument();
+    expect(screen.getByTestId('pos-pin-audit-filters')).toBeInTheDocument();
 
     fireEvent.change(screen.getByTestId('pos-pin-new'), { target: { value: '2468' } });
     fireEvent.click(screen.getByTestId('pos-pin-change'));
@@ -122,6 +131,64 @@ describe('PosPinSettings', () => {
 
     await waitFor(() =>
       expect(updatePosPinAttemptConfig).toHaveBeenCalledWith({ maxAttempts: 7, lockoutMinutes: 12 })
+    );
+  });
+
+  it('filters PIN audit rows by user, action, and result', async () => {
+    renderPage();
+    expect(await screen.findByText('Ada Cashier')).toBeInTheDocument();
+    const table = screen.getByTestId('pos-pin-audit');
+    expect(within(table).getByText('Zeit')).toBeInTheDocument();
+    expect(within(table).getByText('Benutzer')).toBeInTheDocument();
+    expect(within(table).getByText('Aktion')).toBeInTheDocument();
+    expect(within(table).getByText('Ergebnis')).toBeInTheDocument();
+    expect(within(table).getByText('IP')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('pos-pin-audit-user'), { target: { value: 'u1' } });
+    await waitFor(() =>
+      expect(fetchPosPinAudit).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'u1', page: 1, pageSize: 20 })
+      )
+    );
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Aktion' }));
+    fireEvent.click(await screen.findByTitle('Storno'));
+    await waitFor(() =>
+      expect(fetchPosPinAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'storno', page: 1 }))
+    );
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Ergebnis' }));
+    fireEvent.click(await screen.findByTitle('Fehlgeschlagen'));
+    await waitFor(() =>
+      expect(fetchPosPinAudit).toHaveBeenCalledWith(expect.objectContaining({ success: false, page: 1 }))
+    );
+  });
+
+  it('paginates the PIN audit table', async () => {
+    fetchPosPinAudit.mockImplementation(async (query?: { page?: number }) => ({
+      items: [
+        {
+          id: `a${query?.page ?? 1}`,
+          timestamp: '2026-12-22T10:15:00Z',
+          userId: 'u1',
+          userName: query?.page === 2 ? 'Second Page User' : 'Ada Cashier',
+          action: 'storno',
+          success: true,
+          ip: '10.0.0.1',
+          tenantId: 'tenant-1',
+        },
+      ],
+      totalCount: 25,
+      page: query?.page ?? 1,
+      pageSize: 20,
+    }));
+
+    renderPage();
+    expect(await screen.findByText('Ada Cashier')).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('2'));
+    expect(await screen.findByText('Second Page User')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fetchPosPinAudit).toHaveBeenCalledWith(expect.objectContaining({ page: 2, pageSize: 20 }))
     );
   });
 });

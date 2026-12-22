@@ -14,7 +14,7 @@ Mandanten-Admin (`Manager`) manages the PIN at `/settings/pos-pin` (`settings.vi
 | `PUT /api/admin/pos-pin/required-actions` | `pos.ui.manage` | Body `{ requiredActions: string[] }` |
 | `GET /api/admin/pos-pin/config` | Manager / SuperAdmin, ambient tenant | `{ maxAttempts, lockoutMinutes }`. Defaults 5 / 5. |
 | `PUT /api/admin/pos-pin/config` | `pos.ui.manage` | Body `{ maxAttempts, lockoutMinutes }`. `maxAttempts` 3–10, `lockoutMinutes` 1–30. |
-| `GET /api/admin/pos-pin/audit` | `settings.view` | Recent verify success/failure rows |
+| `GET /api/admin/pos-pin/audit` | `settings.view` | Filtered PIN verify log. Query: `from`, `to`, `userId`, `action`, `success`, `page`, `pageSize` (max 100). Response: `{ items, totalCount, page, pageSize }`. |
 | `GET /api/pos/pin/config` | POS JWT | `{ requiredActions }` |
 | `GET /api/pos/pin/status` | POS JWT | `{ isLocked, remainingAttempts, lockoutRemainingSeconds, lockoutDurationSeconds }`. No PIN required. |
 | `POST /api/pos/pin/verify` | POS JWT | Body `{ pin, action? }`. Success returns a 2-minute JWT (`scope=pos:pin-override`). Failure is HTTP 401 with `errorCode=POS_PIN_WRONG` plus remaining attempts. Failures at the tenant `PosPin:MaxAttempts` limit lock for `PosPin:LockoutMinutes` (HTTP 429, `errorCode=POS_PIN_LOCKED`). Defaults are 5 attempts and 5 minutes. |

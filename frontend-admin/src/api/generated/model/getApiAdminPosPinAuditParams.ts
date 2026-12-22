@@ -7,5 +7,11 @@
  */
 
 export type GetApiAdminPosPinAuditParams = {
-  take?: number;
+  from?: string;
+  to?: string;
+  userId?: string;
+  action?: string;
+  success?: boolean;
+  page?: number;
+  pageSize?: number;
 };
