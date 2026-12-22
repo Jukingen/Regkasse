@@ -9,7 +9,7 @@ namespace KasseAPI_Final.Authorization;
 /// Example: <c>[HasPermission(AppPermissions.UserView)]</c>
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true, Inherited = true)]
-public sealed class HasPermissionAttribute : AuthorizeAttribute
+public class HasPermissionAttribute : AuthorizeAttribute
 {
     public string Permission { get; }
 

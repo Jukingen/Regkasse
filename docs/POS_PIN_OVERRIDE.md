@@ -19,6 +19,8 @@ Mandanten-Admin (`Manager`) manages the PIN at `/settings/pos-pin` (`settings.vi
 
 The override token is sent as `X-Pos-Pin-Override`. It is bound to the cashier user and tenant. FA `app_context=admin` requests are not PIN-gated.
 
+PIN-gated routes use `[PosPinOverride]`. Authorization succeeds when the caller already has the route permission, or when the override token is valid (signature, expiry, `scope=pos:pin-override`, user, tenant). A missing permission and a missing or invalid token return HTTP 403 `POS_PIN_REQUIRED`. Non-gated routes keep `[HasPermission]` only.
+
 Missing or expired override on a required action returns HTTP 403 `POS_PIN_REQUIRED`.
 
 Verify attempts write `audit_logs` as `POS_PIN_VERIFIED` / `POS_PIN_FAILED` (`AuditEventType` 156 / 157). The PIN is not stored.

@@ -143,7 +143,7 @@ public sealed class RksvSpecialReceiptsController : ControllerBase
 
     /// <summary>Creates a Monats-Nullbeleg (zero TSE receipt in normal Beleg sequence) for year and optional month (defaults to current Vienna month).</summary>
     [HttpPost("nullbeleg")]
-    [HasPermission(AppPermissions.RksvNullbelegCreate)]
+    [PosPinOverride(AppPermissions.RksvNullbelegCreate)]
     [ProducesResponseType(typeof(CreateNullbelegResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -196,7 +196,7 @@ public sealed class RksvSpecialReceiptsController : ControllerBase
 
     /// <summary>Creates RKSV Startbeleg (first zero TSE receipt for the register).</summary>
     [HttpPost("startbeleg")]
-    [HasPermission(AppPermissions.RksvStartbelegCreate)]
+    [PosPinOverride(AppPermissions.RksvStartbelegCreate)]
     [ProducesResponseType(typeof(CreateStartbelegResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -252,7 +252,7 @@ public sealed class RksvSpecialReceiptsController : ControllerBase
     /// <param name="request">Request payload.</param>
     /// <param name="cancellationToken">Token that cancels the operation.</param>
     [HttpPost("monatsbeleg")]
-    [HasPermission(AppPermissions.RksvMonatsbelegCreate)]
+    [PosPinOverride(AppPermissions.RksvMonatsbelegCreate)]
     [ProducesResponseType(typeof(CreateMonatsbelegResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(MonatsbelegWarningResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -420,7 +420,7 @@ public sealed class RksvSpecialReceiptsController : ControllerBase
 
     /// <summary>Creates RKSV Jahresbeleg (annual zero TSE receipt for a Vienna calendar year).</summary>
     [HttpPost("jahresbeleg")]
-    [HasPermission(AppPermissions.RksvJahresbelegCreate)]
+    [PosPinOverride(AppPermissions.RksvJahresbelegCreate)]
     [ProducesResponseType(typeof(CreateJahresbelegResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

@@ -13,6 +13,7 @@ namespace KasseAPI_Final.Authorization;
 /// 2. <see cref="IPermissionService.HasPermissionAsync"/> (roles + user overrides from DB).
 /// 3. Role claims + <see cref="RolePermissionMatrix"/> (and <see cref="AdminAppPermissionProfile"/> for admin JWTs)
 ///    for compact system-role tokens without a permission catalog.
+/// 4. On <see cref="PosPinOverrideAttribute"/> endpoints only: a valid POS PIN override token.
 /// </summary>
 public sealed class PermissionAuthorizationHandler : AuthorizationHandler<PermissionRequirement>
 {
@@ -72,14 +73,22 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
         }
 
         var roles = GetRolesFromContext(user);
-        if (roles.Count == 0)
-            return;
+        if (roles.Count > 0)
+        {
+            var permissions = AdminAppPermissionProfile.Filter(
+                user.FindFirst(ClientAppPolicy.AppContextClaimType)?.Value,
+                roles,
+                RolePermissionMatrix.GetPermissionsForRoles(roles));
+            if (PermissionImplication.IsSatisfied(requirement.Permission, permissions))
+            {
+                context.Succeed(requirement);
+                return;
+            }
+        }
 
-        var permissions = AdminAppPermissionProfile.Filter(
-            user.FindFirst(ClientAppPolicy.AppContextClaimType)?.Value,
-            roles,
-            RolePermissionMatrix.GetPermissionsForRoles(roles));
-        if (PermissionImplication.IsSatisfied(requirement.Permission, permissions))
+        // PIN-gated POS routes: a valid X-Pos-Pin-Override token grants the original permission
+        // for the token lifetime. Non-gated endpoints never reach this path.
+        if (context.Resource is HttpContext http && PosPinOverrideAccess.HasValidOverrideToken(http))
             context.Succeed(requirement);
     }
 

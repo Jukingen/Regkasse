@@ -356,7 +356,7 @@ namespace KasseAPI_Final.Controllers
         /// Full receipt storno via dedicated route (sets <see cref="CreatePaymentRequest.IsStorno"/>). Same body contract as POST /; requires <c>payment.cancel</c> in addition to <c>payment.take</c>.
         /// </summary>
         [HttpPost("storno")]
-        [HasPermission(AppPermissions.PaymentCancel)]
+        [PosPinOverride(AppPermissions.PaymentCancel)]
         public async Task<IActionResult> CreateStornoPayment([FromBody] CreateStornoPaymentRequest request)
         {
             ArgumentNullException.ThrowIfNull(request);
@@ -497,7 +497,7 @@ namespace KasseAPI_Final.Controllers
         /// Ödeme iptal et
         /// </summary>
         [HttpPost("{id}/cancel")]
-        [HasPermission(AppPermissions.PaymentCancel)]
+        [PosPinOverride(AppPermissions.PaymentCancel)]
         public async Task<IActionResult> CancelPayment(Guid id, [FromBody] CancelPaymentRequest request)
         {
             try
@@ -551,7 +551,7 @@ namespace KasseAPI_Final.Controllers
         /// Ödeme iade et
         /// </summary>
         [HttpPost("{id}/refund")]
-        [HasPermission(AppPermissions.RefundCreate)]
+        [PosPinOverride(AppPermissions.RefundCreate)]
         public async Task<IActionResult> RefundPayment(Guid id, [FromBody] RefundPaymentRequest request)
         {
             try

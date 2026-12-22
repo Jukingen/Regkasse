@@ -1,9 +1,14 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.Models;
+using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.PosPin;
+using KasseAPI_Final.Time;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -107,6 +112,147 @@ public sealed class PosPinHttpTests : IClassFixture<CustomWebApplicationFactory>
 
         var allowed = await cashier.PostAsJsonAsync("/api/pos/storno", new { paymentId = Guid.NewGuid(), reason = "test" });
         Assert.NotEqual(HttpStatusCode.Forbidden, allowed.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cashier_without_pin_on_monatsbeleg_returns_403()
+    {
+        await SetRequiredActionsAsync(_posFactory, CustomWebApplicationFactory.TenantId, ["monatsbeleg"]);
+        var cashier = await CriticalFlowsHttp.LoginAsync(_posFactory, CustomWebApplicationFactory.CashierEmail);
+
+        var blocked = await PostMonatsbelegAsync(cashier);
+        Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        using var doc = JsonDocument.Parse(await blocked.Content.ReadAsStringAsync());
+        Assert.Equal("POS_PIN_REQUIRED", doc.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Cashier_with_valid_pin_token_is_not_forbidden_on_monatsbeleg()
+    {
+        await SetRequiredActionsAsync(_posFactory, CustomWebApplicationFactory.TenantId, ["monatsbeleg"]);
+        var cashier = await CriticalFlowsHttp.LoginAsync(_posFactory, CustomWebApplicationFactory.CashierEmail);
+        await AttachPinTokenAsync(cashier, "monatsbeleg");
+
+        var created = await PostMonatsbelegAsync(cashier, monthsBack: 1);
+        Assert.NotEqual(HttpStatusCode.Forbidden, created.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cashier_with_expired_pin_token_on_monatsbeleg_returns_403()
+    {
+        await SetRequiredActionsAsync(_posFactory, CustomWebApplicationFactory.TenantId, ["monatsbeleg"]);
+        var cashier = await CriticalFlowsHttp.LoginAsync(_posFactory, CustomWebApplicationFactory.CashierEmail);
+        var expired = IssueOverrideToken(
+            CustomWebApplicationFactory.CashierUserId,
+            CustomWebApplicationFactory.TenantId,
+            DateTime.UtcNow.AddMinutes(-1));
+        cashier.DefaultRequestHeaders.Remove(PosPinService.OverrideHeaderName);
+        cashier.DefaultRequestHeaders.Add(PosPinService.OverrideHeaderName, expired);
+
+        var blocked = await PostMonatsbelegAsync(cashier);
+        Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        using var doc = JsonDocument.Parse(await blocked.Content.ReadAsStringAsync());
+        Assert.Equal("POS_PIN_REQUIRED", doc.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Cashier_with_wrong_tenant_pin_token_on_monatsbeleg_returns_403()
+    {
+        await SetRequiredActionsAsync(_posFactory, CustomWebApplicationFactory.TenantId, ["monatsbeleg"]);
+        var cashier = await CriticalFlowsHttp.LoginAsync(_posFactory, CustomWebApplicationFactory.CashierEmail);
+        var foreign = IssueOverrideToken(
+            CustomWebApplicationFactory.CashierUserId,
+            Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff"),
+            DateTime.UtcNow.AddMinutes(2));
+        cashier.DefaultRequestHeaders.Remove(PosPinService.OverrideHeaderName);
+        cashier.DefaultRequestHeaders.Add(PosPinService.OverrideHeaderName, foreign);
+
+        var blocked = await PostMonatsbelegAsync(cashier);
+        Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        using var doc = JsonDocument.Parse(await blocked.Content.ReadAsStringAsync());
+        Assert.Equal("POS_PIN_REQUIRED", doc.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Manager_without_pin_is_not_forbidden_on_monatsbeleg()
+    {
+        await SetRequiredActionsAsync(_posFactory, CustomWebApplicationFactory.TenantId, []);
+        var manager = await LoginAdminAsync(_posFactory, CustomWebApplicationFactory.ManagerEmail);
+
+        var created = await PostMonatsbelegAsync(manager, monthsBack: 2);
+        Assert.NotEqual(HttpStatusCode.Forbidden, created.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cashier_without_pin_on_non_gated_endpoint_returns_403()
+    {
+        var cashier = await CriticalFlowsHttp.LoginAsync(_posFactory, CustomWebApplicationFactory.CashierEmail);
+        var denied = await cashier.GetAsync("/api/company/settings");
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        var body = await denied.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("POS_PIN_REQUIRED", body, StringComparison.Ordinal);
+    }
+
+    private static Task<HttpResponseMessage> PostMonatsbelegAsync(HttpClient client, int monthsBack = 1)
+    {
+        var vienna = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, PostgreSqlUtcDateTime.AustriaTimeZone);
+        var target = vienna.AddMonths(-monthsBack);
+        return client.PostAsJsonAsync(
+            "/api/rksv/special-receipts/monatsbeleg?force=true",
+            new
+            {
+                cashRegisterId = CustomWebApplicationFactory.CashRegisterId,
+                year = target.Year,
+                month = target.Month,
+                reason = "PIN override test",
+            });
+    }
+
+    private async Task AttachPinTokenAsync(HttpClient client, string action)
+    {
+        ClearCashierPinAttempts();
+        var verify = await client.PostAsJsonAsync("/api/pos/pin/verify", new { pin = "1034", action });
+        verify.EnsureSuccessStatusCode();
+        using var verifyDoc = JsonDocument.Parse(await verify.Content.ReadAsStringAsync());
+        var pinToken = verifyDoc.RootElement.GetProperty("token").GetString();
+        client.DefaultRequestHeaders.Remove(PosPinService.OverrideHeaderName);
+        client.DefaultRequestHeaders.Add(PosPinService.OverrideHeaderName, pinToken);
+    }
+
+    private string IssueOverrideToken(string userId, Guid tenantId, DateTime expiresAtUtc)
+    {
+        using var scope = _posFactory.Services.CreateScope();
+        var issuer = scope.ServiceProvider.GetRequiredService<IJwtAccessTokenIssuer>();
+        return issuer.IssueToken(
+            [
+                new Claim("userId", userId),
+                new Claim(JwtRegisteredClaimNames.Sub, userId),
+                new Claim("tenant_id", tenantId.ToString("D")),
+                new Claim("scope", PosPinService.OverrideScope),
+            ],
+            Guid.NewGuid().ToString("N"),
+            Guid.NewGuid(),
+            expiresAtUtc);
+    }
+
+    private static async Task<HttpClient> LoginAdminAsync(CustomWebApplicationFactory factory, string email)
+    {
+        var client = factory.CreateTenantClient();
+        var response = await client.PostAsJsonAsync("/api/auth/login", new
+        {
+            loginIdentifier = email,
+            password = CustomWebApplicationFactory.Password,
+            clientApp = "admin",
+        });
+        var body = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException($"Admin login failed ({(int)response.StatusCode}): {body}");
+
+        using var json = JsonDocument.Parse(body);
+        var token = json.RootElement.GetProperty("token").GetString()
+            ?? throw new InvalidOperationException("Login response missing token.");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
     }
 
     private void ClearCashierPinAttempts()

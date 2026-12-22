@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Text.Json;
+using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Models;
+using KasseAPI_Final.Services.PosPin;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 
@@ -33,6 +35,9 @@ public class ForbiddenResponseAuthorizationHandler : IAuthorizationMiddlewareRes
     {
         if (authorizeResult.Forbidden)
         {
+            if (await TryWritePosPinRequiredAsync(context).ConfigureAwait(false))
+                return;
+
             var correlationId = context.Items[CorrelationIdMiddleware.CorrelationIdItemKey] as string;
             var (requiredPolicyOrRole, requiredRolesList) = GetRequiredPolicyOrRolesFromEndpoint(context);
             var missingRequirement = requiredRolesList != null && requiredRolesList.Count > 0 ? "Role" : "Policy";
@@ -80,6 +85,32 @@ public class ForbiddenResponseAuthorizationHandler : IAuthorizationMiddlewareRes
         }
 
         await _defaultHandler.HandleAsync(next, context, policy, authorizeResult);
+    }
+
+    /// <summary>
+    /// PIN-gated routes that fail permission checks without a valid override token return
+    /// <c>POS_PIN_REQUIRED</c> instead of the generic forbidden payload.
+    /// </summary>
+    private static async Task<bool> TryWritePosPinRequiredAsync(HttpContext context)
+    {
+        if (PosPinOverrideAccess.IsAdminAppContext(context))
+            return false;
+
+        if (!PosPinOverrideAccess.EndpointAllowsPinOverride(context))
+            return false;
+
+        var pinService = context.RequestServices.GetService<IPosPinService>();
+        var action = pinService?.ResolveRequiredAction(context.Request.Method, context.Request.Path);
+
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(new
+        {
+            message = "POS PIN override is required.",
+            code = PosPinService.PinRequiredCode,
+            action,
+        }).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>
