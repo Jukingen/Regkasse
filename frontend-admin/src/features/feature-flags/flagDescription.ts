@@ -13,6 +13,16 @@ export function describeFeatureFlag(t: Translator, name: string): string {
       return t('featureFlags.descriptions.EnableAutoAusfall');
     case 'EnableGastroExtraButtons':
       return t('featureFlags.descriptions.EnableGastroExtraButtons');
+    case 'EnableQuickQuantity':
+      return t('featureFlags.descriptions.EnableQuickQuantity');
+    case 'EnableSplitPayment':
+      return t('featureFlags.descriptions.EnableSplitPayment');
+    case 'EnableBarcodeScan':
+      return t('featureFlags.descriptions.EnableBarcodeScan');
+    case 'EnableTableOps':
+      return t('featureFlags.descriptions.EnableTableOps');
+    case 'EnablePinOverride':
+      return t('featureFlags.descriptions.EnablePinOverride');
     case 'Fiscal.RksvAt':
       return t('featureFlags.descriptions.fiscalRksvAt');
     case 'Fiscal.KassenSicherheitDe':

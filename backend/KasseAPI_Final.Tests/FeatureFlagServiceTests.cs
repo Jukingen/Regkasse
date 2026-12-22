@@ -140,8 +140,8 @@ public sealed class FeatureFlagServiceTests
     {
         Assert.Equal(FeatureFlagNames.FiscalRksvAt, FeatureFlagNames.Normalize("Fiscal.RksvAt"));
         Assert.Equal(FeatureFlagNames.EInvoicingEn16931, FeatureFlagNames.Normalize("einvoicing.en16931"));
-        Assert.Equal(13, FeatureFlagNames.All.Count);
-        Assert.Equal(5, FeatureFlagNames.Experimental.Count);
+        Assert.Equal(18, FeatureFlagNames.All.Count);
+        Assert.Equal(10, FeatureFlagNames.Experimental.Count);
     }
 
     [Fact]
@@ -334,6 +334,60 @@ public sealed class FeatureFlagServiceTests
         Assert.True(svc.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons, tenantB.ToString("D")));
         Assert.True(svc.IsEnabled(FeatureFlagNames.EnableGastroExtraButtons));
     }
+
+    public static TheoryData<string> PosUiVariationFlags() =>
+    [
+        FeatureFlagNames.EnableQuickQuantity,
+        FeatureFlagNames.EnableSplitPayment,
+        FeatureFlagNames.EnableBarcodeScan,
+        FeatureFlagNames.EnableTableOps,
+        FeatureFlagNames.EnablePinOverride,
+    ];
+
+    [Theory]
+    [MemberData(nameof(PosUiVariationFlags))]
+    public void PosUiVariationFlag_UsesConfigDefault(string name)
+    {
+        var (factory, _) = CreateFactory();
+        var off = CreateService(factory);
+        Assert.False(off.IsEnabled(name));
+
+        var on = CreateService(factory, OptionsWithPosUiFlag(name, enabled: true));
+        Assert.True(on.IsEnabled(name));
+        Assert.True(on.IsEnabled(name["Enable".Length..]));
+    }
+
+    [Theory]
+    [MemberData(nameof(PosUiVariationFlags))]
+    public async Task PosUiVariationFlag_TenantOverride_BeatsGlobalAndConfig(string name)
+    {
+        var (factory, _) = CreateFactory();
+        var svc = CreateService(factory, OptionsWithPosUiFlag(name, enabled: false));
+        var tenantA = Guid.NewGuid();
+        var tenantB = Guid.NewGuid();
+
+        await svc.SetEnabledAsync(name, enabled: true, tenantId: null, actorUserId: "admin");
+        Assert.True(svc.IsEnabled(name, tenantA.ToString("D")));
+        Assert.True(svc.IsEnabled(name, tenantB.ToString("D")));
+
+        await svc.SetEnabledAsync(name, enabled: false, tenantId: tenantA.ToString("D"), actorUserId: "admin");
+        await svc.SetEnabledAsync(name, enabled: true, tenantId: tenantB.ToString("D"), actorUserId: "admin");
+
+        Assert.False(svc.IsEnabled(name, tenantA.ToString("D")));
+        Assert.True(svc.IsEnabled(name, tenantB.ToString("D")));
+        Assert.True(svc.IsEnabled(name));
+    }
+
+    private static FeatureFlagsOptions OptionsWithPosUiFlag(string name, bool enabled) =>
+        name switch
+        {
+            FeatureFlagNames.EnableQuickQuantity => new FeatureFlagsOptions { EnableQuickQuantity = enabled },
+            FeatureFlagNames.EnableSplitPayment => new FeatureFlagsOptions { EnableSplitPayment = enabled },
+            FeatureFlagNames.EnableBarcodeScan => new FeatureFlagsOptions { EnableBarcodeScan = enabled },
+            FeatureFlagNames.EnableTableOps => new FeatureFlagsOptions { EnableTableOps = enabled },
+            FeatureFlagNames.EnablePinOverride => new FeatureFlagsOptions { EnablePinOverride = enabled },
+            _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown POS UI flag"),
+        };
 
     [Fact]
     public async Task GetStatuses_ListsEveryDeclaredFlag_IncludingOtherTenantOverrides()

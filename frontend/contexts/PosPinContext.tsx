@@ -5,11 +5,16 @@ import { useAuth } from './AuthContext';
 import { PosPinModal } from '../components/PosPinModal';
 import { fetchPosPinConfig, verifyPosPin } from '../services/api/posPinService';
 import {
+  POS_FEATURE_FLAG_ENABLE_PIN_OVERRIDE,
+  useFeatureFlag,
+} from '../hooks/useFeatureFlag';
+import {
   clearPosPinSession,
   getPosPinExpiresAtMs,
   getPosPinOverrideToken,
   isPosPinOverrideActive,
   registerPosPinPrompt,
+  setPosPinRequiredActions,
   subscribePosPinSession,
   type PosPinAction,
 } from '../services/posPin/posPinSession';
@@ -68,14 +73,19 @@ function usePosPinOverrideStatus(): PosPinOverrideStatus {
 export function PosPinProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation(['common']);
   const { isAuthenticated } = useAuth();
+  const pinOverrideEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_PIN_OVERRIDE);
   const [pending, setPending] = useState<PendingPrompt | null>(null);
   const overrideStatus = usePosPinOverrideStatus();
 
-  const ensureOverride = useCallback((action: PosPinAction, description: string) => {
-    return new Promise<boolean>((resolve) => {
-      setPending({ action, description, resolve });
-    });
-  }, []);
+  const ensureOverride = useCallback(
+    (action: PosPinAction, description: string) => {
+      if (!pinOverrideEnabled) return Promise.resolve(true);
+      return new Promise<boolean>((resolve) => {
+        setPending({ action, description, resolve });
+      });
+    },
+    [pinOverrideEnabled]
+  );
 
   useEffect(() => {
     registerPosPinPrompt(ensureOverride);
@@ -85,14 +95,16 @@ export function PosPinProvider({ children }: { children: React.ReactNode }) {
   }, [ensureOverride]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !pinOverrideEnabled) {
       clearPosPinSession();
+      setPosPinRequiredActions([]);
+      setPending(null);
       return;
     }
     fetchPosPinConfig().catch(() => {
       // Config fetch failure leaves required actions empty until the next login.
     });
-  }, [isAuthenticated]);
+  }, [isAuthenticated, pinOverrideEnabled]);
 
   const value = useMemo(
     () => ({ ensureOverride, ...overrideStatus }),
@@ -108,7 +120,7 @@ export function PosPinProvider({ children }: { children: React.ReactNode }) {
     <PosPinContext.Provider value={value}>
       {children}
       <PosPinModal
-        visible={pending != null}
+        visible={pinOverrideEnabled && pending != null}
         description={pending?.description ?? t('common:pinEnter')}
         onCancel={() => {
           pending?.resolve(false);

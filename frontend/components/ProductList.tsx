@@ -29,6 +29,10 @@ import { useSoftTheme } from '../hooks/useSoftTheme';
 import { getContentPaddingHorizontal } from '../constants/breakpoints';
 import { useVerticalProfileContext } from '../contexts/VerticalProfileContext';
 import { useProductsUnified } from '../hooks/useProductsUnified';
+import {
+  POS_FEATURE_FLAG_ENABLE_QUICK_QUANTITY,
+  useFeatureFlag,
+} from '../hooks/useFeatureFlag';
 import { Product } from '../services/api/productService';
 import { PosListSkeleton } from './PosListSkeleton';
 import { WaveLoader } from '../src/components/common/WaveLoader';
@@ -129,6 +133,8 @@ export const ProductList: React.FC<ProductListProps> = ({
   const { t } = useTranslation();
   const theme = useSoftTheme();
   const styles = useMemo(() => createProductListStyles(theme), [theme]);
+  const quickQuantityEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_QUICK_QUANTITY);
+  const longPressProduct = quickQuantityEnabled ? onLongPressProduct : undefined;
   const { width: screenWidth } = useWindowDimensions();
   const isTablet = screenWidth >= TABLET_MIN_WIDTH;
   const contentPaddingH = getContentPaddingHorizontal(screenWidth);
@@ -252,7 +258,7 @@ export const ProductList: React.FC<ProductListProps> = ({
           onAdd={onAddProduct}
           onAddAddOn={onAddAddOn}
           onOpenAddOnSheet={onOpenAddOnSheet}
-          onLongPressProduct={onLongPressProduct}
+          onLongPressProduct={longPressProduct}
         />
       ) : (
       <Pressable
@@ -292,7 +298,7 @@ export const ProductList: React.FC<ProductListProps> = ({
     handleProductSelect,
     onAddAddOn,
     onAddProduct,
-    onLongPressProduct,
+    longPressProduct,
     onOpenAddOnSheet,
     pendingModifiersByProduct,
     styles,
@@ -309,7 +315,7 @@ export const ProductList: React.FC<ProductListProps> = ({
           onAdd={onAddProduct}
           onAddAddOn={onAddAddOn}
           onOpenAddOnSheet={onOpenAddOnSheet}
-          onLongPressProduct={onLongPressProduct}
+          onLongPressProduct={longPressProduct}
         />
       );
     }
@@ -349,7 +355,7 @@ export const ProductList: React.FC<ProductListProps> = ({
     handleProductSelect,
     onAddAddOn,
     onAddProduct,
-    onLongPressProduct,
+    longPressProduct,
     onOpenAddOnSheet,
     pendingModifiersByProduct,
     styles,

@@ -47,6 +47,27 @@ jest.mock('react-native-qrcode-svg', () => {
 // Ensure React Native / Expo code paths see a development flag.
 (globalThis as { __DEV__?: boolean }).__DEV__ = true;
 
+// POS UI flags default on in unit tests so existing cashier screens keep their
+// current controls. Tests that assert hidden/visible override this mock.
+jest.mock('./contexts/FeatureFlagContext', () => ({
+  POS_FEATURE_FLAG_ENABLE_GASTRO_EXTRA_BUTTONS: 'EnableGastroExtraButtons',
+  POS_FEATURE_FLAG_ENABLE_QUICK_QUANTITY: 'EnableQuickQuantity',
+  POS_FEATURE_FLAG_ENABLE_SPLIT_PAYMENT: 'EnableSplitPayment',
+  POS_FEATURE_FLAG_ENABLE_BARCODE_SCAN: 'EnableBarcodeScan',
+  POS_FEATURE_FLAG_ENABLE_TABLE_OPS: 'EnableTableOps',
+  POS_FEATURE_FLAG_ENABLE_PIN_OVERRIDE: 'EnablePinOverride',
+  FeatureFlagProvider: ({ children }: { children: unknown }) => children,
+  useFeatureFlagContext: () => ({
+    flags: {},
+    isLoading: false,
+    isLoaded: true,
+    refresh: async () => undefined,
+  }),
+  useFeatureFlag: () => true,
+}));
+
+jest.mock('./hooks/useFeatureFlag', () => jest.requireMock('./contexts/FeatureFlagContext'));
+
 // Component tests often render without ThemeProvider. Keep the real provider when
 // a test wraps it; otherwise fall back to the light SoftTheme appearance.
 jest.mock('./contexts/ThemeContext', () => {

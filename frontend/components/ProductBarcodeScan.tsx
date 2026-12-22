@@ -6,6 +6,10 @@ import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { SoftColors, SoftPosUi, SoftRadius, SoftSpacing } from '../constants/SoftTheme';
 import { getProductByBarcode, type Product } from '../services/api/productService';
 import { readPosApiErrorMessage } from '../utils/readPosApiErrorMessage';
+import {
+  POS_FEATURE_FLAG_ENABLE_BARCODE_SCAN,
+  useFeatureFlag,
+} from '../hooks/useFeatureFlag';
 
 type NotifyKind = 'error' | 'success';
 
@@ -34,6 +38,7 @@ export function ProductBarcodeScan({
   onNotify,
 }: ProductBarcodeScanProps) {
   const { t } = useTranslation(['verticalProfiles']);
+  const barcodeScanEnabled = useFeatureFlag(POS_FEATURE_FLAG_ENABLE_BARCODE_SCAN);
   const [open, setOpen] = useState(false);
 
   const handleScan = useCallback(
@@ -58,7 +63,7 @@ export function ProductBarcodeScan({
     [onNotify, onProduct, scanBlocked, t]
   );
 
-  if (!enabled) return null;
+  if (!enabled || !barcodeScanEnabled) return null;
 
   return (
     <>
