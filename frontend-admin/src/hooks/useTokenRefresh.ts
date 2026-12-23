@@ -7,7 +7,7 @@ import { authStorage } from '@/features/auth/services/authStorage';
 import { decodeJwtPayload } from '@/lib/auth/jwtPayload';
 import { technicalConsole } from '@/shared/dev/technicalConsole';
 
-/** Proactive refresh window before JWT <c>exp</c> (access token default: 24h). */
+/** Proactive refresh window before JWT <c>exp</c> (access token default: 30 min). */
 export const TOKEN_REFRESH_BEFORE_EXPIRY_MS = 5 * 60 * 1000;
 
 /**

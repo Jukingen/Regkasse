@@ -11,6 +11,9 @@ export const ACCESS_TOKEN_COOKIE = 'rk_admin_access_token';
 export const API_ACCESS_TOKEN_COOKIE = 'access_token';
 /** Compact presence cookie when the JWT cookie is dropped (browser ~4KB limit). */
 export const EDGE_SESSION_COOKIE = 'rk_admin_edge_session';
+/** HttpOnly refresh cookie. Lets an expired access JWT reach the client so it can rotate. */
+export const REFRESH_TOKEN_COOKIE = 'rk_admin_refresh_token';
+export const LEGACY_REFRESH_TOKEN_COOKIE = 'refresh_token';
 
 const PUBLIC_PATHS = new Set([
   '/login',
@@ -206,10 +209,15 @@ export function proxy(request: NextRequest) {
   const jwtResult = rawToken ? validateJwtStructureAndExpiry(rawToken) : null;
   const jwtAuthenticated = jwtResult?.ok === true;
   const jwtExpired = jwtResult?.ok === false && jwtResult.reason === 'expired';
+  const hasRefreshCookie = Boolean(
+    request.cookies.get(REFRESH_TOKEN_COOKIE)?.value ||
+      request.cookies.get(LEGACY_REFRESH_TOKEN_COOKIE)?.value
+  );
   // Compact cookie gates pages when the JWT cookie is missing, truncated, or unreadable.
-  // Expired JWTs stay fail-closed (re-login) even if the compact cookie remains.
   const edgeFallback = hasEdgeSessionCookie(request) && !jwtAuthenticated && !jwtExpired;
-  const authenticated = jwtAuthenticated || edgeFallback;
+  // Expired access JWT + refresh cookie: let the page load so the client can rotate.
+  const refreshFallback = jwtExpired && hasRefreshCookie;
+  const authenticated = jwtAuthenticated || edgeFallback || refreshFallback;
   const userMustChangePassword = jwtResult?.ok === true && jwtResult.mustChangePassword;
 
   // Forced change (temporary password): only when JWT claim is present.

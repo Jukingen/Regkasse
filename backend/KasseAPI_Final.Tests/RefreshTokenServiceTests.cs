@@ -78,6 +78,25 @@ public class RefreshTokenServiceTests
     }
 
     [Fact]
+    public async Task Login_uses_configured_access_token_lifetime()
+    {
+        using var db = CreateContext();
+        var options = Options.Create(new AuthOptions
+        {
+            AccessTokenLifetimeMinutes = 30,
+            RefreshTokenLifetimeDays = 14
+        });
+        var service = new RefreshTokenService(db, options, NullLogger<RefreshTokenService>.Instance);
+
+        var before = DateTime.UtcNow;
+        var login = await service.IssueLoginTokensAsync("u1", "pos", BuildAccessToken);
+        var after = DateTime.UtcNow;
+
+        Assert.InRange(login.AccessTokenExpiresAtUtc, before.AddMinutes(30), after.AddMinutes(30).AddSeconds(1));
+        Assert.InRange(login.RefreshTokenExpiresAtUtc, before.AddDays(14), after.AddDays(14).AddSeconds(1));
+    }
+
+    [Fact]
     public async Task Login_WhenAuthSchemaMissing_ThrowsExplicitDiagnostic()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()

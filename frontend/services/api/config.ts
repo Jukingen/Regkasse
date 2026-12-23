@@ -354,10 +354,28 @@ axiosInstance.interceptors.request.use(
       return config;
     }
 
-    // Expired / missing token: never attach Authorization (avoids login-screen 401 loops).
+    // Expired access token: rotate via refresh token before dropping the session.
     if (token && TokenManager.isTokenExpired(token)) {
+      const refreshedToken = await sessionManager.refreshAccessToken(async (refreshToken) => {
+        const res = await axiosInstance.post<{ token: string }>(
+          '/auth/refresh',
+          { refreshToken },
+          { headers: { [REFRESH_HEADER]: '1' } }
+        );
+        return res.data;
+      });
+      if (refreshedToken) {
+        config.headers.Authorization = `Bearer ${refreshedToken}`;
+        const { getPosPinOverrideToken, POS_PIN_OVERRIDE_HEADER } = await import('../posPin/posPinSession');
+        const pinToken = getPosPinOverrideToken();
+        if (pinToken) {
+          config.headers[POS_PIN_OVERRIDE_HEADER] = pinToken;
+        }
+        return config;
+      }
+
       if (isDev) {
-        safeLog('Token expired, clearing...');
+        safeLog('Token expired and refresh failed, clearing...');
       }
       await TokenManager.clearTokens();
       eventEmitter.emit('auth:session-expired');

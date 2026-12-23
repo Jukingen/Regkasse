@@ -35,7 +35,7 @@ public sealed class AuthCookieService : IAuthCookieService
         if (!string.IsNullOrWhiteSpace(accessToken)
             && JwtCookieBudget.Utf8ByteCount(accessToken) <= JwtCookieBudget.ReadLimitBytes(null))
         {
-            var accessMaxAge = MaxAgeFromExpiry(accessExpiresUtc, now, TimeSpan.FromHours(24));
+            var accessMaxAge = MaxAgeFromExpiry(accessExpiresUtc, now, TimeSpan.FromMinutes(30));
             response.Cookies.Append(
                 GetAccessCookieName(clientApp),
                 accessToken,
