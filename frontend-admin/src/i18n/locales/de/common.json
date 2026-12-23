@@ -380,6 +380,8 @@
       "revokeOthersConfirmContent": "Alle anderen Geräte-Sitzungen werden beendet. Fortfahren?"
     },
     "logoutSuccess": "Abmeldung erfolgreich.",
+    "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "sessionEndedSecurity": "Aus Sicherheitsgründen wurde Ihre Sitzung beendet. Bitte melden Sie sich erneut an.",
     "loginSuccess": "Anmeldung erfolgreich",
     "passwordChangedLoginPrompt": "Passwort aktualisiert. Bitte melden Sie sich mit Ihrem neuen Passwort an.",
     "invalidCredentials": "Benutzername oder Passwort ist falsch.",

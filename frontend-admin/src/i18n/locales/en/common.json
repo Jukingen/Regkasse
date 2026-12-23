@@ -380,6 +380,8 @@
       "revokeOthersConfirmContent": "All other device sessions will be ended. Continue?"
     },
     "logoutSuccess": "Signed out successfully.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "sessionEndedSecurity": "For security reasons your session was ended. Please sign in again.",
     "loginSuccess": "Login successful",
     "passwordChangedLoginPrompt": "Password updated. Sign in again with your new password.",
     "invalidCredentials": "Invalid username or password",

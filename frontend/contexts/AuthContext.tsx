@@ -6,6 +6,7 @@ import { safeLog } from '../utils/loggingUtils';
 
 import { SessionTimeoutWarning } from '../components/SessionTimeoutWarning';
 import { getNotifyApi, notifyMessage } from './NotificationContext';
+import { notifySessionEnded } from '../services/auth/sessionEndedNotice';
 import { AuthAppError } from '../features/auth/authErrors';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
 import i18n, { changeLanguage as persistAndChangeLanguage } from '../i18n';
@@ -406,6 +407,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const handleAuthExpiredEvent = () => {
       authDevLog('📡 AUTH_SESSION_EXPIRED received. Logging out...');
+      notifySessionEnded();
       handleLogoutAndRedirect();
     };
 
@@ -461,6 +463,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (isTokenExpired) {
         const refreshed = await authService.refreshToken();
         if (!refreshed) {
+          notifySessionEnded();
           await sessionManager.clearSession();
           setUser(null);
           setIsAuthenticated(false);
@@ -611,6 +614,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               const refreshed = await authService.refreshToken();
               if (!refreshed) {
                 authDevLog('⏰ AUTH INIT: Refresh failed, clearing storage and redirecting to login');
+                notifySessionEnded();
                 await sessionManager.clearSession();
                 if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
                   sessionStorage.removeItem('hasInitialAuthCheck');

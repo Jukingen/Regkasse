@@ -1,5 +1,6 @@
 import { jwtDecode } from 'jwt-decode';
 
+import { clearRefreshFailure, recordRefreshFailure } from '../auth/sessionEndedNotice';
 import { secureStorage } from '../secureStorage';
 
 export const SESSION_KEYS = {
@@ -157,8 +158,10 @@ class SessionManager {
         const cleanToken = this.normalizeToken(response.token);
         await secureStorage.setItem(SESSION_KEYS.token, cleanToken);
         await secureStorage.setItem(SESSION_KEYS.tokenExpiry, Date.now().toString());
+        clearRefreshFailure();
         return cleanToken;
-      } catch {
+      } catch (error) {
+        recordRefreshFailure(error);
         await this.clearSession();
         return null;
       } finally {

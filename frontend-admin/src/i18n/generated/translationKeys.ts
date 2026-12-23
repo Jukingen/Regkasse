@@ -4198,6 +4198,8 @@ export const ADMIN_TRANSLATION_KEYS = [
   'common.auth.passwordChangedLoginPrompt',
   'common.auth.passwordMaskedPlaceholder',
   'common.auth.passwordPlaceholder',
+  'common.auth.sessionEndedSecurity',
+  'common.auth.sessionExpired',
   'common.auth.sessions.cannotTerminateCurrent',
   'common.auth.sessions.colAction',
   'common.auth.sessions.colBrowserOs',

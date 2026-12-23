@@ -1,6 +1,11 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 
 import { authStorage } from '@/features/auth/services/authStorage';
+import {
+  clearRefreshFailure,
+  notifySessionEnded,
+  recordRefreshFailure,
+} from '@/features/auth/utils/sessionEndedNotice';
 import { resolveTenantSlugForApiRequest } from '@/features/auth/services/devTenant';
 import { TENANT_HTTP_HEADER } from '@/features/auth/services/tenantStorage';
 import { isPublicAuthEntryPath } from '@/features/auth/utils/isPublicAuthEntryPath';
@@ -185,18 +190,23 @@ export async function refreshAccessToken(
         refreshToken: nextRefreshToken,
         expiresAt,
       });
+      clearRefreshFailure();
       return nextAccessToken;
     }
     if (refreshResponse.status >= 200 && refreshResponse.status < 300) {
+      clearRefreshFailure();
       return 'cookie';
     }
     if (clearOnFailure) {
       authStorage.removeToken();
+      notifySessionEnded();
     }
     return null;
-  } catch {
+  } catch (error) {
+    recordRefreshFailure(error);
     if (clearOnFailure) {
       authStorage.removeToken();
+      notifySessionEnded();
     }
     return null;
   }
