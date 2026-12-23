@@ -7,6 +7,10 @@
 #
 # frontend-marketing has no lockfile of its own; audit it from the workspace root
 # after `npm ci` so npm does not treat the whole monorepo lock as that app.
+#
+# POS CI installs frontend/package-lock.json with --workspaces=false. The audit
+# step must use the same flag: without it, npm walks up to the root workspace
+# lock and reports highs that the standalone POS tree does not install.
 
 name: Dependency scan
 
@@ -41,7 +45,7 @@ jobs:
             install-working-directory: frontend
             install-command: npm ci --legacy-peer-deps --workspaces=false
             audit-working-directory: frontend
-            audit-command: npm audit --audit-level=high
+            audit-command: npm audit --audit-level=high --workspaces=false
           - workspace: frontend-admin
             install-working-directory: .
             install-command: npm ci
@@ -82,14 +86,14 @@ jobs:
         working-directory: frontend-admin
         run: |
           echo "Admin Docker builds from frontend-admin/package-lock.json."
-          npm audit --audit-level=high
+          npm audit --audit-level=high --workspaces=false
 
       - name: Sites standalone lockfile audit
         if: matrix.workspace == 'frontend-sites'
         working-directory: frontend-sites
         run: |
           echo "Sites also keeps frontend-sites/package-lock.json."
-          npm audit --audit-level=high
+          npm audit --audit-level=high --workspaces=false
 
   nuget-audit:
     name: NuGet vulnerable packages (high)
