@@ -23,9 +23,13 @@ Human-facing guides for operators and developers.
 | [`PERMISSIONS_MENU_MAPPING.md`](PERMISSIONS_MENU_MAPPING.md) | FA / security | Sidebar menu ↔ permission catalog groups |
 | [`PROJECT_SUMMARY.md`](PROJECT_SUMMARY.md) | All | High-level product summary |
 | [`TENANT_UI_CONFIG.md`](TENANT_UI_CONFIG.md) | FA / POS | Per-tenant Storno, Gutschein, cart side, tables |
+| [`POS_PIN_OVERRIDE.md`](POS_PIN_OVERRIDE.md) | FA / POS | Tenant-wide POS PIN override (default `1034`, 2-minute token) |
+| [`POS_FEATURE_FLAGS.md`](POS_FEATURE_FLAGS.md) | FA / POS | Six POS UI flags, defaults, allowlist, how to add a flag |
+| [`TENANT_ONBOARDING_WIZARD.md`](TENANT_ONBOARDING_WIZARD.md) | Super Admin | POS-ready tenant wizard (7 setup steps + summary) |
 | [`RESPONSIVE_TESTING.md`](RESPONSIVE_TESTING.md) | POS | Phone/tablet layout, 44dp touch floor, layout E2E |
 | [`PROJECT_COMPREHENSIVE_DOCUMENTATION.md`](PROJECT_COMPREHENSIVE_DOCUMENTATION.md) | Dev / ops | Full improvement inventory, TSE ops wave, deploy checklist |
 | [`CUSTOMER_ONBOARDING.md`](CUSTOMER_ONBOARDING.md) | Ops | New mandant onboarding |
+| [`TENANT_ONBOARDING_WIZARD.md`](TENANT_ONBOARDING_WIZARD.md) | Super Admin | POS-ready create wizard (country → Startbeleg) |
 | [`GETTING_STARTED_SCRIPTS.md`](GETTING_STARTED_SCRIPTS.md) | Dev (Windows) | 5-minute scripts onboarding |
 | [`DOCKER_FOR_BEGINNERS.md`](DOCKER_FOR_BEGINNERS.md) | Dev (new to Docker) | Simple Docker concepts + Regkasse commands |
 | [`DOCKER_TEST_PLAN.md`](DOCKER_TEST_PLAN.md) | Dev | Step-by-step local Docker verification checklist |
@@ -124,6 +128,7 @@ FA hub: `/backup` (+ `/backup/costs`, `/backup/compliance`, dashboard, runs, con
 | [`CANARY_DEPLOYMENT.md`](CANARY_DEPLOYMENT.md) | **Tenant-based canary: selection, soak monitoring, rollback** |
 | [`DEPLOYMENT_COMPLIANCE.md`](DEPLOYMENT_COMPLIANCE.md) | **Production RKSV gate, ComplianceOfficer, audit trail** |
 | [`FEATURE_FLAGS.md`](FEATURE_FLAGS.md) | **Feature flags: config defaults, tenant_settings overrides, Admin API, FA UI** |
+| [`POS_FEATURE_FLAGS.md`](POS_FEATURE_FLAGS.md) | POS UI flags, allowlist, defaults, how to add a flag |
 | [`DATABASE_MIGRATION_STRATEGY.md`](DATABASE_MIGRATION_STRATEGY.md) | **Additive EF migrations, Staging→Prod CI, rollback posture** |
 | [`DEPLOYMENT_SMOKE_TEST.md`](DEPLOYMENT_SMOKE_TEST.md) | **Smoke checks, manual run, CI auto vs manual rollback** |
 | [`RKSV_PRODUCTION_CUTOVER_CHECKLIST.md`](RKSV_PRODUCTION_CUTOVER_CHECKLIST.md) | Simulation → production cutover |
@@ -154,6 +159,7 @@ Release notes under [`release/`](release/) (FO reconciliation, offline separatio
 |-----|--------|
 | [`AUTH_TWO_FACTOR.md`](AUTH_TWO_FACTOR.md) | SuperAdmin TOTP / Dev bypass |
 | [`AUTH_LOGOUT.md`](AUTH_LOGOUT.md) | Logout security (cookies, stamp, CSRF, FA/POS) |
+| [`POS_PIN_OVERRIDE.md`](POS_PIN_OVERRIDE.md) | Tenant POS PIN override, gated routes, audit |
 | [`USER_MANAGEMENT.md`](USER_MANAGEMENT.md) | Users, Access & Roles hub |
 | [`LICENSE_SYSTEM.md`](LICENSE_SYSTEM.md) / [`LICENSE_MANAGEMENT_DESIGN.md`](LICENSE_MANAGEMENT_DESIGN.md) | Deployment vs mandant license |
 | [`BILLING_TENANT_LICENSE.md`](BILLING_TENANT_LICENSE.md) | License sales |
@@ -276,6 +282,8 @@ Alphabetical list of Markdown under `docs/` (excluding nested package docs). Top
 | [`ONLINE_ORDERS.md`](ONLINE_ORDERS.md) | Online orders inbox |
 | [`ops-known-gaps.md`](ops-known-gaps.md) | Ops gaps |
 | [`PERMISSIONS_MATRIX.md`](PERMISSIONS_MATRIX.md) | Role × permission |
+| [`POS_FEATURE_FLAGS.md`](POS_FEATURE_FLAGS.md) | POS UI feature flags |
+| [`POS_PIN_OVERRIDE.md`](POS_PIN_OVERRIDE.md) | Tenant POS PIN override |
 | [`POSTMAN_GUIDE.md`](POSTMAN_GUIDE.md) | Import and run the Postman collection |
 | [`POS_PRODUCTION_ARCHITECTURE.md`](POS_PRODUCTION_ARCHITECTURE.md) | **Key** — single POS UI |
 | [`RESPONSIVE_TESTING.md`](RESPONSIVE_TESTING.md) | POS layout / touch / layout E2E |
@@ -290,6 +298,7 @@ Alphabetical list of Markdown under `docs/` (excluding nested package docs). Top
 | [`FISCAL_GERMANY_PROVIDER_DECISION.md`](FISCAL_GERMANY_PROVIDER_DECISION.md) / [`FISCAL_SWITZERLAND_QR_PLAN.md`](FISCAL_SWITZERLAND_QR_PLAN.md) / [`EINVOICING_EU_SUBMISSION_PLAN.md`](EINVOICING_EU_SUBMISSION_PLAN.md) | Paket 20/21/22 plans (not implemented) |
 | [`RKSV_*.md`](RKSV_COMPLIANCE.md) | RKSV / BMF / operations |
 | [`TENANT_MANAGEMENT.md`](TENANT_MANAGEMENT.md) | **Key** — FA mandant CRUD |
+| [`TENANT_ONBOARDING_WIZARD.md`](TENANT_ONBOARDING_WIZARD.md) | Super Admin POS-ready tenant wizard |
 | [`USER_MANAGEMENT.md`](USER_MANAGEMENT.md) | **Key** — users / Access hub |
 | [`WORKING_HOURS.md`](WORKING_HOURS.md) | Website hours only |
 
@@ -306,4 +315,4 @@ Engineering / go-live notes (FO reconciliation, offline separation, fiscal expor
 
 Archived delivery notes live under [`_archive/`](_archive/README.md).
 
-**Last reviewed:** 2026-12-21 — POS cashier UI includes notifications and theme; stale next-steps and session-improvement notes moved to `_archive/`.
+**Last reviewed:** 2026-12-23 — POS PIN override, POS feature flags, and the tenant onboarding wizard.

@@ -2,7 +2,7 @@
 
 This file is the GitHub-visible index. Cursor applies [`.cursor/rules/000-core.mdc`](.cursor/rules/000-core.mdc) on every task. Other rules attach by glob, or manually for workflow and deploy. Edit the matching `.mdc` file. Do not paste the full rule set back here.
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-23
 
 ## Stack pins
 
@@ -49,12 +49,22 @@ For medium or large tasks, also read [`REGKASSE_AI_ONBOARDING.md`](REGKASSE_AI_O
 - Accounting booking CSV: `GET /api/admin/accounting/export?format=csv` (`report.export`). Dialect `regkasse-buchungen-v1` for BMD and RZL import assistants. Not a ledger posting. Guide: [`docs/ACCOUNTING_EXPORT.md`](docs/ACCOUNTING_EXPORT.md).
 - Dev demo walkthrough: `npm run seed:demo-polished` on slug `dev` only. Logins, sales report, POS payment, and the website inbox stand-ins: [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
 - POS cashier UI: split payment with cash change, product barcode scan (`barcodeScan`), payment-history and sales charts, header offline indicator, table merge, move, and split, in-app toast notifications, and light/dark/system theme. Responsive layout: [`docs/RESPONSIVE_TESTING.md`](docs/RESPONSIVE_TESTING.md). Barcode gating: [`docs/VERTICAL_PROFILES.md`](docs/VERTICAL_PROFILES.md).
+- POS PIN override: tenant-wide 4-digit PIN (default `1034`) issues a 2-minute `X-Pos-Pin-Override` token for gated POS actions. Failed attempts persist in `pos_pin_attempts`. Manager reset, FA `/settings/pos-pin`, audit `POS_PIN_VERIFIED` / `POS_PIN_FAILED`, and the POS **PIN aktiv** indicator. Guide: [`docs/POS_PIN_OVERRIDE.md`](docs/POS_PIN_OVERRIDE.md).
+- POS UI feature flags (6): `EnableGastroExtraButtons` (default off), plus `EnableQuickQuantity`, `EnableSplitPayment`, `EnableBarcodeScan`, `EnableTableOps`, and `EnablePinOverride` (each default on). Super Admin per-tenant override. POS reads `GET /api/pos/feature-flags`. Guide: [`docs/POS_FEATURE_FLAGS.md`](docs/POS_FEATURE_FLAGS.md). Catalog: [`docs/FEATURE_FLAGS.md`](docs/FEATURE_FLAGS.md).
+- Tenant onboarding wizard: seven setup steps (country, tenant + Manager, company, vertical, cashier, Startbeleg, optional) plus a summary. FA `/admin/tenants/create/wizard` and `/admin/tenants/{id}/onboarding`. Guide: [`docs/TENANT_ONBOARDING_WIZARD.md`](docs/TENANT_ONBOARDING_WIZARD.md).
+- Backend coverage: Email, DataRights, DataExport, Vouchers, and hosted services (`RemainingCoverageEmailTests`, `RemainingDataExportCoverageTests`, `VoucherExportServiceTests`, `RemainingHostedServiceCoverageTests`, `DataDeletionServiceFlowTests`).
+- Rate limiting: `POST /api/Auth/login`, `POST /api/Auth/forgot-password`, and `POST /api/pos/pin/verify` use the `auth` policy (5 requests / minute per IP and path). Other API traffic uses 100 requests / minute per user or IP. Excess returns HTTP 429 with `Retry-After`. Production enables `RateLimiting:Enabled`. Health, swagger, and `/metrics` stay exempt.
+- JWT hardening: access tokens must be HS256 (`ValidAlgorithms`), signed, unexpired (`ClockSkew` zero), and presented as `Authorization: Bearer` or the FA cookie. Query-string `access_token` is rejected. `JwtSettings:SecretKey` must be at least 32 characters.
+- RKSV QR amount fix: QR Betrag-Satz amounts equal the receipt gross totals from `CartMoneyHelper`. Tender (cash / card / mixed) is not part of the QR payload. Tests: `RksvQrAmountMatchesReceiptTests`.
 
 ## Where to read more
 
 - [`docs/AI_CONTEXT.md`](docs/AI_CONTEXT.md) — one-page start for a new chat
 - [`docs/RKSV_OUTAGE_MODE.md`](docs/RKSV_OUTAGE_MODE.md) — RKSV outage mode (outage receipts, Sammelbeleg, Nacherfassung)
 - [`docs/TENANT_UI_CONFIG.md`](docs/TENANT_UI_CONFIG.md) — per-tenant Storno, Gutschein, and cart position (`/settings/pos-layout`)
+- [`docs/POS_PIN_OVERRIDE.md`](docs/POS_PIN_OVERRIDE.md) — tenant POS PIN override
+- [`docs/POS_FEATURE_FLAGS.md`](docs/POS_FEATURE_FLAGS.md) — POS UI feature flags
+- [`docs/TENANT_ONBOARDING_WIZARD.md`](docs/TENANT_ONBOARDING_WIZARD.md) — Super Admin POS-ready tenant wizard
 - [docs/PRODUCTION_CUTOVER.md](docs/PRODUCTION_CUTOVER.md) — ordered production cutover checklist (Fiskaly BYOK, marketplaces, audit export, GDPR purge)
 - [`docs/SECURITY_ADVISORIES.md`](docs/SECURITY_ADVISORIES.md) — accepted npm audit risk on the Expo SDK 58 lockfile: 0 high, 26 moderate (checked 2026-11-27), all dev-time. Do not run `npm audit fix --force`.
 

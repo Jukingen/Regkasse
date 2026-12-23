@@ -6,7 +6,7 @@
 
 > **Legal safety:** Nothing here is a legal compliance guarantee. Fiscal export output is diagnostic / internal analysis only, not an official RKSV proof.
 
-> **Last reviewed:** 2026-07-21 — stack versions, monorepo/CI DX, digital Sites runtime, backup FA extras; see **Recent Improvements** below.
+> **Last reviewed:** 2026-12-23 — POS PIN override, POS feature flags, tenant onboarding wizard, rate limiting, and JWT hardening.
 
 ---
 
@@ -1058,6 +1058,78 @@ Contract supplements: `docs/API_CONTRACTS.md` (Authentication). SuperAdmin TOTP 
 | **Production** | SuperAdmin must complete TOTP after password (`requires2FA` → `POST /api/Auth/verify-2fa`). |
 
 Config: `TwoFactorAuth` (`Enabled`, `BypassInDevelopment`, `TestToken`). FA UI: `frontend-admin/src/features/auth/components/TwoFactorAuth.tsx` (Dev Alert + Continue; Production authenticator form). Details: [`docs/AUTH_TWO_FACTOR.md`](docs/AUTH_TWO_FACTOR.md).
+
+## Security
+
+### Rate limiting
+
+ASP.NET Core built-in limiting (`backend/Security/ApiRateLimiting.cs`). Production sets `RateLimiting:Enabled=true`. Development templates leave it off.
+
+| Policy | Limit | Partition | Endpoints |
+|--------|-------|-----------|-----------|
+| `auth` | 5 requests / 60 s | Client IP + path | `POST /api/Auth/login`, `POST /api/Auth/forgot-password`, `POST /api/pos/pin/verify` |
+| `api` (global) | 100 requests / 60 s | Authenticated user id, otherwise client IP | Remaining HTTP surface |
+
+Excess traffic returns HTTP **429** with `Retry-After` and a `application/problem+json` body (`retryAfter` seconds). Health, swagger, `/metrics`, and webhooks are exempt. Config: `RateLimiting:AuthPermitLimit`, `AuthWindowSeconds`, `Limit`, `WindowSeconds`.
+
+### JWT hardening
+
+Access-token validation (`ApplicationHost` JwtBearer, `JwtAccessTokenIssuer`):
+
+- Algorithm pinned to **HS256** (`ValidAlgorithms`). HS512 and `alg=none` are rejected.
+- `RequireSignedTokens`, `ValidateLifetime`, `ValidateIssuer`, `ValidateAudience`, `ValidateIssuerSigningKey`.
+- `ClockSkew` is **zero**.
+- Token source: `Authorization: Bearer` or the FA HttpOnly cookie. Query-string `access_token` is rejected.
+- Startup requires `JwtSettings:SecretKey` of at least **32** characters.
+
+PIN override tokens reuse the same HS256 secret and also pin `ValidAlgorithms` to HS256.
+
+## POS PIN Override
+
+A tenant-wide 4-digit PIN unlocks selected POS admin actions for **2 minutes**. Default PIN is `1034`. Only a hash is stored (`tenant_settings` key `PosPin:Hash`). Full contract: [`docs/POS_PIN_OVERRIDE.md`](docs/POS_PIN_OVERRIDE.md).
+
+Flow:
+
+1. POS loads `GET /api/pos/pin/config` (`requiredActions`) after login.
+2. A gated action calls `ensurePosPinOverride`. If the action is required and no live token exists, the cashier enters the PIN.
+3. `POST /api/pos/pin/verify` returns a JWT (`scope=pos:pin-override`) bound to the cashier and tenant.
+4. Subsequent gated calls send `X-Pos-Pin-Override`. Missing or invalid token on a gated route → HTTP 403 `POS_PIN_REQUIRED`.
+5. Wrong PIN → HTTP 401 `POS_PIN_WRONG`. After `PosPin:MaxAttempts` (default 5) the cashier is locked for `PosPin:LockoutMinutes` (default 5) → HTTP 429 `POS_PIN_LOCKED`. Counts live in `pos_pin_attempts`.
+6. While the token is live, POS shows **PIN aktiv** (`PosPinActiveBadge` / `PosPinActiveRibbon`) when `EnablePinOverride` is on.
+7. Manager changes or resets the PIN at FA `/settings/pos-pin`. Reset restores `1034` for the ambient tenant only.
+
+`EnablePinOverride` only hides the POS UI. Backend PIN policy stays in force. FA `app_context=admin` requests are not PIN-gated.
+
+## POS Feature Flags
+
+POS reads only `PosFeatureFlagAllowlist` from `GET /api/pos/feature-flags` (`product.view`). Super Admin overrides live in `tenant_settings` (`FeatureFlags:{Name}`). Unknown or unloaded flags are `false` in the POS client. Guide: [`docs/POS_FEATURE_FLAGS.md`](docs/POS_FEATURE_FLAGS.md). Full catalog: [`docs/FEATURE_FLAGS.md`](docs/FEATURE_FLAGS.md).
+
+| Flag | POS effect | Default |
+|------|------------|---------|
+| `EnableGastroExtraButtons` | Gastro Extra button (visibility only) | Off |
+| `EnableQuickQuantity` | Long-press quantity selector | On |
+| `EnableSplitPayment` | Split payment in `PaymentModal` | On |
+| `EnableBarcodeScan` | Barcode scanner UI. Retail scan still also needs vertical `barcodeScan` | On |
+| `EnableTableOps` | Table merge, move, split | On |
+| `EnablePinOverride` | PIN override UI and **PIN aktiv** indicator | On |
+
+These flags change visibility. They do not change payment, TSE, or RKSV signing.
+
+## Tenant Onboarding Wizard
+
+Super Admin POS-ready setup. Seven setup steps plus a summary. Guide: [`docs/TENANT_ONBOARDING_WIZARD.md`](docs/TENANT_ONBOARDING_WIZARD.md). The older two-step create form remains at `/admin/tenants/create` ([`docs/CUSTOMER_ONBOARDING.md`](docs/CUSTOMER_ONBOARDING.md)).
+
+| Step | What happens |
+|------|----------------|
+| 1. Country | Country and VAT regime |
+| 2. Tenant + Manager | `POST /api/admin/tenants` creates the mandant, Manager, and default register |
+| 3. Company | Company name, address, tax number, optional receipt thank-you |
+| 4. Vertical | Vertical profile (`gastronomy` default) |
+| 5. Cashier | Create Cashier (Manager cannot sign in to POS) and assign the register |
+| 6. Startbeleg | AT: create Startbeleg, then open the register. Non-AT skips Startbeleg |
+| 7. Optional | POS UI (Storno, Gutschein, cart side), Fiskaly BYOK, FinanzOnline credentials. Skippable |
+
+FA routes: `/admin/tenants/create/wizard` (new) and `/admin/tenants/{tenantId}/onboarding` (resume). Setup APIs: `/api/admin/tenants/{tenantId}/onboarding-setup` and sibling routes on `AdminTenantOnboardingSetupController`. Super Admin only. Startbeleg reuses `IRksvSpecialReceiptService`.
 
 ---
 
