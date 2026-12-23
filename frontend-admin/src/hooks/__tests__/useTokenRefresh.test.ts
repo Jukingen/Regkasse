@@ -30,16 +30,17 @@ function tokenWithExp(expUnixSeconds: number): string {
 }
 
 describe('computeTokenRefreshDelayMs', () => {
-  it('schedules refresh 5 minutes before access-token expiry (24h default)', () => {
+  it('schedules refresh 5 minutes before access-token expiry (30 min default)', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-20T12:00:00Z'));
 
     const now = Date.now();
-    const exp = Math.floor(now / 1000) + 24 * 60 * 60;
+    const exp = Math.floor(now / 1000) + 30 * 60;
     const delay = computeTokenRefreshDelayMs(tokenWithExp(exp), now);
 
     expect(TOKEN_REFRESH_BEFORE_EXPIRY_MS).toBe(5 * 60 * 1000);
-    expect(delay).toBe(24 * 60 * 60 * 1000 - TOKEN_REFRESH_BEFORE_EXPIRY_MS);
+    expect(TOKEN_REFRESH_BEFORE_EXPIRY_MS).toBeLessThan(30 * 60 * 1000);
+    expect(delay).toBe(30 * 60 * 1000 - TOKEN_REFRESH_BEFORE_EXPIRY_MS);
 
     vi.useRealTimers();
   });
@@ -65,9 +66,9 @@ describe('useTokenRefresh', () => {
   beforeEach(() => {
     mockRefreshToken.mockReset();
     mockRefreshToken.mockImplementation(async () => {
-      // Simulate rotated access token with a fresh 24h lifetime.
+      // Simulate rotated access token with a fresh 30 min lifetime.
       vi.mocked(authStorage.getAccessExpiresAtMs).mockReturnValue(
-        Date.now() + 24 * 60 * 60 * 1000
+        Date.now() + 30 * 60 * 1000
       );
       return true;
     });

@@ -5,6 +5,7 @@ import {
   ACCESS_TOKEN_COOKIE,
   API_ACCESS_TOKEN_COOKIE,
   EDGE_SESSION_COOKIE,
+  REFRESH_TOKEN_COOKIE,
   EXP_LEEWAY_SEC,
   isPublicPath,
   normalizePathname,
@@ -166,6 +167,17 @@ describe('proxy auth boundary', () => {
     );
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toContain('/login');
+  });
+
+  it('lets an expired access JWT through when the refresh cookie is present', () => {
+    const now = Math.floor(Date.now() / 1000);
+    const token = makeJwt({ exp: now - EXP_LEEWAY_SEC - 1, sub: 'u1' });
+    const res = proxy(
+      requestFor('/dashboard', {
+        cookie: `${ACCESS_TOKEN_COOKIE}=${encodeURIComponent(token)}; ${REFRESH_TOKEN_COOKIE}=refresh-secret`,
+      })
+    );
+    expect(res.status).toBe(200);
   });
 
   it('forwards authenticated cookie JWT on protected routes', () => {

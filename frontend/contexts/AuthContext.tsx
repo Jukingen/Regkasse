@@ -459,10 +459,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const isTokenExpired = checkTokenExpiration(cleanToken);
 
       if (isTokenExpired) {
-        await sessionManager.clearSession();
-        setUser(null);
-        setIsAuthenticated(false);
-        return;
+        const refreshed = await authService.refreshToken();
+        if (!refreshed) {
+          await sessionManager.clearSession();
+          setUser(null);
+          setIsAuthenticated(false);
+          return;
+        }
       }
 
       // 👤 User state kontrolü
@@ -598,20 +601,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (token && userStr) {
           const storedUser = JSON.parse(userStr);
           if (storedUser?.id) {
-            const cleanToken = token.startsWith('Bearer ') ? token.replace('Bearer ', '') : token;
+            let cleanToken = token.startsWith('Bearer ') ? token.replace('Bearer ', '') : token;
 
             // Token süresini kontrol et
             const isTokenExpired = checkTokenExpiration(cleanToken);
 
             if (isTokenExpired) {
-              authDevLog('⏰ AUTH INIT: Token expired, clearing storage and redirecting to login');
-              await sessionManager.clearSession();
-              if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
-                sessionStorage.removeItem('hasInitialAuthCheck');
+              authDevLog('⏰ AUTH INIT: Token expired, attempting refresh');
+              const refreshed = await authService.refreshToken();
+              if (!refreshed) {
+                authDevLog('⏰ AUTH INIT: Refresh failed, clearing storage and redirecting to login');
+                await sessionManager.clearSession();
+                if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
+                  sessionStorage.removeItem('hasInitialAuthCheck');
+                }
+                setIsLoading(false);
+                setIsAuthReady(true);
+                return;
               }
-              setIsLoading(false);
-              setIsAuthReady(true);
-              return;
+              cleanToken = refreshed;
             }
 
             const bootstrap = await resolveTenantBootstrapFromSession(cleanToken, storedUser);

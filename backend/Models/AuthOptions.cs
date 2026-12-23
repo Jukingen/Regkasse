@@ -11,8 +11,8 @@ public class AuthOptions
     /// </summary>
     public bool AllowLegacyLoginWithoutClientApp { get; set; } = false;
 
-    /// <summary>Access JWT lifetime. Default 24 hours (matches AGENTS.md / JwtSettings.ExpirationHours).</summary>
-    public int AccessTokenLifetimeMinutes { get; set; } = 24 * 60;
+    /// <summary>Access JWT lifetime. Default 30 minutes. Refresh tokens stay on <see cref="RefreshTokenLifetimeDays"/>.</summary>
+    public int AccessTokenLifetimeMinutes { get; set; } = 30;
 
     public int RefreshTokenLifetimeDays { get; set; } = 14;
 
