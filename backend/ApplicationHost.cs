@@ -893,6 +893,8 @@ internal static class ApplicationHost
                 ValidateLifetime = true,
                 ClockSkew = TimeSpan.Zero,
                 RequireExpirationTime = true,
+                RequireSignedTokens = true,
+                ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                 ValidateTokenReplay = false,
                 // JWT payload uses short claim name "role"; [Authorize(Roles="...")] / User.IsInRole() require this mapping
                 RoleClaimType = "role"
@@ -902,14 +904,7 @@ internal static class ApplicationHost
             {
                 OnMessageReceived = context =>
                 {
-                    var path = context.HttpContext.Request.Path;
-                    if (path.StartsWithSegments("/hubs"))
-                    {
-                        var accessToken = context.Request.Query["access_token"];
-                        if (!string.IsNullOrEmpty(accessToken))
-                            context.Token = accessToken;
-                    }
-
+                    // Query-string JWTs are rejected (access_token leaks via logs, Referer, and proxies).
                     // Prefer Authorization: Bearer when present (POS / explicit header).
                     // Browser FA sends HttpOnly rk_admin_access_token via withCredentials.
                     // POS web may send rk_pos_access_token; X-App-Context / Origin picks the right cookie.

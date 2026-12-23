@@ -86,12 +86,18 @@ public sealed class JwtAccessTokenIssuer : IJwtAccessTokenIssuer
             ValidAudience = _configuration["JwtSettings:Audience"],
             ValidateLifetime = true,
             RequireExpirationTime = true,
+            RequireSignedTokens = true,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
             ClockSkew = TimeSpan.Zero,
             // Matches ApplicationHost JwtBearer RoleClaimType mapping.
             RoleClaimType = "role"
         };
 
-    private string RequireSecretKey() =>
-        _configuration["JwtSettings:SecretKey"]
-        ?? throw new InvalidOperationException("JwtSettings:SecretKey is not configured.");
+    private string RequireSecretKey()
+    {
+        var secret = _configuration["JwtSettings:SecretKey"];
+        if (string.IsNullOrWhiteSpace(secret) || secret.Trim().Length < 32)
+            throw new InvalidOperationException("JwtSettings:SecretKey is missing or shorter than 32 characters.");
+        return secret.Trim();
+    }
 }

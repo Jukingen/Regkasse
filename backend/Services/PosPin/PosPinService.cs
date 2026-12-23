@@ -381,6 +381,8 @@ public sealed class PosPinService : IPosPinService
                 ValidAudience = _configuration["JwtSettings:Audience"],
                 ValidateLifetime = true,
                 RequireExpirationTime = true,
+                RequireSignedTokens = true,
+                ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                 ClockSkew = TimeSpan.Zero,
             }, out _);
 

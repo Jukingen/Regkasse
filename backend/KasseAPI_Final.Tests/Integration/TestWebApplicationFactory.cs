@@ -24,7 +24,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>, 
     internal const string JwtIssuer = "OpenApiExport";
     internal const string JwtAudience = "OpenApiExport";
 
-    private static readonly string JwtSecretKey = new string('x', 32);
+    internal static readonly string JwtSecretKey = new string('x', 64);
     private static readonly Guid TenantId = Guid.Parse("a1111111-1111-1111-1111-111111111111");
 
     private readonly string _databaseName = $"AuthIntegration_{Guid.NewGuid():N}";

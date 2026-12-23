@@ -85,6 +85,7 @@ async function ensureStarted(): Promise<void> {
   const hub = new HubConnectionBuilder()
     .withUrl(resolveKitchenHubUrl(currentApiBaseUrl()), {
       accessTokenFactory: async () => (await sessionManager.getAccessToken()) ?? '',
+      withCredentials: true,
     })
     .withAutomaticReconnect(kitchenHubReconnectPolicy)
     .configureLogging(LogLevel.Warning)
