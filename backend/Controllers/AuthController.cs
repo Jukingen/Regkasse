@@ -922,7 +922,8 @@ namespace KasseAPI_Final.Controllers
         }
 
         /// <summary>
-        /// Rotates refresh + access tokens (opaque refresh rotation, reuse detection).
+        /// Rotates refresh + access tokens (opaque refresh rotation). A reused rotated token
+        /// revokes the session family, writes <c>REFRESH_TOKEN_REUSE_DETECTED</c>, and returns 401.
         /// Used by FA silent proactive refresh (~5 min before JWT <c>exp</c>) and 401 recovery.
         /// Optional <see cref="RefreshRequest.TenantId"/> rebinds JWT <c>tenant_id</c>.
         /// Browser clients may omit the body token — the HttpOnly app-specific refresh cookie is used

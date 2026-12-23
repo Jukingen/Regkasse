@@ -481,5 +481,11 @@ public enum AuditEventType
     /// </summary>
     PosPinFailed = 157,
 
+    /// <summary>
+    /// A rotated refresh token was presented again. The session family is revoked.
+    /// The raw token is not stored. Numeric 158: 99 is reserved for <see cref="Other"/>.
+    /// </summary>
+    RefreshTokenReuseDetected = 158,
+
     Other = 99
 }
