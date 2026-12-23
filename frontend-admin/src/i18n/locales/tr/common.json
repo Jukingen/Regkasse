@@ -380,6 +380,8 @@
       "revokeOthersConfirmContent": "Diger tum cihaz oturumlari sonlandirilacak. Devam edilsin mi?"
     },
     "logoutSuccess": "Çıkış başarılı.",
+    "sessionExpired": "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.",
+    "sessionEndedSecurity": "Güvenlik nedeniyle oturumunuz sonlandırıldı. Lütfen tekrar giriş yapın.",
     "loginSuccess": "Giriş başarılı",
     "passwordChangedLoginPrompt": "Şifre güncellendi. Yeni şifrenizle tekrar giriş yapın.",
     "invalidCredentials": "Kullanıcı adı veya şifre geçersiz",
