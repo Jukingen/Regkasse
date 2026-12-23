@@ -10,6 +10,7 @@ import {
   PlusOutlined,
 } from '@ant-design/icons';
 import { Alert, Button, Input, Modal, Space, Typography } from 'antd';
+import Link from 'next/link';
 /**
  * Post-create success: one-time credentials, first steps, and primary actions.
  */
@@ -137,6 +138,9 @@ export function OnboardingSuccessModal({
               <Button key="another" icon={<PlusOutlined />} onClick={handleCreateAnother}>
                 {t('tenants.provisioning.createAnother')}
               </Button>,
+              <Link key="onboarding" href={`/admin/tenants/${success.tenantId}/onboarding`}>
+                <Button>{t('tenants.posOnboarding.continueAfterCreate')}</Button>
+              </Link>,
               <Button
                 key="switch"
                 type="primary"

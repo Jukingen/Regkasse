@@ -87,9 +87,14 @@ export default function SuperAdminCreateTenantPage() {
           { title: t('tenants.create.title') },
         ])}
         actions={
-          <Link href="/admin/tenants">
-            <Button icon={<ArrowLeftOutlined />}>{t('tenants.page.title')}</Button>
-          </Link>
+          <>
+            <Link href="/admin/tenants/create/wizard">
+              <Button>{t('tenants.posOnboarding.startWizard')}</Button>
+            </Link>
+            <Link href="/admin/tenants">
+              <Button icon={<ArrowLeftOutlined />}>{t('tenants.page.title')}</Button>
+            </Link>
+          </>
         }
       />
 

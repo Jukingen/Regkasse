@@ -1815,5 +1815,79 @@
       "status": "Status",
       "created": "Eingegangen"
     }
+  },
+  "posOnboarding": {
+    "title": "Mandant POS-bereit einrichten",
+    "subtitle": "Pflichtschritte für einen neuen Mandanten: Land, Firma, Profil, Kassierer und Startbeleg.",
+    "next": "Weiter",
+    "back": "Zurück",
+    "skip": "Überspringen",
+    "finish": "Mandant einrichten",
+    "success": "Mandant ist POS-bereit eingerichtet.",
+    "openAction": "Onboarding",
+    "continueAfterCreate": "POS-Einrichtung fortsetzen",
+    "startWizard": "POS-Onboarding",
+    "tenantAlreadyCreated": "Der Mandant ist bereits angelegt. Weiter mit den POS-Schritten.",
+    "cashierHint": "Legen Sie einen Kassierer an und weisen Sie {{register}} zu. Der Mandanten-Admin kann sich nicht an der POS anmelden.",
+    "existingCashier": "Vorhandener Kassierer: {{email}}",
+    "startbelegHint": "Zuerst den Startbeleg für {{register}} erstellen, danach die Kasse öffnen.",
+    "startbelegSkippedNonAt": "Für dieses Land ist RKSV nicht aktiv. Der Startbeleg entfällt.",
+    "optionalHint": "Diese Angaben sind optional und können später geändert werden.",
+    "optionalSkipped": "Übersprungen",
+    "optionalSaved": "Gespeichert",
+    "summaryHint": "Prüfen Sie die Angaben und schließen Sie die Einrichtung ab.",
+    "summaryStartbelegDone": "Startbeleg erstellt, Kasse geöffnet",
+    "adminPasswordOnce": "Admin-Passwort (einmalig): {{password}}",
+    "cashierPasswordOnce": "Kassierer-Passwort (einmalig): {{password}}",
+    "steps": {
+      "country": "Land / Fiskalregime",
+      "tenant": "Mandant + Manager",
+      "company": "Firma / Beleg",
+      "vertical": "Branchenprofil",
+      "cashier": "Kassierer + Kasse",
+      "startbeleg": "Startbeleg + Öffnung",
+      "optional": "Optional",
+      "summary": "Zusammenfassung"
+    },
+    "fields": {
+      "companyName": "Firmenname",
+      "companyAddress": "Firmenadresse",
+      "companyTaxNumber": "Steuernummer / UID",
+      "companyVatNumber": "UID (optional)",
+      "thankYouMessage": "Dankesnachricht auf dem Beleg",
+      "profileId": "Branchenprofil",
+      "cashierEmail": "Kassierer E-Mail",
+      "cashierUserName": "Kassierer Benutzername",
+      "startbelegReason": "Startbeleg-Grund",
+      "openingBalance": "Anfangsbestand",
+      "posStorno": "Storno erlauben",
+      "posVoucher": "Gutschein erlauben",
+      "cartPosition": "Warenkorb",
+      "cartLeft": "Links",
+      "cartRight": "Rechts",
+      "fiskalyApiKey": "Fiskaly API-Schlüssel",
+      "fiskalyApiSecret": "Fiskaly API-Secret",
+      "fiskalyScuId": "Fiskaly SCU",
+      "finanzOnlineUsername": "FinanzOnline Benutzer",
+      "finanzOnlinePassword": "FinanzOnline Passwort",
+      "tenantId": "Mandanten-ID"
+    },
+    "links": {
+      "domain": "Domain einrichten",
+      "digital": "Digitale Dienste"
+    },
+    "validation": {
+      "companyName": "Firmenname ist erforderlich.",
+      "companyAddress": "Firmenadresse ist erforderlich.",
+      "companyTaxNumber": "Steuernummer ist erforderlich.",
+      "profileId": "Bitte ein Branchenprofil wählen.",
+      "emailRequired": "E-Mail ist erforderlich.",
+      "emailInvalid": "Bitte eine gültige E-Mail-Adresse eingeben.",
+      "openingBalance": "Anfangsbestand ist erforderlich."
+    },
+    "errors": {
+      "generic": "Schritt konnte nicht gespeichert werden.",
+      "registerMissing": "Keine Kasse für diesen Mandanten gefunden."
+    }
   }
 }

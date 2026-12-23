@@ -322,6 +322,9 @@ export default function SuperAdminTenantDetailPage() {
                 <Button icon={<ImportOutlined />} onClick={() => setDemoImportOpen(true)}>
                   Demo Produkte importieren
                 </Button>
+                <Link href={`/admin/tenants/${tenantId}/onboarding`}>
+                  <Button>{t('tenants.posOnboarding.openAction')}</Button>
+                </Link>
                 <Link href={buildAdminUsersPageHref(tenantId)}>
                   <Button>{t('tenants.detail.overview.manageUsers')}</Button>
                 </Link>

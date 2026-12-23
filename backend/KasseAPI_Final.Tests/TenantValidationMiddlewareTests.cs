@@ -86,6 +86,7 @@ public sealed class TenantValidationMiddlewareTests
     [Theory]
     [InlineData("/api/admin/tenants")]
     [InlineData("/api/admin/tenants/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/impersonate")]
+    [InlineData("/api/admin/tenants/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/onboarding-setup")]
     [InlineData("/api/admin/billing/license-sales")]
     [InlineData("/api/admin/billing/stats")]
     [InlineData("/api/admin/cache/clear")]
