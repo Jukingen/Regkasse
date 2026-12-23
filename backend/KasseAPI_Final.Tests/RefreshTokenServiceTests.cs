@@ -5,6 +5,7 @@ using KasseAPI_Final.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Moq;
 using Xunit;
 
 namespace KasseAPI_Final.Tests;
@@ -30,14 +31,14 @@ public class RefreshTokenServiceTests
         return new AppDbContext(options, TenantTestDoubles.TenantAccessorReturning(SystemTenantIds.Platform));
     }
 
-    private static RefreshTokenService CreateService(AppDbContext db)
+    private static RefreshTokenService CreateService(AppDbContext db, IAuditLogService? audit = null)
     {
         var options = Options.Create(new AuthOptions
         {
             AccessTokenLifetimeMinutes = 15,
             RefreshTokenLifetimeDays = 7
         });
-        return new RefreshTokenService(db, options, NullLogger<RefreshTokenService>.Instance);
+        return new RefreshTokenService(db, options, NullLogger<RefreshTokenService>.Instance, audit);
     }
 
     private static Task<string> BuildAccessToken(
@@ -127,20 +128,89 @@ public class RefreshTokenServiceTests
     }
 
     [Fact]
-    public async Task ReusedRefreshToken_IsRejectedWithoutSessionInvalidation()
+    public async Task CurrentRefreshToken_RotatesNormally()
     {
         using var db = CreateContext();
         var service = CreateService(db);
 
         var login = await service.IssueLoginTokensAsync("u1", "admin", BuildAccessToken);
+        var rotated = await service.RotateAsync(login.RefreshToken, BuildAccessToken);
+
+        Assert.True(rotated.Success);
+        Assert.False(rotated.ReuseDetected);
+        Assert.False(string.IsNullOrWhiteSpace(rotated.Tokens!.RefreshToken));
+        Assert.NotEqual(login.RefreshToken, rotated.Tokens.RefreshToken);
+        Assert.True(await service.IsSessionActiveAsync("u1", login.SessionId));
+
+        var second = await service.RotateAsync(rotated.Tokens.RefreshToken, BuildAccessToken);
+        Assert.True(second.Success);
+        Assert.True(await service.IsSessionActiveAsync("u1", login.SessionId));
+    }
+
+    [Fact]
+    public async Task ReusedRefreshToken_RevokesSessionFamilyAndLogsAudit()
+    {
+        using var db = CreateContext();
+        var audit = new Mock<IAuditLogService>();
+        audit
+            .Setup(a => a.LogSystemOperationAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<string?>(),
+                It.IsAny<AuditLogStatus>(),
+                It.IsAny<string?>(),
+                It.IsAny<object?>(),
+                It.IsAny<object?>(),
+                It.IsAny<string?>(),
+                It.IsAny<ImpersonationAuditContext.Snapshot?>(),
+                It.IsAny<AuditEventType?>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<object?>(),
+                It.IsAny<object?>(),
+                It.IsAny<string?>()))
+            .ReturnsAsync(new AuditLog());
+        var service = CreateService(db, audit.Object);
+
+        var login = await service.IssueLoginTokensAsync("u1", "admin", BuildAccessToken);
         var first = await service.RotateAsync(login.RefreshToken, BuildAccessToken);
-        var second = await service.RotateAsync(login.RefreshToken, BuildAccessToken);
+        var reuse = await service.RotateAsync(login.RefreshToken, BuildAccessToken);
+        var successor = await service.RotateAsync(first.Tokens!.RefreshToken, BuildAccessToken);
 
         Assert.True(first.Success);
-        Assert.False(second.Success);
-        Assert.False(second.ReuseDetected);
-        Assert.Equal("refresh_token_already_used", second.ErrorCode);
-        Assert.True(await service.IsSessionActiveAsync("u1", login.SessionId));
+        Assert.False(reuse.Success);
+        Assert.True(reuse.ReuseDetected);
+        Assert.Equal("refresh_token_reuse_detected", reuse.ErrorCode);
+        Assert.False(await service.IsSessionActiveAsync("u1", login.SessionId));
+        Assert.False(successor.Success);
+
+        var sessionTokens = await db.RefreshTokens.Where(t => t.SessionId == login.SessionId).ToListAsync();
+        Assert.All(sessionTokens, t => Assert.NotNull(t.RevokedAtUtc));
+
+        audit.Verify(
+            a => a.LogSystemOperationAsync(
+                AuditLogActions.REFRESH_TOKEN_REUSE_DETECTED,
+                "RefreshToken",
+                "u1",
+                "system",
+                It.IsAny<string?>(),
+                It.IsAny<string?>(),
+                AuditLogStatus.Failed,
+                It.IsAny<string?>(),
+                It.IsAny<object?>(),
+                It.IsAny<object?>(),
+                It.IsAny<string?>(),
+                It.IsAny<ImpersonationAuditContext.Snapshot?>(),
+                AuditEventType.RefreshTokenReuseDetected,
+                login.SessionId,
+                It.IsAny<Guid?>(),
+                It.IsAny<object?>(),
+                It.IsAny<object?>(),
+                It.IsAny<string?>()),
+            Times.Once);
     }
 
     [Fact]
@@ -156,11 +226,19 @@ public class RefreshTokenServiceTests
 
         Assert.Single(results, x => x.Success);
         var loser = results.Single(x => !x.Success);
-        Assert.False(loser.ReuseDetected);
         Assert.True(
-            loser.ErrorCode is "refresh_token_parallel_conflict" or "refresh_token_already_used",
+            loser.ErrorCode is "refresh_token_parallel_conflict" or "refresh_token_reuse_detected",
             $"Unexpected error code: {loser.ErrorCode}");
-        Assert.True(await service.IsSessionActiveAsync("u1", login.SessionId));
+        if (loser.ErrorCode == "refresh_token_parallel_conflict")
+        {
+            Assert.False(loser.ReuseDetected);
+            Assert.True(await service.IsSessionActiveAsync("u1", login.SessionId));
+        }
+        else
+        {
+            Assert.True(loser.ReuseDetected);
+            Assert.False(await service.IsSessionActiveAsync("u1", login.SessionId));
+        }
     }
 
     [Fact]

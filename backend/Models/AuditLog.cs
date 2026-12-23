@@ -222,6 +222,8 @@ namespace KasseAPI_Final.Models
         public const string USER_FORCE_LOGOUT = "USER_FORCE_LOGOUT";
         /// <summary>Super Admin terminated one or more auth sessions.</summary>
         public const string USER_SESSION_TERMINATED = "USER_SESSION_TERMINATED";
+        /// <summary>Rotated refresh token presented again; session family revoked. Raw token is not stored.</summary>
+        public const string REFRESH_TOKEN_REUSE_DETECTED = "REFRESH_TOKEN_REUSE_DETECTED";
 
         // System operations
         public const string SYSTEM_CONFIG_UPDATE = "SYSTEM_CONFIG_UPDATE";

@@ -17,12 +17,18 @@ public sealed class RefreshTokenService : IRefreshTokenService, IUserSessionInva
     private readonly AppDbContext _db;
     private readonly AuthOptions _authOptions;
     private readonly ILogger<RefreshTokenService> _logger;
+    private readonly IAuditLogService? _auditLogService;
 
-    public RefreshTokenService(AppDbContext db, IOptions<AuthOptions> authOptions, ILogger<RefreshTokenService> logger)
+    public RefreshTokenService(
+        AppDbContext db,
+        IOptions<AuthOptions> authOptions,
+        ILogger<RefreshTokenService> logger,
+        IAuditLogService? auditLogService = null)
     {
         _db = db;
         _authOptions = authOptions.Value;
         _logger = logger;
+        _auditLogService = auditLogService;
     }
 
     public async Task<IssuedTokenPair> IssueLoginTokensAsync(
@@ -101,11 +107,17 @@ public sealed class RefreshTokenService : IRefreshTokenService, IUserSessionInva
         if (token.ExpiresAtUtc <= DateTime.UtcNow)
             return new RefreshResult(false, false, null, "refresh_token_expired");
 
-        if (token.RevokedAtUtc.HasValue || token.ConsumedAtUtc.HasValue)
+        if (token.ConsumedAtUtc.HasValue)
         {
-            // Token already rotated — reject without revoking the session (parallel/tab race or stale client).
+            // Rotated token presented again: treat as theft and revoke the session family.
+            await HandleRefreshTokenReuseAsync(token, session, cancellationToken);
+            return new RefreshResult(false, true, null, "refresh_token_reuse_detected");
+        }
+
+        if (token.RevokedAtUtc.HasValue)
+        {
             _logger.LogInformation(
-                "Refresh token already consumed or revoked for user {UserId}, session {SessionId}",
+                "Refresh token already revoked for user {UserId}, session {SessionId}",
                 token.UserId,
                 token.SessionId);
             return new RefreshResult(false, false, null, "refresh_token_already_used");
@@ -277,6 +289,45 @@ public sealed class RefreshTokenService : IRefreshTokenService, IUserSessionInva
         var token = await _db.RefreshTokens.SingleAsync(x => x.Id == tokenId, cancellationToken);
         token.ReplacedByTokenId = replacedByTokenId;
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task HandleRefreshTokenReuseAsync(
+        RefreshToken token,
+        AuthSession session,
+        CancellationToken cancellationToken)
+    {
+        _logger.LogWarning(
+            "Refresh token reuse detected for user {UserId}, session {SessionId}",
+            token.UserId,
+            token.SessionId);
+
+        await LogoutSessionAsync(session.Id, "refresh_token_reuse_detected", cancellationToken);
+
+        if (_auditLogService == null)
+            return;
+
+        try
+        {
+            await _auditLogService.LogSystemOperationAsync(
+                action: AuditLogActions.REFRESH_TOKEN_REUSE_DETECTED,
+                entityType: "RefreshToken",
+                userId: token.UserId,
+                userRole: "system",
+                description: "Rotated refresh token was presented again; session family revoked.",
+                status: AuditLogStatus.Failed,
+                actionType: AuditEventType.RefreshTokenReuseDetected,
+                entityId: token.SessionId,
+                tenantId: session.TenantId,
+                entityName: token.SessionId.ToString("D"));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Failed to write refresh-token reuse audit for user {UserId}, session {SessionId}",
+                token.UserId,
+                token.SessionId);
+        }
     }
 
     private async Task RevokeSessionAndTokensAsync(Guid sessionId, DateTime now, string reason, CancellationToken cancellationToken)
