@@ -223,6 +223,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/admin': PERMISSIONS.SYSTEM_CRITICAL,
   '/admin/tenants': PERMISSIONS.SYSTEM_CRITICAL,
   '/admin/tenants/create': PERMISSIONS.SYSTEM_CRITICAL,
+  '/admin/tenants/create/wizard': PERMISSIONS.SYSTEM_CRITICAL,
   '/admin/trials': PERMISSIONS.SYSTEM_CRITICAL,
   '/admin/demo-requests': PERMISSIONS.SYSTEM_CRITICAL,
   '/admin/approvals': PERMISSIONS.SYSTEM_CRITICAL,

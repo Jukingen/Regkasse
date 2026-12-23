@@ -199,6 +199,8 @@ import type {
   CreateQuickTenantUserRequest,
   CreateRoomRequest,
   CreateSensitiveExportApprovalBody,
+  CreateStartbelegRequest,
+  CreateStartbelegResponse,
   CreateSubscriptionRequestDto,
   CreateSupportTicketRequest,
   CreateTenantUserRequest,
@@ -902,7 +904,10 @@ import type {
   TenantLicenseReminderResultDto,
   TenantLimitUsageDto,
   TenantLimitsDto,
+  TenantOnboardingCompanySettingsDto,
+  TenantOnboardingOpenRegisterRequest,
   TenantOnboardingOverviewDto,
+  TenantOnboardingSetupStatusDto,
   TenantPermanentDeleteErrorResponse,
   TenantProfileImpactDto,
   TenantSettingsHistoryDto,
@@ -1075,6 +1080,7 @@ import type {
   UpdateSupportTicketStatusRequest,
   UpdateTenantDigitalServicePriceRequestDto,
   UpdateTenantLimitsRequest,
+  UpdateTenantOnboardingCompanySettingsRequest,
   UpdateTenantOperationModeRequest,
   UpdateTenantUserRoleRequest,
   UpdateTenantVerticalProfileRequest,
@@ -73394,6 +73400,1397 @@ export function useGetApiAdminLimitsDashboard<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getApiAdminTenantsTenantIdOnboardingSetup = (
+  tenantId: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<TenantOnboardingSetupStatusDto>(
+    { url: `/api/admin/tenants/${tenantId}/onboarding-setup`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiAdminTenantsTenantIdOnboardingSetupQueryKey = (tenantId: string) => {
+  return [`/api/admin/tenants/${tenantId}/onboarding-setup`] as const;
+};
+
+export const getGetApiAdminTenantsTenantIdOnboardingSetupQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetApiAdminTenantsTenantIdOnboardingSetupQueryKey(tenantId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>
+  > = ({ signal }) => getApiAdminTenantsTenantIdOnboardingSetup(tenantId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminTenantsTenantIdOnboardingSetupQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>
+>;
+export type GetApiAdminTenantsTenantIdOnboardingSetupQueryError = ProblemDetails;
+
+export function useGetApiAdminTenantsTenantIdOnboardingSetup<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdOnboardingSetup<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdOnboardingSetup<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdOnboardingSetup<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdOnboardingSetup>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminTenantsTenantIdOnboardingSetupQueryOptions(tenantId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getApiAdminTenantsTenantIdCompanySettings = (
+  tenantId: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<TenantOnboardingCompanySettingsDto>(
+    { url: `/api/admin/tenants/${tenantId}/company-settings`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiAdminTenantsTenantIdCompanySettingsQueryKey = (tenantId: string) => {
+  return [`/api/admin/tenants/${tenantId}/company-settings`] as const;
+};
+
+export const getGetApiAdminTenantsTenantIdCompanySettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetApiAdminTenantsTenantIdCompanySettingsQueryKey(tenantId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>
+  > = ({ signal }) => getApiAdminTenantsTenantIdCompanySettings(tenantId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminTenantsTenantIdCompanySettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>
+>;
+export type GetApiAdminTenantsTenantIdCompanySettingsQueryError = ProblemDetails;
+
+export function useGetApiAdminTenantsTenantIdCompanySettings<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdCompanySettings<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdCompanySettings<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdCompanySettings<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdCompanySettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminTenantsTenantIdCompanySettingsQueryOptions(tenantId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const putApiAdminTenantsTenantIdCompanySettings = (
+  tenantId: string,
+  updateTenantOnboardingCompanySettingsRequest?: UpdateTenantOnboardingCompanySettingsRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<TenantOnboardingCompanySettingsDto>(
+    {
+      url: `/api/admin/tenants/${tenantId}/company-settings`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateTenantOnboardingCompanySettingsRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPutApiAdminTenantsTenantIdCompanySettingsMutationKey = () =>
+  ['putApiAdminTenantsTenantIdCompanySettings'] as const;
+
+export const getPutApiAdminTenantsTenantIdCompanySettingsMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putApiAdminTenantsTenantIdCompanySettings>>,
+    TError,
+    PutApiAdminTenantsTenantIdCompanySettingsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putApiAdminTenantsTenantIdCompanySettings>>,
+  TError,
+  PutApiAdminTenantsTenantIdCompanySettingsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutApiAdminTenantsTenantIdCompanySettingsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putApiAdminTenantsTenantIdCompanySettings>>,
+    PutApiAdminTenantsTenantIdCompanySettingsMutationVariables
+  > = (props) => {
+    const { tenantId, data } = props ?? {};
+
+    return putApiAdminTenantsTenantIdCompanySettings(tenantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PutApiAdminTenantsTenantIdCompanySettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putApiAdminTenantsTenantIdCompanySettings>>
+>;
+export type PutApiAdminTenantsTenantIdCompanySettingsMutationBody =
+  UpdateTenantOnboardingCompanySettingsRequest | undefined;
+export type PutApiAdminTenantsTenantIdCompanySettingsMutationError = ProblemDetails;
+export type PutApiAdminTenantsTenantIdCompanySettingsMutationVariables = {
+  tenantId: string;
+  data?: UpdateTenantOnboardingCompanySettingsRequest;
+};
+
+export const usePutApiAdminTenantsTenantIdCompanySettings = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putApiAdminTenantsTenantIdCompanySettings>>,
+      TError,
+      PutApiAdminTenantsTenantIdCompanySettingsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof putApiAdminTenantsTenantIdCompanySettings>>,
+  TError,
+  PutApiAdminTenantsTenantIdCompanySettingsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPutApiAdminTenantsTenantIdCompanySettingsMutationOptions(options),
+    queryClient
+  );
+};
+export const getApiAdminTenantsTenantIdReceiptSettings = (
+  tenantId: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<ReceiptSettingsDto>(
+    { url: `/api/admin/tenants/${tenantId}/receipt-settings`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiAdminTenantsTenantIdReceiptSettingsQueryKey = (tenantId: string) => {
+  return [`/api/admin/tenants/${tenantId}/receipt-settings`] as const;
+};
+
+export const getGetApiAdminTenantsTenantIdReceiptSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetApiAdminTenantsTenantIdReceiptSettingsQueryKey(tenantId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>
+  > = ({ signal }) => getApiAdminTenantsTenantIdReceiptSettings(tenantId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminTenantsTenantIdReceiptSettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>
+>;
+export type GetApiAdminTenantsTenantIdReceiptSettingsQueryError = ProblemDetails;
+
+export function useGetApiAdminTenantsTenantIdReceiptSettings<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdReceiptSettings<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdReceiptSettings<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdReceiptSettings<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdReceiptSettings>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminTenantsTenantIdReceiptSettingsQueryOptions(tenantId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const postApiAdminTenantsTenantIdReceiptSettings = (
+  tenantId: string,
+  updateReceiptSettingsRequest?: UpdateReceiptSettingsRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<ReceiptSettingsDto>(
+    {
+      url: `/api/admin/tenants/${tenantId}/receipt-settings`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateReceiptSettingsRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPostApiAdminTenantsTenantIdReceiptSettingsMutationKey = () =>
+  ['postApiAdminTenantsTenantIdReceiptSettings'] as const;
+
+export const getPostApiAdminTenantsTenantIdReceiptSettingsMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postApiAdminTenantsTenantIdReceiptSettings>>,
+    TError,
+    PostApiAdminTenantsTenantIdReceiptSettingsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdReceiptSettings>>,
+  TError,
+  PostApiAdminTenantsTenantIdReceiptSettingsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostApiAdminTenantsTenantIdReceiptSettingsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postApiAdminTenantsTenantIdReceiptSettings>>,
+    PostApiAdminTenantsTenantIdReceiptSettingsMutationVariables
+  > = (props) => {
+    const { tenantId, data } = props ?? {};
+
+    return postApiAdminTenantsTenantIdReceiptSettings(tenantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiAdminTenantsTenantIdReceiptSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdReceiptSettings>>
+>;
+export type PostApiAdminTenantsTenantIdReceiptSettingsMutationBody =
+  UpdateReceiptSettingsRequest | undefined;
+export type PostApiAdminTenantsTenantIdReceiptSettingsMutationError = ProblemDetails;
+export type PostApiAdminTenantsTenantIdReceiptSettingsMutationVariables = {
+  tenantId: string;
+  data?: UpdateReceiptSettingsRequest;
+};
+
+export const usePostApiAdminTenantsTenantIdReceiptSettings = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postApiAdminTenantsTenantIdReceiptSettings>>,
+      TError,
+      PostApiAdminTenantsTenantIdReceiptSettingsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdReceiptSettings>>,
+  TError,
+  PostApiAdminTenantsTenantIdReceiptSettingsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPostApiAdminTenantsTenantIdReceiptSettingsMutationOptions(options),
+    queryClient
+  );
+};
+export const postApiAdminTenantsTenantIdCashRegistersRegisterIdAssign = (
+  tenantId: string,
+  registerId: string,
+  assignCashRegisterUserRequest?: AssignCashRegisterUserRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<CashRegisterDto>(
+    {
+      url: `/api/admin/tenants/${tenantId}/cash-registers/${registerId}/assign`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: assignCashRegisterUserRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationKey = () =>
+  ['postApiAdminTenantsTenantIdCashRegistersRegisterIdAssign'] as const;
+
+export const getPostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdAssign>>,
+    TError,
+    PostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdAssign>>,
+  TError,
+  PostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdAssign>>,
+    PostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationVariables
+  > = (props) => {
+    const { tenantId, registerId, data } = props ?? {};
+
+    return postApiAdminTenantsTenantIdCashRegistersRegisterIdAssign(
+      tenantId,
+      registerId,
+      data,
+      requestOptions
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdAssign>>
+>;
+export type PostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationBody =
+  AssignCashRegisterUserRequest | undefined;
+export type PostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationError = ProblemDetails;
+export type PostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationVariables = {
+  tenantId: string;
+  registerId: string;
+  data?: AssignCashRegisterUserRequest;
+};
+
+export const usePostApiAdminTenantsTenantIdCashRegistersRegisterIdAssign = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdAssign>>,
+      TError,
+      PostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdAssign>>,
+  TError,
+  PostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPostApiAdminTenantsTenantIdCashRegistersRegisterIdAssignMutationOptions(options),
+    queryClient
+  );
+};
+export const postApiAdminTenantsTenantIdCashRegistersRegisterIdOpen = (
+  tenantId: string,
+  registerId: string,
+  tenantOnboardingOpenRegisterRequest?: TenantOnboardingOpenRegisterRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<void>(
+    {
+      url: `/api/admin/tenants/${tenantId}/cash-registers/${registerId}/open`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: tenantOnboardingOpenRegisterRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationKey = () =>
+  ['postApiAdminTenantsTenantIdCashRegistersRegisterIdOpen'] as const;
+
+export const getPostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdOpen>>,
+    TError,
+    PostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdOpen>>,
+  TError,
+  PostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdOpen>>,
+    PostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationVariables
+  > = (props) => {
+    const { tenantId, registerId, data } = props ?? {};
+
+    return postApiAdminTenantsTenantIdCashRegistersRegisterIdOpen(
+      tenantId,
+      registerId,
+      data,
+      requestOptions
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdOpen>>
+>;
+export type PostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationBody =
+  TenantOnboardingOpenRegisterRequest | undefined;
+export type PostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationError = ProblemDetails;
+export type PostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationVariables = {
+  tenantId: string;
+  registerId: string;
+  data?: TenantOnboardingOpenRegisterRequest;
+};
+
+export const usePostApiAdminTenantsTenantIdCashRegistersRegisterIdOpen = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdOpen>>,
+      TError,
+      PostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdCashRegistersRegisterIdOpen>>,
+  TError,
+  PostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPostApiAdminTenantsTenantIdCashRegistersRegisterIdOpenMutationOptions(options),
+    queryClient
+  );
+};
+export const postApiAdminTenantsTenantIdRksvStartbeleg = (
+  tenantId: string,
+  createStartbelegRequest?: CreateStartbelegRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<CreateStartbelegResponse>(
+    {
+      url: `/api/admin/tenants/${tenantId}/rksv/startbeleg`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createStartbelegRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPostApiAdminTenantsTenantIdRksvStartbelegMutationKey = () =>
+  ['postApiAdminTenantsTenantIdRksvStartbeleg'] as const;
+
+export const getPostApiAdminTenantsTenantIdRksvStartbelegMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postApiAdminTenantsTenantIdRksvStartbeleg>>,
+    TError,
+    PostApiAdminTenantsTenantIdRksvStartbelegMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdRksvStartbeleg>>,
+  TError,
+  PostApiAdminTenantsTenantIdRksvStartbelegMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostApiAdminTenantsTenantIdRksvStartbelegMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postApiAdminTenantsTenantIdRksvStartbeleg>>,
+    PostApiAdminTenantsTenantIdRksvStartbelegMutationVariables
+  > = (props) => {
+    const { tenantId, data } = props ?? {};
+
+    return postApiAdminTenantsTenantIdRksvStartbeleg(tenantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiAdminTenantsTenantIdRksvStartbelegMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdRksvStartbeleg>>
+>;
+export type PostApiAdminTenantsTenantIdRksvStartbelegMutationBody =
+  CreateStartbelegRequest | undefined;
+export type PostApiAdminTenantsTenantIdRksvStartbelegMutationError = ProblemDetails;
+export type PostApiAdminTenantsTenantIdRksvStartbelegMutationVariables = {
+  tenantId: string;
+  data?: CreateStartbelegRequest;
+};
+
+export const usePostApiAdminTenantsTenantIdRksvStartbeleg = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postApiAdminTenantsTenantIdRksvStartbeleg>>,
+      TError,
+      PostApiAdminTenantsTenantIdRksvStartbelegMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof postApiAdminTenantsTenantIdRksvStartbeleg>>,
+  TError,
+  PostApiAdminTenantsTenantIdRksvStartbelegMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPostApiAdminTenantsTenantIdRksvStartbelegMutationOptions(options),
+    queryClient
+  );
+};
+export const getApiAdminTenantsTenantIdPosUi = (
+  tenantId: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosUiConfigDto>(
+    { url: `/api/admin/tenants/${tenantId}/pos-ui`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiAdminTenantsTenantIdPosUiQueryKey = (tenantId: string) => {
+  return [`/api/admin/tenants/${tenantId}/pos-ui`] as const;
+};
+
+export const getGetApiAdminTenantsTenantIdPosUiQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetApiAdminTenantsTenantIdPosUiQueryKey(tenantId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>> = ({
+    signal,
+  }) => getApiAdminTenantsTenantIdPosUi(tenantId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminTenantsTenantIdPosUiQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>
+>;
+export type GetApiAdminTenantsTenantIdPosUiQueryError = ProblemDetails;
+
+export function useGetApiAdminTenantsTenantIdPosUi<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdPosUi<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdPosUi<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdPosUi<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getApiAdminTenantsTenantIdPosUi>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminTenantsTenantIdPosUiQueryOptions(tenantId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const putApiAdminTenantsTenantIdPosUi = (
+  tenantId: string,
+  updatePosUiConfigRequest?: UpdatePosUiConfigRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<PosUiConfigDto>(
+    {
+      url: `/api/admin/tenants/${tenantId}/pos-ui`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: updatePosUiConfigRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPutApiAdminTenantsTenantIdPosUiMutationKey = () =>
+  ['putApiAdminTenantsTenantIdPosUi'] as const;
+
+export const getPutApiAdminTenantsTenantIdPosUiMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putApiAdminTenantsTenantIdPosUi>>,
+    TError,
+    PutApiAdminTenantsTenantIdPosUiMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putApiAdminTenantsTenantIdPosUi>>,
+  TError,
+  PutApiAdminTenantsTenantIdPosUiMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutApiAdminTenantsTenantIdPosUiMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putApiAdminTenantsTenantIdPosUi>>,
+    PutApiAdminTenantsTenantIdPosUiMutationVariables
+  > = (props) => {
+    const { tenantId, data } = props ?? {};
+
+    return putApiAdminTenantsTenantIdPosUi(tenantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PutApiAdminTenantsTenantIdPosUiMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putApiAdminTenantsTenantIdPosUi>>
+>;
+export type PutApiAdminTenantsTenantIdPosUiMutationBody = UpdatePosUiConfigRequest | undefined;
+export type PutApiAdminTenantsTenantIdPosUiMutationError = ProblemDetails;
+export type PutApiAdminTenantsTenantIdPosUiMutationVariables = {
+  tenantId: string;
+  data?: UpdatePosUiConfigRequest;
+};
+
+export const usePutApiAdminTenantsTenantIdPosUi = <TError = ProblemDetails, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putApiAdminTenantsTenantIdPosUi>>,
+      TError,
+      PutApiAdminTenantsTenantIdPosUiMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof putApiAdminTenantsTenantIdPosUi>>,
+  TError,
+  PutApiAdminTenantsTenantIdPosUiMutationVariables,
+  TContext
+> => {
+  return useMutation(getPutApiAdminTenantsTenantIdPosUiMutationOptions(options), queryClient);
+};
+export const getApiAdminTenantsTenantIdFiskalyCredentials = (
+  tenantId: string,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<FiskalyTenantCredentialStatusDto>(
+    { url: `/api/admin/tenants/${tenantId}/fiskaly-credentials`, method: 'GET', signal },
+    options
+  );
+};
+
+export const getGetApiAdminTenantsTenantIdFiskalyCredentialsQueryKey = (tenantId: string) => {
+  return [`/api/admin/tenants/${tenantId}/fiskaly-credentials`] as const;
+};
+
+export const getGetApiAdminTenantsTenantIdFiskalyCredentialsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetApiAdminTenantsTenantIdFiskalyCredentialsQueryKey(tenantId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>
+  > = ({ signal }) =>
+    getApiAdminTenantsTenantIdFiskalyCredentials(tenantId, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: tenantId !== null && tenantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetApiAdminTenantsTenantIdFiskalyCredentialsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>
+>;
+export type GetApiAdminTenantsTenantIdFiskalyCredentialsQueryError = ProblemDetails;
+
+export function useGetApiAdminTenantsTenantIdFiskalyCredentials<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdFiskalyCredentials<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdFiskalyCredentials<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetApiAdminTenantsTenantIdFiskalyCredentials<
+  TData = Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+  TError = ProblemDetails,
+>(
+  tenantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getApiAdminTenantsTenantIdFiskalyCredentials>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetApiAdminTenantsTenantIdFiskalyCredentialsQueryOptions(
+    tenantId,
+    options
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const putApiAdminTenantsTenantIdFiskalyCredentials = (
+  tenantId: string,
+  upsertFiskalyTenantCredentialRequest?: UpsertFiskalyTenantCredentialRequest,
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal
+) => {
+  return customInstance<FiskalyTenantCredentialStatusDto>(
+    {
+      url: `/api/admin/tenants/${tenantId}/fiskaly-credentials`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: upsertFiskalyTenantCredentialRequest,
+      signal,
+    },
+    options
+  );
+};
+
+export const getPutApiAdminTenantsTenantIdFiskalyCredentialsMutationKey = () =>
+  ['putApiAdminTenantsTenantIdFiskalyCredentials'] as const;
+
+export const getPutApiAdminTenantsTenantIdFiskalyCredentialsMutationOptions = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putApiAdminTenantsTenantIdFiskalyCredentials>>,
+    TError,
+    PutApiAdminTenantsTenantIdFiskalyCredentialsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putApiAdminTenantsTenantIdFiskalyCredentials>>,
+  TError,
+  PutApiAdminTenantsTenantIdFiskalyCredentialsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutApiAdminTenantsTenantIdFiskalyCredentialsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putApiAdminTenantsTenantIdFiskalyCredentials>>,
+    PutApiAdminTenantsTenantIdFiskalyCredentialsMutationVariables
+  > = (props) => {
+    const { tenantId, data } = props ?? {};
+
+    return putApiAdminTenantsTenantIdFiskalyCredentials(tenantId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PutApiAdminTenantsTenantIdFiskalyCredentialsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putApiAdminTenantsTenantIdFiskalyCredentials>>
+>;
+export type PutApiAdminTenantsTenantIdFiskalyCredentialsMutationBody =
+  UpsertFiskalyTenantCredentialRequest | undefined;
+export type PutApiAdminTenantsTenantIdFiskalyCredentialsMutationError = ProblemDetails;
+export type PutApiAdminTenantsTenantIdFiskalyCredentialsMutationVariables = {
+  tenantId: string;
+  data?: UpsertFiskalyTenantCredentialRequest;
+};
+
+export const usePutApiAdminTenantsTenantIdFiskalyCredentials = <
+  TError = ProblemDetails,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putApiAdminTenantsTenantIdFiskalyCredentials>>,
+      TError,
+      PutApiAdminTenantsTenantIdFiskalyCredentialsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof putApiAdminTenantsTenantIdFiskalyCredentials>>,
+  TError,
+  PutApiAdminTenantsTenantIdFiskalyCredentialsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPutApiAdminTenantsTenantIdFiskalyCredentialsMutationOptions(options),
+    queryClient
+  );
+};
 /**
  * @summary List tenants with optional filter, sort, and pagination.
  */

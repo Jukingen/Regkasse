@@ -1815,5 +1815,79 @@
       "status": "Status",
       "created": "Received"
     }
+  },
+  "posOnboarding": {
+    "title": "Make tenant POS-ready",
+    "subtitle": "Required steps for a new tenant: country, company, profile, cashier, and Startbeleg.",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "finish": "Set up tenant",
+    "success": "Tenant is POS-ready.",
+    "openAction": "Onboarding",
+    "continueAfterCreate": "Continue POS setup",
+    "startWizard": "POS onboarding",
+    "tenantAlreadyCreated": "The tenant already exists. Continue with the POS steps.",
+    "cashierHint": "Create a cashier and assign {{register}}. The tenant manager cannot sign in to POS.",
+    "existingCashier": "Existing cashier: {{email}}",
+    "startbelegHint": "Create the Startbeleg for {{register}} first, then open the register.",
+    "startbelegSkippedNonAt": "RKSV is not active for this country. Startbeleg is skipped.",
+    "optionalHint": "These settings are optional and can be changed later.",
+    "optionalSkipped": "Skipped",
+    "optionalSaved": "Saved",
+    "summaryHint": "Review the details and finish setup.",
+    "summaryStartbelegDone": "Startbeleg created, register opened",
+    "adminPasswordOnce": "Admin password (shown once): {{password}}",
+    "cashierPasswordOnce": "Cashier password (shown once): {{password}}",
+    "steps": {
+      "country": "Country / fiscal regime",
+      "tenant": "Tenant + manager",
+      "company": "Company / receipt",
+      "vertical": "Vertical profile",
+      "cashier": "Cashier + register",
+      "startbeleg": "Startbeleg + open",
+      "optional": "Optional",
+      "summary": "Summary"
+    },
+    "fields": {
+      "companyName": "Company name",
+      "companyAddress": "Company address",
+      "companyTaxNumber": "Tax number / VAT ID",
+      "companyVatNumber": "VAT ID (optional)",
+      "thankYouMessage": "Receipt thank-you message",
+      "profileId": "Vertical profile",
+      "cashierEmail": "Cashier email",
+      "cashierUserName": "Cashier username",
+      "startbelegReason": "Startbeleg reason",
+      "openingBalance": "Opening balance",
+      "posStorno": "Allow void",
+      "posVoucher": "Allow voucher",
+      "cartPosition": "Cart",
+      "cartLeft": "Left",
+      "cartRight": "Right",
+      "fiskalyApiKey": "Fiskaly API key",
+      "fiskalyApiSecret": "Fiskaly API secret",
+      "fiskalyScuId": "Fiskaly SCU",
+      "finanzOnlineUsername": "FinanzOnline username",
+      "finanzOnlinePassword": "FinanzOnline password",
+      "tenantId": "Tenant ID"
+    },
+    "links": {
+      "domain": "Set up domain",
+      "digital": "Digital services"
+    },
+    "validation": {
+      "companyName": "Company name is required.",
+      "companyAddress": "Company address is required.",
+      "companyTaxNumber": "Tax number is required.",
+      "profileId": "Select a vertical profile.",
+      "emailRequired": "Email is required.",
+      "emailInvalid": "Enter a valid email address.",
+      "openingBalance": "Opening balance is required."
+    },
+    "errors": {
+      "generic": "The step could not be saved.",
+      "registerMissing": "No cash register was found for this tenant."
+    }
   }
 }

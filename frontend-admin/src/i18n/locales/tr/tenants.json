@@ -1815,5 +1815,79 @@
       "status": "Durum",
       "created": "Alındı"
     }
+  },
+  "posOnboarding": {
+    "title": "Mandanti POS'a hazırla",
+    "subtitle": "Yeni mandant için zorunlu adımlar: ülke, firma, profil, kasiyer ve Startbeleg.",
+    "next": "İleri",
+    "back": "Geri",
+    "skip": "Atla",
+    "finish": "Mandanti kur",
+    "success": "Mandant POS'a hazır.",
+    "openAction": "Onboarding",
+    "continueAfterCreate": "POS kurulumuna devam et",
+    "startWizard": "POS onboarding",
+    "tenantAlreadyCreated": "Mandant zaten oluşturuldu. POS adımlarına devam edin.",
+    "cashierHint": "Bir kasiyer oluşturun ve {{register}} kasasını atayın. Mandant yöneticisi POS'a giriş yapamaz.",
+    "existingCashier": "Mevcut kasiyer: {{email}}",
+    "startbelegHint": "Önce {{register}} için Startbeleg oluşturun, ardından kasayı açın.",
+    "startbelegSkippedNonAt": "Bu ülke için RKSV aktif değil. Startbeleg atlanır.",
+    "optionalHint": "Bu ayarlar isteğe bağlıdır ve sonra değiştirilebilir.",
+    "optionalSkipped": "Atlandı",
+    "optionalSaved": "Kaydedildi",
+    "summaryHint": "Bilgileri kontrol edin ve kurulumu tamamlayın.",
+    "summaryStartbelegDone": "Startbeleg oluşturuldu, kasa açıldı",
+    "adminPasswordOnce": "Admin şifresi (bir kez gösterilir): {{password}}",
+    "cashierPasswordOnce": "Kasiyer şifresi (bir kez gösterilir): {{password}}",
+    "steps": {
+      "country": "Ülke / mali rejim",
+      "tenant": "Mandant + yönetici",
+      "company": "Firma / fiş",
+      "vertical": "Sektör profili",
+      "cashier": "Kasiyer + kasa",
+      "startbeleg": "Startbeleg + açılış",
+      "optional": "İsteğe bağlı",
+      "summary": "Özet"
+    },
+    "fields": {
+      "companyName": "Firma adı",
+      "companyAddress": "Firma adresi",
+      "companyTaxNumber": "Vergi no / UID",
+      "companyVatNumber": "UID (isteğe bağlı)",
+      "thankYouMessage": "Fiş teşekkür mesajı",
+      "profileId": "Sektör profili",
+      "cashierEmail": "Kasiyer e-posta",
+      "cashierUserName": "Kasiyer kullanıcı adı",
+      "startbelegReason": "Startbeleg gerekçesi",
+      "openingBalance": "Açılış bakiyesi",
+      "posStorno": "Storno izni",
+      "posVoucher": "Kupon izni",
+      "cartPosition": "Sepet",
+      "cartLeft": "Sol",
+      "cartRight": "Sağ",
+      "fiskalyApiKey": "Fiskaly API anahtarı",
+      "fiskalyApiSecret": "Fiskaly API secret",
+      "fiskalyScuId": "Fiskaly SCU",
+      "finanzOnlineUsername": "FinanzOnline kullanıcı",
+      "finanzOnlinePassword": "FinanzOnline şifre",
+      "tenantId": "Mandant kimliği"
+    },
+    "links": {
+      "domain": "Domain kur",
+      "digital": "Dijital hizmetler"
+    },
+    "validation": {
+      "companyName": "Firma adı zorunludur.",
+      "companyAddress": "Firma adresi zorunludur.",
+      "companyTaxNumber": "Vergi numarası zorunludur.",
+      "profileId": "Bir sektör profili seçin.",
+      "emailRequired": "E-posta zorunludur.",
+      "emailInvalid": "Geçerli bir e-posta girin.",
+      "openingBalance": "Açılış bakiyesi zorunludur."
+    },
+    "errors": {
+      "generic": "Adım kaydedilemedi.",
+      "registerMissing": "Bu mandant için kasa bulunamadı."
+    }
   }
 }
