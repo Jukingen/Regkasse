@@ -20,6 +20,7 @@ describe('next.config security headers', () => {
     expect(headers['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
     expect(headers['Content-Security-Policy']).toContain("frame-ancestors 'none'");
     expect(headers['Content-Security-Policy']).toContain("default-src 'self'");
+    expect(headers['Content-Security-Policy']).toContain("style-src 'self' 'unsafe-inline'");
     expect(headers['Content-Security-Policy']).toContain('https://*.ingest.sentry.io');
     expect(headers['Content-Security-Policy']).toContain('https://vitals.vercel-insights.com');
     expect(headers['Permissions-Policy']).toContain('camera=()');

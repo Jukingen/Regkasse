@@ -26,6 +26,11 @@ public sealed class SecurityHeadersMiddlewareTests
         Assert.Equal(
             "geolocation=(), microphone=(), camera=()",
             context.Response.Headers["Permissions-Policy"].ToString());
+        Assert.Equal(
+            SecurityHeadersMiddleware.ApiContentSecurityPolicy,
+            context.Response.Headers["Content-Security-Policy"].ToString());
+        Assert.DoesNotContain("unsafe-inline", context.Response.Headers["Content-Security-Policy"].ToString());
+        Assert.DoesNotContain("unsafe-eval", context.Response.Headers["Content-Security-Policy"].ToString());
         Assert.False(context.Response.Headers.ContainsKey("Strict-Transport-Security"));
     }
 
@@ -50,8 +55,25 @@ public sealed class SecurityHeadersMiddlewareTests
         await middleware.InvokeAsync(context);
 
         Assert.Equal(
-            "max-age=31536000; includeSubDomains; preload",
+            SecurityHeadersMiddleware.HstsValue,
             context.Response.Headers["Strict-Transport-Security"].ToString());
+        Assert.Equal(
+            SecurityHeadersMiddleware.ApiContentSecurityPolicy,
+            context.Response.Headers["Content-Security-Policy"].ToString());
+    }
+
+    [Fact]
+    public async Task InvokeAsync_uses_swagger_csp_for_swagger_ui()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/swagger/index.html";
+        var middleware = CreateMiddleware(Environments.Development);
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(
+            SecurityHeadersMiddleware.SwaggerContentSecurityPolicy,
+            context.Response.Headers["Content-Security-Policy"].ToString());
     }
 
     [Fact]

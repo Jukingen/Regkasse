@@ -73,8 +73,10 @@ function buildContentSecurityPolicy() {
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    // Next.js + inline theme FOUC script; keep eval for toolchain compatibility.
-    `script-src 'self' 'unsafe-inline' 'unsafe-eval'`,
+    // Next.js injects inline bootstrap scripts. `unsafe-eval` stays in non-production for HMR only.
+    isProd
+      ? `script-src 'self' 'unsafe-inline'`
+      : `script-src 'self' 'unsafe-inline' 'unsafe-eval'`,
     // Ant Design / css-in-js injects inline styles.
     `style-src 'self' 'unsafe-inline'`,
     // Product images, data URLs, blob previews; remotePatterns still gate next/image.
@@ -107,7 +109,7 @@ function buildSecurityHeaders() {
   if (isProd) {
     headers.push({
       key: 'Strict-Transport-Security',
-      value: 'max-age=63072000; includeSubDomains; preload',
+      value: 'max-age=31536000; includeSubDomains',
     });
   }
 
