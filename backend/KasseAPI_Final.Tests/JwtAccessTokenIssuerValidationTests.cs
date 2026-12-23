@@ -10,7 +10,7 @@ namespace KasseAPI_Final.Tests;
 
 public sealed class JwtAccessTokenIssuerValidationTests
 {
-    private const string Secret = "test-secret-key-at-least-32-characters-long!!";
+    private const string Secret = "test-secret-key-at-least-32-characters-long!!-and-64-bytes-ok!!!!";
     private const string Issuer = "KasseAPI-Test";
     private const string Audience = "KasseAPIUsers-Test";
 
@@ -78,6 +78,14 @@ public sealed class JwtAccessTokenIssuerValidationTests
         Assert.False(await issuer.ValidateTokenAsync(foreign));
     }
 
+    [Fact]
+    public async Task ValidateTokenAsync_returns_false_for_hs512_token()
+    {
+        var issuer = CreateIssuer();
+        var hs512 = IssueForeignToken(algorithm: SecurityAlgorithms.HmacSha512);
+        Assert.False(await issuer.ValidateTokenAsync(hs512));
+    }
+
     private static JwtAccessTokenIssuer CreateIssuer()
     {
         var config = new ConfigurationBuilder()
@@ -91,7 +99,10 @@ public sealed class JwtAccessTokenIssuerValidationTests
         return new JwtAccessTokenIssuer(config);
     }
 
-    private static string IssueForeignToken(string? issuer = null, string? audience = null)
+    private static string IssueForeignToken(
+        string? issuer = null,
+        string? audience = null,
+        string algorithm = SecurityAlgorithms.HmacSha256)
     {
         var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(Secret));
         var token = new JwtSecurityToken(
@@ -99,7 +110,7 @@ public sealed class JwtAccessTokenIssuerValidationTests
             audience: audience ?? Audience,
             claims: new[] { new Claim("sub", "user-1") },
             expires: DateTime.UtcNow.AddHours(1),
-            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+            signingCredentials: new SigningCredentials(key, algorithm));
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }
