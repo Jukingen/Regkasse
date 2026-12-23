@@ -5,6 +5,7 @@ using KasseAPI_Final.Services.Deployment;
 using KasseAPI_Final.Tse.Fiskaly;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
@@ -15,6 +16,7 @@ namespace KasseAPI_Final.Controllers;
 /// </summary>
 [ApiController]
 [AllowAnonymous]
+[DisableRateLimiting]
 [Route("api/health")]
 public sealed class HealthController : ControllerBase
 {
