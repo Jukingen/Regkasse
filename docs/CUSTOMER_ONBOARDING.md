@@ -2,7 +2,7 @@
 
 > **Audience:** Super Admin operators, support, Mandanten-Admins, FA maintainers.  
 > **UI language (operators):** German (de-AT). **Technical/API:** English.  
-> **Related:** [`TENANT_MANAGEMENT.md`](TENANT_MANAGEMENT.md), [`COUNTRIES.md`](COUNTRIES.md), [`POS_PRODUCTION_ARCHITECTURE.md`](POS_PRODUCTION_ARCHITECTURE.md), [`MULTI_TENANT.md`](MULTI_TENANT.md), [`LICENSE_SYSTEM.md`](LICENSE_SYSTEM.md), [`EMAIL_CONFIGURATION.md`](EMAIL_CONFIGURATION.md), [`USER_MANAGEMENT.md`](USER_MANAGEMENT.md).
+> **Related:** [`TENANT_MANAGEMENT.md`](TENANT_MANAGEMENT.md), [`TENANT_ONBOARDING_WIZARD.md`](TENANT_ONBOARDING_WIZARD.md), [`COUNTRIES.md`](COUNTRIES.md), [`POS_PRODUCTION_ARCHITECTURE.md`](POS_PRODUCTION_ARCHITECTURE.md), [`MULTI_TENANT.md`](MULTI_TENANT.md), [`LICENSE_SYSTEM.md`](LICENSE_SYSTEM.md), [`EMAIL_CONFIGURATION.md`](EMAIL_CONFIGURATION.md), [`USER_MANAGEMENT.md`](USER_MANAGEMENT.md).
 
 End-to-end guide from **Super Admin tenant creation** through **Mandanten-Admin first login**, **POS setup**, and **first sale**.
 

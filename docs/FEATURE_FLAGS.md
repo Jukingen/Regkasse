@@ -1,7 +1,7 @@
 # Feature flags
 
 **Last updated:** 2026-12-23  
-**Related:** [`ENVIRONMENT_CONFIGURATION.md`](ENVIRONMENT_CONFIGURATION.md) · [`COUNTRIES.md`](COUNTRIES.md) · [`COUNTRY_LAYER_CUTOVER.md`](COUNTRY_LAYER_CUTOVER.md)
+**Related:** [`ENVIRONMENT_CONFIGURATION.md`](ENVIRONMENT_CONFIGURATION.md) · [`COUNTRIES.md`](COUNTRIES.md) · [`COUNTRY_LAYER_CUTOVER.md`](COUNTRY_LAYER_CUTOVER.md) · [`POS_FEATURE_FLAGS.md`](POS_FEATURE_FLAGS.md)
 
 Ship code with new behavior **off by default**, then enable it globally or per tenant without redeploying binaries.
 
