@@ -46,6 +46,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private readonly string _databaseName = $"CriticalFlows_{Guid.NewGuid():N}";
     private readonly string? _previousOpenApiExportFlag;
     private readonly string? _previousInMemoryDbName;
+    private readonly bool _enableRateLimitingInTests;
+    private readonly int _rateLimitAuthWindowSeconds;
 
     public CustomWebApplicationFactory()
         : this(postgresConnectionString: null)
@@ -55,11 +57,19 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     internal static CustomWebApplicationFactory CreatePostgreSql(string postgresConnectionString) =>
         new(postgresConnectionString);
 
-    private CustomWebApplicationFactory(string? postgresConnectionString)
+    internal static CustomWebApplicationFactory CreateWithRateLimiting(int authWindowSeconds = 60) =>
+        new(postgresConnectionString: null, enableRateLimitingInTests: true, rateLimitAuthWindowSeconds: authWindowSeconds);
+
+    private CustomWebApplicationFactory(
+        string? postgresConnectionString,
+        bool enableRateLimitingInTests = false,
+        int rateLimitAuthWindowSeconds = 60)
     {
         _postgresConnectionString = string.IsNullOrWhiteSpace(postgresConnectionString)
             ? null
             : postgresConnectionString.Trim();
+        _enableRateLimitingInTests = enableRateLimitingInTests;
+        _rateLimitAuthWindowSeconds = rateLimitAuthWindowSeconds > 0 ? rateLimitAuthWindowSeconds : 60;
         _previousOpenApiExportFlag = Environment.GetEnvironmentVariable(OpenApiExportMode.EnvironmentVariableName);
         _previousInMemoryDbName = Environment.GetEnvironmentVariable(OpenApiExportMode.IntegrationTestInMemoryDatabaseEnvironmentVariable);
         Environment.SetEnvironmentVariable(OpenApiExportMode.EnvironmentVariableName, "true");
@@ -83,7 +93,7 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureAppConfiguration((_, config) =>
         {
-            config.AddInMemoryCollection(new Dictionary<string, string?>
+            var values = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = _postgresConnectionString
                     ?? "Host=127.0.0.1;Database=unused;Username=u;Password=p",
@@ -97,7 +107,14 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Tse:Provider"] = "fake",
                 ["FinanzOnline:Mode"] = "Simulation",
                 ["Csrf:Enabled"] = "false",
-            });
+                ["RateLimiting:Enabled"] = _enableRateLimitingInTests ? "true" : "false",
+                ["RateLimiting:EnableInTests"] = _enableRateLimitingInTests ? "true" : "false",
+                ["RateLimiting:Limit"] = "100",
+                ["RateLimiting:WindowSeconds"] = _rateLimitAuthWindowSeconds.ToString(),
+                ["RateLimiting:AuthPermitLimit"] = "5",
+                ["RateLimiting:AuthWindowSeconds"] = _rateLimitAuthWindowSeconds.ToString(),
+            };
+            config.AddInMemoryCollection(values);
         });
 
         builder.ConfigureServices(services =>

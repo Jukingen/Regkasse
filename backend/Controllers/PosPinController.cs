@@ -3,6 +3,7 @@ using KasseAPI_Final.Services.PosPin;
 using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace KasseAPI_Final.Controllers;
 
@@ -48,6 +49,7 @@ public sealed class PosPinController : ControllerBase
     }
 
     [HttpPost("verify")]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(VerifyPosPinResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(PosPinVerifyFailureDto), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(PosPinVerifyFailureDto), StatusCodes.Status429TooManyRequests)]

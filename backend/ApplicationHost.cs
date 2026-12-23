@@ -74,6 +74,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -376,6 +377,7 @@ internal static class ApplicationHost
         builder.Services.Configure<ProductMediaOptions>(builder.Configuration.GetSection(ProductMediaOptions.SectionName));
         builder.Services.Configure<WebsiteGeneratorOptions>(builder.Configuration.GetSection(WebsiteGeneratorOptions.SectionName));
         builder.Services.Configure<RateLimitingOptions>(builder.Configuration.GetSection(RateLimitingOptions.SectionName));
+        builder.Services.AddApiRateLimiting();
         builder.Services.Configure<MonitoringOptions>(builder.Configuration.GetSection(MonitoringOptions.SectionName));
         builder.Services.Configure<CsrfOptions>(builder.Configuration.GetSection(CsrfOptions.SectionName));
         builder.Services.AddSingleton<IPostConfigureOptions<CsrfOptions>, ProductionCsrfPostConfigure>();
@@ -2120,8 +2122,8 @@ internal static class ApplicationHost
             app.MapMetrics();
             app.MapGet("/", () => "Kasse API is running!");
             // Cheap liveness aliases (HealthController also exposes /api/health/live â€” do not duplicate that route).
-            app.MapGet("/health", () => "OK");
-            app.MapGet("/health/live", () => "OK");
+            app.MapGet("/health", () => "OK").DisableRateLimiting();
+            app.MapGet("/health/live", () => "OK").DisableRateLimiting();
         }
 
         return app;
@@ -2199,6 +2201,12 @@ internal static class ApplicationHost
         // Capture unhandled exceptions for Sentry, then rethrow so response bodies stay unchanged.
         app.UseMiddleware<SentryExceptionCaptureMiddleware>();
 
+        // Real client IP behind a proxy/load balancer — must run before the rate limiter partitions by IP.
+        app.UseForwardedHeaders(new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+        });
+
         // Middleware pipeline â€” Swagger UI at /swagger (JSON at /swagger/v1/swagger.json).
         if (app.Environment.IsDevelopment())
         {
@@ -2212,11 +2220,6 @@ internal static class ApplicationHost
 
         if (!app.Environment.IsDevelopment())
         {
-            app.UseForwardedHeaders(new ForwardedHeadersOptions
-            {
-                ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-            });
-
             // HSTS is set by SecurityHeadersMiddleware (Production only; skipped in Staging).
             app.UseHttpsRedirection();
         }
@@ -2315,6 +2318,9 @@ internal static class ApplicationHost
         app.UseMiddleware<KasseAPI_Final.Middleware.LicenseMiddleware>();
         app.UseMiddleware<KasseAPI_Final.Middleware.MaintenanceMiddleware>();
         app.UseAuthorization();
+        // After authentication so the api partition can read HttpContext.User; after routing so
+        // [EnableRateLimiting] endpoint metadata is available.
+        app.UseRateLimiter();
         app.UseMiddleware<KasseAPI_Final.Middleware.PosPinGateMiddleware>();
         if (!app.Environment.IsDevelopment() && !OpenApiExportMode.IsEnabled)
         {
@@ -2355,8 +2361,8 @@ internal static class ApplicationHost
             // Liveness (no dependency I/O). Dependency probes: HealthController (/api/health, /ready, /live)
             // and MapHealthChecks aliases below for orchestrators that prefer /health/*.
             // Ready = database + fiscal config (TSE lock + FinanzOnline simulation gate); not device TSE/NTP.
-            app.MapGet("/health", () => Results.Text("OK")).AllowAnonymous();
-            app.MapGet("/health/live", () => Results.Text("OK")).AllowAnonymous();
+            app.MapGet("/health", () => Results.Text("OK")).AllowAnonymous().DisableRateLimiting();
+            app.MapGet("/health/live", () => Results.Text("OK")).AllowAnonymous().DisableRateLimiting();
             app.MapHealthChecks("/health/ready", new HealthCheckOptions
             {
                 Predicate = check => check.Tags.Contains(DatabaseHealthCheck.ReadyTag),

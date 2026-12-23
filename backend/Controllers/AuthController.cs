@@ -22,6 +22,7 @@ using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -206,6 +207,7 @@ namespace KasseAPI_Final.Controllers
         /// </summary>
         [AllowAnonymous]
         [HttpPost("forgot-password")]
+        [EnableRateLimiting("auth")]
         public async Task<IActionResult> ForgotPassword(
             [FromBody] ForgotPasswordRequest? request,
             CancellationToken cancellationToken = default)
@@ -243,6 +245,7 @@ namespace KasseAPI_Final.Controllers
 
         /// <summary>Authenticates a cashier or admin by username or email and returns a JWT.</summary>
         [HttpPost("login")]
+        [EnableRateLimiting("auth")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
