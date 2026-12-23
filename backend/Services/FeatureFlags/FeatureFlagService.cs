@@ -332,6 +332,7 @@ public sealed class FeatureFlagService : IFeatureFlagService
             FeatureFlagNames.EnableOnlineOrdersV2 => opts.EnableOnlineOrdersV2,
             FeatureFlagNames.EnableAutoAusfall => opts.EnableAutoAusfall,
             FeatureFlagNames.EnableGastroExtraButtons => opts.EnableGastroExtraButtons,
+            // Missing FeatureFlags keys keep FeatureFlagsOptions defaults (true) so existing POS UI stays visible.
             FeatureFlagNames.EnableQuickQuantity => opts.EnableQuickQuantity,
             FeatureFlagNames.EnableSplitPayment => opts.EnableSplitPayment,
             FeatureFlagNames.EnableBarcodeScan => opts.EnableBarcodeScan,
