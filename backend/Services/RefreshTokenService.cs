@@ -303,6 +303,8 @@ public sealed class RefreshTokenService : IRefreshTokenService, IUserSessionInva
 
         await LogoutSessionAsync(session.Id, "refresh_token_reuse_detected", cancellationToken);
 
+        CoreMetrics.RefreshTokenReuseDetectedTotal.Inc();
+
         if (_auditLogService == null)
             return;
 

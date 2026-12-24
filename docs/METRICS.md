@@ -4,7 +4,7 @@ Prometheus metrics exposed by the API (`GET /metrics`) and related gauges.
 
 Outside Development, `/metrics` is IP-allowlisted (loopback + RFC1918 by default, or `Monitoring:Prometheus:AllowedCidrs`). See [`MONITORING.md`](MONITORING.md).
 
-**Last updated:** 2026-07-29
+**Last updated:** 2026-12-24
 
 | Related | Link |
 |---------|------|
@@ -37,6 +37,11 @@ Suggested scrape interval: 15s (`Monitoring:Prometheus:ScrapeIntervalSeconds`).
 | `api_errors_total` | Counter | `method`, `endpoint`, `error_type` | Errors |
 | `api_active_requests` | Gauge | — | In-flight requests |
 | `tenant_isolation_404_total` | Counter | — | Payment id lookup hidden as 404 because the row belongs to another tenant |
+| `tenant_host_mismatch_total` | Counter | — | JWT `tenant_id` does not match the host tenant (HTTP 403) |
+| `tenant_query_param_production_total` | Counter | — | `?tenant=` ignored outside Development |
+| `login_failed_total` | Counter | — | Failed logins recorded as `LOGIN_FAILED` |
+| `pos_pin_failed_total` | Counter | — | POS PIN verification failures recorded as `POS_PIN_FAILED` |
+| `refresh_token_reuse_detected_total` | Counter | — | Refresh-token reuse detections recorded as `REFRESH_TOKEN_REUSE_DETECTED` |
 
 **SLO helpers**
 

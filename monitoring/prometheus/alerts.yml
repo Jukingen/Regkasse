@@ -108,3 +108,35 @@ groups:
         annotations:
           summary: 'Offline replay failure ratio > 10%'
           description: 'ratio={{ $value | humanizePercentage }}'
+
+  - name: regkasse.security
+    rules:
+      - alert: RegkasseLoginFailedSpike
+        expr: increase(login_failed_total[5m]) > 20
+        for: 2m
+        labels:
+          severity: warning
+          channel: slack
+        annotations:
+          summary: 'Login failure spike'
+          description: 'login_failed_total increased by more than 20 in 5m (value={{ $value }})'
+
+      - alert: RegkassePosPinFailedSpike
+        expr: increase(pos_pin_failed_total[10m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+          channel: slack
+        annotations:
+          summary: 'POS PIN failure spike'
+          description: 'pos_pin_failed_total increased by more than 10 in 10m (value={{ $value }})'
+
+      - alert: RegkasseRefreshTokenReuseDetected
+        expr: increase(refresh_token_reuse_detected_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          channel: pager
+        annotations:
+          summary: 'Refresh token reuse detected'
+          description: 'refresh_token_reuse_detected_total increased in the last 5m (value={{ $value }})'

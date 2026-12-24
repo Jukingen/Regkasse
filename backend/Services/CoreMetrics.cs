@@ -67,6 +67,27 @@ public sealed class CoreMetrics : ICoreMetrics
         "tenant_isolation_404_total",
         "Payment lookups returned as HTTP 404 because the row belongs to another tenant.");
 
+    /// <summary>
+    /// POS PIN verification failures (audit <c>POS_PIN_FAILED</c>). No labels: PIN, user id, and tenant id must not become series.
+    /// </summary>
+    public static readonly Counter PosPinFailedTotal = global::Prometheus.Metrics.CreateCounter(
+        "pos_pin_failed_total",
+        "POS PIN verification failures recorded as POS_PIN_FAILED.");
+
+    /// <summary>
+    /// Failed logins (audit <c>LOGIN_FAILED</c> / <c>USER_LOGIN_FAILED</c>). No labels: login identifiers must not become series.
+    /// </summary>
+    public static readonly Counter LoginFailedTotal = global::Prometheus.Metrics.CreateCounter(
+        "login_failed_total",
+        "Failed login attempts recorded as LOGIN_FAILED.");
+
+    /// <summary>
+    /// Refresh-token reuse detections (audit <c>REFRESH_TOKEN_REUSE_DETECTED</c>). No labels: tokens and session ids must not become series.
+    /// </summary>
+    public static readonly Counter RefreshTokenReuseDetectedTotal = global::Prometheus.Metrics.CreateCounter(
+        "refresh_token_reuse_detected_total",
+        "Refresh-token reuse detections recorded as REFRESH_TOKEN_REUSE_DETECTED.");
+
     public static readonly Gauge FinanzOnlineOutboxPending = global::Prometheus.Metrics.CreateGauge(
         "finanzonline_outbox_pending",
         "Number of FinanzOnline outbox messages in pending state.");
