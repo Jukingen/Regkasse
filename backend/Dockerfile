@@ -74,6 +74,6 @@ COPY --from=publish --chown=$APP_UID:$APP_UID /app/publish .
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:8080/api/health/live || exit 1
+  CMD curl -fsS http://127.0.0.1:8080/api/health/ready || exit 1
 
 ENTRYPOINT ["./KasseAPI_Final"]
