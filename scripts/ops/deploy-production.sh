@@ -170,6 +170,7 @@ if [[ "${SKIP_MIGRATE}" != "1" ]]; then
   fi
   CS="${CONNECTION_STRING:-${ConnectionStrings__DefaultConnection}}"
   # This cutover window. Do not widen without a new approved checklist.
+  # HEAD binary is NOT compatible with this pin; do not deploy HEAD to Production until a separate approved window advances both.
   MIGRATION_TARGET="20261207043306_AddManualSaleReentry"
   LOCK_TIMEOUT="${EF_MIGRATION_LOCK_TIMEOUT:-5s}"
   MIGRATE_CONN="$(apply_migration_lock_timeout "${CS}" "${LOCK_TIMEOUT}")"

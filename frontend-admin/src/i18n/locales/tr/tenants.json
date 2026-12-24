@@ -627,7 +627,8 @@
     "users": "Kullanıcılar",
     "lastActivity": "Son aktivite",
     "created": "Oluşturulma",
-    "actions": "İşlemler"
+    "actions": "İşlemler",
+    "fiskalyCredentials": "Fiskaly"
   },
   "status": {
     "lead": "Aday",
@@ -637,6 +638,13 @@
     "cancelled": "İptal",
     "archived": "Arşivlendi",
     "deleted": "Arşivlendi"
+  },
+  "fiskalyCredentials": {
+    "label": "Fiskaly SIGN AT",
+    "missing": "Fiskaly kimlik bilgileri eksik",
+    "present": "Fiskaly kimlik bilgileri mevcut",
+    "helper": "Bu kiracı için API anahtarı, secret ve SCU Super Admin tarafından girilmelidir.",
+    "link": "Kimlik bilgilerini gir"
   },
   "fields": {
     "name": "Kiracı adı",

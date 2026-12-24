@@ -627,7 +627,8 @@
     "users": "Users",
     "lastActivity": "Last activity",
     "created": "Created",
-    "actions": "Actions"
+    "actions": "Actions",
+    "fiskalyCredentials": "Fiskaly"
   },
   "status": {
     "lead": "Lead",
@@ -637,6 +638,13 @@
     "cancelled": "Cancelled",
     "archived": "Archived",
     "deleted": "Archived"
+  },
+  "fiskalyCredentials": {
+    "label": "Fiskaly SIGN AT",
+    "missing": "Fiskaly credentials missing",
+    "present": "Fiskaly credentials present",
+    "helper": "A Super Admin must enter the API key, secret, and SCU for this tenant.",
+    "link": "Enter credentials"
   },
   "fields": {
     "name": "Tenant name",

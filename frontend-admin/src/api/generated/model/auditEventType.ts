@@ -170,4 +170,5 @@ export const AuditEventType = {
   TseBreakGlassActivated: 155,
   PosPinVerified: 156,
   PosPinFailed: 157,
+  RefreshTokenReuseDetected: 158,
 } as const;

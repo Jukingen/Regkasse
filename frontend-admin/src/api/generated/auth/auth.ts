@@ -636,7 +636,8 @@ export function useGetApiAuthMe<
 }
 
 /**
- * @summary Rotates refresh + access tokens (opaque refresh rotation, reuse detection).
+ * @summary Rotates refresh + access tokens (opaque refresh rotation). A reused rotated token
+revokes the session family, writes `REFRESH_TOKEN_REUSE_DETECTED`, and returns 401.
 Used by FA silent proactive refresh (~5 min before JWT `exp`) and 401 recovery.
 Optional KasseAPI_Final.Models.RefreshRequest.TenantId rebinds JWT `tenant_id`.
 Browser clients may omit the body token — the HttpOnly app-specific refresh cookie is used
@@ -705,7 +706,8 @@ export type PostApiAuthRefreshMutationError = unknown;
 export type PostApiAuthRefreshMutationVariables = { data?: RefreshRequest };
 
 /**
- * @summary Rotates refresh + access tokens (opaque refresh rotation, reuse detection).
+ * @summary Rotates refresh + access tokens (opaque refresh rotation). A reused rotated token
+revokes the session family, writes `REFRESH_TOKEN_REUSE_DETECTED`, and returns 401.
 Used by FA silent proactive refresh (~5 min before JWT `exp`) and 401 recovery.
 Optional KasseAPI_Final.Models.RefreshRequest.TenantId rebinds JWT `tenant_id`.
 Browser clients may omit the body token — the HttpOnly app-specific refresh cookie is used

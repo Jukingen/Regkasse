@@ -48,6 +48,7 @@ import { CreateTenantWizard } from '@/features/super-admin/components/CreateTena
 import { ImpersonationRedirectOverlay } from '@/features/super-admin/components/ImpersonationRedirectOverlay';
 import { TenantLicenseBadge } from '@/features/super-admin/components/TenantLicenseBadge';
 import { TenantTrialBadge } from '@/features/super-admin/components/TenantTrialBadge';
+import { TenantFiskalyCredentialBadge } from '@/features/super-admin/components/TenantFiskalyCredentialBadge';
 import { TenantStatusBadge } from '@/features/super-admin/components/TenantStatusBadge';
 import { TenantTableActions } from '@/features/super-admin/components/TenantTableActions';
 import { useCanManageTenantDeletion } from '@/features/super-admin/hooks/useCanManageTenantDeletion';
@@ -283,6 +284,17 @@ export function TenantsTable() {
           ),
       },
       {
+        title: t('tenants.columns.fiskalyCredentials'),
+        key: 'fiskalyCredentials',
+        render: (_, row) => (
+          <TenantFiskalyCredentialBadge
+            tenantId={row.id}
+            status={row.fiskalyCredentialStatus}
+            canOpenCredentialPage={canAccess}
+          />
+        ),
+      },
+      {
         title: t('tenants.columns.status'),
         dataIndex: 'status',
         key: 'status',
@@ -387,6 +399,7 @@ export function TenantsTable() {
       statusSelectOptions,
       actionTenantId,
       canManageDeletion,
+      canAccess,
       isSuperAdminUser,
       invalidateTenants,
       restoreMutation,

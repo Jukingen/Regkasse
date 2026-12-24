@@ -47,4 +47,6 @@ export interface AdminTenantListItemDto {
   verticalProfileId?: string | null;
   /** @nullable */
   verticalProfileName?: string | null;
+  /** @nullable */
+  fiskalyCredentialStatus?: string | null;
 }

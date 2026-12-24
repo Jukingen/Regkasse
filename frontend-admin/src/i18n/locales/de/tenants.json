@@ -627,7 +627,8 @@
     "users": "Benutzer",
     "lastActivity": "Letzte Aktivität",
     "created": "Erstellt",
-    "actions": "Aktionen"
+    "actions": "Aktionen",
+    "fiskalyCredentials": "Fiskaly"
   },
   "status": {
     "lead": "Lead",
@@ -637,6 +638,13 @@
     "cancelled": "Gekündigt",
     "archived": "Archiviert",
     "deleted": "Archiviert"
+  },
+  "fiskalyCredentials": {
+    "label": "Fiskaly SIGN AT",
+    "missing": "Fiskaly-Zugangsdaten fehlen",
+    "present": "Fiskaly-Zugangsdaten vorhanden",
+    "helper": "Super-Admin muss API-Schlüssel, Secret und SCU für diesen Mandanten eintragen.",
+    "link": "Zugangsdaten eintragen"
   },
   "fields": {
     "name": "Firmenname",

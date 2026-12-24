@@ -68,4 +68,6 @@ export interface AdminTenantDetailDto {
   /** @nullable */
   billingCountry?: string | null;
   taxExempt?: boolean;
+  /** @nullable */
+  fiskalyCredentialStatus?: string | null;
 }
