@@ -1,10 +1,18 @@
 # Accepted npm audit risk (Expo SDK 58)
 
-**Status:** accepted risk. **Last reviewed:** 2026-11-27.
+**Status:** accepted risk. **Last reviewed:** 2026-12-24.
 
-`npm audit` reports **0 high** and **26 moderate** findings on the current lockfile (26 total). Critical and high findings are closed. The Expo SDK 58 upgrade removed the last high advisory (`decode-uri-component`, pulled in through `expo-router`'s `query-string`). What remains is dev-time only.
+High and critical findings are closed on the POS, Admin, and workspace lockfiles. `npm audit --audit-level=high` exits 0 in `frontend/`, `frontend-admin/`, and the repository root.
 
-Do **not** run `npm audit fix --force` for these rows.
+| Surface | High / critical | Remaining |
+|---|---|---|
+| Workspace root (`package-lock.json`) | 0 | 26 moderate |
+| POS standalone (`frontend/package-lock.json`) | 0 | 23 moderate |
+| Admin standalone (`frontend-admin/package-lock.json`) | 0 | 5 moderate |
+
+NuGet `dotnet list backend/KasseAPI_Final.sln package --vulnerable --include-transitive` reports no vulnerable packages. `Microsoft.Bcl.Cryptography` and `Microsoft.Extensions.Identity.Core` resolve to 10.0.16.
+
+Do **not** run `npm audit fix --force` for the remaining rows.
 
 ## Why `--force` is not applied
 
@@ -21,20 +29,23 @@ SDK 58 keeps `@sentry/react-native` at `8.32.0`. Expo's bundled native-module li
 
 ## Remaining advisories
 
-The 26 package rows collapse to two leaf advisories. `expo`, `@expo/fingerprint`, the Sentry bundler plugins (`@sentry/bundler-plugins`, `@sentry/webpack-plugin`, `@sentry/nextjs`, `@sentry/react-native`), `@trivago/prettier-plugin-sort-imports`, `babel-plugin-module-resolver`, and the jest chain (`jest`, `jest-config`, `babel-plugin-istanbul`, `test-exclude`) are parents of `glob` / `minimatch`.
+The remaining rows collapse to two leaf advisories. `expo`, `@expo/fingerprint`, the Sentry bundler plugins (`@sentry/bundler-plugins`, `@sentry/webpack-plugin`, `@sentry/nextjs`, `@sentry/react-native`), `babel-plugin-module-resolver`, and the jest chain (`jest`, `jest-config`, `babel-plugin-istanbul`, `test-exclude`) are parents of `glob` / `minimatch`.
 
 | Package | Advisory | Installed copy | When it runs |
 |---|---|---|---|
-| `glob` 9.0.0–14.0.1 | [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) — filesystem walk can continue after an `AbortSignal` timeout | `glob@13.0.7` under fingerprint, Babel module resolution, Sentry source-map upload, and jest | Node build and test tools on a developer machine or in CI |
-| `minimatch` 7.0.0–11.0.0 | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) — denial of service via glob-part amplification | `minimatch@9.0.9` and copies under those `glob` parents and the Prettier import plugin | Same Node tools. Prettier runs in the editor and in format scripts |
+| `glob` 9.0.0–14.0.5 | [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) — filesystem walk can continue after an `AbortSignal` timeout. [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c) — `ignore` patterns lack the `braceExpandMax` limit | `glob@13.0.7` at the workspace root and in Admin; POS standalone still has `glob@9.3.5` under the same Node tools | Node build and test tools on a developer machine or in CI |
+| `minimatch` 7.0.0–11.0.7 | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) — denial of service via glob-part amplification. [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) — `minimatch.escape()` output matches more or less than the literal input | Nested copies such as `minimatch@9.0.9` and `minimatch@10.2.6` under those `glob` parents. Top-level `minimatch@11.0.22` is outside the advisory range | Same Node tools. Prettier runs in the editor and in format scripts |
+
+Admin's 5 moderate rows are the Sentry bundler plugin's `glob` / `minimatch` copies. POS standalone reports 23 moderate rows because the Expo / jest tree is installed without the Admin workspace packages.
 
 `decode-uri-component` and `query-string` are no longer in the tree (`npm ls` finds neither).
 
-### Why each one is dev-time, not the POS runtime
+### Why each remaining row stays
 
 The installed cashier app is a React Native binary. It does not run Node, Expo CLI, jest, or these matchers.
 
-- **`glob` / `minimatch`.** Call sites that remain are Node programs: Babel module resolution during bundling, `@expo/fingerprint`, `@sentry/bundler-plugins` during a source-map upload, jest coverage tooling, and the Prettier import-sort plugin. A cashier, or a network client of the POS, cannot reach these libraries over HTTP.
+- **`glob` / `minimatch`.** Call sites that remain are Node programs: Babel module resolution during bundling, `@expo/fingerprint`, `@sentry/bundler-plugins` during a source-map upload, and jest coverage tooling. A cashier, or a network client of the POS, cannot reach these libraries over HTTP.
+- Closing them needs a parent upgrade (`jest`, Expo fingerprint, Sentry bundler plugins). `npm audit fix` without `--force` does not move those parents onto a patched `glob` line, and `--force` proposes the downgrades in the table above.
 
 Sentry's request-time SDK in the admin app is not the package `npm audit` flags. The moderate `@sentry/nextjs` row is the bundler plugin's `glob` dependency.
 
