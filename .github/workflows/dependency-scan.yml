@@ -1,0 +1,170 @@
+# Dependency scanning — fail CI on high/critical npm and NuGet advisories.
+# Moderate and low findings do not fail the job (accepted Expo SDK 58 moderates:
+# docs/SECURITY_ADVISORIES.md). Do not run `npm audit fix --force`.
+#
+# `dotnet list package --vulnerable` exits 0 even when advisories exist, so this
+# workflow parses JSON and fails only on High or Critical.
+#
+# frontend-marketing has no lockfile of its own; audit it from the workspace root
+# after `npm ci` so npm does not treat the whole monorepo lock as that app.
+#
+# POS CI installs frontend/package-lock.json with --workspaces=false. The audit
+# step must use the same flag: without it, npm walks up to the root workspace
+# lock and reports highs that the standalone POS tree does not install.
+
+name: Dependency scan
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+  schedule:
+    # Advisory databases move without a lockfile change.
+    - cron: '17 6 * * 1'
+
+concurrency:
+  group: dependency-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  NODE_VERSION: '22'
+  DOTNET_VERSION: '10.0.x'
+
+jobs:
+  npm-audit:
+    name: npm audit (${{ matrix.workspace }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - workspace: frontend
+            install-working-directory: frontend
+            install-command: npm ci --legacy-peer-deps --workspaces=false
+            audit-working-directory: frontend
+            audit-command: npm audit --audit-level=high --workspaces=false
+          - workspace: frontend-admin
+            install-working-directory: .
+            install-command: npm ci
+            audit-working-directory: .
+            audit-command: npm audit --audit-level=high --workspace=registrierkasse-admin
+          - workspace: frontend-sites
+            install-working-directory: .
+            install-command: npm ci
+            audit-working-directory: .
+            audit-command: npm audit --audit-level=high --workspace=regkasse-sites
+          - workspace: frontend-marketing
+            install-working-directory: .
+            install-command: npm ci
+            audit-working-directory: .
+            audit-command: npm audit --audit-level=high --workspace=regkasse-marketing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.install-working-directory }}
+        run: ${{ matrix.install-command }}
+
+      - name: npm audit --audit-level=high
+        working-directory: ${{ matrix.audit-working-directory }}
+        run: |
+          echo "Accepted moderate Expo advisories: docs/SECURITY_ADVISORIES.md"
+          echo "This job fails only on high or critical findings."
+          ${{ matrix.audit-command }}
+
+      - name: Admin Docker lockfile audit
+        if: matrix.workspace == 'frontend-admin'
+        working-directory: frontend-admin
+        run: |
+          echo "Admin Docker builds from frontend-admin/package-lock.json."
+          npm audit --audit-level=high --workspaces=false
+
+      - name: Sites standalone lockfile audit
+        if: matrix.workspace == 'frontend-sites'
+        working-directory: frontend-sites
+        run: |
+          echo "Sites also keeps frontend-sites/package-lock.json."
+          npm audit --audit-level=high --workspaces=false
+
+  nuget-audit:
+    name: NuGet vulnerable packages (high)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('backend/**/*.csproj', 'backend/**/*.sln') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore
+        run: dotnet restore backend/KasseAPI_Final.sln
+
+      - name: dotnet list package --vulnerable --include-transitive
+        run: |
+          set -euo pipefail
+          dotnet list backend/KasseAPI_Final.sln package --vulnerable --include-transitive | tee nuget-vulnerable.txt
+          dotnet list backend/KasseAPI_Final.sln package --vulnerable --include-transitive --format json > nuget-vulnerable.json
+          python3 - <<'PY'
+          import json
+          import sys
+
+          with open("nuget-vulnerable.json", encoding="utf-8") as fh:
+              data = json.load(fh)
+
+          hits = []
+
+          def walk(node, project, package_id=None, resolved=None):
+              if isinstance(node, dict):
+                  pkg = node.get("id") or package_id
+                  ver = node.get("resolvedVersion") or resolved
+                  severity = node.get("severity")
+                  if isinstance(severity, str) and severity.lower() in {"high", "critical"}:
+                      hits.append(
+                          f"{project}: {pkg} {ver or ''} {severity} {node.get('advisoryurl', '')}".strip()
+                      )
+                  for value in node.values():
+                      walk(value, project, pkg, ver)
+              elif isinstance(node, list):
+                  for item in node:
+                      walk(item, project, package_id, resolved)
+
+          for project in data.get("projects") or []:
+              walk(project, project.get("path") or "unknown")
+
+          if hits:
+              print("High/critical NuGet vulnerabilities:")
+              for hit in hits:
+                  print(f"  {hit}")
+              sys.exit(1)
+
+          print("No high or critical NuGet vulnerabilities.")
+          PY
+
+  notify-failure:
+    name: Notify on failure
+    needs: [npm-audit, nuget-audit]
+    if: failure()
+    uses: ./.github/workflows/notify-failure.yml
+    with:
+      title: Dependency scan failed
+    secrets: inherit
