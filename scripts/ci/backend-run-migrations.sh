@@ -25,6 +25,7 @@
 set -euo pipefail
 
 # This cutover window. Do not widen without a new approved checklist.
+# HEAD binary is NOT compatible with this pin; do not deploy HEAD to Production until a separate approved window advances both.
 PRODUCTION_MIGRATION_TARGET="20261207043306_AddManualSaleReentry"
 
 STAGE="${STAGE:-staging}"

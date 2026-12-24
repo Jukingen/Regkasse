@@ -278,7 +278,7 @@ sudo REGKASSE_ROLLBACK_CONFIRM=YES ./scripts/rollback-production.sh
 #   dotnet ef database update <PreviousMigrationId>
 ```
 
-`StartupMigrationGuard` blocks Production startup when pending migrations exist. Apply schema with the approved migrate job **before** the new API process starts.
+`StartupMigrationGuard` blocks Production startup when pending migrations exist. Apply schema with the approved migrate job **before** the new API process starts. During this cutover window the Production migrate pin is intentional; operators should treat `scripts/ci/backend-run-migrations.sh` and `scripts/ops/deploy-production.sh` as the two-script source of truth for that pin.
 
 ---
 

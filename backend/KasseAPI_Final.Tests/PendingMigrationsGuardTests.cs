@@ -37,6 +37,10 @@ public sealed class PendingMigrationsGuardTests
         Assert.Contains(pending[1], exception.Message, StringComparison.Ordinal);
         Assert.Equal(new[] { LogLevel.Critical }, logger.Levels);
         Assert.Contains("2", logger.Messages[0], StringComparison.Ordinal);
+        Assert.Contains(
+            "If this is the intentional cutover pin, run the binary built from the pin target (see PRODUCTION_MIGRATION_TARGET in scripts/ci/backend-run-migrations.sh), not HEAD.",
+            exception.Message,
+            StringComparison.Ordinal);
     }
 
     [Fact]

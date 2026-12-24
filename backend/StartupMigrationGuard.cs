@@ -32,7 +32,7 @@ public static class StartupMigrationGuard
         }
 
         logger.LogCritical(
-            "Startup blocked: {Count} pending migration(s) outside Development. Pending: {Migrations}",
+            "Startup blocked: {Count} pending migration(s) outside Development. Pending: {Migrations} If this is the intentional cutover pin, run the binary built from the pin target (see PRODUCTION_MIGRATION_TARGET in scripts/ci/backend-run-migrations.sh), not HEAD.",
             ids.Count,
             joined);
         throw new PendingMigrationsException(ids);
@@ -45,7 +45,7 @@ public static class StartupMigrationGuard
 public sealed class PendingMigrationsException : InvalidOperationException
 {
     public PendingMigrationsException(IReadOnlyList<string> pendingMigrationIds)
-        : base($"Pending migrations block startup ({pendingMigrationIds.Count}): {string.Join(", ", pendingMigrationIds)}")
+        : base($"Pending migrations block startup ({pendingMigrationIds.Count}): {string.Join(", ", pendingMigrationIds)} If this is the intentional cutover pin, run the binary built from the pin target (see PRODUCTION_MIGRATION_TARGET in scripts/ci/backend-run-migrations.sh), not HEAD.")
     {
         PendingMigrationIds = pendingMigrationIds;
     }

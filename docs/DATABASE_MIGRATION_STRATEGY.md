@@ -141,6 +141,8 @@ Script: [`scripts/ci/backend-run-migrations.sh`](../scripts/ci/backend-run-migra
 
 Production (`STAGE=production`, and `scripts/ops/deploy-production.sh`) updates only to `20261207043306_AddManualSaleReentry`. `20261211014554_AddPosTables` and later migrations stay pending. Staging, canary, `scripts/run-staging-local.ps1`, and `fiscal-validation.yml` still apply every pending migration.
 
+The current Production pin is `20261207043306_AddManualSaleReentry`. The HEAD binary is intentionally not deployable to Production during this window because `StartupMigrationGuard` will reject pending migrations. Advancing the pin requires a separate approved checklist and a matching binary release.
+
 Payload for migrate webhook:
 
 ```json
