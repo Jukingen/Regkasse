@@ -290,7 +290,7 @@ sudo REGKASSE_ROLLBACK_CONFIRM=YES ./scripts/rollback-production.sh
 - [ ] `pg_dump -Fc -Z6` pre-cutover dump exists, `PGDMP` magic ok, SHA-256 recorded, offsite copy done.
 - [ ] System Backup succeeded (`PgDump`, not Fake). Archive copy present.
 - [ ] Isolated restore drill recorded, or dump verify + `pg_restore --list` plus a scheduled drill on file.
-- [ ] `dotnet ef migrations list` on the Production connection: `pendingCount=0` **or** the pending set is the approved migrate-job list.
+- [ ] `dotnet ef migrations list` on the Production connection: `pendingCount=0` **or** the pending set is the approved migrate-job list. Run this from the same commit/checkout that produced the binary being deployed. A list produced from a HEAD checkout will show the post-pin migrations as Pending; those are not the approved migrate-job list for this window and must not be applied.
 - [ ] Package rollback stamp: `sudo ./scripts/prepare-rollback-backup.sh`. Previous image tag recorded.
 - [ ] Smoke against current Production (or Staging promote candidate): `REQUIRE_READY=1 ./scripts/smoke-test.sh`. Do not set `SMOKE_POS_PAYMENT=1` on a live RKSV tenant.
 - [ ] Monitoring: `/api/health/live`, `/api/health/ready`, Sentry, Slack, FA `/admin/monitoring`.
@@ -300,7 +300,7 @@ sudo REGKASSE_ROLLBACK_CONFIRM=YES ./scripts/rollback-production.sh
 
 - [ ] Maintenance window announced. POS sales paused if the dump/migrate window requires it.
 - [ ] Approved migrate job (`backend-production-migrations`). No ad-hoc `Down`.
-- [ ] `GET /health/migrations` → `pendingCount=0`.
+- [ ] `GET /health/migrations` → `pendingCount=0`. Pending count is measured against the running binary (the pin-target binary in this window, latest migration `20261207043306_AddManualSaleReentry`). At this point in the sequence the running binary is the process already serving traffic, not the image about to be deployed. The check therefore verifies the currently deployed process against its own pending set. Re-run the same check after Deploy API to verify the new process.
 - [ ] Deploy API, then FA (`NEXT_PUBLIC_API_BASE_URL=https://api.regkasse.at`, `NEXT_PUBLIC_RKSV_ENVIRONMENT=PROD`), then POS/Sites as applicable.
 - [ ] Smoke: live, ready, migrations, FA login, RKSV environment (not simulation).
 - [ ] Demo tenant only for test sales (`seedDemo=true`). No test sale on a real mandant.
@@ -319,7 +319,7 @@ Roll back the **application** (keep additive schema) when any of these stay true
 |---------|-----|
 | `GET /api/health/live` not 200 | Process down |
 | `GET /api/health/ready` not 200 | DB, Redis hard-fail, or fiscal config lock |
-| Startup crash: pending migrations / `PendingMigrationsException` | New binary started before migrate job finished |
+| Startup crash: pending migrations / `PendingMigrationsException` | New binary started before migrate job finished. The same exception also fires correctly when a HEAD binary is deployed during the pin window — that is the guard working as intended, not a fault. |
 | TSE lock / FON simulation reported on `/api/rksv/environment` | Fiscal fail-closed |
 | Super Admin cannot complete TOTP login | Auth regression |
 | Smoke `api.health.ready` or FA login fails | Release not operable |

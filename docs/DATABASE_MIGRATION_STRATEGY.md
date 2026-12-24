@@ -139,7 +139,7 @@ Script: [`scripts/ci/backend-run-migrations.sh`](../scripts/ci/backend-run-migra
 | `EF_MIGRATION_LOCK_TIMEOUT` | Optional. Default `5s`. Applied only to the EF session (`lock_timeout`), not to `docker-compose.prod.yml` or the systemd API connection. |
 | GitHub Environments | `backend-staging`, `backend-canary`, `backend-production-migrations`, `backend-production` |
 
-Production (`STAGE=production`, and `scripts/ops/deploy-production.sh`) updates only to `20261207043306_AddManualSaleReentry`. `20261211014554_AddPosTables` and later migrations stay pending. Staging, canary, `scripts/run-staging-local.ps1`, and `fiscal-validation.yml` still apply every pending migration.
+Production (`STAGE=production`, and `scripts/ops/deploy-production.sh`) updates only to `20261207043306_AddManualSaleReentry`. `20261211014554_AddPosTables` and later migrations stay pending. Relative to a HEAD checkout, these migrations show as pending; relative to the pin-target binary that actually runs in Production during this window, they are absent from the assembly and pendingCount is 0. The pin-target binary is the one StartupMigrationGuard evaluates in Production. Staging, canary, `scripts/run-staging-local.ps1`, and `fiscal-validation.yml` still apply every pending migration.
 
 The current Production pin is `20261207043306_AddManualSaleReentry`. The HEAD binary is intentionally not deployable to Production during this window because `StartupMigrationGuard` will reject pending migrations. Advancing the pin requires a separate approved checklist and a matching binary release.
 
