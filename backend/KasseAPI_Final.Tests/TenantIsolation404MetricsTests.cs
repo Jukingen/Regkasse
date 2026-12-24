@@ -19,6 +19,7 @@ namespace KasseAPI_Final.Tests;
 /// <summary>
 /// Cross-tenant payment 404s increment <see cref="CoreMetrics.TenantIsolation404Total"/> and keep the existing 404 body.
 /// </summary>
+[Collection("CoreMetrics")]
 public sealed class TenantIsolation404MetricsTests
 {
     private static readonly Guid TenantA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");

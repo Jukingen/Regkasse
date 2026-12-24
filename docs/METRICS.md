@@ -37,6 +37,7 @@ Suggested scrape interval: 15s (`Monitoring:Prometheus:ScrapeIntervalSeconds`).
 | `api_errors_total` | Counter | `method`, `endpoint`, `error_type` | Errors |
 | `api_active_requests` | Gauge | — | In-flight requests |
 | `tenant_isolation_404_total` | Counter | — | Payment id lookup hidden as 404 because the row belongs to another tenant |
+| `tenant_isolation_404_resource_total` | Counter | — | Product, customer, receipt, and other tenant-scoped resource lookups hidden as 404 because the row belongs to another tenant |
 | `tenant_host_mismatch_total` | Counter | — | JWT `tenant_id` does not match the host tenant (HTTP 403) |
 | `tenant_query_param_production_total` | Counter | — | `?tenant=` ignored outside Development |
 | `login_failed_total` | Counter | — | Failed logins recorded as `LOGIN_FAILED` |

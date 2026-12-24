@@ -11,6 +11,7 @@ using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.AdminProducts;
 using KasseAPI_Final.Services.Limits;
 using KasseAPI_Final.Services.Operations;
+using KasseAPI_Final.Services.Tenancy;
 using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,6 +44,7 @@ namespace KasseAPI_Final.Controllers
         private readonly IProductPriceHistoryService _priceHistoryService;
         private readonly IPriceChangeService _priceChangeService;
         private readonly ITenantLimitGuard? _tenantLimitGuard;
+        private readonly ITenantIsolation404Probe _isolationProbe;
 
         public AdminProductsController(
             AppDbContext context,
@@ -60,7 +62,8 @@ namespace KasseAPI_Final.Controllers
             IOperationLogService operationLogs,
             IProductPriceHistoryService priceHistoryService,
             IPriceChangeService priceChangeService,
-            ITenantLimitGuard? tenantLimitGuard = null)
+            ITenantLimitGuard? tenantLimitGuard = null,
+            ITenantIsolation404Probe? isolationProbe = null)
             : base(logger)
         {
             _context = context;
@@ -78,6 +81,11 @@ namespace KasseAPI_Final.Controllers
             _priceHistoryService = priceHistoryService;
             _priceChangeService = priceChangeService;
             _tenantLimitGuard = tenantLimitGuard;
+            _isolationProbe = isolationProbe
+                ?? new TenantIsolation404Probe(
+                    context,
+                    tenantAccessor,
+                    Microsoft.Extensions.Logging.Abstractions.NullLogger<TenantIsolation404Probe>.Instance);
         }
 
         /// <summary>
@@ -268,7 +276,10 @@ namespace KasseAPI_Final.Controllers
             {
                 var product = await GetAdminProductByIdAsync(id);
                 if (product == null)
+                {
+                    await _isolationProbe.RecordIfForeignByIdAsync<Product>(id).ConfigureAwait(false);
                     return ErrorResponse("Product not found", 404);
+                }
 
                 product.HasVariants = await _context.ProductVariants
                     .AsNoTracking()

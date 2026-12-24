@@ -38,6 +38,7 @@ Core fiscal and replay metrics are served in Prometheus format from the `/metric
 | `finanzonline_submit_total` | Counter | FinanzOnline submit attempt count. |
 | `finanzonline_submit_failed_total` | Counter | FinanzOnline submit error count. Label: `failure_kind` = `transient` \| `permanent` \| `unknown`. |
 | `tenant_isolation_404_total` | Counter | Payment lookups returned as HTTP 404 because the row belongs to another tenant. No labels. |
+| `tenant_isolation_404_resource_total` | Counter | Product, customer, receipt, and other tenant-scoped resource lookups returned as HTTP 404 because the row belongs to another tenant. No labels. |
 | `tenant_host_mismatch_total` | Counter | JWT `tenant_id` does not match the host tenant (HTTP 403). No labels. |
 | `tenant_query_param_production_total` | Counter | `?tenant=` ignored outside Development. No labels. |
 | `login_failed_total` | Counter | Failed logins recorded as `LOGIN_FAILED`. No labels. |

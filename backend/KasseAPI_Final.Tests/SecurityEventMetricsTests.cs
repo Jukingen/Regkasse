@@ -20,6 +20,7 @@ namespace KasseAPI_Final.Tests;
 /// <summary>
 /// Security audit events increment unlabeled Prometheus counters on <see cref="CoreMetrics"/>.
 /// </summary>
+[Collection("CoreMetrics")]
 public sealed class SecurityEventMetricsTests
 {
     private static readonly Guid PinTenantId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");

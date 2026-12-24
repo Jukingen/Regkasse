@@ -22,6 +22,7 @@ using Xunit;
 
 namespace KasseAPI_Final.Tests;
 
+[Collection("CoreMetrics")]
 public sealed class ObservabilityMetricsTests
 {
     [Fact]

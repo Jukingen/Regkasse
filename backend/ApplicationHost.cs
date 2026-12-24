@@ -1170,6 +1170,7 @@ internal static class ApplicationHost
         builder.Services.AddScoped<IUserTenantMembershipProvisioner, UserTenantMembershipProvisioner>();
         builder.Services.AddScoped<ISettingsTenantResolver, SettingsTenantResolver>();
         builder.Services.AddScoped<ICurrentTenantAccessor, CurrentTenantAccessor>();
+        builder.Services.AddScoped<KasseAPI_Final.Services.Tenancy.ITenantIsolation404Probe, KasseAPI_Final.Services.Tenancy.TenantIsolation404Probe>();
         builder.Services.AddScoped<FileNamingService>();
         builder.Services.AddScoped<IFileNamingService>(sp => sp.GetRequiredService<FileNamingService>());
         builder.Services.AddScoped<ITenantProvider, SubdomainTenantProvider>();

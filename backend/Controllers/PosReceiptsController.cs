@@ -3,6 +3,7 @@ using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Security;
 using KasseAPI_Final.Services;
+using KasseAPI_Final.Services.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -26,6 +27,7 @@ public sealed class PosReceiptsController : ControllerBase
     private readonly IUserService _userService;
     private readonly IAuditLogService _auditLog;
     private readonly ILogger<PosReceiptsController> _logger;
+    private readonly ITenantIsolation404Probe? _isolationProbe;
 
     public PosReceiptsController(
         IReceiptService receiptService,
@@ -33,7 +35,8 @@ public sealed class PosReceiptsController : ControllerBase
         IFiskalyReceiptService fiskalyReceipts,
         IUserService userService,
         IAuditLogService auditLog,
-        ILogger<PosReceiptsController> logger)
+        ILogger<PosReceiptsController> logger,
+        ITenantIsolation404Probe? isolationProbe = null)
     {
         _receiptService = receiptService;
         _paymentService = paymentService;
@@ -41,6 +44,7 @@ public sealed class PosReceiptsController : ControllerBase
         _userService = userService;
         _auditLog = auditLog;
         _logger = logger;
+        _isolationProbe = isolationProbe;
     }
 
     /// <summary>
@@ -81,7 +85,11 @@ public sealed class PosReceiptsController : ControllerBase
 
         var receipt = await _receiptService.GetReceiptForCashRegisterAsync(receiptId, cashRegisterId);
         if (receipt == null)
+        {
+            if (_isolationProbe != null)
+                await _isolationProbe.RecordIfForeignReceiptAsync(receiptId).ConfigureAwait(false);
             return NotFound(new { message = "Receipt not found" });
+        }
         return Ok(receipt);
     }
 
@@ -110,7 +118,11 @@ public sealed class PosReceiptsController : ControllerBase
 
         var receipt = await _receiptService.GetReceiptForCashRegisterAsync(receiptId, cashRegisterId);
         if (receipt == null)
+        {
+            if (_isolationProbe != null)
+                await _isolationProbe.RecordIfForeignReceiptAsync(receiptId).ConfigureAwait(false);
             return NotFound(new { message = "Receipt not found" });
+        }
 
         var reprintReason = ReceiptReprintReasonCodes.IsValid(reasonCode)
             ? reasonCode!.Trim()
