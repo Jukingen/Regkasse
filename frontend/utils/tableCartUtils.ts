@@ -18,6 +18,23 @@ export const EMPTY_CART: Cart = Object.freeze({
   grandTotalGross: 0,
 });
 
+/** Same UUID mechanism already used by POS payment / offline queues. */
+export function createCartIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 15)}`;
+}
+
+/** Keep a cart-scoped payment key across backend cart refreshes. */
+export function retainCartIdempotencyKey(next: Cart, previous?: Cart | null): Cart {
+  const existing = previous?.idempotencyKey?.trim() || next.idempotencyKey?.trim();
+  return {
+    ...next,
+    idempotencyKey: existing || createCartIdempotencyKey(),
+  };
+}
+
 /** Fresh empty cart snapshot used after clear / empty fetch / empty table switch. */
 export function createEmptyCart(overrides?: Partial<Cart>): Cart {
   return {
@@ -30,6 +47,7 @@ export function createEmptyCart(overrides?: Partial<Cart>): Cart {
     taxSummary: undefined,
     cartRowId: undefined,
     cartId: undefined,
+    idempotencyKey: createCartIdempotencyKey(),
     ...overrides,
   };
 }

@@ -137,6 +137,12 @@ jest.mock('../hooks/useCashRegisterOutage', () => ({
   useCashRegisterOutage: () => ({ isOutage: false }),
 }));
 
+jest.mock('../contexts/CartContext', () => ({
+  useCart: () => ({
+    ensurePaymentIdempotencyKey: async () => 'cart-scoped-idempotency-key',
+  }),
+}));
+
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));

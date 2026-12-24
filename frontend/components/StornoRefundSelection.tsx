@@ -3,7 +3,7 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -50,7 +50,17 @@ export type StornoRefundSelectionProps = {
 
 type FlowStep = 'menu' | 'storno' | 'refund';
 
+type ReversalAction = 'storno' | 'refund';
+
 type ApiStornoReason = 'FalscherBetrag' | 'KundeStorniert' | 'TechnischerFehler' | 'Anderes';
+
+/** Same UUID mechanism as POS payment / offline queues; scoped to a receipt reversal, not a cart. */
+function createReversalIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 15)}`;
+}
 
 const STORNO_REASON_VALUES: ApiStornoReason[] = [
   'FalscherBetrag',
@@ -94,6 +104,21 @@ export default function StornoRefundSelection({
   const [selectedLineIdx, setSelectedLineIdx] = useState<Set<number>>(() => new Set());
   const [refundAmountStr, setRefundAmountStr] = useState('');
 
+  /** In-memory receipt-scoped keys. Wizard state is not persisted; close/cancel starts a new attempt. */
+  const reversalKeysRef = useRef<Partial<Record<ReversalAction, { paymentId: string; key: string }>>>(
+    {}
+  );
+
+  const ensureReversalIdempotencyKey = useCallback((action: ReversalAction, paymentId: string) => {
+    const existing = reversalKeysRef.current[action];
+    if (existing?.paymentId === paymentId && existing.key.trim()) {
+      return existing.key;
+    }
+    const key = createReversalIdempotencyKey();
+    reversalKeysRef.current[action] = { paymentId, key };
+    return key;
+  }, []);
+
   const resetAll = useCallback(() => {
     setStep('menu');
     setReceiptInput('');
@@ -105,6 +130,7 @@ export default function StornoRefundSelection({
     setRefundReceipt(null);
     setSelectedLineIdx(new Set());
     setRefundAmountStr('');
+    reversalKeysRef.current = {};
   }, []);
 
   const handleClose = useCallback(() => {
@@ -162,6 +188,9 @@ export default function StornoRefundSelection({
       }
 
       setResolvedPayment(pay);
+      if (step === 'storno' || step === 'refund') {
+        ensureReversalIdempotencyKey(step, pay.id);
+      }
       return pay;
     } catch {
       setLocalError(t('checkout:posFlow.stornoRefund.errors.lookupFailed'));
@@ -169,7 +198,7 @@ export default function StornoRefundSelection({
     } finally {
       setLoading(false);
     }
-  }, [cashRegisterId, receiptInput, t]);
+  }, [cashRegisterId, ensureReversalIdempotencyKey, receiptInput, step, t]);
 
   const loadRefundReceiptLines = useCallback(async () => {
     const pay = await resolveReceiptToPayment();
@@ -236,6 +265,7 @@ export default function StornoRefundSelection({
       originalReceiptNumber: pay.receiptNumber,
       stornoReason,
       notes: t('checkout:posFlow.stornoRefund.storno.auditNote'),
+      idempotencyKey: ensureReversalIdempotencyKey('storno', pay.id),
     };
 
     setLoading(true);
@@ -273,6 +303,7 @@ export default function StornoRefundSelection({
     }
   }, [
     cashRegisterId,
+    ensureReversalIdempotencyKey,
     handleClose,
     onSuccess,
     resolveReceiptToPayment,
@@ -317,6 +348,7 @@ export default function StornoRefundSelection({
       isRefund: true,
       originalReceiptNumber: pay.receiptNumber,
       notes: t('checkout:posFlow.stornoRefund.refund.auditNote'),
+      idempotencyKey: ensureReversalIdempotencyKey('refund', pay.id),
     };
 
     setLoading(true);
@@ -362,6 +394,7 @@ export default function StornoRefundSelection({
     }
   }, [
     cashRegisterId,
+    ensureReversalIdempotencyKey,
     handleClose,
     maxRefund,
     onSuccess,

@@ -88,8 +88,6 @@ export const PERMISSIONS: Permission[] = [
 export const SCREEN_REQUIRED_PERMISSION: Partial<Record<string, string>> = {
   SalesScreen: 'sale.view',
   ProductListScreen: 'product.view',
-  CartScreen: 'cart.view',
-  PaymentScreen: 'payment.view',
   InvoiceScreen: 'invoice.view',
   CustomerScreen: 'customer.view',
   BarcodeScannerScreen: 'product.view',
@@ -114,8 +112,6 @@ export const SCREEN_ACCESS: Partial<Record<UserRole, string[]>> = {
   [UserRole.Cashier]: [
     'SalesScreen',
     'ProductListScreen',
-    'CartScreen',
-    'PaymentScreen',
     'InvoiceScreen',
     'CustomerScreen',
     'BarcodeScannerScreen',
@@ -124,8 +120,6 @@ export const SCREEN_ACCESS: Partial<Record<UserRole, string[]>> = {
   [UserRole.SuperAdmin]: [
     'SalesScreen',
     'ProductListScreen',
-    'CartScreen',
-    'PaymentScreen',
     'InvoiceScreen',
     'CustomerScreen',
     'BarcodeScannerScreen',
@@ -144,8 +138,6 @@ export const SCREEN_ACCESS: Partial<Record<UserRole, string[]>> = {
   [UserRole.Manager]: [
     'SalesScreen',
     'ProductListScreen',
-    'CartScreen',
-    'PaymentScreen',
     'InvoiceScreen',
     'CustomerScreen',
     'BarcodeScannerScreen',
@@ -159,7 +151,6 @@ export const SCREEN_ACCESS: Partial<Record<UserRole, string[]>> = {
   [UserRole.Waiter]: [
     'SalesScreen',
     'ProductListScreen',
-    'CartScreen',
     'CustomerScreen',
     'TableSelectionScreen',
   ],

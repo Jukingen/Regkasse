@@ -202,7 +202,7 @@ services:
     restart: always
     depends_on:
       backend:
-        condition: service_healthy
+        condition: service_started
     ports:
       - '${ADMIN_HOST_BIND:-127.0.0.1}:${ADMIN_PORT:-3000}:3000'
     environment:
@@ -243,7 +243,7 @@ services:
     restart: always
     depends_on:
       backend:
-        condition: service_healthy
+        condition: service_started
     ports:
       - '${SITES_HOST_BIND:-127.0.0.1}:${SITES_PORT:-3001}:3001'
     environment:
@@ -286,7 +286,7 @@ services:
     restart: always
     depends_on:
       backend:
-        condition: service_healthy
+        condition: service_started
     ports:
       - '${POS_HOST_BIND:-127.0.0.1}:${POS_PORT:-8081}:80'
     healthcheck:
