@@ -31,7 +31,17 @@
 #   SMOKE_TEST_EXPECTED_STAGE  e.g. staging | production | canary | dev
 #     When set: GET /api/health/ready and assert JSON releaseStage matches (case-insensitive).
 #
-# Docs: docs/DEPLOYMENT_SMOKE_TEST.md
+# Production cutover (docs/PRODUCTION_SMOKE_TEST.md):
+#   SMOKE_PRODUCTION=1     require health 200, /metrics, /api/Auth/me, fiscal Production
+#                          posture, security headers, tenant isolation, login 429.
+#   TENANT_B_LOGIN_IDENTIFIER / TENANT_B_LOGIN_PASSWORD
+#                          second mandant for GET /api/pos/{id} → 404
+#   METRICS_BASE           optional origin for GET /metrics (default API_BASE)
+#   SKIP_METRICS=1         skip /metrics (use when the runner is outside the CIDR allowlist)
+#   REQUIRE_METRICS / REQUIRE_AUTH_ME / REQUIRE_RATE_LIMIT / REQUIRE_SECURITY_HEADERS
+#   REQUIRE_TENANT_ISOLATION / REQUIRE_FISCAL_PRODUCTION  (default 1 when SMOKE_PRODUCTION=1)
+#
+# Docs: docs/DEPLOYMENT_SMOKE_TEST.md · docs/PRODUCTION_SMOKE_TEST.md
 #
 # Usage:
 #   API_BASE=https://api.staging.regkasse.at TENANT_ID=smoke ./scripts/smoke-test.sh
@@ -69,6 +79,19 @@ SKIP_FA_UI="${SKIP_FA_UI:-0}"
 SKIP_POS_UI="${SKIP_POS_UI:-0}"
 SMOKE_TEST_EXPECTED_STAGE="${SMOKE_TEST_EXPECTED_STAGE:-}"
 SMOKE_TEST_EXPECTED_STAGE="$(echo "${SMOKE_TEST_EXPECTED_STAGE}" | tr '[:upper:]' '[:lower:]' | xargs)"
+SMOKE_PRODUCTION="${SMOKE_PRODUCTION:-0}"
+TENANT_B_LOGIN_IDENTIFIER="${TENANT_B_LOGIN_IDENTIFIER:-}"
+TENANT_B_LOGIN_PASSWORD="${TENANT_B_LOGIN_PASSWORD:-}"
+METRICS_BASE="${METRICS_BASE:-${API_BASE}}"
+METRICS_BASE="${METRICS_BASE%/}"
+SKIP_METRICS="${SKIP_METRICS:-0}"
+REQUIRE_METRICS="${REQUIRE_METRICS:-${SMOKE_PRODUCTION}}"
+REQUIRE_AUTH_ME="${REQUIRE_AUTH_ME:-${SMOKE_PRODUCTION}}"
+REQUIRE_RATE_LIMIT="${REQUIRE_RATE_LIMIT:-${SMOKE_PRODUCTION}}"
+REQUIRE_SECURITY_HEADERS="${REQUIRE_SECURITY_HEADERS:-${SMOKE_PRODUCTION}}"
+REQUIRE_TENANT_ISOLATION="${REQUIRE_TENANT_ISOLATION:-${SMOKE_PRODUCTION}}"
+REQUIRE_FISCAL_PRODUCTION="${REQUIRE_FISCAL_PRODUCTION:-${SMOKE_PRODUCTION}}"
+REQUIRE_HEALTH_200="${REQUIRE_HEALTH_200:-${SMOKE_PRODUCTION}}"
 
 TMPDIR_SMOKE="${TMPDIR:-/tmp}/regkasse-smoke-$$"
 mkdir -p "${TMPDIR_SMOKE}"
@@ -78,6 +101,7 @@ trap cleanup EXIT
 fail=0
 PASSED=0
 SUMMARY_LINES=()
+TENANT_A_PRODUCT_ID=""
 
 ok() {
   local name="$1"
@@ -108,6 +132,34 @@ print(${expr})
 " "${file}" 2>/dev/null || true
 }
 
+json_field() {
+  # json_field <file> <jq-filter> <python-expr>
+  local file="$1"
+  local jq_filter="$2"
+  local py_expr="$3"
+  if command -v jq >/dev/null 2>&1; then
+    jq -r "${jq_filter}" "${file}" 2>/dev/null || true
+  else
+    json_get "${file}" "${py_expr}"
+  fi
+}
+
+header_value() {
+  local file="$1"
+  local name="$2"
+  python3 -c "
+import sys
+name=sys.argv[2].lower()
+for line in open(sys.argv[1], encoding='utf-8', errors='replace'):
+    if ':' not in line:
+        continue
+    k,v=line.split(':',1)
+    if k.strip().lower()==name:
+        print(v.strip())
+        break
+" "${file}" "${name}" 2>/dev/null || true
+}
+
 http_code() {
   local url="$1"
   shift
@@ -134,7 +186,39 @@ if [[ "${REQUIRE_READY}" == "1" ]]; then
 fi
 
 CODE=$(http_code "${API_BASE}/api/health")
-[[ "${CODE}" == "200" || "${CODE}" == "503" ]] && ok "api.health" || bad "api.health" "HTTP ${CODE}"
+if [[ "${REQUIRE_HEALTH_200}" == "1" ]]; then
+  [[ "${CODE}" == "200" ]] && ok "api.health" || bad "api.health" "HTTP ${CODE}"
+else
+  [[ "${CODE}" == "200" || "${CODE}" == "503" ]] && ok "api.health" || bad "api.health" "HTTP ${CODE}"
+fi
+
+if [[ "${REQUIRE_SECURITY_HEADERS}" == "1" ]]; then
+  curl -sS -D "${TMPDIR_SMOKE}/headers.txt" -o /dev/null --connect-timeout 10 --max-time 30 \
+    "${API_BASE}/api/health/live" || true
+  CSP=$(header_value "${TMPDIR_SMOKE}/headers.txt" "Content-Security-Policy")
+  XFO=$(header_value "${TMPDIR_SMOKE}/headers.txt" "X-Frame-Options")
+  XCTO=$(header_value "${TMPDIR_SMOKE}/headers.txt" "X-Content-Type-Options")
+  if [[ -n "${CSP}" && -n "${XFO}" && -n "${XCTO}" ]]; then
+    ok "security.headers"
+  else
+    bad "security.headers" "CSP=${CSP:-missing} X-Frame-Options=${XFO:-missing} X-Content-Type-Options=${XCTO:-missing}"
+  fi
+fi
+
+if [[ "${SKIP_METRICS}" == "1" ]]; then
+  echo "SKIP metrics.prometheus (SKIP_METRICS=1)"
+  SUMMARY_LINES+=("SKIP:metrics.prometheus")
+elif [[ "${REQUIRE_METRICS}" == "1" ]]; then
+  CODE=$(curl -sS -o "${TMPDIR_SMOKE}/metrics.txt" -w "%{http_code}" --connect-timeout 10 --max-time 30 \
+    "${METRICS_BASE}/metrics" || echo "000")
+  if [[ "${CODE}" == "200" ]] \
+    && grep -q "api_requests_total" "${TMPDIR_SMOKE}/metrics.txt" \
+    && grep -q "api_active_requests" "${TMPDIR_SMOKE}/metrics.txt"; then
+    ok "metrics.prometheus"
+  else
+    bad "metrics.prometheus" "HTTP ${CODE} (need api_requests_total and api_active_requests; 403 = CIDR allowlist)"
+  fi
+fi
 
 # --- Release stage (Demo & QA / promotion verification) ---
 # When SMOKE_TEST_EXPECTED_STAGE is set, re-fetch /api/health/ready and assert releaseStage.
@@ -207,11 +291,60 @@ else
   bad "fa.login" "HTTP ${CODE}"
 fi
 
+if [[ "${REQUIRE_AUTH_ME}" == "1" ]]; then
+  if [[ -z "${ADMIN_TOKEN}" ]]; then
+    bad "auth.me" "no admin token"
+  else
+    CODE=$(http_code "${API_BASE}/api/Auth/me" \
+      -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+      -H "X-Tenant-Id: ${TENANT_ID}")
+    [[ "${CODE}" == "200" ]] && ok "auth.me" || bad "auth.me" "HTTP ${CODE}"
+  fi
+fi
+
 if [[ -n "${ADMIN_TOKEN}" ]]; then
   CODE=$(http_code "${API_BASE}/api/rksv/environment" \
     -H "Authorization: Bearer ${ADMIN_TOKEN}" \
     -H "X-Tenant-Id: ${TENANT_ID}")
-  [[ "${CODE}" == "200" ]] && ok "rksv.environment" || bad "rksv.environment" "HTTP ${CODE}"
+  if [[ "${CODE}" != "200" ]]; then
+    bad "rksv.environment" "HTTP ${CODE}"
+  elif [[ "${REQUIRE_FISCAL_PRODUCTION}" == "1" ]]; then
+    HOST_ENV=$(json_field "${TMPDIR_SMOKE}/body.json" '.hostEnvironment // .HostEnvironment // empty' "d.get('hostEnvironment') or d.get('HostEnvironment') or ''")
+    RKSV_MODE=$(json_field "${TMPDIR_SMOKE}/body.json" '.environment // .Environment // empty' "d.get('environment') or d.get('Environment') or ''")
+    SIM=$(json_field "${TMPDIR_SMOKE}/body.json" 'if .isSimulationMode == true or .IsSimulationMode == true then "true" else "false" end' "'true' if (d.get('isSimulationMode') or d.get('IsSimulationMode')) else 'false'")
+    LOCK_OK=$(json_field "${TMPDIR_SMOKE}/body.json" 'if .fiscalConfigLockOk == false or .FiscalConfigLockOk == false then "false" else "true" end' "'false' if (d.get('fiscalConfigLockOk') is False or d.get('FiscalConfigLockOk') is False) else 'true'")
+    HOST_ENV="$(echo "${HOST_ENV}" | tr '[:upper:]' '[:lower:]' | xargs)"
+    RKSV_MODE="$(echo "${RKSV_MODE}" | tr '[:upper:]' '[:lower:]' | xargs)"
+    if [[ "${HOST_ENV}" == "production" && "${RKSV_MODE}" == "production" && "${SIM}" == "false" && "${LOCK_OK}" == "true" ]]; then
+      ok "rksv.environment"
+    else
+      bad "rksv.environment" "host=${HOST_ENV:-missing} environment=${RKSV_MODE:-missing} isSimulationMode=${SIM} fiscalConfigLockOk=${LOCK_OK}"
+    fi
+  else
+    ok "rksv.environment"
+  fi
+fi
+
+if [[ "${REQUIRE_FISCAL_PRODUCTION}" == "1" ]]; then
+  if [[ -z "${ADMIN_TOKEN}" ]]; then
+    bad "rksv.dep_export.status" "no admin token"
+  else
+    CODE=$(http_code "${API_BASE}/api/admin/rksv/dep-export/status" \
+      -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+      -H "X-Tenant-Id: ${TENANT_ID}")
+    if [[ "${CODE}" != "200" ]]; then
+      bad "rksv.dep_export.status" "HTTP ${CODE}"
+    else
+      DEP_ENV=$(json_field "${TMPDIR_SMOKE}/body.json" '.environment // .Environment // empty' "d.get('environment') or d.get('Environment') or ''")
+      DEP_SIM=$(json_field "${TMPDIR_SMOKE}/body.json" 'if .isSimulated == true or .IsSimulated == true then "true" else "false" end' "'true' if (d.get('isSimulated') or d.get('IsSimulated')) else 'false'")
+      DEP_ENV="$(echo "${DEP_ENV}" | tr '[:upper:]' '[:lower:]' | xargs)"
+      if [[ "${DEP_ENV}" == "production" && "${DEP_SIM}" == "false" ]]; then
+        ok "rksv.dep_export.status"
+      else
+        bad "rksv.dep_export.status" "environment=${DEP_ENV:-missing} isSimulated=${DEP_SIM}"
+      fi
+    fi
+  fi
 fi
 
 # --- POS login + catalog ---
@@ -239,6 +372,10 @@ if [[ -n "${POS_TOKEN}" ]]; then
     -H "Authorization: Bearer ${POS_TOKEN}" \
     -H "X-Tenant-Id: ${TENANT_ID}")
   [[ "${CODE}" == "200" ]] && ok "pos.catalog" || bad "pos.catalog" "HTTP ${CODE}"
+  TENANT_A_PRODUCT_ID=$(json_field "${TMPDIR_SMOKE}/body.json" '(.data.items[0].id // .data.items[0].Id // .items[0].id // .items[0].Id // empty)' "(lambda items: (str(items[0].get('id') or items[0].get('Id') or '') if items else ''))((((d.get('data') or {}) if isinstance(d.get('data'), dict) else {}).get('items')) or d.get('items') or [])")
+  if [[ "${TENANT_A_PRODUCT_ID}" == "null" ]]; then
+    TENANT_A_PRODUCT_ID=""
+  fi
 
   CODE=$(http_code "${API_BASE}/api/pos/status" \
     -H "Authorization: Bearer ${POS_TOKEN}" \
@@ -283,6 +420,44 @@ if [[ "${SMOKE_POS_PAYMENT}" == "1" ]]; then
 else
   echo "SKIP pos.payment (set SMOKE_POS_PAYMENT=1 for test-mode checkout)"
   SUMMARY_LINES+=("SKIP:pos.payment")
+fi
+
+# --- Tenant isolation (cross-tenant product id → 404) ---
+if [[ "${REQUIRE_TENANT_ISOLATION}" == "1" ]]; then
+  if [[ -z "${TENANT_B_LOGIN_IDENTIFIER}" || -z "${TENANT_B_LOGIN_PASSWORD}" ]]; then
+    bad "tenant.isolation" "TENANT_B_LOGIN_IDENTIFIER and TENANT_B_LOGIN_PASSWORD required"
+  elif [[ -z "${TENANT_A_PRODUCT_ID:-}" ]]; then
+    bad "tenant.isolation" "no tenant A product id from /api/pos/list"
+  else
+    CODE=$(http_code "${API_BASE}/api/Auth/login" \
+      -X POST \
+      -H "Content-Type: application/json" \
+      -d "{\"loginIdentifier\":\"${TENANT_B_LOGIN_IDENTIFIER}\",\"password\":\"${TENANT_B_LOGIN_PASSWORD}\",\"clientApp\":\"pos\"}")
+    TENANT_B_TOKEN=$(json_get "${TMPDIR_SMOKE}/body.json" "d.get('accessToken') or d.get('token') or ''")
+    if [[ "${CODE}" != "200" || -z "${TENANT_B_TOKEN}" ]]; then
+      bad "tenant.isolation" "tenant B login HTTP ${CODE}"
+    else
+      CODE=$(http_code "${API_BASE}/api/pos/list?pageSize=5" \
+        -H "Authorization: Bearer ${TENANT_B_TOKEN}")
+      if [[ "${CODE}" != "200" ]]; then
+        bad "tenant.isolation" "tenant B catalog HTTP ${CODE}"
+      else
+        CODE=$(http_code "${API_BASE}/api/pos/${TENANT_A_PRODUCT_ID}" \
+          -H "Authorization: Bearer ${POS_TOKEN}")
+        if [[ "${CODE}" != "200" ]]; then
+          bad "tenant.isolation" "tenant A product HTTP ${CODE}"
+        else
+          CODE=$(http_code "${API_BASE}/api/pos/${TENANT_A_PRODUCT_ID}" \
+            -H "Authorization: Bearer ${TENANT_B_TOKEN}")
+          if [[ "${CODE}" == "404" ]]; then
+            ok "tenant.isolation"
+          else
+            bad "tenant.isolation" "expected HTTP 404 for foreign product, got ${CODE}"
+          fi
+        fi
+      fi
+    fi
+  fi
 fi
 
 # --- DEP export ---
@@ -345,6 +520,22 @@ print(ok)
         bad "rksv.dep_export" "HTTP ${CODE}"
       fi
     fi
+  fi
+fi
+
+# --- Auth rate limit (run last: 5/min then 429) ---
+if [[ "${REQUIRE_RATE_LIMIT}" == "1" ]]; then
+  RATE_LAST=""
+  for i in 1 2 3 4 5 6; do
+    RATE_LAST=$(http_code "${API_BASE}/api/Auth/login" \
+      -X POST \
+      -H "Content-Type: application/json" \
+      -d '{"loginIdentifier":"smoke-rate-limit-probe","password":"not-the-password","clientApp":"admin"}')
+  done
+  if [[ "${RATE_LAST}" == "429" ]]; then
+    ok "auth.rate_limit"
+  else
+    bad "auth.rate_limit" "6th HTTP ${RATE_LAST} (expected 429; is RateLimiting:Enabled=true?)"
   fi
 fi
 
