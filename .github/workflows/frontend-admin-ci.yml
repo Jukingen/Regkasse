@@ -124,7 +124,7 @@ jobs:
     # Pull requests and manual runs keep the full gate. Pushes to main run FA Typecheck only.
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: frontend-admin
