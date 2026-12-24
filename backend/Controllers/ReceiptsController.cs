@@ -2,6 +2,7 @@ using KasseAPI_Final.Authorization;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Services;
+using KasseAPI_Final.Services.Tenancy;
 using KasseAPI_Final.Services.Tse;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,15 +16,18 @@ namespace KasseAPI_Final.Controllers
         private readonly ILogger<ReceiptsController> _logger;
 
         private readonly ITseVerificationService _tseVerification;
+        private readonly ITenantIsolation404Probe? _isolationProbe;
 
         public ReceiptsController(
             IReceiptService receiptService,
             ITseVerificationService tseVerification,
-            ILogger<ReceiptsController> logger)
+            ILogger<ReceiptsController> logger,
+            ITenantIsolation404Probe? isolationProbe = null)
         {
             _receiptService = receiptService;
             _tseVerification = tseVerification;
             _logger = logger;
+            _isolationProbe = isolationProbe;
         }
 
         // GET: api/Receipts/list (read-only; requires SaleView)
@@ -61,7 +65,11 @@ namespace KasseAPI_Final.Controllers
             {
                 var receipt = await _receiptService.GetReceiptByPaymentIdAsync(paymentId);
                 if (receipt == null)
+                {
+                    if (_isolationProbe != null)
+                        await _isolationProbe.RecordIfForeignReceiptAsync(paymentId).ConfigureAwait(false);
                     return NotFound(new { message = "No persisted receipt for this payment" });
+                }
                 return Ok(receipt);
             }
             catch (Exception ex)
@@ -81,6 +89,8 @@ namespace KasseAPI_Final.Controllers
                 var receipt = await _receiptService.GetReceiptAsync(receiptId);
                 if (receipt == null)
                 {
+                    if (_isolationProbe != null)
+                        await _isolationProbe.RecordIfForeignReceiptAsync(receiptId).ConfigureAwait(false);
                     return NotFound(new { message = "Receipt not found" });
                 }
                 return Ok(receipt);
@@ -125,7 +135,11 @@ namespace KasseAPI_Final.Controllers
             {
                 var receipt = await _receiptService.GetReceiptAsync(receiptId);
                 if (receipt == null)
+                {
+                    if (_isolationProbe != null)
+                        await _isolationProbe.RecordIfForeignReceiptAsync(receiptId).ConfigureAwait(false);
                     return NotFound(new { message = "Receipt not found" });
+                }
 
                 var sig = receipt.Signature;
                 if (sig == null || string.IsNullOrEmpty(sig.SignatureValue))

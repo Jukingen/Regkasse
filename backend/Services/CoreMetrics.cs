@@ -68,6 +68,15 @@ public sealed class CoreMetrics : ICoreMetrics
         "Payment lookups returned as HTTP 404 because the row belongs to another tenant.");
 
     /// <summary>
+    /// Tenant-scoped resource lookup hidden as HTTP 404 because the row belongs to another tenant.
+    /// No labels: tenant id, resource type, and payload must not become series.
+    /// Payment lookups keep <see cref="TenantIsolation404Total"/>.
+    /// </summary>
+    public static readonly Counter TenantIsolation404ResourceTotal = global::Prometheus.Metrics.CreateCounter(
+        "tenant_isolation_404_resource_total",
+        "Tenant-scoped resource lookups returned as HTTP 404 because the row belongs to another tenant.");
+
+    /// <summary>
     /// POS PIN verification failures (audit <c>POS_PIN_FAILED</c>). No labels: PIN, user id, and tenant id must not become series.
     /// </summary>
     public static readonly Counter PosPinFailedTotal = global::Prometheus.Metrics.CreateCounter(

@@ -1,7 +1,9 @@
 using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data.Repositories;
 using KasseAPI_Final.Models;
+using KasseAPI_Final.Services.Tenancy;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KasseAPI_Final.Controllers.Base
 {
@@ -62,6 +64,7 @@ namespace KasseAPI_Final.Controllers.Base
 
                 if (entity == null)
                 {
+                    await RecordCrossTenantResourceMissAsync(id).ConfigureAwait(false);
                     return ErrorResponse($"{typeof(T).Name} with ID {id} not found", 404);
                 }
 
@@ -139,6 +142,7 @@ namespace KasseAPI_Final.Controllers.Base
 
                 if (!deleted)
                 {
+                    await RecordCrossTenantResourceMissAsync(id).ConfigureAwait(false);
                     return ErrorResponse($"{typeof(T).Name} with ID {id} not found", 404);
                 }
 
@@ -208,6 +212,30 @@ namespace KasseAPI_Final.Controllers.Base
             {
                 return HandleException(ex, $"Exists {typeof(T).Name} with ID {id}");
             }
+        }
+
+        /// <summary>
+        /// Observability only. Probe failures and a missing DI registration must not change the 404 body.
+        /// </summary>
+        private async Task RecordCrossTenantResourceMissAsync(Guid id)
+        {
+            if (!typeof(ITenantEntity).IsAssignableFrom(typeof(T)))
+                return;
+
+            var probe = HttpContext?.RequestServices.GetService(typeof(ITenantIsolation404Probe)) as ITenantIsolation404Probe;
+            if (probe == null)
+                return;
+
+            await RecordTypedAsync(probe, id).ConfigureAwait(false);
+        }
+
+        private static Task RecordTypedAsync(ITenantIsolation404Probe probe, Guid id)
+        {
+            if (typeof(T) == typeof(Product))
+                return probe.RecordIfForeignByIdAsync<Product>(id);
+            if (typeof(T) == typeof(Customer))
+                return probe.RecordIfForeignByIdAsync<Customer>(id);
+            return Task.CompletedTask;
         }
     }
 }
