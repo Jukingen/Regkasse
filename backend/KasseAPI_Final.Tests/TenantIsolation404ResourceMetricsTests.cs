@@ -29,6 +29,7 @@ namespace KasseAPI_Final.Tests;
 /// Cross-tenant product, customer, and receipt 404s increment
 /// <see cref="CoreMetrics.TenantIsolation404ResourceTotal"/> without changing the 404 body.
 /// </summary>
+[Collection("CoreMetrics")]
 public sealed class TenantIsolation404ResourceMetricsTests
 {
     private static readonly Guid TenantA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
