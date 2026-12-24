@@ -540,6 +540,8 @@ public sealed class PosPinService : IPosPinService
         var eventType = success ? AuditEventType.PosPinVerified : AuditEventType.PosPinFailed;
         var actionName = success ? "POS_PIN_VERIFIED" : "POS_PIN_FAILED";
         var storedAction = NormalizeAuditAction(action);
+        if (!success)
+            CoreMetrics.PosPinFailedTotal.Inc();
         await _auditLog.LogSystemOperationAsync(
                 action: actionName,
                 entityType: "PosPin",

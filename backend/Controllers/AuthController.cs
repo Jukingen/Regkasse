@@ -1437,6 +1437,8 @@ namespace KasseAPI_Final.Controllers
                     loginMasked ?? "unknown");
             }
 
+            CoreMetrics.LoginFailedTotal.Inc();
+
             await TryLogLoginAuditAsync(
                 AuditEventType.LoginFailed,
                 actorUserId: string.IsNullOrEmpty(userId) ? "anonymous" : userId,

@@ -2,7 +2,7 @@
 
 How critical signals reach Slack, email, and on-call — without duplicate noise.
 
-**Last updated:** 2026-11-13
+**Last updated:** 2026-12-24
 
 | Related | Link |
 |---------|------|
@@ -75,11 +75,14 @@ See [`sentry-alert-recipes.md`](../frontend-admin/monitoring/sentry-alert-recipe
 
 ### Security
 
-| Signal | Channel |
-|--------|---------|
-| Auth anomalies / critical actions | Activity + email (notification config) |
-| Sentry security issues | Email + Slack (Sentry project alerts) |
-| License lockdown / grace | Activity `LicenseExpired` / reminders |
+| Signal | Channel | Threshold |
+|--------|---------|-----------|
+| Auth anomalies / critical actions | Activity + email (notification config) | — |
+| Sentry security issues | Email + Slack (Sentry project alerts) | — |
+| License lockdown / grace | Activity `LicenseExpired` / reminders | — |
+| `RegkasseLoginFailedSpike` | warning / slack | `increase(login_failed_total[5m]) > 20` for 2m |
+| `RegkassePosPinFailedSpike` | warning / slack | `increase(pos_pin_failed_total[10m]) > 10` for 2m |
+| `RegkasseRefreshTokenReuseDetected` | critical / pager | `increase(refresh_token_reuse_detected_total[5m]) > 0` for 1m |
 
 Prefer routing **security** to a restricted mailbox; do not put secrets in Slack payloads.
 
@@ -155,6 +158,9 @@ Windows:
 | FinanzOnlineFailures | FA FON outbox; cutover guard; vendor SOAP errors |
 | TseFleetUnhealthy | `/health/tse/mode`; Fiskaly credentials; device health FA |
 | HighErrorRate | Grafana API error panel; recent deploy tag; Sentry |
+| LoginFailedSpike | `audit_logs` `LOGIN_FAILED`; rate limit / lockout; brute-force source IPs |
+| PosPinFailedSpike | `audit_logs` `POS_PIN_FAILED`; `pos_pin_attempts`; cashier PIN lockout |
+| RefreshTokenReuseDetected | `audit_logs` `REFRESH_TOKEN_REUSE_DETECTED`; revoke session family; check stolen refresh token |
 
 More: [`DEPLOYMENT.md`](../DEPLOYMENT.md) · [`TSE_PRODUCTION_CONFIG_LOCK.md`](TSE_PRODUCTION_CONFIG_LOCK.md).
 
