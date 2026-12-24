@@ -39737,7 +39737,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Rotates refresh + access tokens (opaque refresh rotation, reuse detection).\r\nUsed by FA silent proactive refresh (~5 min before JWT `exp`) and 401 recovery.\r\nOptional KasseAPI_Final.Models.RefreshRequest.TenantId rebinds JWT `tenant_id`.\r\nBrowser clients may omit the body token — the HttpOnly app-specific refresh cookie is used\r\n(`rk_admin_refresh_token` or `rk_pos_refresh_token`).",
+        "summary": "Rotates refresh + access tokens (opaque refresh rotation). A reused rotated token\r\nrevokes the session family, writes `REFRESH_TOKEN_REUSE_DETECTED`, and returns 401.\r\nUsed by FA silent proactive refresh (~5 min before JWT `exp`) and 401 recovery.\r\nOptional KasseAPI_Final.Models.RefreshRequest.TenantId rebinds JWT `tenant_id`.\r\nBrowser clients may omit the body token — the HttpOnly app-specific refresh cookie is used\r\n(`rk_admin_refresh_token` or `rk_pos_refresh_token`).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -61279,6 +61279,10 @@
           },
           "taxExempt": {
             "type": "boolean"
+          },
+          "fiskalyCredentialStatus": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -61378,6 +61382,10 @@
             "nullable": true
           },
           "verticalProfileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "fiskalyCredentialStatus": {
             "type": "string",
             "nullable": true
           }
@@ -62902,7 +62910,8 @@
           154,
           155,
           156,
-          157
+          157,
+          158
         ],
         "type": "integer",
         "description": "Standardized audit event types. Every event includes: actor, target, timestamp, actionType.\r\nUSER_UPDATED must include structured changes; USER_ROLE_CHANGED must include role diff in changes.\r\nBacking values preserved for existing logs (safe migration).",
@@ -63063,7 +63072,8 @@
           "MonatsbelegReissued",
           "TseBreakGlassActivated",
           "PosPinVerified",
-          "PosPinFailed"
+          "PosPinFailed",
+          "RefreshTokenReuseDetected"
         ],
         "x-enumNames": [
           "UserCreated",
@@ -63221,7 +63231,8 @@
           "MonatsbelegReissued",
           "TseBreakGlassActivated",
           "PosPinVerified",
-          "PosPinFailed"
+          "PosPinFailed",
+          "RefreshTokenReuseDetected"
         ]
       },
       "AuditExportJobStatus": {

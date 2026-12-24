@@ -44,6 +44,8 @@ export type AdminTenantListItem = {
   trialDaysRemaining?: number | null;
   verticalProfileId?: string | null;
   verticalProfileName?: string | null;
+  /** present | missing for Austrian tenants when Fiskaly is enabled; otherwise omitted/null. */
+  fiskalyCredentialStatus?: 'present' | 'missing' | string | null;
 };
 
 export type TenantProvisioning = {

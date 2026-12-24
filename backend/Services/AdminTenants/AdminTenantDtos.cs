@@ -27,7 +27,8 @@ public sealed record AdminTenantListItemDto(
     DateTime? TrialEndsAtUtc = null,
     int? TrialDaysRemaining = null,
     string? VerticalProfileId = null,
-    string? VerticalProfileName = null);
+    string? VerticalProfileName = null,
+    string? FiskalyCredentialStatus = null);
 
 /// <summary>Query for Super Admin tenant list (filter / sort / page).</summary>
 public sealed class AdminTenantListQuery
@@ -92,7 +93,8 @@ public sealed record AdminTenantDetailDto(
     VatRegime VatRegime = VatRegime.AT_RKSV_STANDARD,
     string? VatId = null,
     string? BillingCountry = null,
-    bool TaxExempt = false);
+    bool TaxExempt = false,
+    string? FiskalyCredentialStatus = null);
 
 public sealed record AdminTenantCashRegisterDto(
     Guid Id,

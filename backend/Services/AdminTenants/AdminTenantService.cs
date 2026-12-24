@@ -14,6 +14,7 @@ using KasseAPI_Final.Services.VerticalProfiles;
 using KasseAPI_Final.Tenancy;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace KasseAPI_Final.Services.AdminTenants;
@@ -39,6 +40,7 @@ public sealed partial class AdminTenantService : IAdminTenantService
     private readonly IAuditLogService? _auditLog;
     private readonly IActivityEventPublisher? _activity;
     private readonly IVerticalProfileRegistry? _verticalProfiles;
+    private readonly IConfiguration? _configuration;
 
     public AdminTenantService(
         AppDbContext db,
@@ -57,7 +59,8 @@ public sealed partial class AdminTenantService : IAdminTenantService
         ICountryProfileRegistry? countries = null,
         IAuditLogService? auditLog = null,
         IActivityEventPublisher? activity = null,
-        IVerticalProfileRegistry? verticalProfiles = null)
+        IVerticalProfileRegistry? verticalProfiles = null,
+        IConfiguration? configuration = null)
     {
         _db = db;
         _userManager = userManager;
@@ -76,6 +79,7 @@ public sealed partial class AdminTenantService : IAdminTenantService
         _auditLog = auditLog;
         _activity = activity;
         _verticalProfiles = verticalProfiles;
+        _configuration = configuration;
     }
 
     public async Task<IReadOnlyList<AdminTenantListItemDto>> ListAsync(
@@ -206,9 +210,27 @@ public sealed partial class AdminTenantService : IAdminTenantService
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(settings => tenantIds.Contains(settings.TenantId))
-            .Select(settings => new { settings.TenantId, settings.VerticalProfileId })
+            .Select(settings => new { settings.TenantId, settings.VerticalProfileId, settings.Country })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        var fiskalyEnabled = _configuration?.GetValue("Fiskaly:Enabled", false) ?? false;
+        HashSet<Guid> tenantsWithActiveFiskalyCredentials = [];
+        if (fiskalyEnabled)
+        {
+            tenantsWithActiveFiskalyCredentials = (await _db.TenantFiskalyCredentials
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .Where(c => tenantIds.Contains(c.TenantId) && c.IsActive)
+                    .Select(c => c.TenantId)
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false))
+                .ToHashSet();
+        }
+
+        var countryByTenant = verticalProfileAssignments.ToDictionary(
+            settings => settings.TenantId,
+            settings => (string?)settings.Country);
 
         Dictionary<string, string> activeVerticalProfiles;
         if (_verticalProfiles is not null)
@@ -352,7 +374,12 @@ public sealed partial class AdminTenantService : IAdminTenantService
                     userCountByTenant.GetValueOrDefault(t.Id),
                     lastActivityByTenant.TryGetValue(t.Id, out var lastActivity) ? lastActivity : null,
                     verticalProfile.Id,
-                    verticalProfile.Name);
+                    verticalProfile.Name,
+                    ResolveFiskalyCredentialStatus(
+                        t.Id,
+                        fiskalyEnabled,
+                        countryByTenant,
+                        tenantsWithActiveFiskalyCredentials));
             })
             .ToList();
     }
@@ -1240,7 +1267,8 @@ public sealed partial class AdminTenantService : IAdminTenantService
         int userCount = 0,
         DateTime? lastActivityAtUtc = null,
         string? verticalProfileId = null,
-        string? verticalProfileName = null)
+        string? verticalProfileName = null,
+        string? fiskalyCredentialStatus = null)
     {
         var licenseUntil = activeSaleValidUntilUtc ?? t.LicenseValidUntilUtc;
         var (licenseDaysRemaining, _) = TenantLicenseStatusMapper.ComputeKindAndDays(
@@ -1276,7 +1304,32 @@ public sealed partial class AdminTenantService : IAdminTenantService
             t.TrialEndsAtUtc,
             trialDaysRemaining,
             verticalProfileId,
-            verticalProfileName);
+            verticalProfileName,
+            fiskalyCredentialStatus);
+    }
+
+    /// <summary>
+    /// Presence only: <c>present</c> / <c>missing</c> for Austrian tenants when Fiskaly is enabled.
+    /// Null when Fiskaly is disabled or the tenant is non-Austrian (same coverage rule as the ready health check).
+    /// Never returns secret material.
+    /// </summary>
+    private static string? ResolveFiskalyCredentialStatus(
+        Guid tenantId,
+        bool fiskalyEnabled,
+        IReadOnlyDictionary<Guid, string?> countryByTenant,
+        IReadOnlySet<Guid> tenantsWithActiveCredentials)
+    {
+        if (!fiskalyEnabled)
+            return null;
+
+        countryByTenant.TryGetValue(tenantId, out var country);
+        if (!string.IsNullOrWhiteSpace(country) &&
+            !string.Equals(country.Trim(), "AT", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        return tenantsWithActiveCredentials.Contains(tenantId) ? "present" : "missing";
     }
 
     /// <summary>
@@ -1339,7 +1392,32 @@ public sealed partial class AdminTenantService : IAdminTenantService
             vatRegime,
             vatId,
             billingCountry,
-            taxExempt);
+            taxExempt,
+            await ResolveFiskalyCredentialStatusAsync(t.Id, country, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<string?> ResolveFiskalyCredentialStatusAsync(
+        Guid tenantId,
+        string country,
+        CancellationToken cancellationToken)
+    {
+        var fiskalyEnabled = _configuration?.GetValue("Fiskaly:Enabled", false) ?? false;
+        if (!fiskalyEnabled)
+            return null;
+
+        if (!string.IsNullOrWhiteSpace(country) &&
+            !string.Equals(country.Trim(), "AT", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var hasActive = await _db.TenantFiskalyCredentials
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .AnyAsync(c => c.TenantId == tenantId && c.IsActive, cancellationToken)
+            .ConfigureAwait(false);
+
+        return hasActive ? "present" : "missing";
     }
 
     private async Task<(string Country, VatRegime VatRegime, string? VatId, string? BillingCountry, bool TaxExempt)>
