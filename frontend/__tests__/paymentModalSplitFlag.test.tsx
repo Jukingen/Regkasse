@@ -100,6 +100,12 @@ jest.mock('../hooks/useTseHealth', () => ({
   useTseHealth: () => ({ status: 'Online', requiresFiscalSignature: true }),
 }));
 
+jest.mock('../contexts/CartContext', () => ({
+  useCart: () => ({
+    ensurePaymentIdempotencyKey: async () => 'cart-scoped-idempotency-key',
+  }),
+}));
+
 jest.mock('../hooks/usePayment', () => ({
   usePayment: () => ({
     loading: false,

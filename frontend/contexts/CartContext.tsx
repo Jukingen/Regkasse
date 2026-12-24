@@ -18,10 +18,12 @@ import { storage } from '../utils/storage';
 import { applyOptimisticCartAdd } from '../utils/optimisticCartAdd';
 import { isCartTransportFailure } from '../utils/isCartTransportFailure';
 import {
+  createCartIdempotencyKey,
   createEmptyCart,
   getCartDisplayTotals,
   getCartForTableNumber,
   isCartEmpty,
+  retainCartIdempotencyKey,
   withSummedLineGross,
 } from '../utils/tableCartUtils';
 
@@ -117,6 +119,8 @@ export interface Cart {
   /** Backend cart row uuid (Cart.Id) for split session start. */
   cartRowId?: string;
   cartId?: string;
+  /** Cart-scoped payment idempotency key. Reused on retry until the cart is cleared. */
+  idempotencyKey?: string;
   /** Backend toplamları - FE HİÇBİR vergi/total hesaplaması yapmaz */
   subtotalGross?: number;
   subtotalNet?: number;
@@ -175,6 +179,8 @@ interface CartContextType {
   removeByItemId: (itemId: string) => Promise<void>;
   clearCart: (tableNumber?: number) => Promise<void>;
   checkout: (tableNumber?: number) => Promise<void>;
+  /** Return the table cart payment key, generating and persisting one if missing. */
+  ensurePaymentIdempotencyKey: (tableNumber: number) => Promise<string>;
   getCartForTable: (tableNumber: number) => Cart;
   updateItemQuantity: (productId: string, quantity: number) => Promise<void>;
   updateItemQuantityByItemId: (itemId: string, quantity: number) => Promise<void>;
@@ -227,7 +233,13 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }>('cart-storage');
         if (parsed?.state) {
           if (parsed.state.activeTableId) setActiveTableId(parsed.state.activeTableId);
-          if (parsed.state.cartsByTable) setCartsByTable(parsed.state.cartsByTable);
+          if (parsed.state.cartsByTable) {
+            const restored: CartsByTable = {};
+            for (const [tableId, cart] of Object.entries(parsed.state.cartsByTable)) {
+              restored[Number(tableId)] = retainCartIdempotencyKey(cart);
+            }
+            setCartsByTable(restored);
+          }
         }
       } catch (e) {
         console.error('Failed to load cart state', e);
@@ -390,18 +402,21 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         });
 
         const grandTotalGross = localItems.reduce((s, i) => s + (i.totalPrice ?? 0), 0);
-        const loaded: Cart = {
-          items: localItems,
-          updatedAt: Date.now(),
-          cartRowId: response.Id ?? response.id,
-          cartId: response.CartId || response.cartId,
-          subtotalGross: response.SubtotalGross ?? response.subtotalGross ?? grandTotalGross,
-          subtotalNet: response.SubtotalNet ?? response.subtotalNet,
-          includedTaxTotal: response.IncludedTaxTotal ?? response.includedTaxTotal,
-          grandTotalGross:
-            response.GrandTotalGross ?? response.grandTotalGross ?? grandTotalGross,
-          taxSummary: response.TaxSummary ?? response.taxSummary,
-        };
+        const loaded: Cart = retainCartIdempotencyKey(
+          {
+            items: localItems,
+            updatedAt: Date.now(),
+            cartRowId: response.Id ?? response.id,
+            cartId: response.CartId || response.cartId,
+            subtotalGross: response.SubtotalGross ?? response.subtotalGross ?? grandTotalGross,
+            subtotalNet: response.SubtotalNet ?? response.subtotalNet,
+            includedTaxTotal: response.IncludedTaxTotal ?? response.includedTaxTotal,
+            grandTotalGross:
+              response.GrandTotalGross ?? response.grandTotalGross ?? grandTotalGross,
+            taxSummary: response.TaxSummary ?? response.taxSummary,
+          },
+          cartsByTableRef.current[tableNumber]
+        );
         setCartsByTable((prev) => ({
           ...prev,
           [tableNumber]: loaded,
@@ -597,18 +612,21 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             : undefined;
           setCartsByTable((prev) => ({
             ...prev,
-            [activeTableId]: {
-              items,
-              updatedAt: Date.now(),
-              cartRowId: backendCart.Id ?? backendCart.id,
-              cartId: backendCart.CartId || backendCart.cartId,
-              subtotalGross: variantLineGross ?? backendCart.SubtotalGross ?? backendCart.subtotalGross,
-              subtotalNet: backendCart.SubtotalNet ?? backendCart.subtotalNet,
-              includedTaxTotal: backendCart.IncludedTaxTotal ?? backendCart.includedTaxTotal,
-              grandTotalGross:
-                variantLineGross ?? backendCart.GrandTotalGross ?? backendCart.grandTotalGross,
-              taxSummary: backendCart.TaxSummary ?? backendCart.taxSummary,
-            },
+            [activeTableId]: retainCartIdempotencyKey(
+              {
+                items,
+                updatedAt: Date.now(),
+                cartRowId: backendCart.Id ?? backendCart.id,
+                cartId: backendCart.CartId || backendCart.cartId,
+                subtotalGross: variantLineGross ?? backendCart.SubtotalGross ?? backendCart.subtotalGross,
+                subtotalNet: backendCart.SubtotalNet ?? backendCart.subtotalNet,
+                includedTaxTotal: backendCart.IncludedTaxTotal ?? backendCart.includedTaxTotal,
+                grandTotalGross:
+                  variantLineGross ?? backendCart.GrandTotalGross ?? backendCart.grandTotalGross,
+                taxSummary: backendCart.TaxSummary ?? backendCart.taxSummary,
+              },
+              prev[activeTableId] ?? optimisticCart
+            ),
           }));
         }
       } catch (err: any) {
@@ -1387,6 +1405,22 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     [clearCart, activeTableId]
   );
 
+  const ensurePaymentIdempotencyKey = useCallback(async (tableNumber: number) => {
+    const current = cartsByTableRef.current[tableNumber];
+    const existing = current?.idempotencyKey?.trim();
+    if (existing) return existing;
+
+    const key = createCartIdempotencyKey();
+    setCartsByTable((prev) => ({
+      ...prev,
+      [tableNumber]: {
+        ...(prev[tableNumber] ?? createEmptyCart({ idempotencyKey: key })),
+        idempotencyKey: key,
+      },
+    }));
+    return key;
+  }, []);
+
   const splitCartItems = useCallback(
     async (sourceTable: number, targetTable: number, itemIds: string[]) => {
       setLoading(true);
@@ -1472,6 +1506,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         removeByItemId,
         clearCart,
         checkout,
+        ensurePaymentIdempotencyKey,
         getCartForTable,
         updateItemQuantity,
         updateItemQuantityByItemId,

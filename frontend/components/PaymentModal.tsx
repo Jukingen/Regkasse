@@ -41,6 +41,7 @@ import {
   useFeatureFlag,
 } from '../hooks/useFeatureFlag';
 import { cartService } from '../services/api/cartService';
+import { useCart } from '../contexts/CartContext';
 import { resolvePaymentCartId } from '../utils/resolvePaymentCartId';
 import { markTablePendingPaid } from '../services/cart/offlinePendingPaidTables';
 import { getPreorderByReceipt } from '../services/api/preorderService';
@@ -535,6 +536,7 @@ export default function PaymentModal({
     processPayment,
     clearError,
   } = usePayment(cashRegisterId);
+  const { ensurePaymentIdempotencyKey } = useCart();
 
   const requiresCashAmount = useMemo(() => {
     if (!selectedPaymentMethod) return false;
@@ -1468,11 +1470,8 @@ export default function PaymentModal({
         }
       }
 
-      // One idempotency key per submit; retries with same key return existing payment
-      const idempotencyKey =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2, 15)}`;
+      // Cart-scoped key: retries, modal reopen, and app restart reuse the same value.
+      const idempotencyKey = await ensurePaymentIdempotencyKey(resolvedTableNumber);
 
       const settlementPaymentAmountNumeric = splitEnabled
         ? splitHasCard
