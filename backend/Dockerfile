@@ -66,6 +66,8 @@ ENV ASPNETCORE_ENVIRONMENT=Production \
     DOTNET_EnableDiagnostics=0 \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 
+RUN mkdir -p /app/App_Data /app/Regkasse && chown -R $APP_UID:$APP_UID /app/App_Data /app/Regkasse
+
 # Non-root (uid provided by the official aspnet image)
 USER $APP_UID
 
