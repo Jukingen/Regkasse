@@ -303,6 +303,20 @@ public class OfflineTransactionReplayIntegrationTests
         var cashRegisterId = Guid.NewGuid();
         var offlineId = Guid.NewGuid();
         var originalPayload = $"{{\"totalAmount\":1,\"cashRegisterId\":\"{cashRegisterId:D}\"}}";
+        TenantTestDoubles.EnsurePlatformTenant(context);
+        context.CashRegisters.Add(new CashRegister
+        {
+            TenantId = SystemTenantIds.Platform,
+            Id = cashRegisterId,
+            RegisterNumber = "KASSE-01",
+            Location = "T",
+            StartingBalance = 0,
+            CurrentBalance = 0,
+            LastBalanceUpdate = DateTime.UtcNow,
+            Status = RegisterStatus.Open,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
         context.OfflineTransactions.Add(new OfflineTransaction
         {
             Id = offlineId,
