@@ -178,6 +178,24 @@ public class OfflineTransactionService : IOfflineTransactionService
                         continue;
                     }
 
+                    // Ambient tenant filter: foreign or missing registers are indistinguishable (404-equivalent).
+                    var registerInAmbientTenant = await _context.CashRegisters
+                        .AsNoTracking()
+                        .AnyAsync(r => r.Id == item.CashRegisterId)
+                        .ConfigureAwait(false);
+                    if (!registerInAmbientTenant)
+                    {
+                        _metrics?.RecordReplayFailed(1);
+                        results.Add(FailedLocalItem(
+                            requestedId: item.OfflineTransactionId,
+                            resolvedId: item.OfflineTransactionId,
+                            errorCode: CashRegisterResolutionCodes.NotFound,
+                            message: "Cash register not found.",
+                            retryCount: 0,
+                            replayBatchCorrelationId));
+                        continue;
+                    }
+
                     await RecordOfflineIntentCoverageAsync(item.CashRegisterId, item.DeviceId, item.ClientSequenceNumber, replayBatchCorrelationId).ConfigureAwait(false);
 
                     OfflineTransaction? offline = null;
@@ -585,7 +603,7 @@ public class OfflineTransactionService : IOfflineTransactionService
             : dt.ToUniversalTime();
     }
 
-    private async Task<OfflineTransaction> CreateOfflineTransactionRowAsync(
+    private async Task<OfflineTransaction?> CreateOfflineTransactionRowAsync(
         ReplayOfflineTransactionItem item,
         OfflineVoucherPayloadProtector.PrepareResult prepared,
         string userId,
@@ -593,21 +611,20 @@ public class OfflineTransactionService : IOfflineTransactionService
         Guid replayBatchCorrelationId,
         string replayBatchAuditKey)
     {
+        var tenantId = await _context.CashRegisters
+            .AsNoTracking()
+            .Where(r => r.Id == item.CashRegisterId)
+            .Select(r => r.TenantId)
+            .FirstOrDefaultAsync()
+            .ConfigureAwait(false);
+        if (tenantId == Guid.Empty)
+            return null;
+
         if (_tenantLimitGuard != null)
         {
-            var tenantId = await _context.CashRegisters
-                .IgnoreQueryFilters()
-                .AsNoTracking()
-                .Where(r => r.Id == item.CashRegisterId)
-                .Select(r => r.TenantId)
-                .FirstOrDefaultAsync()
+            await _tenantLimitGuard
+                .EnsureCanQueueOfflineTransactionAsync(tenantId)
                 .ConfigureAwait(false);
-            if (tenantId != Guid.Empty)
-            {
-                await _tenantLimitGuard
-                    .EnsureCanQueueOfflineTransactionAsync(tenantId)
-                    .ConfigureAwait(false);
-            }
         }
 
         var now = DateTime.UtcNow;
