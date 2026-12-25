@@ -1,6 +1,6 @@
 # Environment configuration
 
-**Last updated:** 2026-09-21  
+**Last updated:** 2026-12-25  
 **Related:** [`STAGING_SETUP.md`](STAGING_SETUP.md) · [`RKSV_PRODUCTION_CUTOVER_CHECKLIST.md`](RKSV_PRODUCTION_CUTOVER_CHECKLIST.md) · [`COUNTRY_LAYER_CUTOVER.md`](COUNTRY_LAYER_CUTOVER.md) · [`TSE_PRODUCTION_CONFIG_LOCK.md`](TSE_PRODUCTION_CONFIG_LOCK.md) · [`FINANZONLINE_PROD_CUTOVER_CHECKLIST.md`](FINANZONLINE_PROD_CUTOVER_CHECKLIST.md) · [`COUNTRIES.md`](COUNTRIES.md) · [`FEATURE_FLAGS.md`](FEATURE_FLAGS.md) · [`DEVELOPMENT.md`](../DEVELOPMENT.md) · [`DEPLOYMENT.md`](../DEPLOYMENT.md) · [`backend/CONFIGURATION.md`](../backend/CONFIGURATION.md)
 
 Regkasse separates three concepts:
@@ -10,6 +10,41 @@ Regkasse separates three concepts:
 | **ASP.NET host** | `ASPNETCORE_ENVIRONMENT` | Which `appsettings.{Environment}.json` layer loads |
 | **Release stage** | `RELEASE_STAGE` / `Deployment:ReleaseStage` | Promotion lane for ops + UI banners (`dev` → `staging` → `canary` → `production`) |
 | **Fiscal simulation** | `Tse:*`, `RKSV:*`, `FinanzOnline:*` | Austrian Soft TSE / FON simulation (fail-closed outside Development) |
+
+---
+
+## Critical parameters quick reference
+
+Use this table for local bring-up. Env vars override JSON (`:` → `__`). Secrets stay in user-secrets or the process environment — never in git.
+
+The Development overlay also carries a documentation-only `_CriticalParameters` object in [`backend/appsettings.Development.example.json`](../backend/appsettings.Development.example.json). ASP.NET Core ignores that unknown key at runtime.
+
+| Parameter | Allowed values | Default (Dev / Prod) | Why it matters | Where set |
+|-----------|----------------|----------------------|----------------|-----------|
+| `ASPNETCORE_ENVIRONMENT` | `Development` \| `Production` \| `Staging` (exact, case-sensitive) | unset locally until launch profile / host sets it; Production hosts must set `Production` | Unknown names fail startup (`HostEnvironmentNameGuard`). Production/Staging fiscal locks key off this name. | process env / launchSettings / Compose |
+| `RELEASE_STAGE` / `Deployment:ReleaseStage` | `dev` \| `staging` \| `canary` \| `production` | empty → derived from host env | UI banner and promotion lane; does not replace `ASPNETCORE_ENVIRONMENT`. | env or appsettings |
+| `ConnectionStrings:DefaultConnection` | Npgsql connection string | omitted from tracked JSON | API will not start without it. | user-secrets (Dev) or env |
+| `JwtSettings:SecretKey` | string, length ≥ 32 | omitted from tracked JSON | JWT signing; startup fails if missing/short. | user-secrets (Dev) or env |
+| `JwtSettings:Issuer` / `Audience` | non-empty strings | `KasseAPI` / `KasseAPIUsers` | Token validation. | appsettings |
+| `Auth:RequireTenantHostMatch` | `true` \| `false` | Dev `false` / Prod `true` | Production binds Host to JWT tenant. | appsettings / `Auth__RequireTenantHostMatch` |
+| `Auth:RequireTenantMembershipForLogin` | `true` \| `false` | Dev `false` / Prod `true` | Non-Development startup requires `true`. | appsettings |
+| `RateLimiting:Enabled` | `true` \| `false` | base `false` / Prod `true` | Login/PIN and API throttles. Development overlay currently omits this section. | appsettings / env |
+| `Cors:AllowedOrigins` | origin URL list | Dev localhost; Prod `https://*.regkasse.at` plus listed custom domains | Browser clients cannot call the API if the origin is missing. | appsettings |
+| `TwoFactorAuth:Enabled` | `true` \| `false` | Dev `false` / Prod `true` | SuperAdmin TOTP. Bypass works only in Development. | appsettings |
+| `RKSV:Mode` | `Demo` \| `Production` | Dev `Demo` / Prod `Production` | Receipt DEMO label vs production fiscal posture. Runtime overlay row can win after first FA save. | appsettings / FA RKSV config |
+| `RKSV:TseMode` | `Simulation` \| `Real` | Dev `Simulation` / Prod `Real` | `Simulation` is forbidden when the Production lock applies. | appsettings |
+| `Tse:TseMode` | `Off` \| `Demo` \| `Device` | Dev `Demo` / Prod `Device` | Payment/QR policy. Production lock requires `Device`. | appsettings / `Tse__TseMode` |
+| `Tse:Mode` | `Fake` \| `Real` | Dev `Fake` / Prod `Real` | Closing-signature backend. `Fake` is forbidden in Production. | appsettings |
+| `Tse:Provider` | `fake` \| `soft` \| `fiskaly` \| `epson` \| `swissbit` | Dev `fake` / Prod `fiskaly` | Production lock accepts only the three real vendors. | appsettings |
+| `Tse:AllowUnsafeFiscalModesInProduction` | `true` \| `false` | `false` | Break-glass only. Also requires `Tse:BreakGlassAcknowledgedBy`. | env / appsettings |
+| `Fiskaly:Enabled` | `true` \| `false` | examples `true` | Host SIGN AT client. Per-tenant BYOK still lives in `tenant_fiskaly_credentials`. | appsettings / env |
+| `Fiskaly:Environment` | `TEST` \| `LIVE` | Dev/Staging `TEST` / Prod `LIVE` | Selects the Fiskaly organization/keys, not a different AT host. | appsettings |
+| `FinanzOnline:Mode` | `Simulation` \| `Test` \| `Production` | Dev `Simulation` / Staging `Test` / Prod `Production` | Soft FON vs BMF SOAP. | appsettings |
+| `FinanzOnline:Session:UseSimulation` (and Registrierkassen / TransmissionQuery) | `true` \| `false` | Dev `true` / Prod `false` | Production lock requires all simulation flags false. | appsettings |
+| `FinanzOnline:RksvSubmission:ClientKind` | `Fake` \| `Real` \| `NotImplemented` | Dev `Fake` / Prod `Real` | Fake/NotImplemented fail startup outside Development. | appsettings |
+| `Backup:ExecutionAdapterKind` | `Fake` \| `ProductionStub` \| `PgDump` | Dev `Fake` / Prod `PgDump` | Fake outside Development needs explicit acknowledgment. | appsettings / user-secrets |
+| `NtpSettings:Enabled` | `true` \| `false` | Dev `false` / base `true` | Fiscal payments check clock offset when enabled. | appsettings |
+| `DevelopmentOptions:BypassTseInDevelopment` | `true` \| `false` | example `false` | Development-only TSE health bypass. Overlay `RKSV:TseMode=Real` disables it. | appsettings |
 
 ---
 
