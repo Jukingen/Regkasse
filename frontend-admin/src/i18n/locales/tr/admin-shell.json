@@ -141,7 +141,10 @@
     "exportCsv": "CSV disa aktar",
     "exportJson": "JSON disa aktar",
     "exportSuccess": "Disa aktarma indirildi.",
-    "exportFailed": "Disa aktarma basarisiz."
+    "exportFailed": "Disa aktarma basarisiz.",
+    "searchPlaceholder": "Mesaj, tür, kaynak, host veya kullanıcı ara",
+    "statusFilter": "Durum kodu",
+    "statusAll": "Tüm durumlar"
   },
   "aria": {
     "openNav": "Gezinme menüsünü aç",

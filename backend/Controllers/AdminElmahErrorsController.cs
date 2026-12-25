@@ -52,13 +52,15 @@ public sealed class AdminElmahErrorsController : ControllerBase
     public async Task<ActionResult<ElmahErrorListResponseDto>> List(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
+        [FromQuery] string? search = null,
+        [FromQuery] int? statusCode = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
             var applicationName = ResolveApplicationName();
             var result = await _elmahErrorQueryService
-                .ListAsync(applicationName, page, pageSize, cancellationToken)
+                .ListAsync(applicationName, page, pageSize, search, statusCode, cancellationToken)
                 .ConfigureAwait(false);
             return Ok(result);
         }

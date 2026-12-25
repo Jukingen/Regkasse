@@ -2,7 +2,7 @@
 
 import { DownloadOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Badge, Button, Card, Modal, Space, Table, Tag } from 'antd';
+import { Badge, Button, Card, Input, Modal, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 
 import { dateColumnRender } from '@/components/DateColumn';
@@ -11,16 +11,30 @@ import { AdminPageShell } from '@/components/admin-layout/AdminPageShell';
 import { downloadAdminLogExport } from '@/features/errors/api/downloadAdminLogExport';
 import { type ElmahErrorRow, useElmahErrors } from '@/features/errors/hooks/useElmahErrors';
 import { useAntdApp } from '@/hooks/useAntdApp';
+import { useNotify } from '@/hooks/useNotify';
 import { useI18n } from '@/i18n';
 import { buildPlatformAdminBreadcrumbs } from '@/shared/adminPlatformBreadcrumbs';
 import { customInstance } from '@/lib/axios';
 
+const STATUS_FILTER_CODES = [400, 401, 403, 404, 409, 500, 503] as const;
+
 export default function ElmahErrorsPage() {
   const { t } = useI18n();
-  const { message, modal } = useAntdApp();
+  const notify = useNotify();
+  const { modal } = useAntdApp();
   const queryClient = useQueryClient();
   const [selectedError, setSelectedError] = useState<ElmahErrorRow | null>(null);
-  const { data: errors, isLoading, refetch } = useElmahErrors();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [statusCode, setStatusCode] = useState<number | undefined>(undefined);
+  const { data, isLoading, refetch } = useElmahErrors({
+    page,
+    pageSize,
+    search: search || undefined,
+    statusCode,
+  });
   const [modalVisible, setModalVisible] = useState(false);
   const [exporting, setExporting] = useState<'txt' | 'csv' | 'json' | null>(null);
 
@@ -29,11 +43,11 @@ export default function ElmahErrorsPage() {
       await customInstance({ url: '/api/admin/errors', method: 'DELETE' });
     },
     onSuccess: async () => {
-      message.success(t('adminShell.elmah.clearSuccess'));
+      notify.success(t('adminShell.elmah.clearSuccess'));
       await queryClient.invalidateQueries({ queryKey: ['elmah-errors'] });
     },
     onError: () => {
-      message.error(t('adminShell.elmah.clearFailed'));
+      notify.error(t('adminShell.elmah.clearFailed'));
     },
   });
 
@@ -41,9 +55,9 @@ export default function ElmahErrorsPage() {
     setExporting(format);
     try {
       await downloadAdminLogExport(format);
-      message.success(t('adminShell.elmah.exportSuccess'));
+      notify.success(t('adminShell.elmah.exportSuccess'));
     } catch {
-      message.error(t('adminShell.elmah.exportFailed'));
+      notify.error(t('adminShell.elmah.exportFailed'));
     } finally {
       setExporting(null);
     }
@@ -58,6 +72,12 @@ export default function ElmahErrorsPage() {
       cancelText: t('common.buttons.cancel'),
       onOk: () => clearMutation.mutateAsync(),
     });
+  };
+
+  const applySearch = (value: string) => {
+    setSearchInput(value);
+    setSearch(value.trim());
+    setPage(1);
   };
 
   const columns = [
@@ -150,12 +170,44 @@ export default function ElmahErrorsPage() {
           </Space>
         }
       >
+        <Space wrap style={{ marginBottom: 12 }}>
+          <Input.Search
+            placeholder={t('adminShell.elmah.searchPlaceholder')}
+            style={{ width: 280 }}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            onSearch={applySearch}
+            allowClear
+          />
+          <Select<number | 'all'>
+            placeholder={t('adminShell.elmah.statusFilter')}
+            style={{ width: 160 }}
+            value={statusCode ?? 'all'}
+            onChange={(value) => {
+              setStatusCode(value === 'all' ? undefined : value);
+              setPage(1);
+            }}
+            options={[
+              { value: 'all', label: t('adminShell.elmah.statusAll') },
+              ...STATUS_FILTER_CODES.map((code) => ({ value: code, label: String(code) })),
+            ]}
+          />
+        </Space>
         <Table
           columns={columns}
-          dataSource={errors ?? []}
+          dataSource={data?.items ?? []}
           loading={isLoading}
           rowKey="errorId"
-          pagination={{ pageSize: 20 }}
+          pagination={{
+            current: page,
+            pageSize,
+            total: data?.totalCount ?? 0,
+            showSizeChanger: true,
+            onChange: (nextPage, nextPageSize) => {
+              setPage(nextPage);
+              setPageSize(nextPageSize);
+            },
+          }}
         />
       </Card>
 

@@ -17,24 +17,44 @@ export type ElmahErrorRow = {
   allXml?: string | null;
 };
 
+export type ElmahErrorListQuery = {
+  page: number;
+  pageSize: number;
+  search?: string;
+  statusCode?: number;
+};
+
 type ElmahErrorListResponse = {
   items?: ElmahErrorRow[] | null;
   totalCount?: number;
 };
 
-async function fetchElmahErrors(): Promise<ElmahErrorRow[]> {
+export type ElmahErrorListResult = {
+  items: ElmahErrorRow[];
+  totalCount: number;
+};
+
+async function fetchElmahErrors(query: ElmahErrorListQuery): Promise<ElmahErrorListResult> {
   const data = await customInstance<ElmahErrorListResponse>({
     url: '/api/admin/errors',
     method: 'GET',
-    params: { page: 1, pageSize: 100 },
+    params: {
+      page: query.page,
+      pageSize: query.pageSize,
+      ...(query.search ? { search: query.search } : {}),
+      ...(query.statusCode != null ? { statusCode: query.statusCode } : {}),
+    },
   });
-  return data.items ?? [];
+  return {
+    items: data.items ?? [],
+    totalCount: data.totalCount ?? 0,
+  };
 }
 
-export function useElmahErrors() {
+export function useElmahErrors(query: ElmahErrorListQuery) {
   return useQuery({
-    queryKey: ['elmah-errors'],
-    queryFn: fetchElmahErrors,
+    queryKey: ['elmah-errors', query],
+    queryFn: () => fetchElmahErrors(query),
     placeholderData: keepPreviousData,
   });
 }

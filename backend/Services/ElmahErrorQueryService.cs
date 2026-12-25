@@ -18,11 +18,14 @@ public sealed class ElmahErrorQueryService : IElmahErrorQueryService
         string applicationName,
         int page,
         int pageSize,
+        string? search = null,
+        int? statusCode = null,
         CancellationToken cancellationToken = default)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var offset = (page - 1) * pageSize;
+        var searchPattern = BuildSearchPattern(search);
 
         var connectionString = RequireConnectionString();
         await using var connection = new NpgsqlConnection(connectionString);
@@ -34,13 +37,22 @@ public sealed class ElmahErrorQueryService : IElmahErrorQueryService
                          SELECT errorid, application, host, type, source, message, "User", statuscode, timeutc, allxml
                          FROM elmah_error
                          WHERE application = @application
+                           AND (@statusCode IS NULL OR statuscode = @statusCode)
+                           AND (
+                             @search IS NULL
+                             OR message ILIKE @search ESCAPE '\'
+                             OR type ILIKE @search ESCAPE '\'
+                             OR source ILIKE @search ESCAPE '\'
+                             OR host ILIKE @search ESCAPE '\'
+                             OR "User" ILIKE @search ESCAPE '\'
+                           )
                          ORDER BY sequence DESC
                          OFFSET @offset
                          LIMIT @limit
                          """,
                          connection))
         {
-            command.Parameters.AddWithValue("application", applicationName);
+            AddListFilterParameters(command, applicationName, searchPattern, statusCode);
             command.Parameters.AddWithValue("offset", offset);
             command.Parameters.AddWithValue("limit", pageSize);
 
@@ -65,10 +77,23 @@ public sealed class ElmahErrorQueryService : IElmahErrorQueryService
 
         int totalCount;
         await using (var countCommand = new NpgsqlCommand(
-                         "SELECT COUNT(*) FROM elmah_error WHERE application = @application",
+                         """
+                         SELECT COUNT(*)
+                         FROM elmah_error
+                         WHERE application = @application
+                           AND (@statusCode IS NULL OR statuscode = @statusCode)
+                           AND (
+                             @search IS NULL
+                             OR message ILIKE @search ESCAPE '\'
+                             OR type ILIKE @search ESCAPE '\'
+                             OR source ILIKE @search ESCAPE '\'
+                             OR host ILIKE @search ESCAPE '\'
+                             OR "User" ILIKE @search ESCAPE '\'
+                           )
+                         """,
                          connection))
         {
-            countCommand.Parameters.AddWithValue("application", applicationName);
+            AddListFilterParameters(countCommand, applicationName, searchPattern, statusCode);
             totalCount = Convert.ToInt32(await countCommand.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
         }
 
@@ -178,6 +203,35 @@ public sealed class ElmahErrorQueryService : IElmahErrorQueryService
         deleteCommand.Parameters.AddWithValue("application", applicationName);
         deleteCommand.Parameters.AddWithValue("excess", excess);
         return await deleteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static string? BuildSearchPattern(string? search)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+            return null;
+
+        var escaped = search.Trim()
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+        return "%" + escaped + "%";
+    }
+
+    private static void AddListFilterParameters(
+        NpgsqlCommand command,
+        string applicationName,
+        string? searchPattern,
+        int? statusCode)
+    {
+        command.Parameters.AddWithValue("application", applicationName);
+        command.Parameters.Add(new NpgsqlParameter("search", NpgsqlTypes.NpgsqlDbType.Text)
+        {
+            Value = (object?)searchPattern ?? DBNull.Value,
+        });
+        command.Parameters.Add(new NpgsqlParameter("statusCode", NpgsqlTypes.NpgsqlDbType.Integer)
+        {
+            Value = (object?)statusCode ?? DBNull.Value,
+        });
     }
 
     private string RequireConnectionString()
