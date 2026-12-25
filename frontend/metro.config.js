@@ -13,6 +13,12 @@ const { getDefaultConfig } = require('expo/metro-config');
 const projectRoot = __dirname;
 const config = getDefaultConfig(projectRoot);
 
+// Nested @expo/metro metro-runtime is excluded from the file map by blockList.
+config.resolver.emptyModulePath = path.resolve(
+  projectRoot,
+  'node_modules/metro-runtime/src/modules/empty-module.js',
+);
+
 config.maxWorkers = 2;
 
 // Metro selects the watcher from resolver.useWatchman
@@ -76,8 +82,6 @@ config.resolver.blockList = [
       ? [defaultBlockList]
       : []),
   projectLocalBlock,
-  // Nested installs and Expo's local cache do not need a watcher handle.
-  /node_modules[/\\].*[/\\]node_modules/,
   /\.expo[/\\].*/,
 ];
 
