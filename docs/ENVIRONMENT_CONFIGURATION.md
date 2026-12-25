@@ -122,6 +122,12 @@ Load order (ASP.NET Core): base → environment overlay → user secrets (Develo
 | FA / POS release banner | DEVELOPMENT (green) | STAGING (yellow) | none (CANARY orange if canary) |
 | `/health/ready` fiscal gate | Healthy while sim OK | Unhealthy if soft/sim | Unhealthy if soft/sim |
 
+### Console logging and Sentry
+
+The gitignored local files `backend/appsettings.Development.json` and `backend/appsettings.Production.json` do not include Console formatter settings by default. Copy the `Logging:Console` section from [`backend/appsettings.Development.example.json`](../backend/appsettings.Development.example.json) for readable Development logs, and from [`backend/appsettings.Production.example.json`](../backend/appsettings.Production.example.json) for JSON Production logs.
+
+Sentry stays disabled when `Sentry:Dsn` is empty. Set `Sentry__Dsn` (or Compose `SENTRY_DSN_BACKEND`) to enable the API SDK. See [`MONITORING.md`](MONITORING.md).
+
 Staging enforces the same TSE lock as Production when `Tse:EnforceProductionLockInStaging=true` (default).
 Staging uses SoftwareTseKeyProvider by default. Set Tse:UseFiskalyKeyProviderInStaging=true to make Staging use FiskalyTseKeyProvider for Production-like TSE signing tests.
 
