@@ -15,6 +15,7 @@ Human-facing guides for operators and developers.
 | [`DOCUMENTATION_STANDARDS.md`](DOCUMENTATION_STANDARDS.md) | All authors | English docs style, terminology (POS vs cash register, tenant, license) |
 | [`TRANSLATION_CHECKLIST.md`](TRANSLATION_CHECKLIST.md) | Authors | Language inventory and remaining Turkish → English work |
 | [`MULTI_TENANT.md`](MULTI_TENANT.md) | Dev / ops | Tenant resolution, isolation, hosts, Dev headers |
+| [`IGNORE_QUERY_FILTERS_POLICY.md`](IGNORE_QUERY_FILTERS_POLICY.md) | Dev / AI | When `IgnoreQueryFilters()` is allowed vs forbidden |
 | [`POS_PRODUCTION_ARCHITECTURE.md`](POS_PRODUCTION_ARCHITECTURE.md) | Dev / ops | Single POS UI (`pos.regkasse.at`), JWT tenant |
 | [`TENANT_MANAGEMENT.md`](TENANT_MANAGEMENT.md) | Super Admin / FA | Mandant CRUD, switcher, provisioning |
 | [`TENANT_EXTENSIONS.md`](TENANT_EXTENSIONS.md) | Dev / FA | Additive tenant hooks (`Extensions.Enabled`) |
@@ -56,6 +57,7 @@ Human-facing guides for operators and developers.
 | Doc | Topic |
 |-----|--------|
 | [`MULTI_TENANT.md`](MULTI_TENANT.md) | Pipeline, EF filters, 404 cross-tenant, reserved hosts |
+| [`IGNORE_QUERY_FILTERS_POLICY.md`](IGNORE_QUERY_FILTERS_POLICY.md) | `IgnoreQueryFilters()` allowed categories, forbidden paths, review checklist |
 | [`POS_PRODUCTION_ARCHITECTURE.md`](POS_PRODUCTION_ARCHITECTURE.md) | Shared POS; not `{slug}` POS hosts |
 | [`IMPERSONATION.md`](IMPERSONATION.md) / [`IMPERSONATION_FLOW.md`](IMPERSONATION_FLOW.md) | Super Admin → mandant session |
 | [`CASH_REGISTER_LIFECYCLE.md`](CASH_REGISTER_LIFECYCLE.md) | Register open/close/decommission |

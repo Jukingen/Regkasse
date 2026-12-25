@@ -150,7 +150,11 @@ All entities implementing `ITenantEntity` receive:
 WHERE tenant_id = @currentTenantId   -- when accessor is set
 ```
 
-Implementation: `AppDbContext.CreateTenantQueryFilter<TEntity>()`.
+Implementation: `AppDbContext.CreateTenantQueryFilter<TEntity>()`. The filter is fail-closed: no ambient tenant means no tenant-scoped rows.
+
+### IgnoreQueryFilters
+
+Do not use `IgnoreQueryFilters()` on a normal tenant request path. Cross-tenant access returns **HTTP 404**. Documented exceptions (Super Admin, seed, hosted, GDPR, public slug, webhooks, and the other categories in the policy) must still re-constrain by tenant or resolve the tenant before returning data. Full policy: [`IGNORE_QUERY_FILTERS_POLICY.md`](IGNORE_QUERY_FILTERS_POLICY.md).
 
 ### Cross-tenant access
 
@@ -707,6 +711,7 @@ When implementing security middleware, add tests to `TenantIsolationTests` and u
 
 | Document | Content |
 |----------|---------|
+| `docs/IGNORE_QUERY_FILTERS_POLICY.md` | When `IgnoreQueryFilters()` is allowed vs forbidden |
 | `docs/POS_PRODUCTION_ARCHITECTURE.md` | **Single POS UI** production hosts, JWT tenant, dev URLs |
 | `docs/DIGITAL_SERVICES.md` / `docs/ONLINE_ORDERS.md` | Website/app generators + non-fiscal online orders |
 | `frontend-sites/README.md` | Shared tenant storefront runtime (`/[slug]`) |
