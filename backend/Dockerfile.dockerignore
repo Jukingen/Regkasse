@@ -24,6 +24,9 @@ monitoring/
 tools/**
 !tools/LicenseGenerator.Core/
 !tools/LicenseGenerator.Core/**
+tools/LicenseGenerator.Core/**/obj/
+tools/LicenseGenerator.Core/**/bin/
+tools/LicenseGenerator.Core/backend/
 
 # Backend junk / tests / local artifacts
 backend/**/bin/
