@@ -55,6 +55,11 @@
     "defaultTitle": "Keine Daten gefunden",
     "defaultDescription": "Es wurden noch keine Einträge erstellt."
   },
+  "routeError": {
+    "title": "Etwas ist schiefgelaufen",
+    "description": "Diese Seite konnte nicht geladen werden. Sie können es erneut versuchen oder zur Startseite zurückkehren.",
+    "backHome": "Zur Startseite"
+  },
   "toolbar": {
     "refetchHint": "Daten manuell aktualisieren (Cache kann veraltet sein)."
   },

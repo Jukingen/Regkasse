@@ -55,6 +55,11 @@
     "defaultTitle": "Veri bulunamadı",
     "defaultDescription": "Henüz kayıt oluşturulmadı."
   },
+  "routeError": {
+    "title": "Bir şeyler ters gitti",
+    "description": "Bu sayfa yüklenemedi. Yeniden deneyebilir veya ana sayfaya dönebilirsiniz.",
+    "backHome": "Ana sayfaya dön"
+  },
   "toolbar": {
     "refetchHint": "Verileri manuel yenileyin (onbellek eski olabilir)."
   },
