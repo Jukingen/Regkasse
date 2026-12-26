@@ -114,7 +114,7 @@ namespace KasseAPI_Final.Controllers
                     }
                 };
 
-                _logger.LogInformation($"Retrieved {products.Count} active products from page {validPageNumber}");
+                _logger.LogInformation("Retrieved {ProductCount} active products from page {PageNumber}", products.Count, validPageNumber);
                 return SuccessResponse(response, $"Retrieved {products.Count} active products");
             }
             catch (Exception ex)
@@ -165,7 +165,7 @@ namespace KasseAPI_Final.Controllers
                     .ToListAsync();
                 await StampHasVariantsAsync(products);
 
-                _logger.LogInformation($"Retrieved {products.Count} active products without pagination");
+                _logger.LogInformation("Retrieved {ProductCount} active products without pagination", products.Count);
                 return SuccessResponse(products, $"Retrieved {products.Count} active products");
             }
             catch (Exception ex)
@@ -408,7 +408,7 @@ namespace KasseAPI_Final.Controllers
                     .ToList();
 
                 // İngilizce teknik log
-                _logger.LogInformation($"Retrieved {products.Count} active products grouped by {groupedProducts.Count} categories");
+                _logger.LogInformation("Retrieved {ProductCount} active products grouped by {CategoryCount} categories", products.Count, groupedProducts.Count);
 
                 return SuccessResponse(groupedProducts, $"Retrieved {products.Count} active products grouped by {groupedProducts.Count} categories");
             }
@@ -465,7 +465,7 @@ namespace KasseAPI_Final.Controllers
                     }).ToList()
                 };
 
-                _logger.LogInformation($"Debug info: {activeProducts.Count} active products in {activeCategories.Count} categories");
+                _logger.LogInformation("Debug info: {ProductCount} active products in {CategoryCount} categories", activeProducts.Count, activeCategories.Count);
                 return SuccessResponse(debugInfo, "Debug information retrieved successfully");
             }
             catch (Exception ex)
@@ -535,7 +535,7 @@ namespace KasseAPI_Final.Controllers
                     })
                     .ToListAsync();
 
-                _logger.LogInformation($"Retrieved {products.Count} products for category: {categoryName}");
+                _logger.LogInformation("Retrieved {ProductCount} products for category: {CategoryName}", products.Count, categoryName);
                 return SuccessResponse(products, $"Retrieved {products.Count} products for category {categoryName}");
             }
             catch (Exception ex)
@@ -576,7 +576,7 @@ namespace KasseAPI_Final.Controllers
                     _ => throw new ArgumentException("Invalid stock status. Use: in-stock, out-of-stock, or low-stock")
                 };
 
-                _logger.LogInformation($"Retrieved {products.Count} products with stock status: {status}");
+                _logger.LogInformation("Retrieved {ProductCount} products with stock status: {Status}", products.Count, status);
                 return SuccessResponse(products, $"Retrieved {products.Count} products with {status} status");
             }
             catch (Exception ex)
@@ -610,7 +610,7 @@ namespace KasseAPI_Final.Controllers
 
                 var products = await query.OrderBy(p => p.Name).ToListAsync();
 
-                _logger.LogInformation($"Search completed. Found {products.Count} products matching criteria");
+                _logger.LogInformation("Search completed. Found {ProductCount} products matching criteria", products.Count);
                 return SuccessResponse(products, $"Found {products.Count} products matching search criteria");
             }
             catch (Exception ex)
@@ -774,7 +774,7 @@ namespace KasseAPI_Final.Controllers
 
                 var createdProduct = await _productRepository.AddAsync(product);
 
-                _logger.LogInformation($"Product created successfully: {product.Name} (ID: {createdProduct.Id})");
+                _logger.LogInformation("Product created successfully: {Name} (ID: {Id})", product.Name, createdProduct.Id);
                 return SuccessResponse(createdProduct, "Product created successfully");
             }
             catch (Exception ex)
@@ -834,7 +834,7 @@ namespace KasseAPI_Final.Controllers
 
                 var updatedProduct = await _productRepository.UpdateAsync(product);
 
-                _logger.LogInformation($"Product updated successfully: {product.Name} (ID: {id})");
+                _logger.LogInformation("Product updated successfully: {Name} (ID: {Id})", product.Name, id);
                 return SuccessResponse(updatedProduct, "Product updated successfully");
             }
             catch (Exception ex)
@@ -876,7 +876,7 @@ namespace KasseAPI_Final.Controllers
 
                     await transaction.CommitAsync();
 
-                    _logger.LogInformation($"Product stock updated: {product.Name} (ID: {id}) - Old: {oldStock}, New: {request.Quantity}");
+                    _logger.LogInformation("Product stock updated: {Name} (ID: {Id}) - Old: {OldStock}, New: {NewStock}", product.Name, id, oldStock, request.Quantity);
                     return SuccessResponse(updatedProduct, "Product stock updated successfully");
                 }
                 catch
