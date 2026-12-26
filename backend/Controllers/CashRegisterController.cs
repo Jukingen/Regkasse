@@ -215,7 +215,7 @@ namespace KasseAPI_Final.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"ID: {id} olan kasa getirilirken bir hata oluştu");
+                _logger.LogError(ex, "ID: {Id} olan kasa getirilirken bir hata oluştu", id);
                 return StatusCode(500, new { message = _messages.Get(ApiMessageKeys.RegisterFetchError), error = ex.Message });
             }
         }
@@ -340,7 +340,7 @@ namespace KasseAPI_Final.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"ID: {id} olan kasa açılırken bir hata oluştu");
+                _logger.LogError(ex, "ID: {Id} olan kasa açılırken bir hata oluştu", id);
                 return StatusCode(500, new { message = _messages.Get(ApiMessageKeys.RegisterOpenError), error = ex.Message });
             }
         }
@@ -389,7 +389,7 @@ namespace KasseAPI_Final.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"ID: {id} olan kasa kapatılırken bir hata oluştu");
+                _logger.LogError(ex, "ID: {Id} olan kasa kapatılırken bir hata oluştu", id);
                 return StatusCode(500, new { message = _messages.Get(ApiMessageKeys.RegisterCloseError), error = ex.Message });
             }
         }
@@ -432,7 +432,7 @@ namespace KasseAPI_Final.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"ID: {id} olan kasanın işlemleri getirilirken bir hata oluştu");
+                _logger.LogError(ex, "ID: {Id} olan kasanın işlemleri getirilirken bir hata oluştu", id);
                 return StatusCode(500, new { message = _messages.Get(ApiMessageKeys.TransactionsFetchError), error = ex.Message });
             }
         }
