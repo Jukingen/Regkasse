@@ -55,6 +55,11 @@
     "defaultTitle": "No data found",
     "defaultDescription": "No entries have been created yet."
   },
+  "routeError": {
+    "title": "Something went wrong",
+    "description": "This page could not be loaded. You can retry or go back home.",
+    "backHome": "Back to home"
+  },
   "toolbar": {
     "refetchHint": "Refresh data manually (cache may be stale)."
   },
