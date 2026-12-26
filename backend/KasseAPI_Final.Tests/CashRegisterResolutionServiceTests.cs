@@ -539,6 +539,68 @@ public class CashRegisterResolutionServiceTests
         Assert.True(r.Ok);
     }
 
+    /// <summary>
+    /// Jahresbeleg is an operator/process duty, not a sale gate: after it is issued, payment validation still allows sales
+    /// when Startbeleg and Monatsbeleg gates are on and satisfied.
+    /// </summary>
+    [Fact]
+    public async Task ValidatePaymentRegister_AfterJahresbeleg_AllowsSale()
+    {
+        await using var ctx = CreateContext();
+        var regId = Guid.NewGuid();
+        ctx.CashRegisters.Add(new CashRegister
+        {
+            TenantId = SystemTenantIds.Platform,
+            Id = regId,
+            RegisterNumber = "K1",
+            Location = "L",
+            StartingBalance = 0,
+            CurrentBalance = 0,
+            LastBalanceUpdate = DateTime.UtcNow,
+            Status = RegisterStatus.Open,
+            CurrentUserId = "u1",
+            LastJahresbelegUtc = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
+        ctx.PaymentDetails.Add(new PaymentDetails
+        {
+            Id = Guid.NewGuid(),
+            CustomerId = Guid.NewGuid(),
+            CustomerName = "Gast",
+            TableNumber = 0,
+            CashierId = "u1",
+            TotalAmount = 0m,
+            TaxAmount = 0m,
+            PaymentMethodRaw = "0",
+            Steuernummer = "ATU12345678",
+            CashRegisterId = regId,
+            TseSignature = "s",
+            TseTimestamp = DateTime.UtcNow,
+            TaxDetails = System.Text.Json.JsonDocument.Parse("{}"),
+            PaymentItems = System.Text.Json.JsonDocument.Parse("[]"),
+            ReceiptNumber = "J-1",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "u1",
+            IsActive = true,
+            RksvSpecialReceiptKind = RksvSpecialReceiptKinds.Jahresbeleg
+        });
+        await ctx.SaveChangesAsync();
+
+        var sut = new CashRegisterResolutionService(
+            ctx,
+            Mock.Of<ILogger<CashRegisterResolutionService>>(),
+            TenantTestDoubles.PrimaryTenantResolver,
+            RksvStartbelegTestDoubles.GateOnHasStartbeleg(),
+            RksvMonatsbelegTestDoubles.GateOnHasMonatsbeleg());
+
+        var r = await sut.ValidatePaymentRegisterAsync("u1", regId, new ClaimsPrincipal());
+        Assert.True(r.Ok);
+        Assert.NotEqual(CashRegisterResolutionCodes.StartbelegRequired, r.Code);
+        Assert.NotEqual(CashRegisterResolutionCodes.MonatsbelegRequired, r.Code);
+        Assert.Equal(regId, r.ResolvedRegisterId);
+    }
+
     [Fact]
     public async Task ValidatePaymentRegister_SingleOperationalOpen_AllowsWithoutSettings_WhenSecondRowIsDisabled()
     {
