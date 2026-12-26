@@ -35,7 +35,7 @@ namespace KasseAPI_Final.Controllers
             try
             {
                 // Debug: Tüm claims'leri logla
-                _logger.LogInformation("User claims: {Claims}", string.Join(", ", User.Claims.Select(c => $"{c.Type}: {c.Value}")));
+                _logger.LogInformation("User claim types: {ClaimTypes}", string.Join(", ", User.Claims.Select(c => c.Type)));
 
                 var userId = User.GetActorUserId();
                 _logger.LogInformation("Extracted userId from NameIdentifier: {UserId}", userId);

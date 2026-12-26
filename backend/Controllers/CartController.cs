@@ -101,7 +101,7 @@ namespace KasseAPI_Final.Controllers
 
                     _logger.LogInformation("No cart found for user {UserId} at table {TableNumber}. Available carts: {Carts}",
                         userId, tableNumber,
-                        string.Join(", ", allCartsForTable.Select(c => $"CartId={c.CartId}, UserId={c.UserId}, Items={c.Count}")));
+                        string.Join(", ", allCartsForTable.Select(c => $"CartId={c.CartId}, Items={c.Count}")));
 
                     // 🆕 YENİ ÖZELLİK: Kullanıcının o masada sepeti yoksa otomatik oluştur
                     _logger.LogInformation("Creating new cart for user {UserId} at table {TableNumber}", userId, tableNumber);
@@ -160,7 +160,7 @@ namespace KasseAPI_Final.Controllers
                     .ToListAsync();
 
                 _logger.LogInformation("All carts for table {TableNumber} (debug): {Carts}", tableNumber,
-                    string.Join(", ", allCarts.Select(c => $"CartId={c.CartId}, UserId={c.UserId}, Items={c.Count}")));
+                    string.Join(", ", allCarts.Select(c => $"CartId={c.CartId}, Items={c.Count}")));
 
                 foreach (var item in cart.Items)
                 {
@@ -836,7 +836,7 @@ namespace KasseAPI_Final.Controllers
                     .ToListAsync();
 
                 _logger.LogInformation("🔍 All carts for table {TableNumber} (debug): {Carts}", tableNumber,
-                    string.Join(", ", allCartsForTable.Select(c => $"CartId={c.CartId}, UserId={c.UserId}, Items={c.Count}")));
+                    string.Join(", ", allCartsForTable.Select(c => $"CartId={c.CartId}, Items={c.Count}")));
 
                 int totalItemsCleared = 0;
                 int totalCartsCleared = 0;
