@@ -4,6 +4,7 @@ using KasseAPI_Final.Authorization;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Helpers;
+using KasseAPI_Final.Logging;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Models.DTOs;
 using KasseAPI_Final.Security;
@@ -1239,7 +1240,7 @@ public partial class AdminUsersController : ControllerBase
             if (!roleAdd.Succeeded)
             {
                 await tx.RollbackAsync(createCt).ConfigureAwait(false);
-                _logger.LogWarning("Failed to add role {Role} to user {UserName}", roleName, userName);
+                _logger.LogWarning("Failed to add role {Role} to user {UserName}", roleName, LogMask.MaskLoginIdentifier(userName));
                 return BadRequest(ApiError.Validation("Role assignment failed",
                     roleAdd.Errors.GroupBy(e => e.Code).ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray())));
             }
@@ -1255,7 +1256,7 @@ public partial class AdminUsersController : ControllerBase
         catch (Exception ex)
         {
             await tx.RollbackAsync(createCt).ConfigureAwait(false);
-            _logger.LogError(ex, "Admin user create failed (rolled back): Identity or tenant membership for attempted user {UserName}", userName);
+            _logger.LogError(ex, "Admin user create failed (rolled back): Identity or tenant membership for attempted user {UserName}", LogMask.MaskLoginIdentifier(userName));
             return StatusCode(500, ApiError.ServerError("User creation failed", "User creation failed."));
         }
 

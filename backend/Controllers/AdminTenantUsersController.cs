@@ -2,6 +2,7 @@ using System.Security.Claims;
 
 using KasseAPI_Final.Authorization;
 using KasseAPI_Final.DTOs;
+using KasseAPI_Final.Logging;
 using KasseAPI_Final.Models.DTOs;
 using KasseAPI_Final.Services.AdminTenants;
 using KasseAPI_Final.Services.Trial;
@@ -133,7 +134,7 @@ public sealed class AdminTenantUsersController : ControllerBase
 
             tenantId,
 
-            request.Email,
+            LogMask.MaskEmail(request.Email),
 
             ActorUserId);
 
@@ -199,7 +200,7 @@ public sealed class AdminTenantUsersController : ControllerBase
 
             tenantId,
 
-            result!.Email,
+            LogMask.MaskEmail(result!.Email),
 
             request.Role,
 

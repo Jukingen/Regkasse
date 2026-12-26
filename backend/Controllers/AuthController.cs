@@ -714,7 +714,7 @@ namespace KasseAPI_Final.Controllers
                     return Unauthorized(new { message = "User not authenticated" });
 
                 var userEmail = User.GetActorEmail();
-                var userLogLabel = string.IsNullOrWhiteSpace(userEmail) ? "unknown" : userEmail.Trim();
+                var userLogLabel = string.IsNullOrWhiteSpace(userEmail) ? "unknown" : LogMask.MaskEmail(userEmail);
                 var userLogId = LogIdFormatting.ShortId(userId);
 
                 _logger.LogInformation(
@@ -797,7 +797,7 @@ namespace KasseAPI_Final.Controllers
                 _logger.LogError(
                     ex,
                     "Logout error for user: {UserEmail} ({UserId}). Exception: {ExceptionType}, Message: {ExceptionMessage}",
-                    User.GetActorEmail() ?? "unknown",
+                    string.IsNullOrWhiteSpace(User.GetActorEmail()) ? "unknown" : LogMask.MaskEmail(User.GetActorEmail()),
                     LogIdFormatting.ShortId(userId),
                     ex.GetType().Name,
                     ex.Message);
@@ -904,7 +904,7 @@ namespace KasseAPI_Final.Controllers
 
                 _logger.LogInformation(
                     "[Auth] GetCurrentUser success - User: {User} ({UserId}) | Role: {Role} | Tenant: {Tenant} ({TenantId}) | Client: {Client}",
-                    user.Email ?? "-",
+                    string.IsNullOrWhiteSpace(user.Email) ? "-" : LogMask.MaskEmail(user.Email),
                     LogIdFormatting.ShortId(user.Id),
                     canonicalRole,
                     tenantSnapshot.TenantSlug ?? "-",

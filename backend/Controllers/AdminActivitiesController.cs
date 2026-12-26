@@ -115,12 +115,13 @@ public sealed class AdminActivitiesController : ControllerBase
         HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
 
         var userEmail = User.GetActorEmail();
+        var userLogEmail = string.IsNullOrWhiteSpace(userEmail) ? "unknown" : LogMask.MaskEmail(userEmail);
         var tenantSlug = _tenantAccessor.TenantSlug;
         _logger.LogInformation(
             "Activity SSE stream started for tenant: {TenantSlug} ({TenantId}) user: {UserEmail} ({UserId})",
             string.IsNullOrWhiteSpace(tenantSlug) ? "-" : tenantSlug.Trim(),
             LogIdFormatting.ShortGuid(tenantId),
-            string.IsNullOrWhiteSpace(userEmail) ? "unknown" : userEmail.Trim(),
+            userLogEmail,
             LogIdFormatting.ShortId(userId));
 
         var disconnected = false;
@@ -143,7 +144,7 @@ public sealed class AdminActivitiesController : ControllerBase
                 "Activity SSE client disconnected for tenant: {TenantSlug} ({TenantId}) user: {UserEmail} ({UserId})",
                 string.IsNullOrWhiteSpace(tenantSlug) ? "-" : tenantSlug.Trim(),
                 LogIdFormatting.ShortGuid(tenantId),
-                string.IsNullOrWhiteSpace(userEmail) ? "unknown" : userEmail.Trim(),
+                userLogEmail,
                 LogIdFormatting.ShortId(userId));
         }
         catch (IOException ex)
@@ -155,7 +156,7 @@ public sealed class AdminActivitiesController : ControllerBase
                 "Activity SSE client disconnected (IO) for tenant: {TenantSlug} ({TenantId}) user: {UserEmail} ({UserId})",
                 string.IsNullOrWhiteSpace(tenantSlug) ? "-" : tenantSlug.Trim(),
                 LogIdFormatting.ShortGuid(tenantId),
-                string.IsNullOrWhiteSpace(userEmail) ? "unknown" : userEmail.Trim(),
+                userLogEmail,
                 LogIdFormatting.ShortId(userId));
         }
         catch (ObjectDisposedException ex)
@@ -166,7 +167,7 @@ public sealed class AdminActivitiesController : ControllerBase
                 "Activity SSE client disconnected (disposed) for tenant: {TenantSlug} ({TenantId}) user: {UserEmail} ({UserId})",
                 string.IsNullOrWhiteSpace(tenantSlug) ? "-" : tenantSlug.Trim(),
                 LogIdFormatting.ShortGuid(tenantId),
-                string.IsNullOrWhiteSpace(userEmail) ? "unknown" : userEmail.Trim(),
+                userLogEmail,
                 LogIdFormatting.ShortId(userId));
         }
         catch (Exception ex)
@@ -185,7 +186,7 @@ public sealed class AdminActivitiesController : ControllerBase
                 "Activity SSE stream ended for tenant: {TenantSlug} ({TenantId}) user: {UserEmail} ({UserId}) (disconnected={Disconnected})",
                 string.IsNullOrWhiteSpace(tenantSlug) ? "-" : tenantSlug.Trim(),
                 LogIdFormatting.ShortGuid(tenantId),
-                string.IsNullOrWhiteSpace(userEmail) ? "unknown" : userEmail.Trim(),
+                userLogEmail,
                 LogIdFormatting.ShortId(userId),
                 disconnected || ct.IsCancellationRequested);
         }

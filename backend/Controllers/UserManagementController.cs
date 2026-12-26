@@ -6,6 +6,7 @@ using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Helpers;
 using KasseAPI_Final.Localization;
+using KasseAPI_Final.Logging;
 using KasseAPI_Final.Middleware;
 using KasseAPI_Final.Models;
 using KasseAPI_Final.Models.DTOs;
@@ -732,7 +733,7 @@ namespace KasseAPI_Final.Controllers
                     if (!roleResult.Succeeded)
                     {
                         await tx.RollbackAsync(createCt);
-                        _logger.LogWarning("Failed to add role {Role} to user {UserName}", request.Role, request.UserName);
+                        _logger.LogWarning("Failed to add role {Role} to user {UserName}", request.Role, LogMask.MaskLoginIdentifier(request.UserName));
                         return BadRequest(new { message = "Failed to assign role to user.", code = "ROLE_ASSIGN_FAILED", errors = roleResult.Errors });
                     }
 
@@ -767,7 +768,7 @@ namespace KasseAPI_Final.Controllers
                 catch (Exception ex)
                 {
                     await tx.RollbackAsync(createCt);
-                    _logger.LogError(ex, "User create failed (rolled back): Identity or tenant membership for attempted user {UserName}", request.UserName);
+                    _logger.LogError(ex, "User create failed (rolled back): Identity or tenant membership for attempted user {UserName}", LogMask.MaskLoginIdentifier(request.UserName));
                     return StatusCode(500, new { message = "User creation failed.", code = "USER_CREATE_TRANSACTION_FAILED" });
                 }
 
