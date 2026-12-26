@@ -56,7 +56,7 @@ ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL \
 
 RUN npm run build
 
-# --- Runner (non-root, production node_modules only) -------------------------
+# --- Runner (non-root, Next.js standalone) -----------------------------------
 FROM node:${NODE_VERSION}-alpine AS runner
 WORKDIR /app
 
@@ -69,14 +69,12 @@ RUN apk add --no-cache libc6-compat wget \
   && addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 
-# Runtime: next start loads next.config.mjs + scripts/assertRksv…;
-# bundle-analyzer is loaded only when ANALYZE=true (see next.config.mjs).
-COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
-COPY --from=builder --chown=nextjs:nodejs /app/package.json /app/package-lock.json ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
-COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/next.config.mjs ./
-COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
+# Standalone traces from outputFileTracingRoot (parent of /app in this image),
+# so server.js lands at .next/standalone/app/server.js. Static + public are not
+# copied into standalone by Next.js and must be placed next to that server.
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./app/.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public ./app/public
 
 USER nextjs
 
@@ -85,4 +83,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD wget -qO- http://127.0.0.1:${PORT:-3000}/health >/dev/null || exit 1
 
-CMD ["npm", "start"]
+CMD ["node", "app/server.js"]

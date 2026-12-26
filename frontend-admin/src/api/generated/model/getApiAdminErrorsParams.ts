@@ -9,4 +9,6 @@
 export type GetApiAdminErrorsParams = {
   page?: number;
   pageSize?: number;
+  search?: string;
+  statusCode?: number;
 };

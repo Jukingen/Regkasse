@@ -154,6 +154,8 @@ const nextConfig = {
   // (`npm run dev:turbo` is the opt-in escape hatch).
   // Silence multi-lockfile root inference (repo root + frontend-admin lockfile).
   outputFileTracingRoot: path.join(__dirname, '..'),
+  // Self-host / Docker: emit a traced Node server. Vercel ignores this and keeps its own output.
+  output: 'standalone',
   // Dev RAM: drop unused pages quickly on high-core Windows hosts.
   onDemandEntries: {
     maxInactiveAge: 25 * 1000,

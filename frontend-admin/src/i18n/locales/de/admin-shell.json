@@ -141,7 +141,10 @@
     "exportCsv": "CSV exportieren",
     "exportJson": "JSON exportieren",
     "exportSuccess": "Export heruntergeladen.",
-    "exportFailed": "Export fehlgeschlagen."
+    "exportFailed": "Export fehlgeschlagen.",
+    "searchPlaceholder": "Meldung, Typ, Quelle, Host oder Benutzer suchen",
+    "statusFilter": "Statuscode",
+    "statusAll": "Alle Status"
   },
   "aria": {
     "openNav": "Navigationsmenü öffnen",

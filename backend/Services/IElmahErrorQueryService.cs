@@ -8,6 +8,8 @@ public interface IElmahErrorQueryService
         string applicationName,
         int page,
         int pageSize,
+        string? search = null,
+        int? statusCode = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Newest-first export rows (capped).</summary>
