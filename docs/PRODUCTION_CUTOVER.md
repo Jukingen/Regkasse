@@ -41,6 +41,7 @@ Lab notes: [`LOAD_TEST_FINDINGS.md`](LOAD_TEST_FINDINGS.md). Fake TSE, one API p
 - [ ] `Sentry__Dsn` is set for the API. Health and metrics routes stay out of Sentry ([`MONITORING.md`](MONITORING.md)).
 - [ ] `SLACK_WEBHOOK_URL` is set and a test alert arrives ([`ALERTING.md`](ALERTING.md)).
 - [ ] A deployment license key is issued. Offline verify uses `License__OfflineVerificationPublicKeyPem` or `LicenseSettings__PublicKeyPath`.
+- [ ] Production API container keeps a stable license machine fingerprint across restarts. If startup logs `License machine fingerprint is degraded. Sentinels used: NO_MACHINE_ID. ... Production containers should mount /etc/machine-id or set a stable hostname.`, mount the host `/etc/machine-id` into the API container, or set a stable container hostname. There is no `License:*` setting for this.
 - [ ] The trial / demo path is confirmed. The first real mandant will be created with `seedDemo=false` (wizard default).
 - [ ] Backup target exists (`PgDump`, staging and archive dirs). Execution mode is not `Fake` ([`BACKUP_AND_DISASTER_RECOVERY.md`](BACKUP_AND_DISASTER_RECOVERY.md)).
 - [ ] Each real mandant will use its own Fiskaly organization. API key, secret, and SCU id go into `tenant_fiskaly_credentials` from FA `/settings` (`cash_register.manage`). Production does not fall back to a host `Fiskaly:ApiKey`. See [`FISKALY_PRODUCTION_CUTOVER.md`](FISKALY_PRODUCTION_CUTOVER.md).
@@ -102,6 +103,8 @@ Verify after the API is up:
 - `GET /health/ready` and `GET /api/health/ready` return HTTP 200 with the database check Healthy.
 - `GET /health/fiskaly` returns Healthy when the host Fiskaly keys authenticate. An empty host key does not prove a tenant is ready; check `GET /api/admin/fiskaly/credentials` for `configured: true` and `environment: LIVE`.
 - `GET /health/finanzonline` shows simulation off. The BMF TEST Startbeleg and Jahresbeleg run is still a separate, not-yet-executed gate ([`BMF_TEST_E2E_CHECKLIST.md`](BMF_TEST_E2E_CHECKLIST.md)).
+
+License machine fingerprint: the API hashes hostname, MAC, platform, and `/etc/machine-id` (or `/var/lib/dbus/machine-id`). Missing machine-id logs `License machine fingerprint is degraded. Sentinels used: NO_MACHINE_ID. License activation may not be stable across restarts. Production containers should mount /etc/machine-id or set a stable hostname.` On Windows Development that warning is expected. In Production containers, mount the host `/etc/machine-id` read-only, or give the API container a stable hostname, so the fingerprint does not change after a restart. No appsettings or env key overrides the fingerprint.
 
 ## DNS and TLS (D-5)
 
