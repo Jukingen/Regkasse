@@ -24,7 +24,7 @@ import { validatePassword } from '../../utils/validation';
 
 export default function ChangePasswordScreen() {
   const { t } = useTranslation('auth');
-  const { refreshUserFromBackend, logout } = useAuth();
+  const { logout } = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -73,14 +73,7 @@ export default function ChangePasswordScreen() {
       await changeMyPassword(currentPassword, newPassword);
 
       // Own-password change rotates the security stamp and drops this session.
-      // A stale mustChangePassword flag would send the cashier straight back here.
-      let sessionReady = false;
-      try {
-        sessionReady = await refreshUserFromBackend();
-      } catch {
-        sessionReady = false;
-      }
-
+      // Do not probe /auth/me with the now-invalid token; end the local session and re-login.
       const successMessage = t('changePassword.success');
       setSuccess(successMessage);
 
@@ -91,10 +84,6 @@ export default function ChangePasswordScreen() {
         if (redirectTimerRef.current) {
           clearTimeout(redirectTimerRef.current);
           redirectTimerRef.current = null;
-        }
-        if (sessionReady) {
-          router.replace('/(tabs)/cash-register');
-          return;
         }
         void logout().finally(() => {
           router.replace('/login');
@@ -110,7 +99,7 @@ export default function ChangePasswordScreen() {
     } finally {
       setIsLoading(false);
     }
-  }, [confirmPassword, currentPassword, logout, newPassword, refreshUserFromBackend, t]);
+  }, [confirmPassword, currentPassword, logout, newPassword, t]);
 
   return (
     <SafeAreaView style={styles.safeRoot} edges={['top', 'bottom']}>

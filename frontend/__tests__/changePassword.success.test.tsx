@@ -87,11 +87,10 @@ describe('change password success', () => {
     jest.restoreAllMocks();
   });
 
-  it('shows a success message and returns to login when the session must be renewed', async () => {
-    mockRefreshUserFromBackend.mockResolvedValue(false);
-
+  it('shows a success message, logs out, and returns to login', async () => {
     await fillAndSubmit();
 
+    expect(mockChangeMyPassword).toHaveBeenCalledWith('current12', 'newpass12');
     expect(screen.getByTestId('change-password-success').props.children).toBe(
       'Ihr Passwort wurde erfolgreich geändert.'
     );
@@ -100,21 +99,11 @@ describe('change password success', () => {
       'Ihr Passwort wurde erfolgreich geändert.',
       expect.any(Array)
     );
+    expect(mockRefreshUserFromBackend).not.toHaveBeenCalled();
     expect(mockLogout).toHaveBeenCalled();
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/login');
     });
     expect(mockReplace).not.toHaveBeenCalledWith('/(tabs)/cash-register');
-  });
-
-  it('shows a success message and opens the cash register when the session stays valid', async () => {
-    mockRefreshUserFromBackend.mockResolvedValue(true);
-
-    await fillAndSubmit();
-
-    expect(screen.getByText('Ihr Passwort wurde erfolgreich geändert.')).toBeTruthy();
-    expect(Alert.alert).toHaveBeenCalled();
-    expect(mockReplace).toHaveBeenCalledWith('/(tabs)/cash-register');
-    expect(mockLogout).not.toHaveBeenCalled();
   });
 });
