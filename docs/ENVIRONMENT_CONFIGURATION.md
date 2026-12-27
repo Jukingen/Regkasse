@@ -315,6 +315,12 @@ A System backup that logs success plus legal hold is working as designed:
 
 In Development, `Backup:ExternalArchiveRoot` is often unset. PgDump then **skips** the archive copy (health **Degraded**, diagnostic `DevExternalArchiveNotSet`). Production **requires** an absolute `ExternalArchiveRoot`. Tenant strategy dumps do **not** get the 7-year System legal hold.
 
+### License machine fingerprint (container)
+
+Startup may log `License machine fingerprint is degraded. Sentinels used: NO_MACHINE_ID. License activation may not be stable across restarts. Production containers should mount /etc/machine-id or set a stable hostname.` The API hashes hostname, MAC, platform, and `/etc/machine-id` (or `/var/lib/dbus/machine-id`). There is no appsettings or env key for this fingerprint.
+
+On Windows Development the warning is expected: that host does not provide `/etc/machine-id`. In Production containers, mount the host `/etc/machine-id` read-only, or set a stable container hostname, so the fingerprint stays the same across restarts. Cutover: [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Pre-flight (D-7) and § Production Config Checklist.
+
 ---
 
 ## 10. Country profiles and DE/CH stub fiscal config
