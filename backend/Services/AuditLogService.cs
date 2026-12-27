@@ -223,14 +223,15 @@ namespace KasseAPI_Final.Services
                 var actorLabel = ResolveClaimLoginLabel(httpContext, userId);
                 _logger.LogInformation(
                     "Payment audit log created: {Action} on {EntityType} by user: {UserEmail} ({UserId})",
-                    action, entityType, actorLabel, LogIdFormatting.ShortId(userId));
+                    action, entityType, actorLabel is "unknown" or "system" ? actorLabel : LogMask.MaskEmail(actorLabel), LogIdFormatting.ShortId(userId));
 
                 return auditLog;
             }
             catch (Exception ex)
             {
+                var failedActorLabel = ResolveClaimLoginLabel(_httpContextAccessor.HttpContext, userId);
                 _logger.LogError(ex, "Failed to create payment audit log for action {Action} by user: {UserEmail} ({UserId})",
-                    action, ResolveClaimLoginLabel(_httpContextAccessor.HttpContext, userId), LogIdFormatting.ShortId(userId));
+                    action, failedActorLabel is "unknown" or "system" ? failedActorLabel : LogMask.MaskEmail(failedActorLabel), LogIdFormatting.ShortId(userId));
                 throw;
             }
         }
@@ -293,16 +294,17 @@ namespace KasseAPI_Final.Services
                 var actorLabel = ResolveClaimLoginLabel(httpContext, userId);
                 _logger.LogInformation(
                     "Entity change audit log created: {Action} on {EntityType} {EntityId} by user: {UserEmail} ({UserId})",
-                    action, entityType, entityId, actorLabel, LogIdFormatting.ShortId(userId));
+                    action, entityType, entityId, actorLabel is "unknown" or "system" ? actorLabel : LogMask.MaskEmail(actorLabel), LogIdFormatting.ShortId(userId));
 
                 return auditLog;
             }
             catch (Exception ex)
             {
+                var failedActorLabel = ResolveClaimLoginLabel(_httpContextAccessor.HttpContext, userId);
                 _logger.LogError(ex,
                     "Failed to create entity change audit log for action {Action} on {EntityType} {EntityId} by user: {UserEmail} ({UserId})",
                     action, entityType, entityId,
-                    ResolveClaimLoginLabel(_httpContextAccessor.HttpContext, userId),
+                    failedActorLabel is "unknown" or "system" ? failedActorLabel : LogMask.MaskEmail(failedActorLabel),
                     LogIdFormatting.ShortId(userId));
                 throw;
             }
@@ -373,16 +375,17 @@ namespace KasseAPI_Final.Services
                 var actorLabel = ResolveClaimLoginLabel(httpContext, userId);
                 _logger.LogInformation(
                     "System operation audit log created: {Action} on {EntityType} by user: {UserEmail} ({UserId})",
-                    action, entityType, actorLabel, LogIdFormatting.ShortId(userId));
+                    action, entityType, actorLabel is "unknown" or "system" ? actorLabel : LogMask.MaskEmail(actorLabel), LogIdFormatting.ShortId(userId));
 
                 return auditLog;
             }
             catch (Exception ex)
             {
+                var failedActorLabel = ResolveClaimLoginLabel(_httpContextAccessor.HttpContext, userId);
                 _logger.LogError(ex,
                     "Failed to create system operation audit log for action {Action} on {EntityType} by user: {UserEmail} ({UserId})",
                     action, entityType,
-                    ResolveClaimLoginLabel(_httpContextAccessor.HttpContext, userId),
+                    failedActorLabel is "unknown" or "system" ? failedActorLabel : LogMask.MaskEmail(failedActorLabel),
                     LogIdFormatting.ShortId(userId));
                 throw;
             }
@@ -444,16 +447,17 @@ namespace KasseAPI_Final.Services
                 var actorLabel = ResolveClaimLoginLabel(httpContext, userId);
                 _logger.LogInformation(
                     "User activity audit log created: {Action} by user: {UserEmail} ({UserId})",
-                    action, actorLabel, LogIdFormatting.ShortId(userId));
+                    action, actorLabel is "unknown" or "system" ? actorLabel : LogMask.MaskEmail(actorLabel), LogIdFormatting.ShortId(userId));
 
                 return auditLog;
             }
             catch (Exception ex)
             {
+                var failedActorLabel = ResolveClaimLoginLabel(_httpContextAccessor.HttpContext, userId);
                 _logger.LogError(ex,
                     "Failed to create user activity audit log for action {Action} by user: {UserEmail} ({UserId})",
                     action,
-                    ResolveClaimLoginLabel(_httpContextAccessor.HttpContext, userId),
+                    failedActorLabel is "unknown" or "system" ? failedActorLabel : LogMask.MaskEmail(failedActorLabel),
                     LogIdFormatting.ShortId(userId));
                 throw;
             }
@@ -614,9 +618,9 @@ namespace KasseAPI_Final.Services
             _logger.LogInformation(
                 "User lifecycle audit: {ActionType} on user: {UserEmail} ({UserId}) by: {ActorEmail} ({ActorId})",
                 actionType,
-                targetLoginLabel ?? "unknown",
+                targetLoginLabel is null or "unknown" ? "unknown" : LogMask.MaskLoginIdentifier(targetLoginLabel),
                 LogIdFormatting.ShortId(targetUserId),
-                actorLoginLabel ?? "unknown",
+                actorLoginLabel is null or "unknown" ? "unknown" : LogMask.MaskLoginIdentifier(actorLoginLabel),
                 LogIdFormatting.ShortId(actorUserId));
 
             return auditLog;
