@@ -74,9 +74,14 @@ public class RksvSchlussbelegServiceTests
     private static async Task<(Guid RegisterId, RksvSpecialReceiptService Service, Mock<ITseService> Tse, Mock<IReceiptSequenceService> Seq)> SeedAsync(
         AppDbContext context,
         RegisterStatus status,
-        string? currentUserId = null)
+        string? currentUserId = null,
+        Guid? registerTenantId = null)
     {
         TenantTestDoubles.EnsurePlatformTenant(context);
+        var ownerTenantId = registerTenantId ?? SystemTenantIds.Platform;
+        if (ownerTenantId != SystemTenantIds.Platform)
+            TenantTestDoubles.EnsureTenant(context, ownerTenantId);
+
         context.Customers.Add(new Customer
         {
             Id = WalkInCustomerConstants.GuestCustomerId,
@@ -88,7 +93,7 @@ public class RksvSchlussbelegServiceTests
         var regId = Guid.NewGuid();
         context.CashRegisters.Add(new CashRegister
         {
-            TenantId = SystemTenantIds.Platform,
+            TenantId = ownerTenantId,
             Id = regId,
             RegisterNumber = "KASSE-01",
             Location = "T",
@@ -243,5 +248,61 @@ public class RksvSchlussbelegServiceTests
 
         Assert.False(gate.Ok);
         Assert.Equal(CashRegisterResolutionCodes.Decommissioned, gate.Code);
+    }
+
+    [Fact]
+    public async Task CreateSchlussbelegAsync_OtherTenantRegister_ThrowsAndCreatesNoRow()
+    {
+        await using var context = CreateContext();
+        var otherTenantId = Guid.NewGuid();
+        var (regId, service, _, _) = await SeedAsync(context, RegisterStatus.Closed, registerTenantId: otherTenantId);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.CreateSchlussbelegAsync(new CreateSchlussbelegRequest { CashRegisterId = regId }, "manager-1"));
+
+        Assert.Contains("Cash register not found for the current tenant", ex.Message, StringComparison.Ordinal);
+        Assert.Empty(await context.PaymentDetails.IgnoreQueryFilters().ToListAsync());
+        var register = await context.CashRegisters.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(r => r.Id == regId);
+        Assert.Equal(otherTenantId, register.TenantId);
+        Assert.Equal(RegisterStatus.Closed, register.Status);
+    }
+
+    [Theory]
+    [InlineData(RegisterStatus.Maintenance)]
+    [InlineData(RegisterStatus.Disabled)]
+    public async Task CreateSchlussbelegAsync_MaintenanceOrDisabled_ThrowsInvalidState(RegisterStatus status)
+    {
+        await using var context = CreateContext();
+        var (regId, service, _, _) = await SeedAsync(context, status);
+
+        var ex = await Assert.ThrowsAsync<RksvOperationGuardException>(() =>
+            service.CreateSchlussbelegAsync(new CreateSchlussbelegRequest { CashRegisterId = regId }, "manager-1"));
+
+        Assert.Equal(RksvGuardErrorCodes.InvalidRegisterState, ex.ErrorCode);
+        Assert.Contains("Closed", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(await context.PaymentDetails.ToListAsync());
+        var register = await context.CashRegisters.AsNoTracking().SingleAsync(r => r.Id == regId);
+        Assert.Equal(status, register.Status);
+    }
+
+    [Fact]
+    public async Task CreateSchlussbelegAsync_PersistsDecommissionedAtAndReason()
+    {
+        await using var context = CreateContext();
+        var (regId, service, _, _) = await SeedAsync(context, RegisterStatus.Closed);
+        var before = DateTime.UtcNow.AddMinutes(-1);
+
+        var resp = await service.CreateSchlussbelegAsync(
+            new CreateSchlussbelegRequest { CashRegisterId = regId, Reason = "Außerbetriebnahme" },
+            "manager-1");
+
+        Assert.NotEqual(Guid.Empty, resp.PaymentId);
+        var register = await context.CashRegisters.AsNoTracking().SingleAsync(r => r.Id == regId);
+        Assert.Equal(RegisterStatus.Decommissioned, register.Status);
+        Assert.NotNull(register.DecommissionedAtUtc);
+        Assert.True(register.DecommissionedAtUtc >= before);
+        Assert.Equal("Außerbetriebnahme", register.DecommissionReason);
+        Assert.Null(register.CurrentUserId);
     }
 }
