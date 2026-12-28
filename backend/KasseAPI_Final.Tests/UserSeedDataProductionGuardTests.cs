@@ -122,4 +122,20 @@ public sealed class UserSeedDataProductionGuardTests
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Never);
     }
+
+    [Fact]
+    public async Task SeedUsersAsync_InStaging_IsNoOp()
+    {
+        await using var db = CreateDb();
+        var userManager = CreateUserManager(db);
+
+        await UserSeedData.SeedUsersAsync(
+            userManager,
+            TenantTestDoubles.NoOpProvisioner(),
+            CreateEnvironment(Environments.Staging));
+
+        Assert.Null(await userManager.FindByEmailAsync(UserSeedData.DefaultAdminEmail));
+        Assert.Null(await userManager.FindByEmailAsync(UserSeedData.DefaultDemoEmail));
+        Assert.Empty(await db.Users.ToListAsync());
+    }
 }

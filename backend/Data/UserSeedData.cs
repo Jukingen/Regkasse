@@ -47,7 +47,7 @@ namespace KasseAPI_Final.Data
             IUserTenantMembershipProvisioner tenantMembershipProvisioner,
             IHostEnvironment hostEnvironment)
         {
-            if (hostEnvironment.IsProduction())
+            if (!hostEnvironment.IsDevelopment())
                 return;
 
             var adminUser = await userManager.FindByEmailAsync("admin@admin.com");

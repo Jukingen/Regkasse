@@ -16,8 +16,8 @@ namespace KasseAPI_Final.Data.Seed;
 /// stored suspended and inactive (same shape as the existing sentinel). It is not a mandant.
 /// </description></item>
 /// <item><description>
-/// <b>dev</b> (<see cref="DemoTenantIds.Dev"/>): every environment except Production. Production has no demo
-/// tenant and does not seed users. Richer Development data still comes from <see cref="DevTenantSeeder"/>
+/// <b>dev</b> (<see cref="DemoTenantIds.Dev"/>): Development only. Staging and Production have no demo
+/// tenant and do not seed users. Richer Development data still comes from <see cref="DevTenantSeeder"/>
 /// and <see cref="DemoTenantAdminSeed"/>, which look this row up and never needed to create it.
 /// </description></item>
 /// </list>
@@ -59,7 +59,7 @@ public static class SystemTenantBootstrapSeed
             cancellationToken).ConfigureAwait(false);
 
         var devCreated = false;
-        if (!hostEnvironment.IsProduction())
+        if (hostEnvironment.IsDevelopment())
         {
             devCreated = await EnsureTenantAsync(
                 db,

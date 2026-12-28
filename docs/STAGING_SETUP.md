@@ -107,6 +107,8 @@ Do not install the production deployment license on Staging. Use one of:
 - A deployment key issued for this host (slug `system` in the unified `REGK-…` format), or
 - A mandant trial (`Trial` in `appsettings.example.json`: 14 days by default, `MaxRegistersInTrial` 1, `MaxUsersInTrial` 3). The Super Admin create-tenant wizard can start a trial. Staging does not seed the Development `dev` tenant.
 
+Staging and Production no longer seed the default SuperAdmin (`admin@admin.com`) or the `dev` tenant. Provision the first SuperAdmin separately.
+
 `License` and `Trial` are not overridden in `appsettings.Staging.example.json`. They come from the base file unless the host sets env vars.
 
 ---
@@ -219,7 +221,7 @@ dotnet run --project KasseAPI_Final.csproj
 
 User secrets are the same store Development uses. Point `Database=kasse_staging` (or another name) so Staging does not write the Development `kasse_db`.
 
-`X-Tenant-Id` and `?tenant=` apply only when `ASPNETCORE_ENVIRONMENT=Development`. A Staging process resolves the tenant from the JWT after login. The Development demo seed does not run.
+`X-Tenant-Id` and `?tenant=` apply only when `ASPNETCORE_ENVIRONMENT=Development`. A Staging process resolves the tenant from the JWT after login. The Development demo seed does not run. Staging and Production no longer seed the default SuperAdmin (`admin@admin.com`) or the `dev` tenant; provision the first SuperAdmin separately.
 
 ### CH canary on that process
 
