@@ -48,7 +48,7 @@ $env:LOCAL_STAGING_DB_PASSWORD = '<your local postgres password>'
 
 Outside Development the API refuses to start with pending migrations, so step 3 is required on a fresh database and after pulling new migrations.
 
-**A fresh database now bootstraps.** On startup, `SystemTenantBootstrapSeed` (`backend/Data/Seed/`) inserts the two tenant rows the other startup steps depend on, before any user or demo seed: the `platform` sentinel in every environment, and the demo `dev` tenant in every environment except Production. It is insert-only and never changes an existing row. Previously a fresh database could not start the API at all (`Dev tenant not found. Cannot assign default/platform membership.`, then a foreign-key violation on `categories`), because those rows used to come from migrations that were squashed away (`backend/Migrations/_archive/2026-10-28`) and the Development tenant seed ran after the step that needs them. The manual row-copy workaround that older versions of this page described is no longer needed.
+**A fresh database now bootstraps.** On startup, `SystemTenantBootstrapSeed` (`backend/Data/Seed/`) inserts the `platform` sentinel in every environment, before any user or demo seed. The demo `dev` tenant is inserted only when `ASPNETCORE_ENVIRONMENT=Development`. Staging and Production no longer seed the default SuperAdmin (`admin@admin.com`) or the `dev` tenant; provision the first SuperAdmin separately. The seed is insert-only and never changes an existing row. Previously a fresh database could not start the API at all (`Dev tenant not found. Cannot assign default/platform membership.`, then a foreign-key violation on `categories`), because those rows used to come from migrations that were squashed away (`backend/Migrations/_archive/2026-10-28`) and the Development tenant seed ran after the step that needs them. The manual row-copy workaround that older versions of this page described is no longer needed.
 
 What the init script changes versus the example (everything else is kept, including `FinanzOnline:Mode=Test`, `Registrierkassen:EnableRealTestSubmission=true`, `TransmissionQuery:EnableRealTestQuery=true`, `RksvSubmission:ClientKind=Real`):
 
@@ -89,7 +89,7 @@ Stop the API with Ctrl+C. Stop Redis with `docker stop regkasse-staging-redis`.
 
 ## 4. Running the BMF TEST E2E checklist locally
 
-A Staging start seeds the sentinel tenants, the roles and the default SuperAdmin (`admin@admin.com`, see `backend/Data/UserSeedData.cs`; startup logged `Database seeding completed successfully`). It creates **no business tenant, cash register, or TSE**, and the Development demo seed does not run. Login itself was not tested. `TwoFactorAuth:Enabled=true` in the example, so the SuperAdmin login may require TOTP ([`AUTH_TWO_FACTOR.md`](AUTH_TWO_FACTOR.md)). These steps are not verified in this setup.
+A Staging start seeds the `platform` sentinel and the roles. Staging and Production no longer seed the default SuperAdmin (`admin@admin.com`) or the `dev` tenant; provision the first SuperAdmin separately. Startup does not create a business tenant, cash register, or TSE, and the Development demo seed does not run. Login itself was not tested. `TwoFactorAuth:Enabled=true` in the example, so the SuperAdmin login may require TOTP ([`AUTH_TWO_FACTOR.md`](AUTH_TWO_FACTOR.md)). These steps are not verified in this setup.
 
 | Checklist step | Local version |
 |----------------|---------------|

@@ -117,10 +117,40 @@ License machine fingerprint: the API hashes hostname, MAC, platform, and `/etc/m
 
 ## Database (D-3)
 
-- [ ] Production PostgreSQL is a new instance. It is not a restore of Staging.
+- [ ] Production PostgreSQL is a new instance. It is not a restore of local `kasse_db`, Staging, or any other non-production dump.
 - [ ] Schema is migrated to the latest revision through the approved migrate job (`backend-production-migrations`). No ad-hoc `Down`.
 - [ ] `dotnet ef migrations list` on that connection reports `pendingCount=0` (the pre-flight script).
 - [ ] No Staging rows were copied. The first real tenant is created later with `seedDemo=false`.
+- [ ] After migrations and **before** the D-0 demo tenant (`seedDemo=true`), the verification query below returns **0**. Leftover demo/test users or tenants block go-live. The later D-0 demo tenant is created on purpose and is outside this check.
+
+Verification (read-only; both counts must be **0**):
+
+```sql
+-- Users: exact demo names plus load-test prefixes
+SELECT COUNT(*) AS leftover_demo_users
+FROM "AspNetUsers"
+WHERE "UserName" IN (
+        'admin@admin.com',
+        'demo@demo.com',
+        'cashier1',
+        'manager1',
+        'chef1',
+        'admin1'
+      )
+   OR lower("Email") IN ('admin@admin.com', 'demo@demo.com')
+   OR "UserName" ILIKE 'lt-%'
+   OR "UserName" ~* '^k6cashier[0-9]+$';
+
+-- Tenants: local/dev leftovers, including cancelled test-onboarding rows
+SELECT COUNT(*) AS leftover_demo_tenants
+FROM tenants
+WHERE "Slug" = 'dev'
+   OR "Slug" ILIKE 'dev-%'
+   OR "Slug" ILIKE 'test-onboarding-%'
+   OR "Slug" ILIKE 'lt-%';
+```
+
+A non-zero result stops go-live. The Production startup warning (`WarnIfDefaultSeedUsersExistInProductionAsync`) does not replace this query.
 
 ## Fiscal keys (D-2)
 

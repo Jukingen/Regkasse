@@ -70,7 +70,8 @@ Only for a mandant on a gastronomy or gastronomy-tables profile. Marketplace ord
 | What to do | Who | Expected outcome | More info |
 |------------|-----|------------------|-----------|
 | Provision the VM, install Docker, deploy `docker-compose.prod.yml`, publish DNS, and terminate TLS. | Operations | `api.regkasse.at`, `admin.regkasse.at`, and `pos.regkasse.at` answer on HTTPS. Postgres and Redis stay on loopback. | [`PRODUCTION_SERVER_SETUP.md`](PRODUCTION_SERVER_SETUP.md) |
-| Apply migrations with the approved `backend-production-migrations` job. Do not copy Staging rows. | Operations | `pendingCount=0`. The first real tenant is created later with `seedDemo=false`. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Database · [`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](PRODUCTION_DEPLOYMENT_RUNBOOK.md) |
+| Apply migrations with the approved `backend-production-migrations` job. Do not copy Staging rows. Production PostgreSQL is a new instance, not a restore of local `kasse_db`, Staging, or any other non-production dump. | Operations | `pendingCount=0`. The first real tenant is created later with `seedDemo=false`. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Database · [`PRODUCTION_DEPLOYMENT_RUNBOOK.md`](PRODUCTION_DEPLOYMENT_RUNBOOK.md) |
+| After migrations and **before** the D-0 demo tenant (`seedDemo=true`), run the leftover demo/test account queries in [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Database. | Operations | Both counts are **0**. Leftover `admin@admin.com`, `demo@demo.com`, `cashier1`, `manager1`, `chef1`, `admin1`, `dev`, `dev-*`, `test-onboarding-*`, `lt-*`, or `k6cashier*` block go-live. The later D-0 demo tenant is outside this check. | [`PRODUCTION_CUTOVER.md`](PRODUCTION_CUTOVER.md) § Database |
 
 ### Smoke test
 
