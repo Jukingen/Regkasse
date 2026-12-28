@@ -298,6 +298,12 @@ public class RolePermissionMatrixTests
     }
 
     [Fact]
+    public void RoleHasPermission_Accountant_DoesNotHave_RksvSchlussbelegCreate()
+    {
+        Assert.False(RolePermissionMatrix.RoleHasPermission(Roles.Accountant, AppPermissions.RksvSchlussbelegCreate));
+    }
+
+    [Fact]
     public void RoleHasPermission_Manager_Has_CashRegisterDecommission()
     {
         Assert.True(RolePermissionMatrix.RoleHasPermission(Roles.Manager, AppPermissions.CashRegisterDecommission));

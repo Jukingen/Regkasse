@@ -3,9 +3,11 @@ using KasseAPI_Final.Constants;
 using KasseAPI_Final.Data;
 using KasseAPI_Final.DTOs;
 using KasseAPI_Final.Models;
+using KasseAPI_Final.Rksv;
 using KasseAPI_Final.Services;
 using KasseAPI_Final.Services.FinanzOnlineIntegration;
 using KasseAPI_Final.Tenancy;
+using KasseAPI_Final.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -70,9 +72,16 @@ public class RksvNullbelegServiceTests
             Mock.Of<IOptionsMonitor<FinanzOnlineCutoverGuardOptions>>(o => o.CurrentValue == new FinanzOnlineCutoverGuardOptions()));
     }
 
-    private static async Task<(Guid RegisterId, RksvSpecialReceiptService Service, Mock<ITseService> Tse, Mock<IReceiptSequenceService> Seq)> SeedAndBuildAsync(AppDbContext context)
+    private static async Task<(Guid RegisterId, RksvSpecialReceiptService Service, Mock<ITseService> Tse, Mock<IReceiptSequenceService> Seq)> SeedAndBuildAsync(
+        AppDbContext context,
+        RegisterStatus status = RegisterStatus.Open,
+        Guid? registerTenantId = null)
     {
         TenantTestDoubles.EnsurePlatformTenant(context);
+        var ownerTenantId = registerTenantId ?? SystemTenantIds.Platform;
+        if (ownerTenantId != SystemTenantIds.Platform)
+            TenantTestDoubles.EnsureTenant(context, ownerTenantId);
+
         context.Customers.Add(new Customer
         {
             Id = WalkInCustomerConstants.GuestCustomerId,
@@ -84,14 +93,14 @@ public class RksvNullbelegServiceTests
         var regId = Guid.NewGuid();
         context.CashRegisters.Add(new CashRegister
         {
-            TenantId = SystemTenantIds.Platform,
+            TenantId = ownerTenantId,
             Id = regId,
             RegisterNumber = "KASSE-01",
             Location = "T",
             StartingBalance = 0,
             CurrentBalance = 0,
             LastBalanceUpdate = DateTime.UtcNow,
-            Status = RegisterStatus.Open,
+            Status = status,
             CreatedAt = DateTime.UtcNow,
             IsActive = true
         });
@@ -311,5 +320,262 @@ public class RksvNullbelegServiceTests
         var ok = Validator.TryValidateObject(req, new ValidationContext(req), results, validateAllProperties: true);
         Assert.False(ok);
         Assert.Contains(results, r => r.MemberNames.Contains(nameof(CreatePaymentRequest.TotalAmount)));
+    }
+
+    [Fact]
+    public async Task CreateNullbelegAsync_DecommissionedRegister_ThrowsAndCreatesNoRow()
+    {
+        await using var context = CreateContext();
+        var (regId, service, _, _) = await SeedAndBuildAsync(context, RegisterStatus.Decommissioned);
+
+        var ex = await Assert.ThrowsAsync<RksvOperationGuardException>(() =>
+            service.CreateNullbelegAsync(
+                new CreateNullbelegRequest { CashRegisterId = regId, Year = 2026, Month = 1 },
+                "u1"));
+
+        Assert.Equal(RksvGuardErrorCodes.RegisterDecommissioned, ex.ErrorCode);
+        Assert.Empty(await context.PaymentDetails.ToListAsync());
+    }
+
+    [Fact]
+    public async Task CreateNullbelegAsync_OtherTenantRegister_ThrowsAndCreatesNoRow()
+    {
+        await using var context = CreateContext();
+        var otherTenantId = Guid.NewGuid();
+        var (regId, service, _, _) = await SeedAndBuildAsync(context, RegisterStatus.Open, otherTenantId);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.CreateNullbelegAsync(
+                new CreateNullbelegRequest { CashRegisterId = regId, Year = 2026, Month = 1 },
+                "u1"));
+
+        Assert.Contains("Cash register not found for the current tenant", ex.Message, StringComparison.Ordinal);
+        Assert.Empty(await context.PaymentDetails.IgnoreQueryFilters().ToListAsync());
+        var register = await context.CashRegisters.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(r => r.Id == regId);
+        Assert.Equal(otherTenantId, register.TenantId);
+    }
+
+    [Fact]
+    public async Task CreateNullbelegAsync_PersistsTseSignatureAndPreviousSignature()
+    {
+        await using var context = CreateContext();
+        var (regId, service, tseMock, _) = await SeedAndBuildAsync(context);
+
+        var resp = await service.CreateNullbelegAsync(
+            new CreateNullbelegRequest { CashRegisterId = regId, Year = 2026, Month = 1 },
+            "manager-1");
+
+        var payment = await context.PaymentDetails.AsNoTracking().SingleAsync(p => p.Id == resp.PaymentId);
+        Assert.False(string.IsNullOrEmpty(payment.TseSignature));
+        Assert.Equal("chain-prev", payment.PrevSignatureValueUsed);
+        tseMock.Verify(
+            x => x.CreateInvoiceSignatureAsync(
+                regId,
+                "AT-KASSE-01-20260131-42",
+                0m,
+                "KASSE-01",
+                It.IsAny<string?>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<string?>(),
+                It.IsAny<IDbContextTransaction?>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateNullbelegAsync_December_ExplicitActsAsJahresbelegFalse()
+    {
+        await using var context = CreateContext();
+        var (regId, service, _, receiptSeqMock) = await SeedAndBuildAsync(context);
+        receiptSeqMock
+            .Setup(x => x.AllocateNextBelegNrInTransactionAsync(
+                It.IsAny<IDbContextTransaction>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime>()))
+            .ReturnsAsync("AT-KASSE-01-20261231-1");
+
+        var resp = await service.CreateNullbelegAsync(
+            new CreateNullbelegRequest
+            {
+                CashRegisterId = regId,
+                Year = 2026,
+                Month = 12,
+                ActsAsJahresbeleg = false
+            },
+            "manager-1");
+
+        Assert.False(resp.ActsAsJahresbeleg);
+        var payment = await context.PaymentDetails.AsNoTracking().FirstAsync(p => p.Id == resp.PaymentId);
+        Assert.False(payment.RksvNullbelegActsAsJahresbeleg);
+        Assert.Equal(RksvSpecialReceiptKinds.Nullbeleg, payment.RksvSpecialReceiptKind);
+    }
+
+    [Fact]
+    public async Task CreateNullbelegAsync_NonDecember_ExplicitActsAsJahresbelegTrue()
+    {
+        await using var context = CreateContext();
+        var (regId, service, _, _) = await SeedAndBuildAsync(context);
+
+        var resp = await service.CreateNullbelegAsync(
+            new CreateNullbelegRequest
+            {
+                CashRegisterId = regId,
+                Year = 2026,
+                Month = 1,
+                ActsAsJahresbeleg = true
+            },
+            "manager-1");
+
+        Assert.True(resp.ActsAsJahresbeleg);
+        var payment = await context.PaymentDetails.AsNoTracking().FirstAsync(p => p.Id == resp.PaymentId);
+        Assert.True(payment.RksvNullbelegActsAsJahresbeleg);
+        Assert.Equal(RksvSpecialReceiptKinds.Nullbeleg, payment.RksvSpecialReceiptKind);
+    }
+
+    [Fact]
+    public async Task CreateJahresbelegAsync_SucceedsAfterDecemberNullbelegActsAsJahresbeleg()
+    {
+        await using var context = CreateContext();
+        var (regId, service, _, receiptSeqMock) = await SeedAndBuildAsync(context);
+        var n = 0;
+        receiptSeqMock
+            .Setup(x => x.AllocateNextBelegNrInTransactionAsync(
+                It.IsAny<IDbContextTransaction>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime>()))
+            .ReturnsAsync(() =>
+            {
+                n++;
+                return $"AT-KASSE-01-20261231-{n}";
+            });
+
+        var (year, _) = PostgreSqlUtcDateTime.GetViennaCurrentYearMonth();
+        var nullbeleg = await service.CreateNullbelegAsync(
+            new CreateNullbelegRequest
+            {
+                CashRegisterId = regId,
+                Year = year,
+                Month = 12,
+                ActsAsJahresbeleg = true
+            },
+            "manager-1");
+
+        Assert.True(nullbeleg.ActsAsJahresbeleg);
+
+        var jahres = await service.CreateJahresbelegAsync(
+            new CreateJahresbelegRequest { CashRegisterId = regId, Year = year },
+            "manager-1");
+
+        Assert.NotEqual(Guid.Empty, jahres.PaymentId);
+        Assert.NotEqual(nullbeleg.PaymentId, jahres.PaymentId);
+
+        var rows = await context.PaymentDetails.AsNoTracking()
+            .Where(p => p.CashRegisterId == regId)
+            .ToListAsync();
+        Assert.Contains(rows, p => p.Id == nullbeleg.PaymentId && p.RksvSpecialReceiptKind == RksvSpecialReceiptKinds.Nullbeleg);
+        Assert.Contains(rows, p => p.Id == jahres.PaymentId && p.RksvSpecialReceiptKind == RksvSpecialReceiptKinds.Jahresbeleg);
+    }
+
+    [Fact]
+    public async Task GetStaffPerformanceAsync_ExcludesNullbelegFromRowCount()
+    {
+        await using var context = CreateContext();
+        TenantTestDoubles.EnsurePlatformTenant(context);
+        context.Customers.Add(new Customer
+        {
+            Id = WalkInCustomerConstants.GuestCustomerId,
+            Name = "Gast",
+            Email = "gast@test",
+            Phone = "0",
+            IsActive = true
+        });
+        var regId = Guid.NewGuid();
+        context.CashRegisters.Add(new CashRegister
+        {
+            TenantId = SystemTenantIds.Platform,
+            Id = regId,
+            RegisterNumber = "R1",
+            Location = "L",
+            StartingBalance = 0,
+            CurrentBalance = 0,
+            LastBalanceUpdate = DateTime.UtcNow,
+            Status = RegisterStatus.Open,
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
+        var (t0, reportDay) = SaleOnFixedViennaNoon();
+        context.PaymentDetails.Add(new PaymentDetails
+        {
+            Id = Guid.NewGuid(),
+            CustomerId = WalkInCustomerConstants.GuestCustomerId,
+            CustomerName = "C",
+            TableNumber = 1,
+            CashierId = "c1",
+            TotalAmount = 10m,
+            TaxAmount = 1m,
+            PaymentMethodRaw = "0",
+            Steuernummer = "ATU12345678",
+            CashRegisterId = regId,
+            TseSignature = "sig-sale",
+            TseTimestamp = t0,
+            TaxDetails = System.Text.Json.JsonDocument.Parse("{}"),
+            PaymentItems = System.Text.Json.JsonDocument.Parse("[]"),
+            ReceiptNumber = "R-SALE-1",
+            CreatedAt = t0,
+            CreatedBy = "c1",
+            IsActive = true,
+            RksvSpecialReceiptKind = null
+        });
+        context.PaymentDetails.Add(new PaymentDetails
+        {
+            Id = Guid.NewGuid(),
+            CustomerId = WalkInCustomerConstants.GuestCustomerId,
+            CustomerName = "C",
+            TableNumber = 0,
+            CashierId = "c1",
+            TotalAmount = 0m,
+            TaxAmount = 0m,
+            PaymentMethodRaw = "0",
+            Steuernummer = "ATU12345678",
+            CashRegisterId = regId,
+            TseSignature = "sig-n",
+            TseTimestamp = t0,
+            TaxDetails = System.Text.Json.JsonDocument.Parse("{}"),
+            PaymentItems = System.Text.Json.JsonDocument.Parse("[]"),
+            ReceiptNumber = "R-N-1",
+            CreatedAt = t0,
+            CreatedBy = "c1",
+            IsActive = true,
+            RksvSpecialReceiptKind = RksvSpecialReceiptKinds.Nullbeleg,
+            RksvSpecialReceiptYear = t0.Year,
+            RksvSpecialReceiptMonth = t0.Month
+        });
+        await context.SaveChangesAsync();
+
+        var reporting = new OperationalReportingService(
+            context,
+            new Mock<ILogger<OperationalReportingService>>().Object,
+            Mock.Of<IAuditLogService>());
+
+        var staff = await reporting.GetStaffPerformanceAsync(reportDay, reportDay, regId, "c1", null, true, false, CancellationToken.None);
+        Assert.Single(staff.ByStaff);
+        Assert.Equal(1, staff.ByStaff[0].SaleTransactionCount);
+        Assert.Equal(10m, staff.ByStaff[0].GrossSalesAmount);
+    }
+
+    private static (DateTime SaleAtUtc, DateTime ReportDay) SaleOnFixedViennaNoon()
+    {
+        var clock = new FixedClock(new DateTime(2026, 12, 4, 11, 0, 0, DateTimeKind.Utc));
+        var saleAtUtc = clock.GetUtcNow().UtcDateTime;
+        var local = TimeZoneInfo.ConvertTimeFromUtc(saleAtUtc, PostgreSqlUtcDateTime.AustriaTimeZone);
+        var reportDay = PostgreSqlUtcDateTime.ViennaCalendarDateMidnightUnspecified(local.Year, local.Month, local.Day);
+        return (saleAtUtc, reportDay);
+    }
+
+    private sealed class FixedClock(DateTime utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(utcNow, TimeSpan.Zero);
     }
 }

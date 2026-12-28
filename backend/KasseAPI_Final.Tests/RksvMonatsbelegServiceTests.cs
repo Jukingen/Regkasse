@@ -69,9 +69,29 @@ public class RksvMonatsbelegServiceTests
             Mock.Of<IOptionsMonitor<FinanzOnlineCutoverGuardOptions>>(o => o.CurrentValue == new FinanzOnlineCutoverGuardOptions()));
     }
 
-    private static async Task<(Guid RegisterId, RksvSpecialReceiptService Service, Mock<IReceiptSequenceService> Seq)> SeedAsync(AppDbContext context)
+    private static async Task<(Guid RegisterId, RksvSpecialReceiptService Service, Mock<IReceiptSequenceService> Seq)> SeedAsync(
+        AppDbContext context,
+        RegisterStatus status = RegisterStatus.Open,
+        Guid? registerTenantId = null)
+    {
+        var seeded = await SeedWithMocksAsync(context, status, registerTenantId);
+        return (seeded.RegisterId, seeded.Service, seeded.Seq);
+    }
+
+    private static async Task<(
+        Guid RegisterId,
+        RksvSpecialReceiptService Service,
+        Mock<ITseService> Tse,
+        Mock<IReceiptSequenceService> Seq)> SeedWithMocksAsync(
+        AppDbContext context,
+        RegisterStatus status = RegisterStatus.Open,
+        Guid? registerTenantId = null)
     {
         TenantTestDoubles.EnsurePlatformTenant(context);
+        var ownerTenantId = registerTenantId ?? SystemTenantIds.Platform;
+        if (ownerTenantId != SystemTenantIds.Platform)
+            TenantTestDoubles.EnsureTenant(context, ownerTenantId);
+
         context.Customers.Add(new Customer
         {
             Id = WalkInCustomerConstants.GuestCustomerId,
@@ -83,14 +103,14 @@ public class RksvMonatsbelegServiceTests
         var regId = Guid.NewGuid();
         context.CashRegisters.Add(new CashRegister
         {
-            TenantId = SystemTenantIds.Platform,
+            TenantId = ownerTenantId,
             Id = regId,
             RegisterNumber = "KASSE-01",
             Location = "T",
             StartingBalance = 0,
             CurrentBalance = 0,
             LastBalanceUpdate = DateTime.UtcNow,
-            Status = RegisterStatus.Open,
+            Status = status,
             CreatedAt = DateTime.UtcNow,
             IsActive = true
         });
@@ -126,7 +146,19 @@ public class RksvMonatsbelegServiceTests
             });
 
         var service = CreateService(context, tseMock, receiptSeqMock);
-        return (regId, service, receiptSeqMock);
+        return (regId, service, tseMock, receiptSeqMock);
+    }
+
+    private static (int Year, int Month) GetPastDecember()
+    {
+        var (year, _) = PostgreSqlUtcDateTime.GetViennaCurrentYearMonth();
+        return (year - 1, 12);
+    }
+
+    private static (int Year, int Month) GetPastNonDecemberMonth()
+    {
+        var (year, month) = GetPreviousViennaMonth();
+        return month == 12 ? (year, 11) : (year, month);
     }
 
     [Fact]
@@ -390,5 +422,169 @@ public class RksvMonatsbelegServiceTests
     private sealed class FixedClock(DateTime utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(utcNow, TimeSpan.Zero);
+    }
+
+    [Fact]
+    public async Task CreateMonatsbelegAsync_DecommissionedRegister_ThrowsAndCreatesNoRow()
+    {
+        await using var context = CreateContext();
+        var (regId, service, _) = await SeedAsync(context, RegisterStatus.Decommissioned);
+        var (year, month) = GetPastNonDecemberMonth();
+
+        var ex = await Assert.ThrowsAsync<RksvOperationGuardException>(() =>
+            service.CreateMonatsbelegAsync(
+                new CreateMonatsbelegRequest { CashRegisterId = regId, Year = year, Month = month },
+                "u1",
+                forcePastMonth: true));
+
+        Assert.Equal(RksvGuardErrorCodes.RegisterDecommissioned, ex.ErrorCode);
+        Assert.Empty(await context.PaymentDetails.ToListAsync());
+    }
+
+    [Fact]
+    public async Task CreateMonatsbelegAsync_OtherTenantRegister_ThrowsAndCreatesNoRow()
+    {
+        await using var context = CreateContext();
+        var otherTenantId = Guid.NewGuid();
+        var (regId, service, _) = await SeedAsync(context, RegisterStatus.Open, otherTenantId);
+        var (year, month) = GetPastNonDecemberMonth();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.CreateMonatsbelegAsync(
+                new CreateMonatsbelegRequest { CashRegisterId = regId, Year = year, Month = month },
+                "u1",
+                forcePastMonth: true));
+
+        Assert.Contains("Cash register not found for the current tenant", ex.Message, StringComparison.Ordinal);
+        Assert.Empty(await context.PaymentDetails.IgnoreQueryFilters().ToListAsync());
+        var register = await context.CashRegisters.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(r => r.Id == regId);
+        Assert.Equal(otherTenantId, register.TenantId);
+    }
+
+    [Fact]
+    public async Task CreateMonatsbelegAsync_AllocatesNormalSequence_AndPersistsReceiptNumber()
+    {
+        await using var context = CreateContext();
+        var seeded = await SeedWithMocksAsync(context);
+        var (year, month) = GetPastNonDecemberMonth();
+
+        var resp = await seeded.Service.CreateMonatsbelegAsync(
+            new CreateMonatsbelegRequest { CashRegisterId = seeded.RegisterId, Year = year, Month = month },
+            "cashier-1",
+            forcePastMonth: true);
+
+        seeded.Seq.Verify(
+            x => x.AllocateNextBelegNrInTransactionAsync(
+                It.IsAny<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction>(),
+                seeded.RegisterId,
+                "KASSE-01",
+                It.IsAny<DateTime>()),
+            Times.Once);
+        Assert.False(string.IsNullOrEmpty(resp.ReceiptNumber));
+        Assert.DoesNotContain("DAILY_", resp.ReceiptNumber, StringComparison.OrdinalIgnoreCase);
+
+        var payment = await context.PaymentDetails.AsNoTracking().SingleAsync(p => p.Id == resp.PaymentId);
+        Assert.Equal(resp.ReceiptNumber, payment.ReceiptNumber);
+    }
+
+    [Fact]
+    public async Task CreateMonatsbelegAsync_PersistsTseSignatureAndPreviousSignature()
+    {
+        await using var context = CreateContext();
+        var seeded = await SeedWithMocksAsync(context);
+        var (year, month) = GetPastNonDecemberMonth();
+
+        var resp = await seeded.Service.CreateMonatsbelegAsync(
+            new CreateMonatsbelegRequest { CashRegisterId = seeded.RegisterId, Year = year, Month = month },
+            "cashier-1",
+            forcePastMonth: true);
+
+        var payment = await context.PaymentDetails.AsNoTracking().SingleAsync(p => p.Id == resp.PaymentId);
+        Assert.False(string.IsNullOrEmpty(payment.TseSignature));
+        Assert.Equal("chain-root", payment.PrevSignatureValueUsed);
+        seeded.Tse.Verify(
+            x => x.CreateInvoiceSignatureAsync(
+                seeded.RegisterId,
+                resp.ReceiptNumber,
+                0m,
+                "KASSE-01",
+                It.IsAny<string?>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<string?>(),
+                It.IsAny<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction?>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateMonatsbelegAsync_SetsLastMonatsbelegUtc()
+    {
+        await using var context = CreateContext();
+        var (regId, service, _) = await SeedAsync(context);
+        var (year, month) = GetPastNonDecemberMonth();
+
+        var before = await context.CashRegisters.AsNoTracking().SingleAsync(r => r.Id == regId);
+        Assert.Null(before.LastMonatsbelegUtc);
+
+        var resp = await service.CreateMonatsbelegAsync(
+            new CreateMonatsbelegRequest { CashRegisterId = regId, Year = year, Month = month },
+            "cashier-1",
+            forcePastMonth: true);
+
+        var register = await context.CashRegisters.AsNoTracking().SingleAsync(r => r.Id == regId);
+        var payment = await context.PaymentDetails.AsNoTracking().SingleAsync(p => p.Id == resp.PaymentId);
+        Assert.NotNull(register.LastMonatsbelegUtc);
+        Assert.Equal(payment.CreatedAt, register.LastMonatsbelegUtc);
+    }
+
+    [Fact]
+    public async Task CreateMonatsbelegAsync_December_RoutesToJahresbeleg_WhenFlagDefaultTrue()
+    {
+        await using var context = CreateContext();
+        var (regId, service, _) = await SeedAsync(context);
+        var (year, month) = GetPastDecember();
+
+        var resp = await service.CreateMonatsbelegAsync(
+            new CreateMonatsbelegRequest { CashRegisterId = regId, Year = year, Month = month, Reason = "Dezember" },
+            "u1",
+            forcePastMonth: true);
+
+        Assert.Equal(year, resp.Year);
+        Assert.Equal(12, resp.Month);
+
+        var payment = await context.PaymentDetails.AsNoTracking().SingleAsync(p => p.Id == resp.PaymentId);
+        Assert.Equal(RksvSpecialReceiptKinds.Jahresbeleg, payment.RksvSpecialReceiptKind);
+        Assert.Equal(year, payment.RksvSpecialReceiptYear);
+        Assert.Null(payment.RksvSpecialReceiptMonth);
+        Assert.Equal(0m, payment.TotalAmount);
+    }
+
+    [Fact]
+    public async Task CreateMonatsbelegAsync_December_CreatesMonatsbelegRow_WhenFlagFalse()
+    {
+        await using var context = CreateContext();
+        var (regId, service, _) = await SeedAsync(context);
+        context.CompanySettings.Add(new CompanySettings
+        {
+            Id = Guid.NewGuid(),
+            TenantId = SystemTenantIds.Platform,
+            CompanyName = "Test GmbH",
+            CompanyAddress = "S1",
+            CompanyTaxNumber = "ATU12345678",
+            UseDecemberMonatsbelegAsJahresbeleg = false
+        });
+        await context.SaveChangesAsync();
+
+        var (year, month) = GetPastDecember();
+        var resp = await service.CreateMonatsbelegAsync(
+            new CreateMonatsbelegRequest { CashRegisterId = regId, Year = year, Month = month, Reason = "Dezember getrennt" },
+            "u1",
+            forcePastMonth: true);
+
+        var payment = await context.PaymentDetails.AsNoTracking().SingleAsync(p => p.Id == resp.PaymentId);
+        Assert.Equal(RksvSpecialReceiptKinds.Monatsbeleg, payment.RksvSpecialReceiptKind);
+        Assert.Equal(year, payment.RksvSpecialReceiptYear);
+        Assert.Equal(12, payment.RksvSpecialReceiptMonth);
+        Assert.Equal(0m, payment.TotalAmount);
     }
 }
