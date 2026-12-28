@@ -754,6 +754,8 @@ internal static class TenantPiiPurge
                 a.EntityName,
                 a.IpAddress,
                 a.UserAgent,
+                a.UserEmail,
+                a.ActorDisplayName,
             })
             .ToListAsync(ct)
             .ConfigureAwait(false);
@@ -770,6 +772,8 @@ internal static class TenantPiiPurge
             var entityName = GdprPayloadRedactor.RedactFreeText(log.EntityName);
             var ipAddress = string.IsNullOrEmpty(log.IpAddress) ? log.IpAddress : null;
             var userAgent = string.IsNullOrEmpty(log.UserAgent) ? log.UserAgent : null;
+            var userEmail = string.IsNullOrEmpty(log.UserEmail) ? log.UserEmail : null;
+            var actorDisplayName = AnonymousName;
             if (oldValues == log.OldValues
                 && newValues == log.NewValues
                 && requestData == log.RequestData
@@ -778,7 +782,9 @@ internal static class TenantPiiPurge
                 && notes == log.Notes
                 && entityName == log.EntityName
                 && ipAddress == log.IpAddress
-                && userAgent == log.UserAgent)
+                && userAgent == log.UserAgent
+                && userEmail == log.UserEmail
+                && actorDisplayName == log.ActorDisplayName)
             {
                 continue;
             }
@@ -797,7 +803,9 @@ internal static class TenantPiiPurge
                             .SetProperty(a => a.Notes, notes)
                             .SetProperty(a => a.EntityName, entityName)
                             .SetProperty(a => a.IpAddress, ipAddress)
-                            .SetProperty(a => a.UserAgent, userAgent),
+                            .SetProperty(a => a.UserAgent, userAgent)
+                            .SetProperty(a => a.UserEmail, userEmail)
+                            .SetProperty(a => a.ActorDisplayName, actorDisplayName),
                         ct)
                     .ConfigureAwait(false);
             }
@@ -817,6 +825,8 @@ internal static class TenantPiiPurge
                 entity.EntityName = entityName;
                 entity.IpAddress = ipAddress;
                 entity.UserAgent = userAgent;
+                entity.UserEmail = userEmail;
+                entity.ActorDisplayName = actorDisplayName;
                 // Keep the redacted values on the tracked instance. Setting State = Unchanged
                 // directly would copy the store snapshot back over them, and SaveChanges
                 // rejects Modified audit rows (append-only).
