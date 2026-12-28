@@ -142,7 +142,9 @@ public sealed class DataDeletionTableCoverageTests
             TenantId = fx.TenantId,
             SessionId = "s",
             UserId = "user-purge-1",
+            UserEmail = PiiEmail,
             UserRole = "Manager",
+            ActorDisplayName = PiiName,
             Action = "UPDATE",
             EntityType = "Customer",
             EntityName = PiiEmail,
@@ -164,7 +166,9 @@ public sealed class DataDeletionTableCoverageTests
             TenantId = fx.OtherTenantId,
             SessionId = "s2",
             UserId = "user-other",
+            UserEmail = "erika@other.at",
             UserRole = "Manager",
+            ActorDisplayName = "Erika Other",
             Action = "UPDATE",
             EntityType = "Customer",
             EntityName = "erika@other.at",
@@ -190,11 +194,18 @@ public sealed class DataDeletionTableCoverageTests
         Assert.Contains(GdprPayloadRedactor.Redacted, audit.OldValues, StringComparison.Ordinal);
         Assert.Null(audit.IpAddress);
         Assert.Null(audit.UserAgent);
+        Assert.Null(audit.UserEmail);
+        Assert.Equal(TenantPiiPurge.AnonymousName, audit.ActorDisplayName);
+        Assert.Equal("user-purge-1", audit.UserId);
+        Assert.Equal("Manager", audit.UserRole);
+        Assert.Equal("s", audit.SessionId);
         Assert.Equal("UPDATE", audit.Action);
 
         var other = await fx.Db.AuditLogs.IgnoreQueryFilters().SingleAsync(a => a.Id == otherId);
         Assert.Contains("erika@other.at", other.OldValues!, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("erika@other.at", other.EntityName);
+        Assert.Equal("erika@other.at", other.UserEmail);
+        Assert.Equal("Erika Other", other.ActorDisplayName);
     }
 
     [Fact]
