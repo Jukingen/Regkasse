@@ -29,14 +29,12 @@ public sealed class SystemTenantBootstrapSeedTests
         return env.Object;
     }
 
-    [Theory]
-    [InlineData("Development")]
-    [InlineData("Staging")]
-    public async Task EmptyDatabase_NonProduction_CreatesPlatformAndDevTenants(string environmentName)
+    [Fact]
+    public async Task EmptyDatabase_Development_CreatesPlatformAndDevTenants()
     {
         await using var db = CreateDb();
 
-        var result = await SystemTenantBootstrapSeed.EnsureAsync(db, Host(environmentName));
+        var result = await SystemTenantBootstrapSeed.EnsureAsync(db, Host("Development"));
 
         Assert.True(result.PlatformCreated);
         Assert.True(result.DevCreated);
@@ -56,16 +54,19 @@ public sealed class SystemTenantBootstrapSeedTests
         Assert.Equal(SystemTenantBootstrapSeed.DevTenantEmail, dev.Email);
     }
 
-    [Fact]
-    public async Task EmptyDatabase_Production_CreatesOnlyThePlatformSentinel()
+    [Theory]
+    [InlineData("Staging")]
+    [InlineData("Production")]
+    public async Task EmptyDatabase_NonDevelopment_CreatesOnlyThePlatformSentinel(string environmentName)
     {
         await using var db = CreateDb();
 
-        var result = await SystemTenantBootstrapSeed.EnsureAsync(db, Host("Production"));
+        var result = await SystemTenantBootstrapSeed.EnsureAsync(db, Host(environmentName));
 
         Assert.True(result.PlatformCreated);
         Assert.False(result.DevCreated);
         Assert.Equal(new[] { SystemTenantIds.Platform }, await db.Tenants.Select(t => t.Id).ToArrayAsync());
+        Assert.DoesNotContain(await db.Tenants.AsNoTracking().ToListAsync(), t => t.Id == DemoTenantIds.Dev);
     }
 
     [Fact]
@@ -74,6 +75,9 @@ public sealed class SystemTenantBootstrapSeedTests
         await using var db = CreateDb();
         await SystemTenantBootstrapSeed.EnsureAsync(db, Host("Staging"));
         var before = await db.Tenants.AsNoTracking().OrderBy(t => t.Slug).ToListAsync();
+
+        Assert.Equal(new[] { SystemTenantIds.Platform }, before.Select(t => t.Id).ToArray());
+        Assert.DoesNotContain(before, t => t.Id == DemoTenantIds.Dev);
 
         var second = await SystemTenantBootstrapSeed.EnsureAsync(db, Host("Staging"));
 
@@ -130,7 +134,9 @@ public sealed class SystemTenantBootstrapSeedTests
 
         var result = await SystemTenantBootstrapSeed.EnsureAsync(db, Host("Staging"));
 
+        Assert.True(result.PlatformCreated);
         Assert.False(result.DevCreated);
+        Assert.Contains(await db.Tenants.AsNoTracking().ToListAsync(), t => t.Id == SystemTenantIds.Platform);
         var dev = await db.Tenants.AsNoTracking().SingleAsync(t => t.Slug == "dev");
         Assert.Equal(TenantStatuses.Archived, dev.Status);
         Assert.NotNull(dev.DeletedAtUtc);
