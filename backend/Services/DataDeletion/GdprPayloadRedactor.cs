@@ -34,6 +34,18 @@ internal static partial class GdprPayloadRedactor
         "actor_name",
     };
 
+    /// <summary>
+    /// PII field names stored as <c>Field</c> values in <c>AuditLog.Changes</c>
+    /// (see <c>UserAuditDiffHelper.AllowedKeys</c>). Role / IsActive / IsDemo stay.
+    /// </summary>
+    private static readonly HashSet<string> ChangesPiiFields = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Email",
+        "FirstName",
+        "LastName",
+        "UserName",
+    };
+
     public static string? RedactJson(string? payload)
     {
         if (string.IsNullOrWhiteSpace(payload))
@@ -60,6 +72,70 @@ internal static partial class GdprPayloadRedactor
         if (value.Contains('@', StringComparison.Ordinal))
             return EmailPattern().Replace(value, Redacted);
         return value;
+    }
+
+    /// <summary>
+    /// Redacts PII values in a structured audit diff array
+    /// <c>[{ Field, OldValue, NewValue }]</c>. Identity lives in the Field value,
+    /// so <see cref="RedactJson"/> key matching is not sufficient.
+    /// </summary>
+    public static string? RedactChanges(string? changes)
+    {
+        if (string.IsNullOrWhiteSpace(changes))
+            return changes;
+
+        try
+        {
+            var node = JsonNode.Parse(changes);
+            if (node is not JsonArray array)
+                return RedactFreeText(changes);
+
+            foreach (var item in array)
+            {
+                if (item is not JsonObject obj)
+                    continue;
+
+                var field = ReadPropertyStringIgnoreCase(obj, "Field");
+                if (field == null || !ChangesPiiFields.Contains(field))
+                    continue;
+
+                SetPropertyRedactedIgnoreCase(obj, "OldValue");
+                SetPropertyRedactedIgnoreCase(obj, "NewValue");
+            }
+
+            return array.ToJsonString();
+        }
+        catch (JsonException)
+        {
+            return RedactFreeText(changes);
+        }
+    }
+
+    private static string? ReadPropertyStringIgnoreCase(JsonObject obj, string name)
+    {
+        foreach (var prop in obj)
+        {
+            if (!string.Equals(prop.Key, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (prop.Value is JsonValue value && value.TryGetValue<string>(out var text))
+                return text;
+            return prop.Value?.ToString();
+        }
+
+        return null;
+    }
+
+    private static void SetPropertyRedactedIgnoreCase(JsonObject obj, string name)
+    {
+        foreach (var prop in obj.ToList())
+        {
+            if (!string.Equals(prop.Key, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            obj[prop.Key] = Redacted;
+            return;
+        }
+
+        obj[name] = Redacted;
     }
 
     private static void RedactNode(JsonNode? node)
