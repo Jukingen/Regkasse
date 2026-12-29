@@ -4,7 +4,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "dev": "cross-env NODE_OPTIONS=--max-old-space-size=4096 next dev --webpack",
+    "dev": "cross-env NODE_OPTIONS=--max-old-space-size=6144 next dev --webpack",
     "dev:clean": "node ./scripts/rm-next-cache.mjs && cross-env NODE_OPTIONS=--max-old-space-size=4096 next dev --webpack",
     "dev:turbo": "cross-env NODE_OPTIONS=--max-old-space-size=4096 next dev --turbo",
     "build": "next build --webpack",
