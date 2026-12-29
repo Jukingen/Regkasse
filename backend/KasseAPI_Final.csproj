@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>a8f3e1b2-9c4d-4e7f-a1b2-3c4d5e6f7080</UserSecretsId>
     <!-- Local verify/test/coverage pipelines must not live under the project tree (breaks VS/dotnet incremental copy). -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);_test_build_out/**;_testout/**;_test_out*/**;_ef_build/**;.ef-build/**;tmp-build-out/**;_build_out/**;_cov_out/**;_maint_build_out/**;artifacts/**;artifacts-*/**;**/verify-build/**;**/verify-obj/**;**/ntp-bypass-build/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);_test_build_out/**;_testout/**;_test_out*/**;_ef_build/**;.ef-build/**;tmp-build-out/**;_build_out/**;_cov_out/**;_maint_build_out/**;artifacts/**;artifacts-*/**;**/verify-build/**;**/verify-obj/**;**/ntp-bypass-build/**;backend/**;publish/**;.test-build/**;.test-out*/**;coverage-payment/**;build-test-out/**;build-migrate-out/**;report-pdfs/**;TestResults/**;tmp-pdf-verify/**;tmp-session-policy-test/**;tmp-tse-build-out/**;_build_out_filenaming*/**;_maint_test_out/**;.tools/**;.vs/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,6 +28,22 @@
     <Compile Remove="_build_out\**" />
     <Compile Remove="_cov_out\**" />
     <Compile Remove="_maint_build_out\**" />
+    <Compile Remove="backend\**" />
+    <Compile Remove="publish\**" />
+    <Compile Remove=".test-build\**" />
+    <Compile Remove=".test-out*\**" />
+    <Compile Remove="coverage-payment\**" />
+    <Compile Remove="build-test-out\**" />
+    <Compile Remove="build-migrate-out\**" />
+    <Compile Remove="report-pdfs\**" />
+    <Compile Remove="TestResults\**" />
+    <Compile Remove="tmp-pdf-verify\**" />
+    <Compile Remove="tmp-session-policy-test\**" />
+    <Compile Remove="tmp-tse-build-out\**" />
+    <Compile Remove="_build_out_filenaming*\**" />
+    <Compile Remove="_maint_test_out\**" />
+    <Compile Remove=".tools\**" />
+    <Compile Remove=".vs\**" />
     <!-- Historical chain. Not compiled, so EF discovers only the live InitialCreate. -->
     <Compile Remove="Migrations\_archive\**" />
     <Content Remove="KasseAPI_Final.Tests\**" />
@@ -41,6 +57,22 @@
     <Content Remove="_build_out\**" />
     <Content Remove="_cov_out\**" />
     <Content Remove="_maint_build_out\**" />
+    <Content Remove="backend\**" />
+    <Content Remove="publish\**" />
+    <Content Remove=".test-build\**" />
+    <Content Remove=".test-out*\**" />
+    <Content Remove="coverage-payment\**" />
+    <Content Remove="build-test-out\**" />
+    <Content Remove="build-migrate-out\**" />
+    <Content Remove="report-pdfs\**" />
+    <Content Remove="TestResults\**" />
+    <Content Remove="tmp-pdf-verify\**" />
+    <Content Remove="tmp-session-policy-test\**" />
+    <Content Remove="tmp-tse-build-out\**" />
+    <Content Remove="_build_out_filenaming*\**" />
+    <Content Remove="_maint_test_out\**" />
+    <Content Remove=".tools\**" />
+    <Content Remove=".vs\**" />
     <None Remove="KasseAPI_Final.Tests\**" />
     <None Remove="artifacts-*\**" />
     <None Remove="_test_build_out\**" />
@@ -51,6 +83,22 @@
     <None Remove="_build_out\**" />
     <None Remove="_cov_out\**" />
     <None Remove="_maint_build_out\**" />
+    <None Remove="backend\**" />
+    <None Remove="publish\**" />
+    <None Remove=".test-build\**" />
+    <None Remove=".test-out*\**" />
+    <None Remove="coverage-payment\**" />
+    <None Remove="build-test-out\**" />
+    <None Remove="build-migrate-out\**" />
+    <None Remove="report-pdfs\**" />
+    <None Remove="TestResults\**" />
+    <None Remove="tmp-pdf-verify\**" />
+    <None Remove="tmp-session-policy-test\**" />
+    <None Remove="tmp-tse-build-out\**" />
+    <None Remove="_build_out_filenaming*\**" />
+    <None Remove="_maint_test_out\**" />
+    <None Remove=".tools\**" />
+    <None Remove=".vs\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -99,6 +147,7 @@
 
   <ItemGroup>
     <Content Update="Data\demo-products.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="swagger.json" CopyToOutputDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup>
