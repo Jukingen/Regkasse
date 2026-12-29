@@ -6,11 +6,13 @@ on:
   pull_request:
     paths:
       - 'frontend-sites/**'
+      - 'scripts/verify-sites-docker-lock.mjs'
       - '.github/workflows/frontend-sites-ci.yml'
   push:
     branches: [main, master]
     paths:
       - 'frontend-sites/**'
+      - 'scripts/verify-sites-docker-lock.mjs'
       - '.github/workflows/frontend-sites-ci.yml'
   workflow_dispatch:
 
@@ -73,9 +75,29 @@ jobs:
       - name: npm run build
         run: npm run build
 
+  # The sites Docker image installs from frontend-sites/package.json + the STANDALONE
+  # frontend-sites/package-lock.json (build context ./frontend-sites), without the repo-root
+  # .npmrc. Runs on pushes too because the Deploy workflow builds that image on every push to main.
+  docker-lock:
+    name: Sites Docker lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: npm ci in the Docker context
+        run: node scripts/verify-sites-docker-lock.mjs
+
   notify-failure:
     name: Notify on failure
-    needs: [quality]
+    needs: [quality, docker-lock]
     if: failure()
     uses: ./.github/workflows/notify-failure.yml
     with:
