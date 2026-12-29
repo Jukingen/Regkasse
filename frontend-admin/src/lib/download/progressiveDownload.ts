@@ -210,6 +210,10 @@ async function probeRangeSupport(
         supportsRange: true,
       };
     }
+    if (probe.status === 416) {
+      // Empty file or unsatisfiable probe Range — caller retries once without Range.
+      return { total: null, supportsRange: false };
+    }
     if (probe.status === 200) {
       const len = parseContentLength(probe.headers as Record<string, unknown>);
       // Server ignored Range and returned a body — only reuse if tiny.
@@ -285,16 +289,21 @@ export async function fetchBlobProgressive(
   try {
     request.session.throwIfCancelled();
     const probe = await probeRangeSupport(client, request.url, request.session, baseHeaders);
-    const total =
-      probe.total ??
+    // Range chunks must use the probed file size only. expectedTotalBytes may be an
+    // aggregate (e.g. backup run totalSizeBytes) and is kept for progress UI only.
+    const rangeTotal = probe.total;
+    const progressTotal =
+      rangeTotal ??
       (request.expectedTotalBytes != null && request.expectedTotalBytes > 0
         ? request.expectedTotalBytes
         : null);
 
-    if (probe.supportsRange && total != null && total > 0) {
+    if (probe.supportsRange && rangeTotal != null && rangeTotal > 0) {
       const parts: ArrayBuffer[] = [];
       let offset = 0;
       let lastHeaders: Record<string, unknown> = {};
+      let rangeUnsatisfiable = false;
+      const total = rangeTotal;
 
       while (offset < total) {
         await request.session.waitWhilePaused();
@@ -346,23 +355,29 @@ export async function fetchBlobProgressive(
             report('paused', offset, total, true);
             continue;
           }
+          if (axios.isAxiosError(err) && err.response?.status === 416) {
+            rangeUnsatisfiable = true;
+            break;
+          }
           throw err;
         } finally {
           request.session.signal.removeEventListener('abort', onAbort);
         }
       }
 
-      const blob = new Blob(parts, { type: 'application/octet-stream' });
-      const fileName = parseFilenameFromContentDisposition(
-        String(lastHeaders['content-disposition'] ?? lastHeaders['Content-Disposition'] ?? ''),
-        request.fileName
-      );
-      report('done', blob.size, total, true);
-      return { blob, fileName, headers: lastHeaders };
+      if (!rangeUnsatisfiable) {
+        const blob = new Blob(parts, { type: 'application/octet-stream' });
+        const fileName = parseFilenameFromContentDisposition(
+          String(lastHeaders['content-disposition'] ?? lastHeaders['Content-Disposition'] ?? ''),
+          request.fileName
+        );
+        report('done', blob.size, total, true);
+        return { blob, fileName, headers: lastHeaders };
+      }
     }
 
-    // Single-shot download (no reliable Range).
-    report('downloading', 0, total, false);
+    // Single-shot download (no reliable Range, unknown/zero size, or 416 retry).
+    report('downloading', 0, progressTotal, false);
     const fullAbort = new AbortController();
     request.session.bindChunkAbort(fullAbort);
     const onAbort = () => fullAbort.abort();
@@ -377,7 +392,7 @@ export async function fetchBlobProgressive(
         onDownloadProgress: (e) => {
           if (request.session.isCancelled) return;
           const loaded = e.loaded ?? 0;
-          const t = e.total && e.total > 0 ? e.total : total;
+          const t = e.total && e.total > 0 ? e.total : progressTotal;
           report('downloading', loaded, t ?? null, false);
         },
       });
