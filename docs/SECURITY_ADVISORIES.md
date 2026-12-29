@@ -1,8 +1,8 @@
 # Accepted npm audit risk (Expo SDK 58)
 
-**Status:** accepted risk. **Last reviewed:** 2026-12-24.
+**Status:** accepted risk. **Last reviewed:** 2026-12-29.
 
-High and critical findings are closed on the POS, Admin, and workspace lockfiles. `npm audit --audit-level=high` exits 0 in `frontend/`, `frontend-admin/`, and the repository root.
+High and critical findings are closed on the POS, Admin, and workspace lockfiles. `npm audit --audit-level=high` exits 0 in `frontend/`, `frontend-admin/`, and the repository root. POS and workspace lockfiles resolve transitive `node-forge` to `1.6.0` (Expo `^1.4.0`).
 
 | Surface | High / critical | Remaining |
 |---|---|---|
