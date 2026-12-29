@@ -209,6 +209,201 @@ public sealed class DataDeletionTableCoverageTests
     }
 
     [Fact]
+    public async Task AuditLogs_RedactsPiiInChanges_AndKeepsRoleFlags()
+    {
+        await using var fx = await PurgeFixture.CreateAsync();
+        var auditId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        const string changesJson =
+            """[{"Field":"Email","OldValue":"max.purge@test.at","NewValue":"neu.purge@test.at"},{"Field":"FirstName","OldValue":"Max","NewValue":"Maximilian"},{"Field":"LastName","OldValue":"Mustermann","NewValue":"Musterfrau"},{"Field":"UserName","OldValue":"max.purge","NewValue":"max.neu"},{"Field":"Role","OldValue":"Cashier","NewValue":"Manager"},{"Field":"IsActive","OldValue":"True","NewValue":"False"},{"Field":"IsDemo","OldValue":"False","NewValue":"True"}]""";
+        const string otherChangesJson =
+            """[{"Field":"Email","OldValue":"erika@other.at","NewValue":"erika2@other.at"},{"Field":"FirstName","OldValue":"Erika","NewValue":"Erika"},{"Field":"LastName","OldValue":"Other","NewValue":"Other"},{"Field":"UserName","OldValue":"erika.other","NewValue":"erika.other"},{"Field":"Role","OldValue":"Cashier","NewValue":"Manager"},{"Field":"IsActive","OldValue":"True","NewValue":"False"},{"Field":"IsDemo","OldValue":"False","NewValue":"True"}]""";
+
+        fx.Db.AuditLogs.Add(new AuditLog
+        {
+            Id = auditId,
+            TenantId = fx.TenantId,
+            SessionId = "s",
+            UserId = "user-purge-1",
+            UserEmail = PiiEmail,
+            UserRole = "Manager",
+            ActorDisplayName = PiiName,
+            Action = "UPDATE",
+            EntityType = "User",
+            EntityName = PiiEmail,
+            OldValues = """{"Email":"max.purge@test.at","name":"Max Mustermann","amountText":"42.50"}""",
+            NewValues = """{"receiptNumber":"R-100"}""",
+            Changes = changesJson,
+            Description = "Changed max.purge@test.at",
+            IpAddress = "203.0.113.10",
+            Status = AuditLogStatus.Success,
+            Timestamp = DateTime.UtcNow,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+        });
+        fx.Db.AuditLogs.Add(new AuditLog
+        {
+            Id = otherId,
+            TenantId = fx.OtherTenantId,
+            SessionId = "s2",
+            UserId = "user-other",
+            UserEmail = "erika@other.at",
+            UserRole = "Manager",
+            ActorDisplayName = "Erika Other",
+            Action = "UPDATE",
+            EntityType = "User",
+            EntityName = "erika@other.at",
+            Changes = otherChangesJson,
+            Status = AuditLogStatus.Success,
+            Timestamp = DateTime.UtcNow,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+        });
+        await fx.Db.SaveChangesAsync();
+
+        await fx.PurgeAsync();
+
+        var audit = await fx.Db.AuditLogs.IgnoreQueryFilters().SingleAsync(a => a.Id == auditId);
+        Assert.False(string.IsNullOrWhiteSpace(audit.Changes));
+        using (var doc = JsonDocument.Parse(audit.Changes!))
+        {
+            var items = doc.RootElement.EnumerateArray().ToList();
+            Assert.Equal(7, items.Count);
+            AssertChangeRedacted(items, "Email");
+            AssertChangeRedacted(items, "FirstName");
+            AssertChangeRedacted(items, "LastName");
+            AssertChangeRedacted(items, "UserName");
+            AssertChangeKept(items, "Role", "Cashier", "Manager");
+            AssertChangeKept(items, "IsActive", "True", "False");
+            AssertChangeKept(items, "IsDemo", "False", "True");
+        }
+
+        AssertNoPii(audit.Changes);
+        Assert.DoesNotContain("max.purge", audit.Changes, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Maximilian", audit.Changes, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("42.50", audit.OldValues, StringComparison.Ordinal);
+        Assert.Contains("R-100", audit.NewValues, StringComparison.Ordinal);
+        Assert.Null(audit.IpAddress);
+        Assert.Equal("user-purge-1", audit.UserId);
+
+        var other = await fx.Db.AuditLogs.IgnoreQueryFilters().SingleAsync(a => a.Id == otherId);
+        Assert.Equal(otherChangesJson, other.Changes);
+        Assert.Contains("erika@other.at", other.Changes!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("erika.other", other.Changes!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task AuditLogs_RedactsErrorDetailsAndMetadataEmails_AndKeepsTargetUserId()
+    {
+        await using var fx = await PurgeFixture.CreateAsync();
+        var auditId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        const string metadataJson =
+            """{"targetUserId":"user-purge-1","role":"Cashier","reason":"left after max.purge@test.at"}""";
+        const string otherMetadataJson =
+            """{"targetUserId":"user-other","role":"Cashier","reason":"left after erika@other.at"}""";
+
+        fx.Db.AuditLogs.Add(new AuditLog
+        {
+            Id = auditId,
+            TenantId = fx.TenantId,
+            SessionId = "s",
+            UserId = "user-purge-1",
+            UserEmail = PiiEmail,
+            UserRole = "Manager",
+            ActorDisplayName = PiiName,
+            Action = "UPDATE",
+            EntityType = "User",
+            EntityName = PiiEmail,
+            ErrorDetails = "Payment failed for " + PiiEmail,
+            Metadata = metadataJson,
+            IpAddress = "203.0.113.10",
+            Status = AuditLogStatus.Failed,
+            Timestamp = DateTime.UtcNow,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+        });
+        fx.Db.AuditLogs.Add(new AuditLog
+        {
+            Id = otherId,
+            TenantId = fx.OtherTenantId,
+            SessionId = "s2",
+            UserId = "user-other",
+            UserEmail = "erika@other.at",
+            UserRole = "Manager",
+            ActorDisplayName = "Erika Other",
+            Action = "UPDATE",
+            EntityType = "User",
+            EntityName = "erika@other.at",
+            ErrorDetails = "Payment failed for erika@other.at",
+            Metadata = otherMetadataJson,
+            Status = AuditLogStatus.Failed,
+            Timestamp = DateTime.UtcNow,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+        });
+        await fx.Db.SaveChangesAsync();
+
+        await fx.PurgeAsync();
+
+        var audit = await fx.Db.AuditLogs.IgnoreQueryFilters().SingleAsync(a => a.Id == auditId);
+        Assert.DoesNotContain(PiiEmail, audit.ErrorDetails ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(GdprPayloadRedactor.Redacted, audit.ErrorDetails, StringComparison.Ordinal);
+        Assert.Contains("Payment failed", audit.ErrorDetails, StringComparison.Ordinal);
+        AssertNoPii(audit.ErrorDetails);
+
+        Assert.False(string.IsNullOrWhiteSpace(audit.Metadata));
+        using (var doc = JsonDocument.Parse(audit.Metadata!))
+        {
+            var root = doc.RootElement;
+            Assert.Equal("user-purge-1", root.GetProperty("targetUserId").GetString());
+            Assert.Equal("Cashier", root.GetProperty("role").GetString());
+            var reason = root.GetProperty("reason").GetString() ?? string.Empty;
+            Assert.DoesNotContain(PiiEmail, reason, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(GdprPayloadRedactor.Redacted, reason, StringComparison.Ordinal);
+        }
+
+        AssertNoPii(audit.Metadata);
+        Assert.Null(audit.IpAddress);
+        Assert.Equal("user-purge-1", audit.UserId);
+
+        var other = await fx.Db.AuditLogs.IgnoreQueryFilters().SingleAsync(a => a.Id == otherId);
+        Assert.Equal("Payment failed for erika@other.at", other.ErrorDetails);
+        Assert.Contains("erika@other.at", other.ErrorDetails!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("erika@other.at", other.Metadata!, StringComparison.OrdinalIgnoreCase);
+        using (var otherDoc = JsonDocument.Parse(other.Metadata!))
+        {
+            Assert.Equal("user-other", otherDoc.RootElement.GetProperty("targetUserId").GetString());
+            Assert.Equal("Cashier", otherDoc.RootElement.GetProperty("role").GetString());
+            Assert.Contains("erika@other.at", otherDoc.RootElement.GetProperty("reason").GetString(), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void RedactChanges_NullEmptyMalformedAndCamelCase()
+    {
+        Assert.Null(GdprPayloadRedactor.RedactChanges(null));
+        Assert.Equal(string.Empty, GdprPayloadRedactor.RedactChanges(string.Empty));
+        Assert.Equal("   ", GdprPayloadRedactor.RedactChanges("   "));
+
+        const string malformed = "not-json max.purge@test.at leftover";
+        Assert.Equal(GdprPayloadRedactor.RedactFreeText(malformed), GdprPayloadRedactor.RedactChanges(malformed));
+
+        const string camel =
+            """[{"field":"FirstName","oldValue":"Max","newValue":"Maximilian"},{"field":"Role","oldValue":"Cashier","newValue":"Manager"}]""";
+        var redacted = GdprPayloadRedactor.RedactChanges(camel);
+        Assert.False(string.IsNullOrWhiteSpace(redacted));
+        using var doc = JsonDocument.Parse(redacted!);
+        var items = doc.RootElement.EnumerateArray().ToList();
+        Assert.Equal("FirstName", items[0].GetProperty("field").GetString());
+        Assert.Equal(GdprPayloadRedactor.Redacted, items[0].GetProperty("oldValue").GetString());
+        Assert.Equal(GdprPayloadRedactor.Redacted, items[0].GetProperty("newValue").GetString());
+        Assert.Equal("Role", items[1].GetProperty("field").GetString());
+        Assert.Equal("Cashier", items[1].GetProperty("oldValue").GetString());
+        Assert.Equal("Manager", items[1].GetProperty("newValue").GetString());
+    }
+
+    [Fact]
     public async Task ActivityEvents_AnonymizesActorDescriptionAndMetadata()
     {
         await using var fx = await PurgeFixture.CreateAsync();
@@ -711,6 +906,45 @@ public sealed class DataDeletionTableCoverageTests
         Assert.DoesNotContain(PiiPhone, text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Hauptstrasse", text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(PiiTax, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void AssertChangeRedacted(List<JsonElement> items, string field)
+    {
+        var item = FindChange(items, field);
+        Assert.Equal(field, ReadChangeProperty(item, "Field"));
+        Assert.Equal(GdprPayloadRedactor.Redacted, ReadChangeProperty(item, "OldValue"));
+        Assert.Equal(GdprPayloadRedactor.Redacted, ReadChangeProperty(item, "NewValue"));
+    }
+
+    private static void AssertChangeKept(List<JsonElement> items, string field, string oldValue, string newValue)
+    {
+        var item = FindChange(items, field);
+        Assert.Equal(field, ReadChangeProperty(item, "Field"));
+        Assert.Equal(oldValue, ReadChangeProperty(item, "OldValue"));
+        Assert.Equal(newValue, ReadChangeProperty(item, "NewValue"));
+    }
+
+    private static JsonElement FindChange(List<JsonElement> items, string field)
+    {
+        foreach (var item in items)
+        {
+            var name = ReadChangeProperty(item, "Field");
+            if (string.Equals(name, field, StringComparison.OrdinalIgnoreCase))
+                return item;
+        }
+
+        throw new InvalidOperationException("Missing Changes field: " + field);
+    }
+
+    private static string? ReadChangeProperty(JsonElement item, string name)
+    {
+        foreach (var prop in item.EnumerateObject())
+        {
+            if (string.Equals(prop.Name, name, StringComparison.OrdinalIgnoreCase))
+                return prop.Value.GetString();
+        }
+
+        return null;
     }
 
     private static PaymentDetails Payment(Guid customerId, Guid registerId, Guid id, string customerName) =>

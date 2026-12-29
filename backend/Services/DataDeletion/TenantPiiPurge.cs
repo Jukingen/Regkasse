@@ -756,6 +756,9 @@ internal static class TenantPiiPurge
                 a.UserAgent,
                 a.UserEmail,
                 a.ActorDisplayName,
+                a.Changes,
+                a.ErrorDetails,
+                a.Metadata,
             })
             .ToListAsync(ct)
             .ConfigureAwait(false);
@@ -774,6 +777,9 @@ internal static class TenantPiiPurge
             var userAgent = string.IsNullOrEmpty(log.UserAgent) ? log.UserAgent : null;
             var userEmail = string.IsNullOrEmpty(log.UserEmail) ? log.UserEmail : null;
             var actorDisplayName = AnonymousName;
+            var changes = GdprPayloadRedactor.RedactChanges(log.Changes);
+            var errorDetails = GdprPayloadRedactor.RedactFreeText(log.ErrorDetails);
+            var metadata = GdprPayloadRedactor.RedactJson(log.Metadata);
             if (oldValues == log.OldValues
                 && newValues == log.NewValues
                 && requestData == log.RequestData
@@ -784,7 +790,10 @@ internal static class TenantPiiPurge
                 && ipAddress == log.IpAddress
                 && userAgent == log.UserAgent
                 && userEmail == log.UserEmail
-                && actorDisplayName == log.ActorDisplayName)
+                && actorDisplayName == log.ActorDisplayName
+                && changes == log.Changes
+                && errorDetails == log.ErrorDetails
+                && metadata == log.Metadata)
             {
                 continue;
             }
@@ -805,7 +814,10 @@ internal static class TenantPiiPurge
                             .SetProperty(a => a.IpAddress, ipAddress)
                             .SetProperty(a => a.UserAgent, userAgent)
                             .SetProperty(a => a.UserEmail, userEmail)
-                            .SetProperty(a => a.ActorDisplayName, actorDisplayName),
+                            .SetProperty(a => a.ActorDisplayName, actorDisplayName)
+                            .SetProperty(a => a.Changes, changes)
+                            .SetProperty(a => a.ErrorDetails, errorDetails)
+                            .SetProperty(a => a.Metadata, metadata),
                         ct)
                     .ConfigureAwait(false);
             }
@@ -827,6 +839,9 @@ internal static class TenantPiiPurge
                 entity.UserAgent = userAgent;
                 entity.UserEmail = userEmail;
                 entity.ActorDisplayName = actorDisplayName;
+                entity.Changes = changes;
+                entity.ErrorDetails = errorDetails;
+                entity.Metadata = metadata;
                 // Keep the redacted values on the tracked instance. Setting State = Unchanged
                 // directly would copy the store snapshot back over them, and SaveChanges
                 // rejects Modified audit rows (append-only).
