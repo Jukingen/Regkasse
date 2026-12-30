@@ -84,13 +84,28 @@ export default function CustomerList({
           {
             title: t('customers.list.columnTenant'),
             key: 'tenant',
+            ellipsis: true,
             render: (_: unknown, record: CustomerListRow) => {
+              const name = record.tenantName?.trim() || record.tenant?.name?.trim() || '';
+              const slug = record.tenantSlug?.trim() || '';
               const label =
-                record.tenantName?.trim() ||
-                record.tenantSlug?.trim() ||
-                record.tenant?.name?.trim() ||
-                t('customers.list.tenantFallback');
-              return <span>{label}</span>;
+                name && slug
+                  ? t('customers.list.tenantLabel', { name, slug })
+                  : name || slug || t('customers.list.tenantFallback');
+              const tag = (
+                <Tag
+                  variant="filled"
+                  style={{
+                    maxWidth: 220,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    marginInlineEnd: 0,
+                  }}
+                >
+                  {label}
+                </Tag>
+              );
+              return record.tenantId ? <Tooltip title={record.tenantId}>{tag}</Tooltip> : tag;
             },
           },
         ]

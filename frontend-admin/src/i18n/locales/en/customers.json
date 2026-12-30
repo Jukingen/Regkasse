@@ -45,6 +45,7 @@
     "columnName": "Name",
     "columnCustomerNumber": "Customer number",
     "columnTenant": "Tenant",
+    "tenantLabel": "{{name}} ({{slug}})",
     "tenantFallback": "—",
     "tenantFilterPlaceholder": "Filter by tenant …",
     "tenantFilterAll": "All tenants",

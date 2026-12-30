@@ -4863,6 +4863,7 @@ export const ADMIN_TRANSLATION_KEYS = [
   'customers.list.tenantFallback',
   'customers.list.tenantFilterAll',
   'customers.list.tenantFilterPlaceholder',
+  'customers.list.tenantLabel',
   'customers.messages.created',
   'customers.messages.createFailed',
   'customers.messages.deleted',

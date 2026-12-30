@@ -45,6 +45,7 @@
     "columnName": "Ad",
     "columnCustomerNumber": "Musteri numarasi",
     "columnTenant": "Mandant",
+    "tenantLabel": "{{name}} ({{slug}})",
     "tenantFallback": "—",
     "tenantFilterPlaceholder": "Mandanta göre filtrele …",
     "tenantFilterAll": "Tüm mandantlar",
