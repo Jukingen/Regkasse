@@ -250,7 +250,8 @@ describe('PosPinSettings', () => {
     renderPage();
     await openTab('Protokoll');
     expect(await screen.findByText('Ada Cashier')).toBeVisible();
-    fireEvent.click(screen.getByTitle('2'));
+    const pageTwoItem = screen.getByTitle('2');
+    fireEvent.click(pageTwoItem.querySelector('a, button') ?? pageTwoItem);
     expect(await screen.findByText('Second Page User')).toBeInTheDocument();
     await waitFor(() =>
       expect(fetchPosPinAudit).toHaveBeenCalledWith(expect.objectContaining({ page: 2, pageSize: 20 }))
