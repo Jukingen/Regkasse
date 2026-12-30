@@ -18,7 +18,7 @@ Inventory of CI/CD under `.github/workflows/`. Prefer path filters where noted t
 | [`frontend-ci.yml`](frontend-ci.yml) | POS (`frontend`) `lint` / `typecheck` / `test`. The i18n step is pull request / manual only | `pull_request`, `push` → `main`/`master` (path-filtered) |
 | [`frontend-eas-build.yml`](frontend-eas-build.yml) | Manual EAS cloud build (universal or Gastronomie). No store submit, no binary upload | `workflow_dispatch` only |
 | [`frontend-pos-ci.yml`](frontend-pos-ci.yml) | Filename alias that reuses [`frontend-ci.yml`](frontend-ci.yml) (`workflow_call` / dispatch) | `workflow_dispatch`, `workflow_call` |
-| [`frontend-sites-ci.yml`](frontend-sites-ci.yml) | Sites `lint` / `typecheck` / `test` / `build` | `pull_request`, `push` → `main`/`master` (path-filtered) |
+| [`frontend-sites-ci.yml`](frontend-sites-ci.yml) | Sites `lint` / `typecheck` / `test` / `build` + standalone Docker lockfile `npm ci` | `pull_request`, `push` → `main`/`master` (path-filtered) |
 | [`api-client-alignment.yml`](api-client-alignment.yml) | Orval / OpenAPI drift + admin build smoke | `pull_request`, `workflow_dispatch` (not push) |
 | [`api-client-auto-generate.yml`](api-client-auto-generate.yml) | On `swagger.json` push: `generate:api` + commit generated client | `push` → `main`/`master` (`backend/swagger.json`), `workflow_dispatch` |
 | [`api-contract.yml`](api-contract.yml) | OpenAPI backward-compat diff + focused backend tests | `pull_request`, `workflow_dispatch` (not push) |
