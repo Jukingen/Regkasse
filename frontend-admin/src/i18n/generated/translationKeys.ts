@@ -4843,6 +4843,7 @@ export const ADMIN_TRANSLATION_KEYS = [
   'customers.list.columnAddress',
   'customers.list.columnBenefits',
   'customers.list.columnContact',
+  'customers.list.columnCustomerNumber',
   'customers.list.columnName',
   'customers.list.columnPoints',
   'customers.list.columnStatus',

@@ -72,6 +72,13 @@ export default function CustomerList({
       key: 'name',
       render: (text: string) => <span style={{ fontWeight: 500 }}>{text}</span>,
     },
+    {
+      title: t('customers.list.columnCustomerNumber'),
+      dataIndex: 'customerNumber',
+      key: 'customerNumber',
+      render: (value: string | null | undefined) =>
+        value?.trim() ? value : t('customers.list.tenantFallback'),
+    },
     ...(superAdmin
       ? [
           {

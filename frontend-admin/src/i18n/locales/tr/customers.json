@@ -1,7 +1,7 @@
 {
   "page": {
     "newCustomer": "Yeni musteri",
-    "searchPlaceholder": "Musteri ara…",
+    "searchPlaceholder": "Ad veya musteri numarasi ara…",
     "exportCsv": "CSV disa aktar",
     "exportJson": "JSON disa aktar"
   },
@@ -43,6 +43,7 @@
   },
   "list": {
     "columnName": "Ad",
+    "columnCustomerNumber": "Musteri numarasi",
     "columnTenant": "Mandant",
     "tenantFallback": "—",
     "tenantFilterPlaceholder": "Mandanta göre filtrele …",

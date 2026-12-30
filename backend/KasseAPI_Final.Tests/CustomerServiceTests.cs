@@ -64,4 +64,49 @@ public sealed class CustomerServiceTests
         var service = new CustomerService(db);
         Assert.True(await service.CanDeleteCustomerAsync(id));
     }
+
+    [Fact]
+    public async Task AssignCustomerNumberIfEmptyAsync_EmptyNumber_AssignsNextGeneratedValue()
+    {
+        await using var db = CreateDb();
+        db.Customers.AddRange(
+            new Customer
+            {
+                Id = Guid.NewGuid(),
+                TenantId = TestTenantId,
+                Name = "Seeded",
+                CustomerNumber = "D-vet-1",
+                Email = "",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+            },
+            new Customer
+            {
+                Id = Guid.NewGuid(),
+                TenantId = TestTenantId,
+                Name = "Generated",
+                CustomerNumber = "K-000003",
+                Email = "",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+            });
+        await db.SaveChangesAsync();
+
+        var customer = new Customer { Name = "New", CustomerNumber = "", Email = "" };
+        var service = new CustomerService(db);
+        await service.AssignCustomerNumberIfEmptyAsync(customer, TestTenantId);
+
+        Assert.Equal("K-000004", customer.CustomerNumber);
+    }
+
+    [Fact]
+    public async Task AssignCustomerNumberIfEmptyAsync_ExistingNumber_IsPreserved()
+    {
+        await using var db = CreateDb();
+        var customer = new Customer { Name = "Manual", CustomerNumber = "CUST-9", Email = "" };
+        var service = new CustomerService(db);
+        await service.AssignCustomerNumberIfEmptyAsync(customer, TestTenantId);
+
+        Assert.Equal("CUST-9", customer.CustomerNumber);
+    }
 }

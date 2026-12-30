@@ -143,7 +143,8 @@ public sealed class PosCustomerVerticalProfileTests
             db,
             TenantTestDoubles.TenantAccessorReturning(tenantId),
             Mock.Of<ILogger<PosCustomerController>>(),
-            new PermissiveVerticalProfileGuard());
+            new PermissiveVerticalProfileGuard(),
+            new CustomerService(db));
 
     private static AppDbContext CreateDb(Guid? tenantId)
     {

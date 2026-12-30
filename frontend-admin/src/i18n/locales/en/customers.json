@@ -1,7 +1,7 @@
 {
   "page": {
     "newCustomer": "New customer",
-    "searchPlaceholder": "Search customers…",
+    "searchPlaceholder": "Search by name or customer number…",
     "exportCsv": "Export CSV",
     "exportJson": "Export JSON"
   },
@@ -43,6 +43,7 @@
   },
   "list": {
     "columnName": "Name",
+    "columnCustomerNumber": "Customer number",
     "columnTenant": "Tenant",
     "tenantFallback": "—",
     "tenantFilterPlaceholder": "Filter by tenant …",
