@@ -7,7 +7,9 @@
   "expo": {
     "install": {
       "exclude": [
-        "@sentry/react-native"
+        "@sentry/react-native",
+        "react",
+        "react-dom"
       ]
     }
   },
@@ -71,8 +73,8 @@
     "intl-pluralrules": "^2.0.1",
     "jwt-decode": "^4.0.0",
     "qrcode": "^1.5.4",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-i18next": "^17.1.2",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",

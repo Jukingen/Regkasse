@@ -109,7 +109,7 @@ Many build/scratch directories exist inside `backend/` (`_build_out*`, `tmp-*`, 
 |---|---|
 | Backend | .NET 10 (`net10.0`), ASP.NET Core, EF Core **10.0.14**, Npgsql EF provider 10.0.3, ASP.NET Identity + JWT Bearer 10.0.14, Swashbuckle 10.3.1 |
 | Backend libs | QuestPDF 2026.9.1 (PDF), SkiaSharp 3.119.4, QRCoder 1.8.1, Stripe.net 52.4.2, StackExchange.Redis + Redis cache, Sentry 5.16.3, prometheus-net 8.2.1, ElmahCore (PostgreSQL), BouncyCastle, Cronos, CsvHelper, ExcelDataReader |
-| POS | Expo `^58.0.0`, React Native 0.88.1, React 19.3.0, expo-router ~58, Zustand 5, i18next 26 / react-i18next 17, axios, zod 4, jest 30 (jest-expo), Playwright, `expo-print`, `expo-secure-store`, `@sentry/react-native` |
+| POS | Expo `^58.0.0`, React Native 0.88.1, React 19.3.1, expo-router ~58, Zustand 5, i18next 26 / react-i18next 17, axios, zod 4, jest 30 (jest-expo), Playwright, `expo-print`, `expo-secure-store`, `@sentry/react-native` |
 | Admin (FA) | Next.js `^16.4.6`, React `^19.3.1`, Ant Design `^6.4.3`, TanStack Query 5, Orval 8 (generated client), Zustand 5 (UI prefs only), recharts, dayjs, vitest 4, Playwright, `@sentry/nextjs`, pino |
 | Sites / Marketing | Next.js `^16.4.6`, React `^19.3.1`, TypeScript 5.9 (Marketing also uses vitest) |
 | Database | PostgreSQL (16+ typical), EF Core migrations |

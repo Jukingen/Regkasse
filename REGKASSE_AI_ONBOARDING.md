@@ -77,7 +77,7 @@ Pinned / package evidence (FA `package.json`, POS `package.json`, `backend/Kasse
 | Layer | Stack | Version |
 |-------|--------|---------|
 | Backend | ASP.NET Core / C# / EF Core / Npgsql | **.NET 10** (`net10.0`), EF Core **10.0.15** (Design/InMemory/Identity **10.0.14**; `Npgsql.EntityFrameworkCore.PostgreSQL` **10.0.3**; JwtBearer **10.0.15**) |
-| POS | Expo / React Native / TypeScript / Zustand / i18next | Expo **^58.0.0** (SDK 58), RN **0.88.1**, React **19.3.0**, TypeScript **~6.0.3** |
+| POS | Expo / React Native / TypeScript / Zustand / i18next | Expo **^58.0.0** (SDK 58), RN **0.88.1**, React **19.3.1**, TypeScript **~6.0.3** |
 | Admin (FA) | Next.js App Router / Ant Design / TanStack Query / Orval | Next **^16.4.6**, React **^19.3.1**, Ant Design **^6.4.3**, Orval **^8.49.0** |
 | Sites / Marketing | Next.js (tenant storefronts / marketing) | Next **^16.4.6**, React **^19.3.1** |
 | Database | PostgreSQL | **16+** typical |
@@ -1515,7 +1515,7 @@ You are working on Regkasse, a full-stack Austrian RKSV-compliant POS cash regis
 
 Stack:
 - Backend: ASP.NET Core 10 / C# / EF Core 10.0.15 / PostgreSQL
-- POS: Expo ^58.0.0 (SDK 58) / React Native 0.88.1 / React 19.3.0 / TypeScript ~6.0.3 / Zustand / i18n (de-DE UI)
+- POS: Expo ^58.0.0 (SDK 58) / React Native 0.88.1 / React 19.3.1 / TypeScript ~6.0.3 / Zustand / i18n (de-DE UI)
 - Admin: Next.js ^16.4.6 / React ^19.3.1 / Ant Design ^6.4.3 / TanStack Query / Orval client
 - Sites: Next.js frontend-sites (tenant storefronts; non-fiscal)
 

@@ -10,7 +10,7 @@ Regkasse is a multi-tenant SaaS point-of-sale system for Austria. The production
 
 ## Stack at a glance
 
-.NET 10 / EF Core 10.0.14. Expo SDK 58 (`expo` `^58.0.0`, lockfile 58.0.26, React Native 0.88.1, React 19.3.0) for the POS. Next.js 16.4.6 and Ant Design 6 for FA, Sites, and Marketing. Node 22+ (CI runs 22). Exact pins: `AGENTS.md` § Stack pins.
+.NET 10 / EF Core 10.0.14. Expo SDK 58 (`expo` `^58.0.0`, lockfile 58.0.26, React Native 0.88.1, React 19.3.1) for the POS. Next.js 16.4.6 and Ant Design 6 for FA, Sites, and Marketing. Node 22+ (CI runs 22). Exact pins: `AGENTS.md` § Stack pins.
 
 ## Repo layout
 

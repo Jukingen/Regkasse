@@ -14,11 +14,6 @@ export default defineConfig({
     // Mirrors tsconfig paths: `@/*` -> `./src/*`
     alias: {
       '@': path.resolve(rootDir, './src'),
-      // Workspace can install react in both root and frontend-admin; pin one copy for jsdom.
-      react: path.resolve(rootDir, './node_modules/react'),
-      'react-dom': path.resolve(rootDir, './node_modules/react-dom'),
-      'react/jsx-runtime': path.resolve(rootDir, './node_modules/react/jsx-runtime.js'),
-      'react/jsx-dev-runtime': path.resolve(rootDir, './node_modules/react/jsx-dev-runtime.js'),
     },
     dedupe: ['react', 'react-dom'],
   },
@@ -32,13 +27,6 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/vitest.setup.ts'],
-    // Hoisted RTL/react/react-dom are externalized by default; inline them so
-    // resolve.alias can pin all three to the FA copy (CI otherwise loads root 19.3.0).
-    server: {
-      deps: {
-        inline: ['@testing-library/react', 'react-dom', 'react'],
-      },
-    },
     // Explicit discovery — do not rely on defaults that also match Playwright `*.spec.ts`.
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     exclude: [

@@ -5,7 +5,7 @@
 
 ## 1. Overview
 
-- Expo SDK 58 (`expo ^58.0.0`), React Native 0.88.1, React 19.3.0, TypeScript ~6.0.3, `expo-router ~58` (file-based routes in `frontend/app/`).
+- Expo SDK 58 (`expo ^58.0.0`), React Native 0.88.1, React 19.3.1, TypeScript ~6.0.3, `expo-router ~58` (file-based routes in `frontend/app/`).
 - Runs on native (Android/iOS via EAS builds) and web (`expo start --web`, `react-native-web`). Dev URL: `http://localhost:8081`.
 - UI language: **German (de-DE)**. Do not translate POS UI text to English or Turkish. Note that `frontend/i18n/locales/` also contains `en.json` and `tr.json` plus per-namespace `de/*.json` folders, so the tooling supports more languages. The product rule still says German operator UI.
 - State: React Contexts (auth, cart, license, maintenance, TSE health, register readiness, vertical profile, theme), a few Zustand stores (`stores/onlinePaymentStore.ts`, `stores/posCheckoutUiStore.ts`), local storage helpers. Network: axios. Validation: zod 4.

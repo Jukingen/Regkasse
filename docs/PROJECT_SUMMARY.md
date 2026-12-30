@@ -23,7 +23,7 @@ It consists of:
 ### frontend (POS)
 
 - **Purpose:** operator-facing POS app (Android, iOS, and web). UI copy is German (de-DE).
-- **Main stack:** Expo SDK 58, React Native 0.88.1, React 19.3.0.
+- **Main stack:** Expo SDK 58, React Native 0.88.1, React 19.3.1.
 - **Main responsibility:** table/cart/payment execution, receipt-facing POS flows, stable consumption of POS API boundaries.
 - **Cashier UI:** split payment, barcode scan when `barcodeScan` is on, charts, offline indicator, table merge/move/split, toast notifications, and light/dark/system theme.
 

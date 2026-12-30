@@ -12,7 +12,7 @@ Versions from `package.json` (Expo SDK **58**). Prefer `npx expo install <pkg>` 
 | Layer | Package / tool | Version (approx.) |
 | ----- | -------------- | ----------------- |
 | Runtime | Expo | `^58.0.0` (lockfile `58.0.26`) |
-| UI | React / React Native | `19.3.0` / `0.88.1` |
+| UI | React / React Native | `19.3.1` / `0.88.1` |
 | Navigation | `expo-router` | `~58.0.32` |
 | Screens | `react-native-screens` | `~4.30.1` |
 | Language | TypeScript | `~6.0.3` (`strict`, `jsx: react-jsx`) |
