@@ -6,6 +6,15 @@ public interface ICustomerService
 {
     Task<Customer?> GetCustomerAsync(Guid customerId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// When <see cref="Customer.CustomerNumber"/> is empty, assigns the next tenant-scoped
+    /// <c>K-######</c> value. Existing numbers are left unchanged.
+    /// </summary>
+    Task AssignCustomerNumberIfEmptyAsync(
+        Customer customer,
+        Guid tenantId,
+        CancellationToken cancellationToken = default);
+
     bool IsSystemCustomer(Customer customer);
 
     /// <summary>Returns false when the customer is a protected system account (e.g. walk-in guest).</summary>

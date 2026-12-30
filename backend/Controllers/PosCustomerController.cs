@@ -24,6 +24,7 @@ public sealed class PosCustomerController : BaseController
     private readonly AppDbContext _db;
     private readonly ICurrentTenantAccessor _tenantAccessor;
     private readonly IVerticalProfileGuard _profileGuard;
+    private readonly ICustomerService _customerService;
     private readonly ITenantExtensionRegistry? _extensions;
 
     public PosCustomerController(
@@ -32,6 +33,7 @@ public sealed class PosCustomerController : BaseController
         ICurrentTenantAccessor tenantAccessor,
         ILogger<PosCustomerController> logger,
         IVerticalProfileGuard profileGuard,
+        ICustomerService customerService,
         ITenantExtensionRegistry? extensions = null)
         : base(logger)
     {
@@ -39,6 +41,7 @@ public sealed class PosCustomerController : BaseController
         _db = db;
         _tenantAccessor = tenantAccessor;
         _profileGuard = profileGuard;
+        _customerService = customerService;
         _extensions = extensions;
     }
 
@@ -101,8 +104,23 @@ public sealed class PosCustomerController : BaseController
         if (rejectedByExtension is ActionResult extensionResult)
             return extensionResult;
 
+        await _customerService
+            .AssignCustomerNumberIfEmptyAsync(customer, tenantId, cancellationToken)
+            .ConfigureAwait(false);
+
         _db.Customers.Add(customer);
-        await _db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            customer.CustomerNumber = string.Empty;
+            await _customerService
+                .AssignCustomerNumberIfEmptyAsync(customer, tenantId, cancellationToken)
+                .ConfigureAwait(false);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
 
         var dto = MapCustomer(customer);
         return Created($"/api/pos/customers/by-qr?qrData={customer.Id:D}", dto);

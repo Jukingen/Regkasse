@@ -133,7 +133,8 @@ public sealed class VerticalProfileLifecycleTests
             db,
             Accessors.GetValue(db, _ => throw new InvalidOperationException("missing accessor")),
             Mock.Of<ILogger<PosCustomerController>>(),
-            new VerticalProfileGuard(service, Mock.Of<ILogger<VerticalProfileGuard>>()));
+            new VerticalProfileGuard(service, Mock.Of<ILogger<VerticalProfileGuard>>()),
+            new CustomerService(db));
         var created = await controller.CreateCustomer(
             new CreatePosCustomerRequest
             {

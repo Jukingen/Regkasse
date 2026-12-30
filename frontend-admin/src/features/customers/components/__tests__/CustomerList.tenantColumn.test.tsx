@@ -50,7 +50,7 @@ describe('CustomerList tenant column', () => {
     );
 
     expect(screen.getByText('Mandant')).toBeInTheDocument();
-    expect(screen.getByText('Cafe Central')).toBeInTheDocument();
+    expect(screen.getByText('Cafe Central (cafe-central)')).toBeInTheDocument();
   });
 
   it('hides the Tenant column for Manager', () => {
@@ -68,6 +68,7 @@ describe('CustomerList tenant column', () => {
     );
 
     expect(screen.queryByText('Mandant')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cafe Central (cafe-central)')).not.toBeInTheDocument();
     expect(screen.queryByText('Cafe Central')).not.toBeInTheDocument();
   });
 });

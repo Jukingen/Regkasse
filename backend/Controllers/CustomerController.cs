@@ -316,7 +316,28 @@ namespace KasseAPI_Final.Controllers
                 if (hookError is not null)
                     return hookError;
 
-                var createdCustomer = await _customerRepository.AddAsync(customer);
+                var tenantId = customer.TenantId != Guid.Empty
+                    ? customer.TenantId
+                    : await _settingsTenantResolver.ResolveEffectiveTenantIdAsync().ConfigureAwait(false);
+                var generatedNumber = string.IsNullOrWhiteSpace(customer.CustomerNumber);
+                await _customerService
+                    .AssignCustomerNumberIfEmptyAsync(customer, tenantId)
+                    .ConfigureAwait(false);
+
+                Customer createdCustomer;
+                try
+                {
+                    createdCustomer = await _customerRepository.AddAsync(customer);
+                }
+                catch (DbUpdateException) when (generatedNumber)
+                {
+                    customer.CustomerNumber = string.Empty;
+                    await _customerService
+                        .AssignCustomerNumberIfEmptyAsync(customer, tenantId)
+                        .ConfigureAwait(false);
+                    await _context.SaveChangesAsync().ConfigureAwait(false);
+                    createdCustomer = customer;
+                }
 
                 return CreatedAtAction(nameof(GetById), new { id = createdCustomer.Id },
                     SuccessResponse(createdCustomer, "Customer created successfully"));
@@ -538,7 +559,7 @@ namespace KasseAPI_Final.Controllers
         }
 
         /// <summary>
-        /// Search customers by name, email, or phone.
+        /// Search customers by name, customer number, email, or phone.
         /// Super Admin may pass optional <paramref name="tenantId"/>; tenant name/slug loaded only for Super Admin.
         /// </summary>
         [HttpGet("search")]
@@ -568,7 +589,7 @@ namespace KasseAPI_Final.Controllers
 
                 if (!string.IsNullOrWhiteSpace(name))
                 {
-                    query = query.Where(c => c.Name.Contains(name));
+                    query = query.Where(c => c.Name.Contains(name) || c.CustomerNumber.Contains(name));
                 }
 
                 if (!string.IsNullOrWhiteSpace(email))
