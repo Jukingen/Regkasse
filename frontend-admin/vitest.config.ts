@@ -32,6 +32,13 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/vitest.setup.ts'],
+    // Hoisted @testing-library/react is externalized by default; inline it so
+    // resolve.alias can pin react-dom to the FA copy (CI otherwise loads root 19.3.0).
+    server: {
+      deps: {
+        inline: ['@testing-library/react'],
+      },
+    },
     // Explicit discovery — do not rely on defaults that also match Playwright `*.spec.ts`.
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     exclude: [
