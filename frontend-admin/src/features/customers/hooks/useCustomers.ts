@@ -61,6 +61,8 @@ export const customerKeys = {
   all: ['customers'] as const,
   lists: () => [...customerKeys.all, 'list'] as const,
   list: (filters: string) => [...customerKeys.lists(), { filters }] as const,
+  searches: () => [...customerKeys.all, 'search'] as const,
+  search: (filters: string) => [...customerKeys.searches(), { filters }] as const,
   details: () => [...customerKeys.all, 'detail'] as const,
   detail: (id: string) => [...customerKeys.details(), id] as const,
   count: () => [...customerKeys.all, 'count'] as const,
@@ -82,6 +84,7 @@ export function useCustomers() {
 
   const invalidateList = () => {
     queryClient.invalidateQueries({ queryKey: customerKeys.lists() });
+    queryClient.invalidateQueries({ queryKey: customerKeys.searches() });
     queryClient.invalidateQueries({ queryKey: customerKeys.count() });
     queryClient.invalidateQueries({ queryKey: ['/api/Customer'] });
   };
@@ -105,18 +108,20 @@ export function useCustomers() {
             ...(tenantId ? { tenantId } : {}),
           }
         : undefined;
-      const queryKey = customerKeys.list(JSON.stringify(params ?? {}));
+      const filtersKey = JSON.stringify(params ?? {});
+      const listQueryKey = customerKeys.list(filtersKey);
+      const searchQueryKey = customerKeys.search(filtersKey);
 
       const listQuery = useGetApiCustomer(listParams, {
         query: {
-          queryKey,
+          queryKey: listQueryKey,
           enabled: !hasSearch,
           select: extractListItems,
         },
       });
       const searchQuery = useGetApiCustomerSearch(searchParams, {
         query: {
-          queryKey,
+          queryKey: searchQueryKey,
           enabled: hasSearch,
           select: extractSearchItems,
         },
