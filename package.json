@@ -97,6 +97,12 @@
     "parse5": "8.1.1",
     "domutils": "4.1.2",
     "css-select": "7.0.0",
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "7.1.2",
+    "@eslint/eslintrc": {
+      "js-yaml": "4.3.3"
+    },
+    "orval": {
+      "js-yaml": "4.3.3"
+    }
   }
 }

@@ -18,7 +18,7 @@ const tenant = {
   slug: 'dev',
   name: 'Development',
   licenseValid: true,
-  licenseValidUntilUtc: '2026-12-31T00:00:00Z',
+  licenseValidUntilUtc: '2099-12-31T00:00:00Z',
 };
 
 vi.mock('@/hooks/useTenant', () => ({

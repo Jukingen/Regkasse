@@ -7,7 +7,7 @@ describe('resolveTenantIdentityFromApiAndSwitcher', () => {
     id: 'dev-id',
     slug: 'dev',
     name: 'Development',
-    licenseValidUntilUtc: '2026-12-31T00:00:00Z',
+    licenseValidUntilUtc: '2099-12-31T00:00:00Z',
     licenseKey: 'TEST-DEV',
     licenseDaysRemaining: 100,
   };
@@ -33,7 +33,7 @@ describe('resolveTenantIdentityFromApiAndSwitcher', () => {
       tenantId: 'dev-id',
       tenantSlug: 'dev',
       tenantName: 'Development',
-      licenseValidUntilUtc: '2026-12-31T00:00:00Z',
+      licenseValidUntilUtc: '2099-12-31T00:00:00Z',
       licenseKey: 'TEST-DEV',
       licenseDaysRemaining: 100,
     });
