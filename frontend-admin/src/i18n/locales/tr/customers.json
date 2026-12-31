@@ -65,8 +65,8 @@
     "tagProtected": "Korunuyor",
     "systemCustomerProtected": "Sistem müşterileri değiştirilemez veya silinemez.",
     "benefitFallback": "Avantaj",
-    "deleteConfirmTitle": "Musteri silinsin mi?",
-    "deleteConfirmDescription": "Bu musteriyi silmek istediginize emin misiniz?",
+    "deleteConfirmTitle": "Musteri pasife alinsin mi?",
+    "deleteConfirmDescription": "Musteri pasife alinir; belgeler ve odemeler korunur.",
     "manageBenefits": "Avantajlari yonet"
   }
 }

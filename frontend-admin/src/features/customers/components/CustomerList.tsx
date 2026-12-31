@@ -64,6 +64,7 @@ export default function CustomerList({
   const { hasPermission } = usePermissions();
   const superAdmin = isSuperAdmin(user?.role);
   const canViewBenefits = hasPermission(PERMISSIONS.BENEFIT_VIEW);
+  const canManageCustomers = hasPermission(PERMISSIONS.CUSTOMER_MANAGE);
   const dataSource = Array.isArray(data) ? data : [];
   const columns = [
     {
@@ -213,21 +214,25 @@ export default function CustomerList({
 
         return (
           <Space>
-            <Button icon={<EditOutlined />} onClick={() => onEdit(record)} />
+            {canManageCustomers ? (
+              <Button icon={<EditOutlined />} onClick={() => onEdit(record)} />
+            ) : null}
             {onManageBenefits && (
               <Tooltip title={t('customers.list.manageBenefits')}>
                 <Button icon={<GiftOutlined />} onClick={() => onManageBenefits(record)} />
               </Tooltip>
             )}
-            <Popconfirm
-              title={t('customers.list.deleteConfirmTitle')}
-              description={t('customers.list.deleteConfirmDescription')}
-              onConfirm={() => record.id && onDelete(record.id)}
-              okText={t('common.buttons.yes')}
-              cancelText={t('common.buttons.no')}
-            >
-              <Button danger icon={<DeleteOutlined />} />
-            </Popconfirm>
+            {canManageCustomers ? (
+              <Popconfirm
+                title={t('customers.list.deleteConfirmTitle')}
+                description={t('customers.list.deleteConfirmDescription')}
+                onConfirm={() => record.id && onDelete(record.id)}
+                okText={t('common.buttons.yes')}
+                cancelText={t('common.buttons.no')}
+              >
+                <Button danger icon={<DeleteOutlined />} />
+              </Popconfirm>
+            ) : null}
           </Space>
         );
       },

@@ -65,8 +65,8 @@
     "tagProtected": "Geschützt",
     "systemCustomerProtected": "Systemkunden können nicht geändert oder gelöscht werden.",
     "benefitFallback": "Vorteil",
-    "deleteConfirmTitle": "Kunde löschen?",
-    "deleteConfirmDescription": "Möchten Sie diesen Kunden wirklich löschen?",
+    "deleteConfirmTitle": "Kunde deaktivieren?",
+    "deleteConfirmDescription": "Der Kunde wird deaktiviert; Belege und Zahlungen bleiben erhalten.",
     "manageBenefits": "Vorteile verwalten"
   }
 }
