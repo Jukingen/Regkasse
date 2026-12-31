@@ -10,6 +10,12 @@ namespace KasseAPI_Final.Services.RestoreVerification;
 /// </summary>
 public sealed class RestoreVerificationOrchestratorPostgreSqlAdvisoryLock : IRestoreVerificationOrchestratorDistributedLock
 {
+    /// <summary>Npgsql connect timeout for the non-pooled advisory-lock session (seconds).</summary>
+    internal const int AdvisoryLockConnectionTimeoutSeconds = 60;
+
+    /// <summary>Brief pause before the single OpenAsync retry.</summary>
+    internal static readonly TimeSpan AdvisoryLockOpenRetryDelay = TimeSpan.FromMilliseconds(250);
+
     private readonly IConfiguration _configuration;
     private readonly IOptionsMonitor<RestoreVerificationOptions> _options;
     private readonly IRestoreVerificationOrchestratorMetrics _metrics;
@@ -48,9 +54,7 @@ public sealed class RestoreVerificationOrchestratorPostgreSqlAdvisoryLock : IRes
         NpgsqlConnection conn;
         try
         {
-            var csb = new NpgsqlConnectionStringBuilder(rawCs.Trim()) { Pooling = false };
-            conn = new NpgsqlConnection(csb.ConnectionString);
-            await conn.OpenAsync(cancellationToken);
+            conn = await OpenNonPooledConnectionWithRetryAsync(rawCs, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -98,6 +102,82 @@ public sealed class RestoreVerificationOrchestratorPostgreSqlAdvisoryLock : IRes
             _logger.LogError(ex, "Restore verification distributed lock: pg_try_advisory_lock failed.");
             _metrics.RecordGateOutcome("try_lock_failed");
             return (RestoreVerificationOrchestratorGateAttempt.ConnectionFailed, null);
+        }
+    }
+
+    /// <summary>
+    /// Non-pooled lock connection string: same <c>DefaultConnection</c> source, <c>Pooling=false</c>, Timeout 60s.
+    /// </summary>
+    internal static NpgsqlConnectionStringBuilder CreateAdvisoryLockConnectionStringBuilder(string rawConnectionString) =>
+        new(rawConnectionString.Trim())
+        {
+            Pooling = false,
+            Timeout = AdvisoryLockConnectionTimeoutSeconds
+        };
+
+    /// <summary>Open failures that may succeed after a short wait (startup / transient Npgsql timeout).</summary>
+    internal static bool IsRetryableOpenFailure(Exception ex)
+    {
+        for (var current = ex; current != null; current = current.InnerException)
+        {
+            if (current is TimeoutException or NpgsqlException)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Runs <paramref name="openAsync"/> once; on a retryable failure waits briefly and retries once.</summary>
+    internal static async Task<T> OpenWithSingleRetryAsync<T>(
+        Func<CancellationToken, Task<T>> openAsync,
+        Func<Exception, CancellationToken, Task>? onRetry,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await openAsync(cancellationToken);
+        }
+        catch (Exception ex) when (IsRetryableOpenFailure(ex) && !cancellationToken.IsCancellationRequested)
+        {
+            if (onRetry != null)
+                await onRetry(ex, cancellationToken);
+
+            await Task.Delay(AdvisoryLockOpenRetryDelay, cancellationToken);
+            return await openAsync(cancellationToken);
+        }
+    }
+
+    private async Task<NpgsqlConnection> OpenNonPooledConnectionWithRetryAsync(
+        string rawCs,
+        CancellationToken cancellationToken)
+    {
+        return await OpenWithSingleRetryAsync(
+            ct => OpenNonPooledConnectionOnceAsync(rawCs, ct),
+            (ex, _) =>
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Restore verification distributed lock: failed to open non-pooled connection; retrying once.");
+                return Task.CompletedTask;
+            },
+            cancellationToken);
+    }
+
+    private static async Task<NpgsqlConnection> OpenNonPooledConnectionOnceAsync(
+        string rawCs,
+        CancellationToken cancellationToken)
+    {
+        var csb = CreateAdvisoryLockConnectionStringBuilder(rawCs);
+        var conn = new NpgsqlConnection(csb.ConnectionString);
+        try
+        {
+            await conn.OpenAsync(cancellationToken);
+            return conn;
+        }
+        catch
+        {
+            await conn.DisposeAsync();
+            throw;
         }
     }
 
