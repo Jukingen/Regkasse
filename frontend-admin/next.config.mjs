@@ -171,6 +171,9 @@ const nextConfig = {
     webpackMemoryOptimizations: true,
     // Keep compilation off the main process if a custom webpack() hook is set.
     webpackBuildWorker: true,
+    // Next.js restarts `next dev` when heap crosses a threshold; on Windows that
+    // unlink of `.next/dev` can fail with EBUSY. Keep the process alive instead.
+    devMemoryThresholdRestart: false,
   },
   webpack: (config, { dev }) => {
     // @sentry/react is hoisted to the repo root, next to React 19.2.3 (POS).
