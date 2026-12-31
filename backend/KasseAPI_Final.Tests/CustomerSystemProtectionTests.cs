@@ -41,6 +41,20 @@ public sealed class CustomerSystemProtectionTests
             Mock.Of<ILogger<GenericRepository<Customer>>>());
         var customerService = new CustomerService(db);
 
+        var operationLogs = new Mock<KasseAPI_Final.Services.Operations.IOperationLogService>();
+        operationLogs
+            .Setup(s => s.LogAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<object?>(),
+                It.IsAny<object?>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OperationLog());
+
         var controller = new CustomerController(
             db,
             repository,
@@ -49,7 +63,7 @@ public sealed class CustomerSystemProtectionTests
             Mock.Of<ILoyaltyService>(),
             Mock.Of<ICustomerExportService>(),
             TenantTestDoubles.SettingsResolverReturning(TestTenantId),
-            Mock.Of<KasseAPI_Final.Services.Operations.IOperationLogService>(),
+            operationLogs.Object,
             Mock.Of<ILogger<CustomerController>>());
 
         var identity = new ClaimsIdentity("Test");
@@ -174,5 +188,8 @@ public sealed class CustomerSystemProtectionTests
         Assert.IsType<OkObjectResult>(result);
         var stored = await db.Customers.FirstAsync(c => c.Id == regular.Id);
         Assert.False(stored.IsActive);
+        Assert.Equal("Anonymous", stored.Name);
+        Assert.Equal(string.Empty, stored.Email);
+        Assert.Equal("CUST-001", stored.CustomerNumber);
     }
 }

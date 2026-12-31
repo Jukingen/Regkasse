@@ -8,7 +8,7 @@ import { isSuperAdmin } from '@/features/auth/constants/roles';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { isSystemCustomer } from '@/features/customers/constants/walkInCustomer';
 import { usePermissions } from '@/hooks/usePermissions';
-import { useI18n } from '@/i18n';
+import { formatDate, useI18n } from '@/i18n';
 import { PERMISSIONS } from '@/shared/auth/permissions';
 
 type CustomerAddressData = {
@@ -59,11 +59,12 @@ export default function CustomerList({
   onManageBenefits,
   benefitAssignments,
 }: CustomerListProps) {
-  const { t } = useI18n();
+  const { t, formatLocale } = useI18n();
   const { user } = useAuth();
   const { hasPermission } = usePermissions();
   const superAdmin = isSuperAdmin(user?.role);
   const canViewBenefits = hasPermission(PERMISSIONS.BENEFIT_VIEW);
+  const canManageCustomers = hasPermission(PERMISSIONS.CUSTOMER_MANAGE);
   const dataSource = Array.isArray(data) ? data : [];
   const columns = [
     {
@@ -149,6 +150,13 @@ export default function CustomerList({
       render: (val: number) => val || 0,
     },
     {
+      title: t('customers.list.columnLastVisit'),
+      dataIndex: 'lastVisit',
+      key: 'lastVisit',
+      render: (value: string | null | undefined) =>
+        value ? formatDate(value, formatLocale) : t('customers.list.tenantFallback'),
+    },
+    {
       title: t('customers.list.columnBenefits'),
       key: 'benefits',
       render: (_: unknown, record: Customer) => {
@@ -213,21 +221,25 @@ export default function CustomerList({
 
         return (
           <Space>
-            <Button icon={<EditOutlined />} onClick={() => onEdit(record)} />
+            {canManageCustomers ? (
+              <Button icon={<EditOutlined />} onClick={() => onEdit(record)} />
+            ) : null}
             {onManageBenefits && (
               <Tooltip title={t('customers.list.manageBenefits')}>
                 <Button icon={<GiftOutlined />} onClick={() => onManageBenefits(record)} />
               </Tooltip>
             )}
-            <Popconfirm
-              title={t('customers.list.deleteConfirmTitle')}
-              description={t('customers.list.deleteConfirmDescription')}
-              onConfirm={() => record.id && onDelete(record.id)}
-              okText={t('common.buttons.yes')}
-              cancelText={t('common.buttons.no')}
-            >
-              <Button danger icon={<DeleteOutlined />} />
-            </Popconfirm>
+            {canManageCustomers ? (
+              <Popconfirm
+                title={t('customers.list.deleteConfirmTitle')}
+                description={t('customers.list.deleteConfirmDescription')}
+                onConfirm={() => record.id && onDelete(record.id)}
+                okText={t('common.buttons.yes')}
+                cancelText={t('common.buttons.no')}
+              >
+                <Button danger icon={<DeleteOutlined />} />
+              </Popconfirm>
+            ) : null}
           </Space>
         );
       },

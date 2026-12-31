@@ -1,7 +1,7 @@
-import { Alert, Col, Form, Input, Modal, Row, Switch, Tag, Typography } from 'antd';
+import { Alert, Col, Descriptions, Form, Input, Modal, Row, Switch, Tag, Typography } from 'antd';
 import React, { useEffect, useMemo, useState } from 'react';
 
-import { Customer } from '@/api/generated/model';
+import { Customer, CustomerCategory, CustomerPaymentMethod } from '@/api/generated/model';
 import { FieldTooltip } from '@/components/FieldTooltip';
 import { AutoSaveStatusIndicator, FormFieldWithTooltip } from '@/components/form';
 import { isSuperAdmin } from '@/features/auth/constants/roles';
@@ -13,7 +13,7 @@ import {
   useAutoSave,
   writeAutoSaveDraft,
 } from '@/hooks/useAutoSave';
-import { useI18n } from '@/i18n';
+import { formatDate, formatDateTime, useI18n } from '@/i18n';
 import { createValidationRules } from '@/lib/validation';
 
 interface CustomerFormProps {
@@ -36,7 +36,38 @@ export default function CustomerForm({
   loading,
   assignedBenefitCount,
 }: CustomerFormProps) {
-  const { t } = useI18n();
+  const { t, formatLocale } = useI18n();
+  const emptyValue = t('customers.list.tenantFallback');
+
+  const categoryLabel = (category: Customer['category']): string => {
+    switch (category) {
+      case CustomerCategory.VIP:
+        return t('customers.form.categoryVip');
+      case CustomerCategory.Premium:
+        return t('customers.form.categoryPremium');
+      case CustomerCategory.Corporate:
+        return t('customers.form.categoryCorporate');
+      case CustomerCategory.Student:
+        return t('customers.form.categoryStudent');
+      case CustomerCategory.Senior:
+        return t('customers.form.categorySenior');
+      default:
+        return t('customers.form.categoryRegular');
+    }
+  };
+
+  const paymentMethodLabel = (method: Customer['preferredPaymentMethod']): string => {
+    switch (method) {
+      case CustomerPaymentMethod.Card:
+        return t('customers.form.paymentCard');
+      case CustomerPaymentMethod.Voucher:
+        return t('customers.form.paymentVoucher');
+      case CustomerPaymentMethod.Mobile:
+        return t('customers.form.paymentMobile');
+      default:
+        return t('customers.form.paymentCash');
+    }
+  };
   const { user } = useAuth();
   const superAdmin = isSuperAdmin(user?.role);
   const systemCustomer = Boolean(initialValues && isSystemCustomer(initialValues));
@@ -135,6 +166,48 @@ export default function CustomerForm({
           description={t('customers.list.systemCustomerProtected')}
         />
       )}
+      {initialValues ? (
+        <Descriptions
+          size="small"
+          column={2}
+          title={t('customers.form.summaryTitle')}
+          style={{ marginBottom: 16 }}
+        >
+          <Descriptions.Item label={t('customers.form.category')}>
+            {categoryLabel(initialValues.category)}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('customers.form.discountPercentage')}>
+            {`${initialValues.discountPercentage ?? 0}%`}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('customers.form.preferredPaymentMethod')}>
+            {paymentMethodLabel(initialValues.preferredPaymentMethod)}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('customers.form.lastVisit')}>
+            {initialValues.lastVisit
+              ? formatDate(initialValues.lastVisit, formatLocale)
+              : emptyValue}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('customers.form.loyaltyPoints')}>
+            {initialValues.loyaltyPoints ?? 0}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('customers.form.totalSpent')}>
+            {`€${(initialValues.totalSpent ?? 0).toFixed(2)}`}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('customers.form.visitCount')}>
+            {initialValues.visitCount ?? 0}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('customers.form.createdAt')}>
+            {initialValues.createdAt
+              ? formatDateTime(initialValues.createdAt, formatLocale)
+              : emptyValue}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('customers.form.updatedAt')}>
+            {initialValues.updatedAt
+              ? formatDateTime(initialValues.updatedAt, formatLocale)
+              : emptyValue}
+          </Descriptions.Item>
+        </Descriptions>
+      ) : null}
       <Form
         form={form}
         layout="vertical"

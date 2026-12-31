@@ -59,6 +59,7 @@ export default function CustomersPage() {
   // must not trigger the /api/admin/benefit-assignments 403 that surfaces a global "no permission" toast.
   const canViewBenefits = hasPermission(PERMISSIONS.BENEFIT_VIEW);
   const canViewCustomers = hasPermission(PERMISSIONS.CUSTOMER_VIEW);
+  const canManageCustomers = hasPermission(PERMISSIONS.CUSTOMER_MANAGE);
   const { filters, setParam, setParams } = useCustomerFilters();
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
@@ -196,9 +197,11 @@ export default function CustomersPage() {
                 </Button>
               </>
             ) : null}
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
-              {t('customers.page.newCustomer')}
-            </Button>
+            {canManageCustomers ? (
+              <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
+                {t('customers.page.newCustomer')}
+              </Button>
+            ) : null}
           </Flex>
         }
       >

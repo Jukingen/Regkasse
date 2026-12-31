@@ -109,4 +109,56 @@ public sealed class CustomerServiceTests
 
         Assert.Equal("CUST-9", customer.CustomerNumber);
     }
+
+    [Fact]
+    public async Task AnonymizeAndDeactivateAsync_RegularCustomer_ClearsPiiAndKeepsMetrics()
+    {
+        await using var db = CreateDb();
+        var id = Guid.NewGuid();
+        db.Customers.Add(new Customer
+        {
+            Id = id,
+            TenantId = TestTenantId,
+            Name = "Regular",
+            CustomerNumber = "C-KEEP",
+            Email = "keep@example.com",
+            Phone = "+43111",
+            Address = "Street 1",
+            AddressData = new CustomerAddressData { Street = "Street 1", City = "Wien" },
+            TaxNumber = "ATU12345678",
+            Notes = "secret",
+            BirthDate = new DateTime(1990, 1, 2, 0, 0, 0, DateTimeKind.Utc),
+            PetData = new CustomerPetData { PetName = "Rex" },
+            Category = CustomerCategory.Premium,
+            LoyaltyPoints = 12,
+            TotalSpent = 34.5m,
+            VisitCount = 7,
+            LastVisit = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc),
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        var service = new CustomerService(db);
+        Assert.True(await service.AnonymizeAndDeactivateAsync(id));
+
+        var stored = await db.Customers.SingleAsync(c => c.Id == id);
+        Assert.False(stored.IsActive);
+        Assert.Equal("Anonymous", stored.Name);
+        Assert.Equal(string.Empty, stored.Email);
+        Assert.Equal(string.Empty, stored.Phone);
+        Assert.Equal(string.Empty, stored.Address);
+        Assert.Null(stored.AddressData);
+        Assert.Equal(string.Empty, stored.TaxNumber);
+        Assert.Equal(string.Empty, stored.Notes);
+        Assert.Null(stored.BirthDate);
+        Assert.Null(stored.PetData);
+        Assert.Equal("C-KEEP", stored.CustomerNumber);
+        Assert.Equal(TestTenantId, stored.TenantId);
+        Assert.Equal(CustomerCategory.Premium, stored.Category);
+        Assert.Equal(12, stored.LoyaltyPoints);
+        Assert.Equal(34.5m, stored.TotalSpent);
+        Assert.Equal(7, stored.VisitCount);
+        Assert.Equal(new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc), stored.LastVisit);
+    }
 }

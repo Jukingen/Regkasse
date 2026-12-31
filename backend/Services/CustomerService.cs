@@ -116,4 +116,19 @@ public sealed class CustomerService : ICustomerService
             return false;
         return true;
     }
+
+    public async Task<bool> AnonymizeAndDeactivateAsync(
+        Guid customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var customer = await GetCustomerAsync(customerId, cancellationToken).ConfigureAwait(false);
+        if (customer == null || !customer.IsActive)
+            return false;
+
+        CustomerPiiAnonymizer.Anonymize(customer);
+        customer.IsActive = false;
+        customer.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
 }
