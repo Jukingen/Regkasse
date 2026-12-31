@@ -11,7 +11,7 @@ function baseCurrentTenant(overrides: Partial<CurrentTenant> = {}): CurrentTenan
     tenantStatus: 'Active',
     isActive: true,
     isTenantSuspended: false,
-    licenseValidUntilUtc: '2026-12-31T00:00:00Z',
+    licenseValidUntilUtc: '2099-12-31T00:00:00Z',
     licenseKey: null,
     licenseDaysRemaining: 100,
     resolvedTenant: null,
@@ -51,7 +51,7 @@ describe('resolveEffectiveTenant', () => {
       slug: 'dev',
       name: 'Development',
       licenseValid: true,
-      licenseValidUntilUtc: '2026-12-31T00:00:00Z',
+      licenseValidUntilUtc: '2099-12-31T00:00:00Z',
     });
   });
 
