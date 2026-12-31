@@ -8,7 +8,7 @@ import { isSuperAdmin } from '@/features/auth/constants/roles';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { isSystemCustomer } from '@/features/customers/constants/walkInCustomer';
 import { usePermissions } from '@/hooks/usePermissions';
-import { useI18n } from '@/i18n';
+import { formatDate, useI18n } from '@/i18n';
 import { PERMISSIONS } from '@/shared/auth/permissions';
 
 type CustomerAddressData = {
@@ -59,7 +59,7 @@ export default function CustomerList({
   onManageBenefits,
   benefitAssignments,
 }: CustomerListProps) {
-  const { t } = useI18n();
+  const { t, formatLocale } = useI18n();
   const { user } = useAuth();
   const { hasPermission } = usePermissions();
   const superAdmin = isSuperAdmin(user?.role);
@@ -148,6 +148,13 @@ export default function CustomerList({
       dataIndex: 'visitCount',
       key: 'visitCount',
       render: (val: number) => val || 0,
+    },
+    {
+      title: t('customers.list.columnLastVisit'),
+      dataIndex: 'lastVisit',
+      key: 'lastVisit',
+      render: (value: string | null | undefined) =>
+        value ? formatDate(value, formatLocale) : t('customers.list.tenantFallback'),
     },
     {
       title: t('customers.list.columnBenefits'),
