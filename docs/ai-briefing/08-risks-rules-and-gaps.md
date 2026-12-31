@@ -70,7 +70,7 @@ If you are unsure, narrow the scope, list risks and unknowns explicitly, and ask
 
 | Topic | What the code says | What stale docs say | Where |
 |---|---|---|---|
-| POS Expo SDK | `frontend/package.json`: `expo ^58.0.0`, RN 0.88.1, React 19.3.0 | SDK 57 / RN 0.86.3 / React 19.2.3 | `REGKASSE_AI_ONBOARDING.md`, `.cursorrules` |
+| POS Expo SDK | `frontend/package.json`: `expo ^58.0.0`, RN 0.88.1, React 19.3.1 | SDK 57 / RN 0.86.3 / React 19.2.3 | `REGKASSE_AI_ONBOARDING.md`, `.cursorrules` |
 | POS SDK inside repo map | SDK 58 | "Expo SDK 56" in the Packages list | `.cursor/rules/000-core.mdc` (its own stack table says 58) |
 | Next.js (FA) | `^16.4.6` (React `^19.3.1`) | 16.2.10 / React 19.2.7 | `.cursor/rules/000-core.mdc`, `.cursorrules`, onboarding |
 | Next.js (Sites) | `^16.4.6` | 16.2.6 | `.cursor/rules/000-core.mdc` |

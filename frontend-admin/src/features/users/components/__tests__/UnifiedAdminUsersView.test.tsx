@@ -337,7 +337,8 @@ describe('UnifiedAdminUsersView', () => {
     });
 
     expect(await screen.findByText(/Load 001/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('listitem', { name: '2' }));
+    const pageTwoItem = screen.getByRole('listitem', { name: '2' });
+    fireEvent.click(pageTwoItem.querySelector('a, button') ?? pageTwoItem);
     await waitFor(() => {
       expect(mockListAllAdminUsers).toHaveBeenCalledWith({
         search: 'lt-cashier',

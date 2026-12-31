@@ -13,10 +13,10 @@ This file is the GitHub-visible index. Cursor applies [`.cursor/rules/000-core.m
 | .NET / ASP.NET Core / EF Core | .NET 10 (`net10.0`). EF Core **10.0.15**; EF Identity/Design/InMemory **10.0.14**; JwtBearer **10.0.15**; `Npgsql.EntityFrameworkCore.PostgreSQL` **10.0.3** |
 | Node.js | 22+ (CI runs 22). The root `package.json` `engines` still says `>=20`. |
 | Next.js (FA, Sites, Marketing) | 16.4.6 (`^16.4.6`) |
-| React (web) | 19.3.x |
+| React (web) | 19.3.1 |
 | Ant Design (FA) | 6 (`^6.4.3`) |
 | Expo (POS) | SDK 58 (`expo` `^58.0.0`, lockfile 58.0.26) |
-| React Native / React (POS) | 0.88.1 / 19.3.0 |
+| React Native / React (POS) | 0.88.1 / 19.3.1 |
 
 ## Rule files
 
