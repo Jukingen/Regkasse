@@ -479,7 +479,8 @@ namespace KasseAPI_Final.Controllers
         }
 
         /// <summary>
-        /// Soft-delete customer. Requires customer.manage.
+        /// Soft-delete customer and anonymize PII. Requires customer.manage.
+        /// Payment rows and fiscal amounts stay in place.
         /// </summary>
         [HttpDelete("{id}")]
         [HasPermission(AppPermissions.CustomerManage)]
@@ -488,14 +489,39 @@ namespace KasseAPI_Final.Controllers
             try
             {
                 var existingCustomer = await _customerService.GetCustomerAsync(id);
-                if (existingCustomer == null)
+                if (existingCustomer == null || !existingCustomer.IsActive)
                     return ErrorResponse($"Customer with ID {id} not found", 404);
 
                 var systemGuard = await RejectSystemCustomerDeleteAsync(id);
                 if (systemGuard != null)
                     return systemGuard;
 
-                return await base.Delete(id);
+                var before = OperationSnapshots.FromCustomer(existingCustomer);
+                var deleted = await _customerService.AnonymizeAndDeactivateAsync(id);
+                if (!deleted)
+                    return ErrorResponse($"Customer with ID {id} not found", 404);
+
+                var userId = GetCurrentUserId();
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    try
+                    {
+                        await _operationLogs.LogAsync(
+                            existingCustomer.TenantId,
+                            userId,
+                            OperationTypes.DeleteCustomer,
+                            OperationEntityTypes.Customer,
+                            id.ToString("D"),
+                            before,
+                            OperationSnapshots.FromCustomer(existingCustomer));
+                    }
+                    catch (Exception logEx)
+                    {
+                        _logger.LogWarning(logEx, "Failed to write operation log for customer delete {CustomerId}", id);
+                    }
+                }
+
+                return SuccessResponse(new { id }, "Customer deleted successfully");
             }
             catch (Exception ex)
             {

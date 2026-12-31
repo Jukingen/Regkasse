@@ -79,6 +79,7 @@ public static class OperationTypes
 {
     public const string UpdateProduct = "UpdateProduct";
     public const string UpdateCustomer = "UpdateCustomer";
+    public const string DeleteCustomer = "DeleteCustomer";
     public const string CreateCategory = "CreateCategory";
     public const string CreateVoucher = "CreateVoucher";
 
