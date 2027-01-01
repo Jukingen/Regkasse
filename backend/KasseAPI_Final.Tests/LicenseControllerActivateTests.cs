@@ -137,7 +137,7 @@ public sealed class LicenseControllerActivateTests
     [Fact]
     public async Task ActivateLicense_SystemKey_UsesDeploymentLicenseService()
     {
-        const string licenseKey = "REGK-20261231-system-C8YEM41L";
+        const string licenseKey = "REGK-20990101-system-C8YEM41L";
         var tenantLicenseService = new Mock<ITenantLicenseService>(MockBehavior.Strict);
         var licenseService = new Mock<ILicenseService>();
         licenseService
@@ -157,7 +157,7 @@ public sealed class LicenseControllerActivateTests
                 {
                     LicenseKey = licenseKey,
                     CustomerName = "Server",
-                    ExpiryAtUtc = new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc),
+                    ExpiryAtUtc = new DateTime(2099, 1, 1, 23, 59, 59, DateTimeKind.Utc),
                     SignedJwt = "jwt",
                     IssuedAtUtc = DateTime.UtcNow,
                 });
@@ -184,8 +184,8 @@ public sealed class LicenseControllerActivateTests
     {
         var tenantId = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        const string licenseKey = "REGK-20261231-dev-A4WCG52H";
-        var validUntil = new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+        const string licenseKey = "REGK-20990101-dev-A4WCG52H";
+        var validUntil = new DateTime(2099, 1, 1, 23, 59, 59, DateTimeKind.Utc);
 
         var tenantLicenseService = new Mock<ITenantLicenseService>();
         tenantLicenseService
@@ -248,8 +248,8 @@ public sealed class LicenseControllerActivateTests
         var devId = Guid.NewGuid();
         var prodId = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        const string licenseKey = "REGK-20261231-dev-A4WCG52H";
-        var validUntil = new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+        const string licenseKey = "REGK-20990101-dev-A4WCG52H";
+        var validUntil = new DateTime(2099, 1, 1, 23, 59, 59, DateTimeKind.Utc);
         var tenantLicenseService = new Mock<ITenantLicenseService>(MockBehavior.Strict);
 
         var controller = CreateController(

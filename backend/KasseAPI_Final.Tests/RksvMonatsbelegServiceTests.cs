@@ -258,7 +258,8 @@ public class RksvMonatsbelegServiceTests
     {
         await using var context = CreateContext();
         var (regId, service, _) = await SeedAsync(context);
-        var (year, month) = GetPreviousViennaMonth();
+        // December past-month creates a Jahresbeleg when the default policy is on.
+        var (year, month) = GetPastNonDecemberMonth();
 
         var resp = await service.CreateMonatsbelegAsync(
             new CreateMonatsbelegRequest { CashRegisterId = regId, Year = year, Month = month, Reason = "Admin catch-up" },

@@ -315,8 +315,8 @@ public sealed class UnifiedLicenseServiceTests
     [Fact]
     public async Task ActivateLicenseAsync_SystemKey_Succeeds()
     {
-        const string key = "REGK-20261231-system-C8YEM41L";
-        var expiry = new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+        const string key = "REGK-20990101-system-C8YEM41L";
+        var expiry = new DateTime(2099, 1, 1, 23, 59, 59, DateTimeKind.Utc);
         var deployment = new Mock<ILicenseService>();
         deployment
             .Setup(x => x.ActivateAsync(
@@ -353,10 +353,10 @@ public sealed class UnifiedLicenseServiceTests
     [Fact]
     public async Task ActivateLicenseAsync_DevTenantKey_SucceedsForDevTenant()
     {
-        const string key = "REGK-20261231-dev-A4WCG52H";
+        const string key = "REGK-20990101-dev-A4WCG52H";
         var devId = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        var expiry = new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+        var expiry = new DateTime(2099, 1, 1, 23, 59, 59, DateTimeKind.Utc);
         var accessor = new Mock<ICurrentTenantAccessor>();
         accessor.Setup(x => x.TenantId).Returns(devId);
 
@@ -391,11 +391,11 @@ public sealed class UnifiedLicenseServiceTests
     [Fact]
     public async Task ActivateLicenseAsync_DevKeyOnProdTenant_FailsSlugMismatch()
     {
-        const string key = "REGK-20261231-dev-A4WCG52H";
+        const string key = "REGK-20990101-dev-A4WCG52H";
         var devId = Guid.NewGuid();
         var prodId = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        var expiry = new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+        var expiry = new DateTime(2099, 1, 1, 23, 59, 59, DateTimeKind.Utc);
         var billing = new Mock<ITenantLicenseService>(MockBehavior.Strict);
 
         var (sut, db) = CreateSut(billing: billing.Object);

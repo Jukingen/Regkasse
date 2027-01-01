@@ -259,7 +259,8 @@ public sealed class JahresbelegClosingServiceTests
         TenantTestDoubles.EnsurePlatformTenant(ctx);
 
         var regId = Guid.NewGuid();
-        var (year, month) = PostgreSqlUtcDateTime.GetViennaCurrentYearMonth();
+        // Previous Vienna year always requires 12 months, including in January.
+        var year = PostgreSqlUtcDateTime.GetViennaCurrentYearMonth().Year - 1;
 
         ctx.CashRegisters.Add(new CashRegister
         {
@@ -275,22 +276,18 @@ public sealed class JahresbelegClosingServiceTests
             IsActive = true,
         });
 
-        // Only seed month 1 when current month > 1
-        if (month > 1)
+        ctx.Monatsbelege.Add(new Monatsbeleg
         {
-            ctx.Monatsbelege.Add(new Monatsbeleg
-            {
-                TenantId = tenantId,
-                CashRegisterId = regId,
-                Year = year,
-                Month = 1,
-                TotalGross = 100m,
-                TotalTax = 20m,
-                TransactionCount = 2,
-                Environment = "Demo",
-                CreatedByUserId = "u1",
-            });
-        }
+            TenantId = tenantId,
+            CashRegisterId = regId,
+            Year = year,
+            Month = 1,
+            TotalGross = 100m,
+            TotalTax = 20m,
+            TransactionCount = 2,
+            Environment = "Demo",
+            CreatedByUserId = "u1",
+        });
 
         await ctx.SaveChangesAsync();
 
