@@ -13,12 +13,14 @@ const fetchMonatsbelege = vi.hoisted(() => vi.fn());
 const fetchMonatsbelegPolicy = vi.hoisted(() => vi.fn());
 const putMonatsbelegPolicy = vi.hoisted(() => vi.fn());
 const mutateAsync = vi.hoisted(() => vi.fn());
+/** Previous calendar year always has completed months, including on 1 January. */
+const opsYear = vi.hoisted(() => new Date().getFullYear() - 1);
 
 vi.mock('@/features/rksv/api/monatsbelege', () => ({
   monatsbelegeListQueryKey: ['admin', 'rksv', 'monatsbelege'],
   fetchMonatsbelege: (...args: unknown[]) => fetchMonatsbelege(...args),
   fetchMonatsbelegSalesSummary: vi.fn().mockResolvedValue({
-    periodLabel: 'Monat: Jänner 2026',
+    periodLabel: `Monat: Jänner ${opsYear}`,
     receiptCount: 0,
     totalRevenue: 0,
     zeroSales: true,
@@ -41,8 +43,8 @@ vi.mock('@/features/rksv/hooks/useMonatsbeleg', () => ({
           blockingMode: 'GracePeriod',
           lastMonthMissing: false,
           missingMonths: [
-            { year: 2026, month: 3, isOverdue: false, deadline: '2026-04-07' },
-            { year: 2026, month: 4, isOverdue: true, deadline: '2026-05-07' },
+            { year: opsYear, month: 3, isOverdue: false, deadline: `${opsYear}-04-07` },
+            { year: opsYear, month: 4, isOverdue: true, deadline: `${opsYear}-05-07` },
           ],
         },
       },
@@ -113,10 +115,10 @@ function listRow(overrides: Record<string, unknown>) {
     cashRegisterId: 'reg-1',
     registerNumber: 'Kasse-1',
     registerLocation: 'Theke',
-    year: 2026,
+    year: opsYear,
     month: 1,
-    period: '2026-01',
-    createdAtUtc: '2026-02-01T10:00:00Z',
+    period: `${opsYear}-01`,
+    createdAtUtc: `${opsYear}-02-01T10:00:00Z`,
     createdBy: 'system',
     createdByUserId: 'system',
     tseSignature: 'aaa.bbb.ccc',
@@ -143,6 +145,12 @@ function renderWithProviders(ui: React.ReactElement) {
   );
 }
 
+async function selectOpsYear() {
+  const yearSelect = screen.getAllByRole('combobox')[0];
+  fireEvent.mouseDown(yearSelect);
+  fireEvent.click(await screen.findByTitle(String(opsYear)));
+}
+
 describe('Monatsbeleg / Jahresbeleg FA operations screen', () => {
   beforeEach(() => {
     fetchMonatsbelege.mockReset();
@@ -156,16 +164,16 @@ describe('Monatsbeleg / Jahresbeleg FA operations screen', () => {
       useDecemberMonatsbelegAsJahresbeleg: true,
     });
     fetchMonatsbelege.mockResolvedValue({
-      year: 2026,
+      year: opsYear,
       total: 2,
       hasFailedAutoCreates: false,
       hasMissedAutoCreates: false,
       items: [
-        listRow({ paymentId: 'pay-jan', month: 1, period: '2026-01', autoCreated: false }),
+        listRow({ paymentId: 'pay-jan', month: 1, period: `${opsYear}-01`, autoCreated: false }),
         listRow({
           paymentId: 'pay-feb',
           month: 2,
-          period: '2026-02',
+          period: `${opsYear}-02`,
           autoCreated: true,
           createdBy: 'system',
         }),
@@ -181,6 +189,7 @@ describe('Monatsbeleg / Jahresbeleg FA operations screen', () => {
 
   it('renders Created, Missing, Auto-created and Overdue statuses with gate and auto-create', async () => {
     renderWithProviders(<MonatsbelegList />);
+    await selectOpsYear();
 
     expect(await screen.findByTestId('monatsbeleg-display-Created')).toBeInTheDocument();
     expect(screen.getByTestId('monatsbeleg-display-AutoCreated')).toBeInTheDocument();
@@ -194,10 +203,11 @@ describe('Monatsbeleg / Jahresbeleg FA operations screen', () => {
 
   it('shows the Jahresbelege tab FON Belegcheck reminder', async () => {
     renderWithProviders(<MonatsbelegList />);
+    await selectOpsYear();
     await screen.findByTestId('monatsbeleg-ops-table');
     fireEvent.click(screen.getByRole('tab', { name: 'Jahresbelege' }));
     expect(await screen.findByTestId('jahresbeleg-fon-reminder')).toBeInTheDocument();
-    expect(screen.getByText(/15\.02\.2027/)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`15\\.02\\.${opsYear + 1}`))).toBeInTheDocument();
   });
 
   it('saves the inline Monatsbeleg policy editor', async () => {

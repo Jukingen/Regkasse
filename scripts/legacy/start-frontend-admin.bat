@@ -31,7 +31,7 @@ echo ========================================
 echo.
 echo Project path: %PROJECT_PATH%
 echo Log file: %LOG_FILE%
-echo Dev mode: webpack ^(cpus=2, heap=4096, avoids Turbopack monorepo RAM leak^)
+echo Dev mode: Turbopack ^(heap=4096 via npm run dev:turbo^)
 echo ========================================
 echo.
 
@@ -51,10 +51,9 @@ if not exist "node_modules" (
     echo %date% %time% - WARNING: node_modules not found >> "%LOG_FILE%"
 )
 
-echo [2/2] Starting admin ^(next dev --webpack^)...
-echo %date% %time% - Starting admin (webpack)... >> "%LOG_FILE%"
-set "NODE_OPTIONS=--max-old-space-size=4096"
-npm run dev >> "%LOG_FILE%" 2>&1
+echo [2/2] Starting admin ^(next dev --turbo^)...
+echo %date% %time% - Starting admin (Turbopack)... >> "%LOG_FILE%"
+npm run dev:turbo >> "%LOG_FILE%" 2>&1
 
 if %errorlevel% neq 0 (
     echo.

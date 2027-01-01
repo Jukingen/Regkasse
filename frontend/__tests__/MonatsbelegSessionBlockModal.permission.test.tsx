@@ -6,6 +6,7 @@ import React from 'react';
 
 import { MonatsbelegSessionBlockModal } from '../components/MonatsbelegSessionBlockModal';
 import type { PosPermissionUser } from '../utils/posPermissions';
+import { getViennaPreviousYearMonth } from '../utils/resolvePosMonatsbelegTarget';
 
 const mockAuthUser: { current: PosPermissionUser } = {
   current: { role: 'Waiter', permissions: ['order.view', 'order.create'] },
@@ -83,6 +84,10 @@ describe('MonatsbelegSessionBlockModal permission gate', () => {
 
     expect(screen.getByLabelText('Manager kontaktieren')).toBeTruthy();
     expect(screen.getByTestId('monatsbeleg-session-create')).toBeTruthy();
-    expect(screen.getByLabelText('Monatsbeleg jetzt erstellen')).toBeTruthy();
+    const createLabel =
+      getViennaPreviousYearMonth().month === 12
+        ? 'Jahresbeleg jetzt erstellen'
+        : 'Monatsbeleg jetzt erstellen';
+    expect(screen.getByLabelText(createLabel)).toBeTruthy();
   });
 });
