@@ -9,7 +9,7 @@ Versions below match `package.json` / monorepo baselines (`AGENTS.md`). Installe
 
 | Component | Version / notes |
 | --------- | --------------- |
-| **Next.js** | `^16.2.10` (App Router; **webpack** via `next dev --webpack` / `next build --webpack` — Turbopack opted out for Windows monorepo RAM stability; `experimental.cpus: 2` + `webpackMemoryOptimizations` cap local RAM) |
+| **Next.js** | `^16.2.10` (App Router; `npm run dev` / `build` use **webpack**; local `.bat` launcher uses Turbopack via `dev:turbo`; `experimental.cpus: 2` + `webpackMemoryOptimizations` cap webpack RAM) |
 | **React / React DOM** | `^19.2.7` — types via `@types/react` / `@types/react-dom` (React does not ship types) |
 | **Ant Design** | `^6.4.3` (+ `@ant-design/nextjs-registry`, icons, cssinjs) |
 | **TanStack Query** | `^5.101.3` (Orval-generated hooks). Align `staleTime` with backend `CacheSettings` TTLs (license ~5m, products ~15m, permissions ~30m) where the same entities are cached server-side — prevents FA showing stale data while Redis still holds a fresh snapshot (or vice versa). When backend cache is cleared (`POST /api/admin/cache/clear` / Systemwartung → Cache leeren), React Query caches in open browsers may need manual invalidation via `queryClient.invalidateQueries()` (or a hard refresh). Optional UX: a Super Admin “Clear Cache” control that calls the backend endpoint and then invalidates matching React Query keys. |
@@ -71,10 +71,12 @@ Start here if you are new to `frontend-admin`:
 cd frontend-admin
 cp .env.example .env.local   # set NEXT_PUBLIC_API_BASE_URL + NEXT_PUBLIC_RKSV_ENVIRONMENT=TEST
 npm install
-npm run dev                  # http://localhost:3000 — API must be on :5184
+npm run dev                  # http://localhost:3000 — API must be on :5184 (webpack)
 ```
 
 From repo root: `npm run dev:admin`, `npm run test:admin`, `npm run build:admin`. See [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+
+Local Windows launcher `scripts/legacy/start-frontend-admin.bat` starts Turbopack (`npm run dev:turbo`). `npm run dev` stays webpack (CI-safe). Webpack fallback: `npm run dev:webpack`.
 
 Buddy / tech lead: walk auth layers (`proxy.ts` → `AuthGate` → `PermissionRouteGuard`) in the first weekly session. Prefer a small first PR (docs, test, i18n) before RKSV/payment/backup changes.
 
@@ -177,8 +179,10 @@ Code: `src/shared/config/rksvEnvironment.ts`.
 
 | Script | Purpose |
 | ------ | ------- |
-| `npm run dev` | Dev server (`http://localhost:3000` or `http://admin.regkasse.local:3000`) |
-| `npm run dev:clean` | Delete `.next` then `dev` — use after fixing `.env.local` if RKSV stays **UNCONFIGURED** |
+| `npm run dev` | Dev server, webpack (`http://localhost:3000` or `http://admin.regkasse.local:3000`) |
+| `npm run dev:turbo` | Dev server, Turbopack (used by `scripts/legacy/start-frontend-admin.bat`) |
+| `npm run dev:webpack` | Webpack fallback (`next dev --webpack`, heap 6144) |
+| `npm run dev:clean` | Delete `.next` then webpack `dev` — use after fixing `.env.local` if RKSV stays **UNCONFIGURED** |
 | `npm run build` | Production build (**requires** `NEXT_PUBLIC_RKSV_ENVIRONMENT=TEST` or `PROD`) |
 | `npm run analyze` | Bundle analyzer (`ANALYZE=true` + RKSV env for build via `@next/bundle-analyzer`) |
 | `npm start` | Production server (`next start`) |

@@ -147,11 +147,10 @@ const nextConfig = {
       { protocol: 'https', hostname: 'api.regkasse.at', pathname: '/**' },
     ],
   },
-  // Bundler: webpack only (package.json `dev`/`build` use `--webpack`).
-  // Next.js 16 defaults to Turbopack; we opt out — monorepo + Turbopack caused
-  // Windows RAM exhaustion (thousands of `.next/dev/build` workers). Do not
-  // re-add a `turbopack` config block unless intentionally re-enabling Turbopack
-  // (`npm run dev:turbo` is the opt-in escape hatch).
+  // Bundler: `dev` / `build` stay webpack (`--webpack`) for CI and root `npm run dev`.
+  // Local Windows launcher `scripts/legacy/start-frontend-admin.bat` uses Turbopack
+  // (`npm run dev:turbo`). Escape hatches: `npm run dev:turbo`, `npm run dev:webpack`.
+  // Do not re-add a `turbopack` config block unless intentionally customizing Turbopack.
   // Silence multi-lockfile root inference (repo root + frontend-admin lockfile).
   outputFileTracingRoot: path.join(__dirname, '..'),
   // Self-host / Docker: emit a traced Node server. Vercel ignores this and keeps its own output.
@@ -170,7 +169,7 @@ const nextConfig = {
     cpus: 2,
     webpackMemoryOptimizations: true,
     // Keep compilation off the main process if a custom webpack() hook is set.
-    webpackBuildWorker: true,
+    webpackBuildWorker: false,
   },
   webpack: (config, { dev }) => {
     // @sentry/react is hoisted to the repo root, next to React 19.2.3 (POS).
