@@ -2292,13 +2292,13 @@
       "date": "Date",
       "backupId": "Backup ID",
       "type": "Type",
-      "status": "Status",
-      "verdict": "PASS/FAIL",
+      "status": "Drill run",
+      "verdict": "Drill result",
       "actions": "Actions"
     },
     "filters": {
       "type": "Type",
-      "status": "Status",
+      "status": "Drill run",
       "backupId": "Search backup ID",
       "apply": "Apply"
     },

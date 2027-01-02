@@ -2292,13 +2292,13 @@
       "date": "Datum",
       "backupId": "Backup-ID",
       "type": "Typ",
-      "status": "Status",
-      "verdict": "PASS/FAIL",
+      "status": "Drill-Lauf",
+      "verdict": "Drill-Ergebnis",
       "actions": "Aktionen"
     },
     "filters": {
       "type": "Typ",
-      "status": "Status",
+      "status": "Drill-Lauf",
       "backupId": "Backup-ID suchen",
       "apply": "Anwenden"
     },
