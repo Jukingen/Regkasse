@@ -27,9 +27,12 @@ export function maskSensitiveOperatorText(value: string | null | undefined): str
   return text.length > 180 ? `${text.slice(0, 177)}…` : text;
 }
 
-function drillResult(status: RestoreVerificationRunDto['status']): DrillResult {
-  if (status === 'Succeeded' || status === 2) return 'Succeeded';
-  if (status === 'Failed' || status === 3) return 'Failed';
+function drillResult(run: RestoreVerificationRunDto): DrillResult {
+  if (run.verdict === 'passed') return 'Succeeded';
+  if (run.verdict === 'failed') return 'Failed';
+  if (run.verdict === 'pending') return 'Pending';
+  if (run.status === 'Succeeded' || run.status === 2) return 'Succeeded';
+  if (run.status === 'Failed' || run.status === 3) return 'Failed';
   return 'Pending';
 }
 
@@ -51,7 +54,7 @@ export function lastScheduledDrillCompletedAt(
   let bestMs = Number.NEGATIVE_INFINITY;
   for (const run of runs) {
     if (!isScheduledTrigger(run.triggerSource)) continue;
-    if (drillResult(run.status) !== 'Succeeded' || !run.completedAt) continue;
+    if (drillResult(run) !== 'Succeeded' || !run.completedAt) continue;
     const ms = new Date(run.completedAt).getTime();
     if (!Number.isFinite(ms) || ms <= bestMs) continue;
     bestMs = ms;
@@ -76,7 +79,7 @@ function durationMs(run: RestoreVerificationRunDto): number | null {
 export function toDrillTimeline(runs: readonly RestoreVerificationRunDto[]): DrillTimelineItem[] {
   return [...runs]
     .map((run) => {
-      const result = drillResult(run.status);
+      const result = drillResult(run);
       const rawReason =
         result === 'Failed'
           ? run.failureCode || run.failureDetail || run.restoreAttemptSkipReason

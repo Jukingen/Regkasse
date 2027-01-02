@@ -14,15 +14,21 @@ public sealed class RestoreVerificationSchedulingQueryService : IRestoreVerifica
     }
 
     /// <inheritdoc />
-    public Task<DateTime?> GetLastSuccessfulScheduledProofCompletedAtUtcAsync(CancellationToken cancellationToken = default)
+    public async Task<DateTime?> GetLastSuccessfulScheduledProofCompletedAtUtcAsync(CancellationToken cancellationToken = default)
     {
-        return _db.RestoreVerificationRuns.AsNoTracking()
+        var candidates = await _db.RestoreVerificationRuns.AsNoTracking()
             .Where(r => r.TriggerSource == RestoreVerificationTriggerSource.Scheduled
                         && r.Status == RestoreVerificationStatus.Succeeded
                         && r.CompletedAt != null)
             .OrderByDescending(r => r.CompletedAt)
-            .Select(r => r.CompletedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
+
+        var passed = candidates.FirstOrDefault(r =>
+            string.Equals(
+                RestoreVerificationVerdictEvaluator.Evaluate(r).Verdict,
+                RestoreVerificationVerdictEvaluator.VerdictPassed,
+                StringComparison.Ordinal));
+        return passed?.CompletedAt;
     }
 
     /// <inheritdoc />

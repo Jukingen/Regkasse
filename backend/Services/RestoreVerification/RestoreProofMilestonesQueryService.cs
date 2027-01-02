@@ -39,31 +39,27 @@ public sealed class RestoreProofMilestonesQueryService : IRestoreProofMilestones
             .OrderByDescending(r => r.RequestedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
-        var latestDrillSucceeded = await _db.RestoreVerificationRuns.AsNoTracking()
+        var succeededDrills = await _db.RestoreVerificationRuns.AsNoTracking()
             .Where(r => r.Status == RestoreVerificationStatus.Succeeded)
             .OrderByDescending(r => r.CompletedAt ?? r.RequestedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
 
-        var lkgL4 = await _db.RestoreVerificationRuns.AsNoTracking()
-            .Where(r => r.Status == RestoreVerificationStatus.Succeeded
-                        && r.PostRestoreContinuityChecksExecuted
-                        && r.PostRestoreContinuityChecksPassed == true)
-            .OrderByDescending(r => r.CompletedAt ?? r.RequestedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+        var latestDrillSucceeded = succeededDrills.FirstOrDefault(IsVerdictPassed);
 
-        var lkgL5Http = await _db.RestoreVerificationRuns.AsNoTracking()
-            .Where(r => r.Status == RestoreVerificationStatus.Succeeded
-                        && r.ApplicationSmokeProbeExecuted
-                        && r.ApplicationSmokeProbePassed == true)
-            .OrderByDescending(r => r.CompletedAt ?? r.RequestedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+        var lkgL4 = succeededDrills.FirstOrDefault(r =>
+            IsVerdictPassed(r)
+            && r.PostRestoreContinuityChecksExecuted
+            && r.PostRestoreContinuityChecksPassed == true);
 
-        var lkgL5a = await _db.RestoreVerificationRuns.AsNoTracking()
-            .Where(r => r.Status == RestoreVerificationStatus.Succeeded
-                        && r.RestoredDatabaseApplicationSmokeExecuted
-                        && r.RestoredDatabaseApplicationSmokePassed == true)
-            .OrderByDescending(r => r.CompletedAt ?? r.RequestedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+        var lkgL5Http = succeededDrills.FirstOrDefault(r =>
+            IsVerdictPassed(r)
+            && r.ApplicationSmokeProbeExecuted
+            && r.ApplicationSmokeProbePassed == true);
+
+        var lkgL5a = succeededDrills.FirstOrDefault(r =>
+            IsVerdictPassed(r)
+            && r.RestoredDatabaseApplicationSmokeExecuted
+            && r.RestoredDatabaseApplicationSmokePassed == true);
 
         var warnings = BuildWarningCodes(latestDrill, latestDrillSucceeded, lkgL4);
 
@@ -87,7 +83,12 @@ public sealed class RestoreProofMilestonesQueryService : IRestoreProofMilestones
         RestoreVerificationRun? lkgL4)
     {
         var w = new List<string>();
-        if (latestDrill?.Status == RestoreVerificationStatus.Failed)
+        if (latestDrill?.Status == RestoreVerificationStatus.Failed
+            || (latestDrill != null
+                && string.Equals(
+                    RestoreVerificationVerdictEvaluator.Evaluate(latestDrill).Verdict,
+                    RestoreVerificationVerdictEvaluator.VerdictFailed,
+                    StringComparison.Ordinal)))
             w.Add("LATEST_DRILL_ATTEMPT_FAILED");
 
         if (latestSucceeded != null && lkgL4 != null
@@ -98,6 +99,12 @@ public sealed class RestoreProofMilestonesQueryService : IRestoreProofMilestones
 
         return w;
     }
+
+    private static bool IsVerdictPassed(RestoreVerificationRun r) =>
+        string.Equals(
+            RestoreVerificationVerdictEvaluator.Evaluate(r).Verdict,
+            RestoreVerificationVerdictEvaluator.VerdictPassed,
+            StringComparison.Ordinal);
 
     private static DateTime AsOf(RestoreVerificationRun r) =>
         r.CompletedAt ?? r.StartedAt ?? r.RequestedAt;

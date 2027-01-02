@@ -25,7 +25,17 @@ import {
   pgRestoreListFailureKindToStatusLabelKey,
   pgRestoreListFailureKindToTagColor,
 } from '@/features/backup-dr/logic/restoreVerificationFailurePresentation';
+import type { RestoreVerificationVerdict } from '@/features/backup/logic/restoreVerificationApi';
+import {
+  restoreVerificationVerdictColor,
+  restoreVerificationVerdictLabelKey,
+} from '@/features/backup/logic/restoreVerificationPresentation';
 import { restoreVerificationDetailPath } from '@/shared/backupAreaRoutes';
+
+function asVerdict(value: string | null | undefined): RestoreVerificationVerdict | null {
+  if (value === 'passed' || value === 'failed' || value === 'pending') return value;
+  return null;
+}
 
 export interface BackupRecentRestoreDrillsTableProps {
   formatDt: (iso: string | undefined | null, locale: string) => string;
@@ -67,7 +77,7 @@ export function BackupRecentRestoreDrillsTable({
         render: (x: string) => formatDt(x, formatLocale),
       },
       {
-        title: t('backupDr.table.status'),
+        title: t('backupDr.restoreVerificationPage.columns.status'),
         dataIndex: 'status',
         key: 'status',
         render: (s: number | undefined, row: RestoreVerificationRunResponseDto) => {
@@ -88,6 +98,19 @@ export function BackupRecentRestoreDrillsTable({
               ? t(pgRestoreListFailureKindToStatusLabelKey(listInterp.kind))
               : restoreStatusLabel(s, t);
           return <Tag color={color}>{label}</Tag>;
+        },
+      },
+      {
+        title: t('backupDr.restoreVerificationPage.columns.verdict'),
+        dataIndex: 'verdict',
+        key: 'verdict',
+        render: (verdict: RestoreVerificationRunResponseDto['verdict']) => {
+          const normalized = asVerdict(verdict);
+          return (
+            <Tag color={restoreVerificationVerdictColor(normalized)}>
+              {t(restoreVerificationVerdictLabelKey(normalized))}
+            </Tag>
+          );
         },
       },
       {

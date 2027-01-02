@@ -23,8 +23,13 @@ public sealed class RestoreDrillPdfRenderer
         if (!IsReportable(run))
             throw new RestoreDrillNotReportableException();
 
-        var badge = run.Status == RestoreVerificationStatus.Succeeded ? "Passed" : "Failed";
         var snapshot = RestoreVerificationVerdictEvaluator.Evaluate(run);
+        var badge = string.Equals(
+            snapshot.Verdict,
+            RestoreVerificationVerdictEvaluator.VerdictPassed,
+            StringComparison.Ordinal)
+            ? "Passed"
+            : "Failed";
         var lines = NarrativeLines(run, snapshot.FailedCheckIds).ToArray();
         var inv = CultureInfo.InvariantCulture;
         var generated = generatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss", inv);
