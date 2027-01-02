@@ -172,6 +172,26 @@ public static class RestoreVerificationVerdictEvaluator
 
     private static RestoreVerificationCheckDto EvaluateTse(RestoreVerificationRun run)
     {
+        var fiscalSqlSkippedOrNotPassed = run.FiscalSqlSkipped || run.FiscalSqlPassed != true;
+
+        // Fiscal SQL skip makes ComputeEvidence stamp FiscalContinuityLayerPassed=false.
+        // That is not a TSE-chain failure; vendor TSE replay stays deferred.
+        if (run.FiscalContinuityLayerPassed == false && fiscalSqlSkippedOrNotPassed)
+        {
+            return Check(
+                CheckTse,
+                ResultSkipped,
+                "Fiscal SQL was skipped or not passed; fiscal/TSE continuity is not a TSE-chain replay.");
+        }
+
+        if (LooksLikeDeferredTse(run.DetailsJson))
+        {
+            return Check(
+                CheckTse,
+                ResultSkipped,
+                "TSE vendor restore verification is deferred for this drill.");
+        }
+
         if (run.FiscalContinuityLayerPassed == false)
             return Check(CheckTse, ResultFailed, "Fiscal / TSE continuity layer failed.");
 
@@ -181,14 +201,6 @@ public static class RestoreVerificationVerdictEvaluator
                 CheckTse,
                 ResultPassed,
                 "Fiscal continuity layer passed. This is not a full vendor TSE-chain replay.");
-        }
-
-        if (LooksLikeDeferredTse(run.DetailsJson))
-        {
-            return Check(
-                CheckTse,
-                ResultSkipped,
-                "TSE vendor restore verification is deferred for this drill.");
         }
 
         if (run.IntegrityChecksPassed == false)

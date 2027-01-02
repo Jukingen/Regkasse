@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Card, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import Link from 'next/link';
 import React, { useCallback, useMemo, useState } from 'react';
 
 import { useGetApiAuditLog } from '@/api/generated/audit-log/audit-log';
@@ -11,6 +12,10 @@ import { type ActivityDto, fetchActivities } from '@/api/manual/activityEvents';
 import { useBackupManagementAccess } from '@/features/backup-management/hooks/useBackupManagementAccess';
 import { useI18n } from '@/i18n';
 import { formatDateTime } from '@/i18n/formatting';
+import {
+  ADMIN_RESTORE_VERIFICATION_PATH,
+  restoreVerificationDetailPath,
+} from '@/shared/backupAreaRoutes';
 
 const BACKUP_ACTIVITY_TYPE_PREFIXES = ['backup_', 'restore_'] as const;
 
@@ -19,15 +24,30 @@ const BACKUP_AUDIT_ENTITY_TYPES = [
   'BackupRun',
   'BackupScheduleConfiguration',
   'BackupRuntimeExecutionPreference',
+  'RestoreVerificationRun',
 ] as const;
 
-const BACKUP_AUDIT_ACTION_PREFIXES = ['BACKUP_'] as const;
+const BACKUP_AUDIT_ACTION_PREFIXES = ['BACKUP_', 'RESTORE_'] as const;
+
+function isRestoreDrillEntity(entityType: string | null | undefined): boolean {
+  const entity = (entityType ?? '').toLowerCase();
+  return entity === 'restoreverificationrun' || entity.includes('restore_verification');
+}
+
+function restoreDrillDetailHref(
+  entityType: string | null | undefined,
+  entityId: string | null | undefined
+): string | null {
+  if (!entityId || !isRestoreDrillEntity(entityType)) return null;
+  return restoreVerificationDetailPath(entityId, ADMIN_RESTORE_VERIFICATION_PATH);
+}
 
 function isBackupActivity(row: ActivityDto): boolean {
   const type = (row.type ?? '').toLowerCase();
   const entity = (row.entityType ?? '').toLowerCase();
   return (
     BACKUP_ACTIVITY_TYPE_PREFIXES.some((p) => type.startsWith(p)) ||
+    type.includes('restoredrill') ||
     entity.includes('backup') ||
     entity.includes('restore_verification')
   );
@@ -126,6 +146,20 @@ export function BackupActivityLogPanel() {
         key: 'actor',
         render: (_: unknown, row: ActivityDto) => row.actorName?.trim() || row.actorUserId || '—',
       },
+      {
+        title: t('backupDr.restoreVerificationPage.columns.actions'),
+        key: 'drill',
+        render: (_: unknown, row: ActivityDto) => {
+          const href = restoreDrillDetailHref(row.entityType, row.entityId);
+          return href ? (
+            <Link href={href} prefetch={false}>
+              {t('backupDr.restoreVerificationPage.openDetail')}
+            </Link>
+          ) : (
+            '—'
+          );
+        },
+      },
     ],
     [formatDt, t]
   );
@@ -155,6 +189,20 @@ export function BackupActivityLogPanel() {
         dataIndex: 'description',
         key: 'description',
         ellipsis: true,
+      },
+      {
+        title: t('backupDr.restoreVerificationPage.columns.actions'),
+        key: 'drill',
+        render: (_: unknown, row: AuditLogEntryDto) => {
+          const href = restoreDrillDetailHref(row.entityType, row.entityId);
+          return href ? (
+            <Link href={href} prefetch={false}>
+              {t('backupDr.restoreVerificationPage.openDetail')}
+            </Link>
+          ) : (
+            '—'
+          );
+        },
       },
     ],
     [formatDt, t]

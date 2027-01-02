@@ -403,14 +403,15 @@ export function deriveRestoreTruth(params: {
     normalizeHealthLevelString(params.effectiveReadinessLevel ?? '');
   const cap = automatedRestoreCapabilityFromStatus(params.restoreCapability);
   const st = params.restoreLatest?.status;
+  const verdict = params.restoreLatest?.verdict;
   return {
     apiReadinessLevel,
     effectiveReadinessLevel: params.effectiveReadinessLevel,
     readinessCapped,
     backendReportedCapability: cap,
     policyUnknown: cap.raw === undefined,
-    latestDrillFailed: st === RestoreVerificationStatus.Failed,
-    latestDrillSucceeded: st === RestoreVerificationStatus.Succeeded,
+    latestDrillFailed: st === RestoreVerificationStatus.Failed || verdict === 'failed',
+    latestDrillSucceeded: verdict === 'passed' || (verdict == null && st === RestoreVerificationStatus.Succeeded),
     backupExecutionProfileRunnable: undefined,
   };
 }

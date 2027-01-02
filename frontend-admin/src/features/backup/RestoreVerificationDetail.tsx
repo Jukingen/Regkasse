@@ -169,7 +169,7 @@ export function RestoreVerificationDetail({ runId }: { runId: string }) {
             <Descriptions.Item label={t('backupDr.restoreVerificationPage.columns.type')}>
               {t(restoreVerificationTypeLabelKey(run.triggerSource))}
             </Descriptions.Item>
-            <Descriptions.Item label={t('backupDr.restoreVerificationPage.columns.status')}>
+            <Descriptions.Item label={t('backupDr.restoreVerificationPage.columns.verdict')}>
               <Tag color={restoreVerificationVerdictColor(verdict)}>
                 {t(restoreVerificationVerdictLabelKey(verdict))}
               </Tag>

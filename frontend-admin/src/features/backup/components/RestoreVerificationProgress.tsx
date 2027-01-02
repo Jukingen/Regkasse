@@ -1,10 +1,14 @@
 'use client';
 
+import { MinusCircleOutlined } from '@ant-design/icons';
 import { Alert, Card, Progress, Space, Spin, Steps, Typography } from 'antd';
 import React from 'react';
 
 import { useRestoreVerificationProgress } from '@/features/backup/hooks/useRestoreVerificationProgress';
-import { restoreVerificationCheckLabelKey } from '@/features/backup/logic/restoreVerificationPresentation';
+import {
+  restoreVerificationCheckLabelKey,
+  restoreVerificationCheckResultLabelKey,
+} from '@/features/backup/logic/restoreVerificationPresentation';
 import { formatBackupDurationMs } from '@/features/backup-dr/logic/backupFormat';
 import { useI18n } from '@/i18n';
 
@@ -71,10 +75,18 @@ export function RestoreVerificationProgress({
           size="small"
           current={Math.max(0, progress.currentStep - 1)}
           status={progress.isError ? 'error' : progress.isInProgress ? 'process' : 'finish'}
-          items={progress.steps.map((step) => ({
-            title: t(restoreVerificationCheckLabelKey(step.id)),
-            status: step.state,
-          }))}
+          items={progress.steps.map((step) => {
+            const skipped = step.state === 'skip' || step.result === 'skipped';
+            const label = t(restoreVerificationCheckLabelKey(step.id));
+            const status = skipped || step.state === 'skip' ? 'wait' : step.state;
+            return {
+              title: skipped
+                ? `${label} (${t(restoreVerificationCheckResultLabelKey('skipped'))})`
+                : label,
+              status,
+              icon: skipped ? <MinusCircleOutlined /> : undefined,
+            };
+          })}
         />
         {remainingLabel ? (
           <Typography.Text type="secondary">{remainingLabel}</Typography.Text>

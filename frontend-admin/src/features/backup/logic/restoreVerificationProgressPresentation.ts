@@ -10,7 +10,7 @@ import {
 
 export type RestoreProgressBarStatus = 'active' | 'success' | 'exception' | 'normal';
 
-export type RestoreProgressStepState = 'wait' | 'process' | 'finish' | 'error';
+export type RestoreProgressStepState = 'wait' | 'process' | 'finish' | 'error' | 'skip';
 
 export type RestoreProgressStepView = {
   id: (typeof RESTORE_VERIFICATION_CHECK_ORDER)[number];
@@ -88,6 +88,9 @@ export function buildRestoreVerificationProgressViewModel(
     if (step.result === 'failed') {
       return { id: step.id, result: step.result, state: 'error' };
     }
+    if (step.result === 'skipped') {
+      return { id: step.id, result: step.result, state: 'skip' };
+    }
     if (step.reached) {
       return { id: step.id, result: step.result, state: 'finish' };
     }
@@ -97,7 +100,7 @@ export function buildRestoreVerificationProgressViewModel(
     return { id: step.id, result: step.result, state: 'wait' };
   });
 
-  const finishedCount = steps.filter((s) => s.state === 'finish').length;
+  const finishedCount = steps.filter((s) => s.state === 'finish' || s.state === 'skip').length;
   const processIndex = steps.findIndex((s) => s.state === 'process');
   const currentStep = processIndex >= 0 ? processIndex + 1 : Math.min(finishedCount + 1, steps.length);
   const percentage = succeeded

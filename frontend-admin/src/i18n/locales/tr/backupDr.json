@@ -2292,13 +2292,13 @@
       "date": "Tarih",
       "backupId": "Yedek kimliği",
       "type": "Tür",
-      "status": "Durum",
-      "verdict": "PASS/FAIL",
+      "status": "Drill koşusu",
+      "verdict": "Drill sonucu",
       "actions": "İşlemler"
     },
     "filters": {
       "type": "Tür",
-      "status": "Durum",
+      "status": "Drill koşusu",
       "backupId": "Yedek kimliği ara",
       "apply": "Uygula"
     },
@@ -2322,7 +2322,7 @@
       "hash": "Hash doğrulama",
       "schema": "Şema doğrulama",
       "data": "Veri doğrulama",
-      "tse": "TSE zincir doğrulama",
+      "tse": "Fiscal/TSE Süreklilik",
       "fiscal": "Fiscal SQL",
       "unknown": "Kontrol"
     },

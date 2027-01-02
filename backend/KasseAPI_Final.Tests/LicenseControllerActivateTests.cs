@@ -27,7 +27,7 @@ public sealed class LicenseControllerActivateTests
             tenantId: null);
 
         var result = await controller.ActivateLicense(
-            new ActivateLicenseRequest { LicenseKey = "REGK-20270101-cafe-A7F3K2D9" },
+            new ActivateLicenseRequest { LicenseKey = "REGK-20990101-cafe-A7F3K2D9" },
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
@@ -42,7 +42,7 @@ public sealed class LicenseControllerActivateTests
         var tenantId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var validUntil = DateTime.UtcNow.AddDays(365);
-        const string licenseKey = "REGK-20270101-cafe-A7F3K2D9";
+        const string licenseKey = "REGK-20990101-cafe-A7F3K2D9";
 
         var tenantLicenseService = new Mock<ITenantLicenseService>();
         tenantLicenseService
@@ -96,7 +96,7 @@ public sealed class LicenseControllerActivateTests
         var tenantId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var validUntil = DateTime.UtcNow.AddDays(365);
-        const string licenseKey = "REGK-20270101-cafe-A7F3K2D9";
+        const string licenseKey = "REGK-20990101-cafe-A7F3K2D9";
 
         var tenantLicenseService = new Mock<ITenantLicenseService>();
         tenantLicenseService
@@ -351,7 +351,7 @@ public sealed class LicenseControllerActivateTests
         var tenantId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         const string oldKey = "REGK-A4WCG-52HL9-66AQI";
-        const string newKey = "REGK-20270101-dev-1R61EMER";
+        const string newKey = "REGK-20990101-dev-1R61EMER";
         var validUntil = DateTime.UtcNow.AddDays(365);
 
         var tenantLicenseService = new Mock<ITenantLicenseService>();
