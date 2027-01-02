@@ -49,5 +49,26 @@ describe('buildRestoreVerificationProgressViewModel', () => {
     expect(vm?.isError).toBe(true);
     expect(vm?.progressStatus).toBe('exception');
     expect(vm?.steps.find((s) => s.id === 'fiscal')?.state).toBe('error');
+    expect(vm?.steps.find((s) => s.id === 'tse')?.state).toBe('skip');
+  });
+
+  it('marks skipped fiscal SQL as skip, not finish', () => {
+    const vm = buildRestoreVerificationProgressViewModel(
+      run({
+        status: 2,
+        restoreDrillReachedStage: 70,
+        checks: [
+          { id: 'hash', result: 'passed' },
+          { id: 'schema', result: 'skipped' },
+          { id: 'data', result: 'skipped' },
+          { id: 'tse', result: 'skipped' },
+          { id: 'fiscal', result: 'skipped' },
+        ],
+      })
+    );
+    expect(vm?.steps.find((s) => s.id === 'hash')?.state).toBe('finish');
+    expect(vm?.steps.find((s) => s.id === 'fiscal')?.state).toBe('skip');
+    expect(vm?.steps.find((s) => s.id === 'schema')?.state).toBe('skip');
+    expect(vm?.steps.find((s) => s.id === 'fiscal')?.state).not.toBe('finish');
   });
 });
