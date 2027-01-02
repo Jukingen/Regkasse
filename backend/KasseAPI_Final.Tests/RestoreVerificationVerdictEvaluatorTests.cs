@@ -50,6 +50,31 @@ public sealed class RestoreVerificationVerdictEvaluatorTests
     }
 
     [Fact]
+    public void Evaluate_Succeeded_WithSkippedFiscal_AndContinuityFalse_TseIsSkipped()
+    {
+        var run = new RestoreVerificationRun
+        {
+            Status = RestoreVerificationStatus.Succeeded,
+            TriggerSource = RestoreVerificationTriggerSource.Manual,
+            PgRestoreListPassed = true,
+            RestoreAttemptExecuted = false,
+            RestoreAttemptSkipReason = "ISOLATED_PG_RESTORE_DISABLED",
+            FiscalSqlSkipped = true,
+            FiscalSqlSkipReason = "FISCAL_CONNECTION_NOT_CONFIGURED",
+            FiscalContinuityLayerPassed = false,
+            DetailsJson = """{"tseRestoreVerification":"deferred_vendor_scope"}""",
+            CompletedAt = DateTime.UtcNow
+        };
+
+        var snap = RestoreVerificationVerdictEvaluator.Evaluate(run);
+
+        Assert.Equal(RestoreVerificationVerdictEvaluator.VerdictPassed, snap.Verdict);
+        Assert.Equal(RestoreVerificationVerdictEvaluator.ResultSkipped, snap.Checks.Single(c => c.Id == "tse").Result);
+        Assert.DoesNotContain("tse", snap.FailedCheckIds);
+        Assert.Equal(RestoreVerificationVerdictEvaluator.ResultSkipped, snap.Checks.Single(c => c.Id == "fiscal").Result);
+    }
+
+    [Fact]
     public void Evaluate_DumpInspectionFailed_IsFailed_AndNamesHash()
     {
         var run = new RestoreVerificationRun

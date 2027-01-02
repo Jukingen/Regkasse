@@ -2322,7 +2322,7 @@
       "hash": "Hash doğrulama",
       "schema": "Şema doğrulama",
       "data": "Veri doğrulama",
-      "tse": "TSE zincir doğrulama",
+      "tse": "Fiscal/TSE Süreklilik",
       "fiscal": "Fiscal SQL",
       "unknown": "Kontrol"
     },

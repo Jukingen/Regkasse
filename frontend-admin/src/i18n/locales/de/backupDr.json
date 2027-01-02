@@ -2322,7 +2322,7 @@
       "hash": "Hash-Prüfung",
       "schema": "Schema-Prüfung",
       "data": "Datenprüfung",
-      "tse": "TSE-Kettenprüfung",
+      "tse": "Fiscal/TSE Süreklilik",
       "fiscal": "Fiscal-SQL",
       "unknown": "Prüfung"
     },
